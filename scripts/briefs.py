@@ -1,4 +1,4 @@
-"""Collect annual company disclosures separately from the daily financial feed."""
+"""Refresh the company founding history displayed on the island sidebar."""
 
 import concurrent.futures, datetime, json, re, time
 from pathlib import Path
@@ -12,105 +12,6 @@ CACHE.mkdir(parents=True, exist_ok=True)
 companies = json.loads((ROOT / "public/world.json").read_text(encoding="utf8"))[
     "companies"
 ]
-exchanges = dict(
-    pair.split(":")
-    for pair in "KS:krx L:lon AX:asx SR:tadawul HK:hkg NS:nse DE:etr SZ:she PA:epa TW:tpe CO:cph SW:swx JO:jse MX:bmv T:tyo VN:hose JK:idx QA:qse AE:adx AS:ams ST:sto SI:sgx IS:ist SS:sha MI:bit F:fra ME:mcx WA:wse BK:bkk MC:bme TO:tsx".split()
-)
-LISTINGS = {
-    "XIACF": "hkg/1810",
-    "GLCNF": "lon/GLEN",
-    "ENR.F": "etr/ENR",
-    "PTT-R.BK": "bkk/PTT",
-    "3968.HK": "hkg/3968",
-    "SECU-B.ST": "sto/SECU-B",
-    "MAERSK-B.CO": "cph/MAERSK.B",
-    "RO.SW": "swx/ROP",
-    "SVTMF": "pse/SM",
-    "002594.SZ": "hkg/1211",
-    "601939.SS": "hkg/0939",
-    "601288.SS": "hkg/1288",
-    "601988.SS": "hkg/3988",
-    "601328.SS": "hkg/3328",
-    "601658.SS": "hkg/1658",
-    "601088.SS": "hkg/1088",
-    "600362.SS": "hkg/0358",
-    "600028.SS": "hkg/0386",
-    "601628.SS": "hkg/2628",
-    "601318.SS": "hkg/2318",
-    "601319.SS": "hkg/1339",
-    "601800.SS": "hkg/1800",
-    "601186.SS": "hkg/1186",
-    "300750.SZ": "hkg/3750",
-    "000333.SZ": "hkg/0300",
-    "0992.HK": "hkg/0992",
-    "M&M.NS": "nse/M&M",
-    "DTG.F": "etr/DTG",
-}
-
-
-def page(c):
-    if LISTINGS.get(c["id"]):
-        return "https://stockanalysis.com/quote/" + LISTINGS[c["id"]] + "/"
-    sym = c["id"]
-    if "." in sym:
-        ticker, region = sym.rsplit(".", 1)
-        if region == "HK":
-            ticker = ticker.zfill(4)
-        return (
-            "https://stockanalysis.com/quote/"
-            + exchanges[region]
-            + "/"
-            + quote(ticker, safe="-")
-            + "/"
-        )
-    return (
-        "https://stockanalysis.com/"
-        + (
-            "quote/otc/" + sym
-            if sym in ("GLCNF", "SVTMF", "TCEHY", "XIACF")
-            else "stocks/" + sym.lower()
-        )
-        + "/"
-    )
-
-
-def download(item):
-    c, kind = item
-    target = CACHE / (c["id"] + "-" + kind)
-    if target.exists() and time.time() - target.stat().st_mtime < 86400:
-        return
-    try:
-        r = requests.get(
-            page(c) + kind + "/",
-            timeout=12,
-            headers={
-                "User-Agent": "World0/1.0 (+https://github.com/abhijitdalal26/world0)"
-            },
-        )
-        if r.status_code == 429:
-            time.sleep(30)
-        if r.ok and b"<table" in r.content:
-            target.write_bytes(r.content)
-        else:
-            print(c["id"], kind, r.status_code, flush=True)
-    except requests.RequestException as e:
-        print(c["id"], str(e)[:60], flush=True)
-    time.sleep(0.6)
-
-
-def fetch():
-    with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        list(
-            pool.map(
-                download,
-                [
-                    (c, k)
-                    for c in companies
-                    if not c.get("private")
-                    for k in ("financials", "company")
-                ],
-            )
-        )
 
 
 def clean(s):
@@ -251,107 +152,279 @@ def missing():
         list(pool.map(wiki, jobs))
 
 
-def read_table(t):
-    rows = []
-    for r in t.xpath(".//tr"):
-        cells = r.xpath("td|th")
-        if not cells:
-            continue
-        name = clean(
-            "".join(cells[0].xpath('.//text()[not(ancestor::*[@aria-hidden="true"])]'))
-        )
-        rows.append([name] + [clean(v.text_content()) for v in cells[1:]])
-    return rows
-
-
-def number(s):
-    if re.fullmatch(r"-?[0-9,]+(?:\.\d+)?", s):
-        return float(s.replace(",", ""))
-
-
-def annual(d):
-    unit = re.search(r"in millions ([A-Z]{3})\.", d.text_content())
-    if not unit:
-        return {}
-    tables = {
-        t.xpath("preceding::h2[1]")[0].text_content(): read_table(t)
-        for t in d.xpath("//table")
-        if t.xpath("preceding::h2[1]")
-    }
-    profit = tables.get("Revenue & Profits")
-    if not profit:
-        return {}
-    info = {}
-    for i, period in enumerate(profit[0]):
-        if not re.fullmatch(r"FY 20\d\d", period):
-            continue
-        if (
-            not datetime.date.today().year - 2
-            <= int(period[-4:])
-            <= datetime.date.today().year
-        ):
-            continue
-        entries = {r[0]: number(r[i]) for r in profit[2:] if len(r) > i}
-        total = entries.get("Revenue")
-        if not total or total <= 0:
-            continue
-        if not info:
-            info = dict(
-                period=period,
-                currency=unit[1],
-                total=total,
-                net=entries.get("Net Income"),
-            )
-        rows = tables.get("Revenue by Segment")
-        if not rows or period not in rows[0]:
-            continue
-        j = rows[0].index(period)
-        if rows[1][j] != profit[1][i]:
-            continue
-        parts = []
-        for r in rows[2:]:
-            if (
-                len(r) <= j
-                or r[0].endswith(" Growth")
-                or r[0] in ("Revenue (Total)", "Total Revenue", "Revenue")
-            ):
-                continue
-            n = number(r[j])
-            if n:
-                parts.append([r[0], n])
-        if len([n for _, n in parts if n > 0]) < 2:
-            continue
-        if abs(sum(n for _, n in parts) - total) > max(
-            0.5 * len(parts), total * 0.0003
-        ):
-            continue
-        if len(set(k for k, _ in parts)) != len(parts):
-            continue
-        return dict(
-            period=period,
-            currency=unit[1],
-            total=total,
-            net=entries.get("Net Income"),
-            parts=sorted(parts, key=lambda a: -a[1]),
-        )
-    return info
-
-
-def metadata(d):
-    data = {}
-    for r in d.xpath("//tr[count(td)=2]"):
-        k, v = [clean(el.text_content()) for el in r.xpath("td")]
-        if k in ["Exchange", "CEO", "Founded", "Website"] and v and v != "-":
-            data[k] = v
-    return data
-
-
 HISTORY = {
-    "NFLX": ("Reed Hastings, Marc Randolph", "1997", "https://en.wikipedia.org/wiki/Netflix%2C_Inc."),
+    "NFLX": (
+        "Reed Hastings, Marc Randolph",
+        "1997",
+        "https://en.wikipedia.org/wiki/Netflix%2C_Inc.",
+    ),
     "ZM": ("Eric Yuan", "2011", "https://www.zoom.com/en/about/"),
     "LLY": ("Colonel Eli Lilly", "1876", "https://www.lilly.com/eu/about-lilly"),
-    "MAR": ("J. Willard Marriott, Alice S. Marriott", "1927", "https://www.marriott.com/en-gb/culture-and-values/marriott-family-history.mi"),
+    "MAR": (
+        "J. Willard Marriott, Alice S. Marriott",
+        "1927",
+        "https://www.marriott.com/en-gb/culture-and-values/marriott-family-history.mi",
+    ),
 }
+
+
+ORIGINS = {
+    "KO": {
+        "year": "1892",
+        "founders": "Asa Griggs Candler",
+        "history": "https://en.wikipedia.org/wiki/The_Coca-Cola_Company",
+    },
+    "AXP": {
+        "year": "1850",
+        "founders": "Henry Wells, William G. Fargo, John Warren Butterfield",
+        "history": "https://en.wikipedia.org/wiki/American_Express",
+    },
+    "VRTX": {
+        "year": "1989",
+        "founders": "Joshua Boger, Kevin J. Kinsella",
+        "history": "https://en.wikipedia.org/wiki/Vertex_Pharmaceuticals",
+    },
+    "MDT": {
+        "year": "1949",
+        "founders": "Earl Bakken, Palmer Hermundslie",
+        "history": "https://en.wikipedia.org/wiki/Medtronic",
+    },
+    "ISRG": {
+        "year": "1995",
+        "founders": "Frederic Moll, John Freund, Robert Younge",
+        "history": "https://en.wikipedia.org/wiki/Intuitive_Surgical",
+    },
+    "CPG.L": {
+        "year": "1941",
+        "founders": "Jack Bateman",
+        "history": "https://en.wikipedia.org/wiki/Compass_Group",
+    },
+    "WELL": {
+        "year": "1970",
+        "founders": "Frederic D. Wolfe, Bruce Thompson",
+        "history": "https://en.wikipedia.org/wiki/Welltower",
+    },
+    "6861.T": {
+        "year": "1974",
+        "founders": "Takemitsu Takizaki",
+        "history": "https://en.wikipedia.org/wiki/Keyence",
+    },
+    "PGR": {
+        "year": "1937",
+        "founders": "Jack Green, Joseph M. Lewis",
+        "history": "https://en.wikipedia.org/wiki/Progressive_Corporation",
+    },
+    "MRSH": {
+        "year": "1905",
+        "founders": "Henry W. Marsh, Donald R. McLennan",
+        "history": "https://en.wikipedia.org/wiki/Marsh_McLennan",
+    },
+    "MUV2.DE": {
+        "year": "1880",
+        "founders": "Carl von Thieme, Wilhelm von Finck, Theodor von Cramer-Klett",
+        "history": "https://en.wikipedia.org/wiki/Munich_Re",
+    },
+    "6098.T": {
+        "year": "1960",
+        "founders": "Hiromasa Ezoe",
+        "history": "https://en.wikipedia.org/wiki/Recruit_(company)",
+    },
+    "SECU-B.ST": {
+        "year": "1934",
+        "founders": "Erik Philip-Sörensen",
+        "history": "https://en.wikipedia.org/wiki/Securitas_AB",
+    },
+    "INGM": {
+        "year": "1979",
+        "founders": "Geza Czige, Lorraine Mecca",
+        "history": "https://en.wikipedia.org/wiki/Ingram_Micro",
+    },
+    "VALE": {
+        "year": "1942",
+        "founders": "Brazilian federal government",
+        "history": "https://en.wikipedia.org/wiki/Vale_S.A.",
+    },
+    "CBA.AX": {
+        "year": "1911",
+        "founders": "Australian government",
+        "history": "https://en.wikipedia.org/wiki/Commonwealth_Bank",
+    },
+    "D05.SI": {
+        "year": "1968",
+        "founders": "Government of Singapore",
+        "history": "https://en.wikipedia.org/wiki/DBS_Bank",
+    },
+    "JPM": {
+        "year": "2000",
+        "origin": "Merger of J.P. Morgan & Co. and Chase Manhattan",
+        "history": "https://en.wikipedia.org/wiki/JPMorgan_Chase",
+    },
+    "BAC": {
+        "year": "1998",
+        "origin": "Merger of BankAmerica and NationsBank",
+        "history": "https://en.wikipedia.org/wiki/Bank_of_America",
+    },
+    "AZN": {
+        "year": "1999",
+        "origin": "Merger of Astra and Zeneca",
+        "history": "https://en.wikipedia.org/wiki/AstraZeneca",
+    },
+    "ITUB": {
+        "year": "2008",
+        "origin": "Merger of Banco Itaú and Unibanco",
+        "history": "https://en.wikipedia.org/wiki/Ita%C3%BA_Unibanco",
+    },
+    "IFX.DE": {
+        "year": "1999",
+        "origin": "Separated from Siemens",
+        "history": "https://en.wikipedia.org/wiki/Infineon_Technologies",
+    },
+    "LTM": {
+        "year": "2012",
+        "origin": "Combination of LAN Airlines and TAM",
+        "history": "https://en.wikipedia.org/wiki/LATAM_Airlines",
+    },
+    "KLAC": {
+        "year": "1997",
+        "origin": "Merger of KLA Instruments and Tencor Instruments",
+        "history": "https://en.wikipedia.org/wiki/KLA_Corporation",
+    },
+    "ABBV": {
+        "year": "2013",
+        "origin": "Separated from Abbott Laboratories",
+        "history": "https://en.wikipedia.org/wiki/AbbVie",
+    },
+    "NVO": {
+        "year": "1989",
+        "origin": "Merger of Novo Industri and Nordisk Gentofte",
+        "history": "https://en.wikipedia.org/wiki/Novo_(company)",
+    },
+    "GSK": {
+        "year": "2000",
+        "origin": "Merger of Glaxo Wellcome and SmithKline Beecham",
+        "history": "https://en.wikipedia.org/wiki/GSK_plc",
+    },
+    "MUFG": {
+        "year": "2005",
+        "origin": "Merger of Mitsubishi Tokyo Financial Group and UFJ Holdings",
+        "history": "https://en.wikipedia.org/wiki/MUFG",
+    },
+    "C": {
+        "year": "1998",
+        "origin": "Merger of Citicorp and Travelers Group",
+        "history": "https://en.wikipedia.org/wiki/Citigroup",
+    },
+    "TD": {
+        "year": "1955",
+        "origin": "Merger of the Bank of Toronto and the Dominion Bank",
+        "history": "https://en.wikipedia.org/wiki/Toronto-Dominion_Bank",
+    },
+    "UBS": {
+        "year": "1998",
+        "origin": "Merger of Union Bank of Switzerland and Swiss Bank Corporation",
+        "history": "https://en.wikipedia.org/wiki/UBS",
+    },
+    "ISP.MI": {
+        "year": "2007",
+        "origin": "Merger of Banca Intesa and Sanpaolo IMI",
+        "history": "https://en.wikipedia.org/wiki/Intesa_Sanpaolo",
+    },
+    "LMT": {
+        "year": "1995",
+        "origin": "Merger of Lockheed and Martin Marietta",
+        "history": "https://en.wikipedia.org/wiki/Lockheed_Martin",
+    },
+    "TMO": {
+        "year": "2006",
+        "origin": "Merger of Thermo Electron and Fisher Scientific",
+        "history": "https://en.wikipedia.org/wiki/Thermo_Fisher_Scientific",
+    },
+    "EL.PA": {
+        "year": "2018",
+        "origin": "Combination of Essilor and Luxottica",
+        "history": "https://en.wikipedia.org/wiki/EssilorLuxottica",
+    },
+    "ABBN.SW": {
+        "year": "1988",
+        "origin": "Merger of ASEA and Brown, Boveri & Cie",
+        "history": "https://en.wikipedia.org/wiki/ABB",
+    },
+    "ENR.F": {
+        "year": "2020",
+        "origin": "Separated from Siemens",
+        "history": "https://en.wikipedia.org/wiki/Siemens_Energy",
+    },
+    "IBE.MC": {
+        "year": "1992",
+        "origin": "Merger of Hidroeléctrica Española and Iberduero",
+        "history": "https://en.wikipedia.org/wiki/Iberdrola",
+    },
+    "ENGI.PA": {
+        "year": "2008",
+        "origin": "Merger of Gaz de France and Suez",
+        "history": "https://en.wikipedia.org/wiki/Engie",
+    },
+    "EOAN.DE": {
+        "year": "2000",
+        "origin": "Merger of VEBA and VIAG",
+        "history": "https://en.wikipedia.org/wiki/E.ON",
+    },
+    "UN0.DE": {
+        "year": "2016",
+        "origin": "Separated from E.ON",
+        "history": "https://en.wikipedia.org/wiki/Uniper",
+    },
+    "AD.AS": {
+        "year": "2016",
+        "origin": "Merger of Ahold and Delhaize Group",
+        "history": "https://en.wikipedia.org/wiki/Ahold_Delhaize",
+    },
+    "ELV": {
+        "year": "2004",
+        "origin": "Merger of Anthem and WellPoint Health Networks",
+        "history": "https://en.wikipedia.org/wiki/Elevance_Health",
+    },
+    "COR": {
+        "year": "2001",
+        "origin": "Merger of AmeriSource Health and Bergen Brunswig",
+        "history": "https://en.wikipedia.org/wiki/Cencora",
+    },
+    "STLA": {
+        "year": "2021",
+        "origin": "Merger of PSA Group and Fiat Chrysler Automobiles",
+        "history": "https://en.wikipedia.org/wiki/Stellantis",
+    },
+    "HPQ": {
+        "year": "2015",
+        "origin": "Separated from Hewlett-Packard",
+        "history": "https://en.wikipedia.org/wiki/HP_Inc.",
+    },
+    "SNX": {
+        "year": "2021",
+        "origin": "Merger of Synnex and Tech Data",
+        "history": "https://en.wikipedia.org/wiki/TD_Synnex",
+    },
+}
+
+
+# Use the mapped entity's formation date when articles also list predecessors.
+FORMATIONS = {
+    "BRK-B": ("1955", "Merger of Berkshire Fine Spinning Associates and Hathaway Manufacturing"),
+    "ARM": ("1990", "Joint venture of Acorn Computers, Apple and VLSI Technology"),
+    "XOM": ("1999", "Merger of Exxon and Mobil"),
+    "GEV": ("2024", "Separated from General Electric"),
+    "RTX": ("2020", "Merger of Raytheon and United Technologies’ aerospace businesses"),
+    "PEP": ("1965", "Merger of Pepsi-Cola and Frito-Lay"),
+    "NVS": ("1996", "Merger of Ciba-Geigy and Sandoz"),
+    "MRK": ("1891", "Established as the US subsidiary of Merck in Germany"),
+    "000660.KS": ("1983", "Began as Hyundai Electronics"),
+    "601988.SS": ("1912", "Formed from the former Da-Qing Bank"),
+    "WFC": ("1998", "Merger of Norwest and Wells Fargo"),
+    "COP": ("2002", "Merger of Conoco and Phillips Petroleum"),
+    "PSX": ("2012", "Separated from ConocoPhillips"),
+    "7201.T": ("1933", "Established as Jidosha Seizo, renamed Nissan Motor in 1934"),
+}
+FOUNDING_YEARS = {"WOW.AX": "1924", "F": "1903", "005380.KS": "1967", "002594.SZ": "1995", "005930.KS": "1969"}
 
 
 def snapshot():
@@ -389,45 +462,27 @@ def snapshot():
             if w.get("founders"):
                 w["founders"] = w["founders"].replace(" ,", ",").replace(",,", ",")
             item.update(w)
-        profile = CACHE / (key + "-company")
-        report = CACHE / (key + "-financials")
-        if profile.exists():
-            doc = html.fromstring(profile.read_bytes().decode())
-            meta = metadata(doc)
-            title = doc.xpath("string(//title)")
-            name = re.sub("[^a-z0-9]", "", c["name"].lower())
-            match = (
-                name in re.sub("[^a-z0-9]", "", title.lower())
-                or c["domain"].lower() in meta.get("Website", "").lower()
-            )
-            if not match and key not in VERIFIED:
-                print("review", key, c["name"], title[:50], meta.get("Website", ""))
-            if match or key in VERIFIED:
-                item["profile"] = page(c) + "company/"
-                if "Founded" in meta and re.fullmatch(r"\d{4}", meta["Founded"]):
-                    item.setdefault("year", meta["Founded"])
-                if report.exists():
-                    doc = html.fromstring(report.read_bytes().decode())
-                    try:
-                        entry = annual(doc)
-                    except (IndexError, ValueError):
-                        entry = {}
-                    if entry:
-                        entry.update(
-                            url=page(c) + "financials/",
-                            checked=datetime.date.fromtimestamp(
-                                report.stat().st_mtime
-                            ).isoformat(),
-                        )
-                        if "parts" in entry or not item.get("annual", {}).get("parts"):
-                            item["annual"] = entry
         if key == "005930.KS":
             item["year"] = "1969"
         if key == "KEP":
             item.pop("year", None)
         if key in HISTORY:
             item["founders"], item["year"], item["history"] = HISTORY[key]
-        for k in ("hq", "ceo"):
+        item.update(ORIGINS.get(key, {}))
+        if key in FOUNDING_YEARS:
+            item["year"] = FOUNDING_YEARS[key]
+        if key in FORMATIONS:
+            item["year"], item["origin"] = FORMATIONS[key]
+        if "origin" in item:
+            item.pop("founders", None)
+        if key == "MRK":
+            item["wiki"] = "https://en.wikipedia.org/wiki/Merck_%26_Co."
+        if key == "ARM":
+            item["history"] = "https://support.arm.com/documentation/den0013/latest/Introduction/History"
+        if key == "OPENAI":
+            item["founders"] = "Sam Altman, Elon Musk, Greg Brockman, Ilya Sutskever, Trevor Blackwell, Vicki Cheung, Andrej Karpathy, Durk Kingma, John Schulman, Pamela Vagata, Wojciech Zaremba"
+            item["history"] = "https://openai.com/index/introducing-openai/"
+        for k in ("hq", "ceo", "annual", "profile"):
             item.pop(k, None)
         if item:
             result[key] = item
@@ -438,25 +493,16 @@ def snapshot():
         sum("founders" in a for a in result.values()),
         "Year",
         sum("year" in a for a in result.values()),
-        "Annual",
-        sum("annual" in a for a in result.values()),
-        "Splits",
-        sum("parts" in a.get("annual", {}) for a in result.values()),
     )
     temp = out.with_suffix(".tmp")
     temp.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf8")
     temp.replace(out)
 
 
-VERIFIED = set(
-    "BG INGM 2317.TW 1398.HK NU SPCX BN 0267.HK 000880.KS BUD FMX BX SYK ITX.MC RMS.PA 600362.SS UNP 600028.SS MUV2.DE 601319.SS 8750.T 300750.SZ 8058.T ACS.MC 601669.SS".split()
-)
 if __name__ == "__main__":
     import sys
 
     if "--cached" not in sys.argv:
-        fetch()
-    if "--history" in sys.argv:
         wiki_all()
         missing()
     snapshot()

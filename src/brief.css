@@ -51,29 +51,6 @@
 .brief .known button:hover {
   background: #d3ede8;
 }
-.scaleFacts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 16px 0 0;
-  border-block: 1px solid #dce7ed;
-  padding: 13px 0;
-}
-.scaleFacts div {
-  display: grid;
-  gap: 5px;
-}
-.brief .scaleFacts small,
-.brief .asOf {
-  color: #526c80;
-  font-size: 11px;
-}
-.scaleFacts b {
-  font-size: 16px;
-  letter-spacing: -0.45px;
-  line-height: 1.2;
-}
 .brief summary {
   display: flex;
   align-items: center;
@@ -89,85 +66,20 @@
 .brief details[open] > summary svg {
   transform: rotate(180deg);
 }
-.brief .mix summary {
-  padding: 13px 0;
-  border-bottom: 1px solid #dce7ed;
-}
-.brief .mix summary small {
-  margin-left: auto;
-  font-size: 11px;
-  color: #536d7d;
-}
-.mixBody {
-  padding: 10px 0;
-  border-bottom: 1px solid #dce7ed;
-}
-.mixBar {
+
+.briefLinks {
   display: flex;
-  overflow: hidden;
-  border-radius: 5px;
-  height: 12px;
-  gap: 2px;
-  margin: 12px 0;
-}
-.mixLine,
-.mixTotal {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  line-height: 1.4;
-  padding: 4px 0;
-}
-.mixLine span,
-.mixTotal span {
-  margin-right: auto;
-}
-.mixLine i {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 3px;
-}
-.mixLine small {
-  font-size: 11px;
-  color: #516a7d;
-  width: 46px;
-  text-align: right;
-  flex: none;
-}
-.mixLine b,
-.mixTotal strong {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.mixTotal.bottom {
+  gap: 18px;
   border-top: 1px solid #dce7ed;
-  padding-top: 10px;
-  margin-top: 8px;
+  margin-top: 16px;
+  padding: 12px 0;
 }
-.brief .credit summary {
-  font-size: 12px;
-  font-weight: 550;
-  color: #587080;
-  padding: 11px 0;
-}
-.brief .credit small {
-  display: block;
-  font-size: 11px;
-  line-height: 1.5;
-  margin: 6px 0;
-  color: #536d7d;
-}
-.profile .brief a {
-  font-size: 12px;
-  display: flex;
-  width: fit-content;
-  line-height: 1.4;
-  margin-top: 6px;
-}
-.profile .brief .mixBody a {
-  margin-top: 9px;
+.profile .briefLinks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  font-size: 13px;
 }
 .profile .showcase {
   margin-top: 0;
@@ -181,12 +93,5 @@
   }
   .brief .known h3 {
     margin-top: 12px;
-  }
-  .scaleFacts {
-    padding: 10px 0;
-    margin-top: 12px;
-  }
-  .scaleFacts b {
-    font-size: 15px;
   }
 }

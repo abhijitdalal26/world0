@@ -55,9 +55,9 @@ New sessions start in daylight and cycle through sunset, night and dawn every 20
 
 ## Company overview
 
-Select an island for a short introduction, founding history where available, products and scale. Expand the annual figures to see the reporting currency, year and source. Segment rows appear only when they add up to annual revenue within rounding tolerance. The trailing 12 months can cover a different period.
+Select an island for a short introduction, founding history where available, and recognizable products. The Financials link opens the external company data page. Private companies link to their funding source.
 
-The Pages workflow checks public metrics daily and caches annual figures from [Stock Analysis](https://stockanalysis.com/) monthly. Run `python scripts/briefs.py` to refresh the annual snapshot, optionally with `--history` for Wikipedia infoboxes. Review history changes before committing, especially for merged companies. Use `--cached` for an offline rebuild. Unavailable reports retain the last usable figures.
+Run python scripts/briefs.py to refresh founding history. Add --cached to rebuild from the local cache.
 
 ## People on the islands
 

@@ -37,25 +37,6 @@ jobs:
       - name: Refresh public financial data
         if: github.event_name != 'push'
         run: python scripts/refresh.py
-      - id: calendar
-        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/restore@v4
-        id: reports
-        with:
-          path: scripts/company-facts.json
-          key: company-reports-v1-${{ hashFiles('scripts/company-facts.json', 'scripts/briefs.py') }}-${{ steps.calendar.outputs.month }}
-          restore-keys: company-reports-v1-${{ hashFiles('scripts/company-facts.json', 'scripts/briefs.py') }}-
-      - name: Refresh annual reports monthly
-        if: github.event_name != 'push' && steps.reports.outputs.cache-hit != 'true'
-        id: collect
-        continue-on-error: true
-        timeout-minutes: 18
-        run: python scripts/briefs.py
-      - uses: actions/cache/save@v4
-        if: steps.collect.outcome == 'success'
-        with:
-          path: scripts/company-facts.json
-          key: ${{ steps.reports.outputs.cache-primary-key }}
       - name: Check leaders against Wikidata (report only)
         if: github.event_name != 'push'
         continue-on-error: true

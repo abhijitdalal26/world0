@@ -1303,7 +1303,7 @@ function App({ world }: { world: World }) {
                 </div>
               </div>
               {district < 0 ? (
-                <CompanyBrief company={company} pick={pickProduct} fetched={world.fetched} />
+                <CompanyBrief company={company} pick={pickProduct} />
               ) : (
                 <p>{company.about}</p>
               )}

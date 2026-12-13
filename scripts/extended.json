@@ -18,7 +18,7 @@
 {"id":"688825.SS","name":"CXMT","sector":"Chips","about":"Memory, processors and storage technology","divisions":["Design","Testing","Engineering"],"domain":"www.cxmt.com"},
 {"id":"TXN","name":"Texas Instruments","sector":"Chips","about":"Memory, processors and storage technology","divisions":["Design","Testing","Engineering"],"domain":"www.ti.com"},
 {"id":"2454.TW","name":"MediaTek","sector":"Chips","about":"Memory, processors and storage technology","divisions":["Design","Testing","Engineering"],"domain":"www.mediatek.com"},
-{"id":"ARM","name":"Arm Holdings","sector":"Chips","about":"Memory, processors and storage technology","divisions":["Design","Testing","Engineering"],"domain":"www.arm.com"},
+{"id":"ARM","name":"Arm Holdings","sector":"Chips","about":"Processor designs and chip architecture licensing","divisions":["Design","Testing","Engineering"],"domain":"www.arm.com"},
 {"id":"ADI","name":"Analog Devices","sector":"Chips","about":"Memory, processors and storage technology","divisions":["Design","Testing","Engineering"],"domain":"www.analog.com"},
 {"id":"MRVL","name":"Marvell Technology","sector":"Chips","about":"Memory, processors and storage technology","divisions":["Design","Testing","Engineering"],"domain":"www.marvell.com"},
 {"id":"STX","name":"Seagate Technology","sector":"Chips","about":"Memory, processors and storage technology","divisions":["Design","Testing","Engineering"],"domain":"www.seagate.com"},
