@@ -466,15 +466,22 @@ export function createView(
     );
   }
   // Orthographic hit testing in local street coordinates, only on pointer events.
+  function campusInView() {
+    if (mode.selected) return mode.selected;
+    if (!focusId || mode.chain || mode.panel) return "";
+    const radius = byId(focusId).r * px;
+    return radius >= Math.min(w, h) * 0.32 ? focusId : "";
+  }
   function lotAt(x: number, y: number) {
+    const id = campusInView();
     if (
-      !mode.selected ||
+      !id ||
       mode.chain ||
       launchStart !== null ||
       root.dataset.immersive === "true"
     )
       return -1;
-    const i = byId(mode.selected),
+    const i = byId(id),
       unit = i.r / 5;
     if (unit * px < 14) return -1;
     const [a, b] = onPlane(x, y, cam);
@@ -571,7 +578,10 @@ export function createView(
         const r = canvas.getBoundingClientRect(),
           i = pick(e.clientX - r.left, e.clientY - r.top);
         const j = lotAt(e.clientX - r.left, e.clientY - r.top);
-        if (j >= 0) inspect(j);
+        if (j >= 0) {
+          if (!mode.selected) choose(campusInView());
+          inspect(j);
+        }
         else if (i && i.company.id !== mode.selected) choose(i.company.id);
       }
     },
@@ -649,6 +659,7 @@ export function createView(
     }
     const next = closest[0]?.id ?? "";
     if (next !== focusId) {
+      hovered = -1;
       focusId = next;
       shortcuts = [];
       workers = pool.get(next);
@@ -1048,7 +1059,8 @@ export function createView(
         "px) translate(-50%,-100%)";
     }
     // A shared address gets one name, with departments taking priority.
-    const selectedCampus = mode.selected && byId(mode.selected);
+    const campusId = campusInView();
+    const selectedCampus = campusId && byId(campusId);
     const phone = w < 720;
     const shown = new Set<number>();
     if (
@@ -1089,14 +1101,19 @@ export function createView(
           phone ? 49 : 85,
           (phone ? 7 : 10) + label.length * (phone ? 2.95 : 3.45),
         );
-        const cy = y - (phone ? 14 : 17);
-        if (cy > h || !fitsName(x, cy, half, w, phone ? 54 : 60, occupied))
-          continue;
+        const mid = y - (phone ? 14 : 17);
+        if (mid > h) continue;
+        const offset = [0, -32, 32].find(d =>
+          mid + d < h - 12 && fitsName(x, mid + d, half, w, phone ? 54 : 60, occupied)
+        );
+        if (offset === undefined) continue;
+        const cy = mid + offset;
         if (hint.textContent !== label) hint.textContent = label;
+        hint.dataset.campus = campusId;
         hint.dataset.part = String(j);
         hint.style.width = 2 * half + "px";
         hint.style.transform =
-          "translate(" + x + "px," + y + "px) translate(-50%,-100%)";
+          "translate(" + x + "px," + (y + offset) + "px) translate(-50%,-100%)";
         shown.add(k);
         occupied.push([x, cy, half, phone ? 13 : 16]);
       }

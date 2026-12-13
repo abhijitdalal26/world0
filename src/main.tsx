@@ -949,7 +949,11 @@ function App({ world }: { world: World }) {
               key={"plot-" + lot}
               hidden
               data-part=""
-              onClick={(e) => pickProduct(Number(e.currentTarget.dataset.part))}
+              onClick={(e) => {
+                const { campus, part } = e.currentTarget.dataset;
+                if (campus && campus !== sel) visit(campus);
+                pickProduct(Number(part));
+              }}
             />
           ))}
         </div>
