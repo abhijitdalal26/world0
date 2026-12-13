@@ -81,7 +81,7 @@ const logo = (c: Company) => (
   <img
     loading="lazy"
     className="brand"
-    src={"/marks/" + c.id + ".png"}
+    src={"./marks/" + c.id + ".png"}
     alt=""
     draggable={false}
   />
@@ -496,7 +496,7 @@ function App({ world }: { world: World }) {
       <header>
         <button
           className="home"
-          aria-label="Islescope home"
+          aria-label="World0 home"
           onClick={() => {
             go("Technology");
             setCampus(true);
@@ -504,8 +504,8 @@ function App({ world }: { world: World }) {
             setFlat(failed);
           }}
         >
-          <img src="/atlas.svg" alt="" />
-          Isle<span>scope</span>
+          <img src="./atlas.svg" alt="" />
+          World<span>0</span>
         </button>
         <button
           data-pop
@@ -643,7 +643,7 @@ function App({ world }: { world: World }) {
                       >
                         <img
                           className="brand"
-                          src={"/" + hit.host.photo + ".png"}
+                          src={"./" + hit.host.photo + ".png"}
                           alt=""
                         />
                         <div>
@@ -985,8 +985,8 @@ function App({ world }: { world: World }) {
                 alt=""
                 src={
                   lineup[0].name === "Elon Musk"
-                    ? "/elon-marker.png"
-                    : "/" + lineup[0].photo + ".png"
+                    ? "./elon-marker.png"
+                    : "./" + lineup[0].photo + ".png"
                 }
               />
             </>
@@ -1018,7 +1018,7 @@ function App({ world }: { world: World }) {
               </button>
               <img
                 key={person.photo}
-                src={"/" + person.photo + ".png"}
+                src={"./" + person.photo + ".png"}
                 alt={person.name}
               />
               <h2>{person.name}</h2>
@@ -1361,7 +1361,7 @@ function App({ world }: { world: World }) {
                 <div className="leadStrip">
                   {lineup.map((entry, index) => (
                     <button key={entry.name} onClick={() => showPerson(index)}>
-                      <img alt="" src={"/" + entry.photo + ".png"} />
+                      <img alt="" src={"./" + entry.photo + ".png"} />
                       <span>
                         {entry.name}
                         <small>{entry.role}</small>
@@ -1375,7 +1375,7 @@ function App({ world }: { world: World }) {
                   className="guestPick"
                   onClick={() => setActiveHost(guest)}
                 >
-                  <img src={"/" + guest.photo + ".png"} alt="" />
+                  <img src={"./" + guest.photo + ".png"} alt="" />
                   <span>
                     <small>Guest creator</small>
                     {guest.name}
@@ -2079,7 +2079,7 @@ const container = createRoot(document.getElementById("root")!);
 let previous = "";
 async function load() {
   try {
-    const data: World = await fetch("/world.json", { cache: "no-store" }).then(
+    const data: World = await fetch("./world.json", { cache: "no-store" }).then(
       (r) => r.json(),
     );
     if (!data.companies.length || previous === data.fetched) return;

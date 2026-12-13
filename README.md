@@ -1,6 +1,25 @@
-# Islescope
+# World0
 
-Explore companies as 3D islands, visit product exhibits and follow documented supply routes. Built with React, TypeScript, Three.js and Vite. A data snapshot is included for local exploration.
+**What if companies were countries?**
+
+[Explore World0](https://abhijitdalal26.github.io/world0/) · [How the map works](#how-the-map-works) · [Run locally](#run-locally)
+
+World0 (pronounced *World Zero*) turns more than 400 companies into a 3D archipelago. Visit Apple's ring-shaped campus, watch a launch at SpaceX or follow a chip from a manufacturer to a customer. Switch the map from valuation to workforce and see which islands grow.
+
+[![World0's technology islands, including Apple, NVIDIA, Samsung, Alphabet and Microsoft](docs/world0.png)](https://abhijitdalal26.github.io/world0/)
+
+## Try a first trip
+
+1. Press `/` and search for **ASML**. Open **Products & activities** and choose **YieldStar 500** to see how chipmakers check wafer alignment.
+2. Search for **Powerwall** to visit Tesla's energy business. Use **More** on the company overview to read about its other work.
+3. Open **Supply chains** and choose a route. The source link explains the relationship behind it.
+4. Choose **Compare** to put two companies side by side. Use the minimap to return to the world view.
+
+## How the map works
+
+World0 groups companies by sector. The default campus view blends valuation, employee count and revenue, then adjusts for the type of work. A factory and a software office have different space requirements. The resulting islands are illustrations. Their areas do not represent acreage, and the tiny workers do not represent department headcounts.
+
+The app uses React, TypeScript, Three.js and Vite. Python prepares a static snapshot, so exploring the published map requires only a browser.
 
 ## Run locally
 
@@ -17,7 +36,7 @@ npm start
 
 Use `npm run dev` for frontend editing. This Vite-only mode reads the saved snapshot. Use `npm run refresh` for a manual data refresh. Run `npm test` for the geometry and catalogue checks and `python -m unittest discover -s tests` for the failed refresh test.
 
-## Explore
+## Controls and map details
 
 - Start in Technology. Choose a sector or World view to travel. Search with / and select a company, brand or product. Arrow keys pan the focused map. Shift-drag rotates it.
 - Campus is the default. Its area score blends ratios raised to 0.8 for valuation relative to $1T (50%), employee count relative to 180,000 (25%) and revenue relative to $300B (25%). The valuation term substitutes for each missing input. Apply a land factor of 1, 1.3, 1.8 or 2.5 according to activity in `src/campus.ts`. These choices model space needs and are not measurements. Ranking, search and hover use valuation on this layer.
@@ -35,7 +54,11 @@ The sun button controls the 20-minute lighting cycle and individual presets. New
 
 Find SpaceX or Blue Origin and select Launch pad, then Start launch. The countdown and flight are replayable visual illustrations. Ambient scenes include delivery vehicles, conveyors, wind turbines, and cloud cooling systems. Reduced motion freezes ambient activity. Launch playback is always opt-in.
 
-The compiled files in `dist` can also run on a static HTTP server at its web root. This edition reads the packaged snapshot. The Python server is required for scheduled refreshes. Rebuild before packaging new static data.
+## Publishing
+
+[GitHub Actions](https://github.com/abhijitdalal26/world0/actions/workflows/pages.yml) tests and publishes `dist/` to GitHub Pages on pushes to `main`. Push builds use the committed snapshot. A daily run scheduled for 05:23 UTC and manual workflow runs fetch fresh public metrics before building. If a refresh or test fails, the prior deployment stays online. Check the map's data date for snapshot freshness. Product descriptions and private estimates are curated separately.
+
+For a static copy, run `npm run build` followed by `python scripts/package_static.py`. Serve the contents of `output/World0-static.zip` over HTTP. Relative asset paths support deployment under a project URL.
 
 ## Data and limits
 
@@ -44,7 +67,7 @@ The selected universe includes listed groups screened for $100B market cap, $50B
 - [CompaniesMarketCap](https://companiesmarketcap.com/) supplies public financial and employee data from four CSV exports. The previous snapshot survives a rejected refresh. Domain and source links are local catalogue metadata. Market prices are delayed. Reporting definitions and time windows vary. Earnings refers to pretax earnings.
 - `scripts/refresh.py` records retrieval time, plus specific fallbacks for BNP Paribas and Anthropic based on their disclosures. The map omits missing metrics. Company profiles and the comparison tool show a dash where a comparable figure is unavailable.
 - `scripts/companies.txt` and `scripts/extended.json` hold the public selection and descriptive labels. `scripts/private.json` holds selected private companies with dated valuations of at least $10B and individual sources. Dates on directory estimates indicate the listing snapshot. Private figures, ownership, supply connections in `scripts/routes.json` and listing status require manual review. The Valuation layer combines market capitalizations and selected private estimates for scale only.
-- The app uses local company marks from CompaniesLogo via CompaniesMarketCap and website favicons. They remain the property of their owners. Review data and branding permissions before any public redistribution.
+- The app uses local company marks from CompaniesLogo via CompaniesMarketCap and website favicons. They remain the property of their owners. Check the original terms before reusing third-party content.
 
 Only the built files and the public snapshot are served. No other project, credentials, cloud database or API key are needed.
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX, Music2 } from "lucide-react";
 
-const key = "islescope.music";
+const key = "world0.music";
 function preference() {
   try {
     return localStorage.getItem(key) !== "off";
@@ -68,7 +68,7 @@ export function Soundtrack() {
     <div className="soundtrack">
       <audio
         ref={audio}
-        src="/exploration.mp3"
+        src="./exploration.mp3"
         loop
         preload="none"
         onPlaying={() => {

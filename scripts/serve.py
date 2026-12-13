@@ -45,5 +45,5 @@ if __name__=='__main__':
         raise SystemExit('Build the app with npm run build first.')
     server=ThreadingHTTPServer(('127.0.0.1',4173), AtlasHandler)
     threading.Thread(target=refresh_loop, daemon=True).start()
-    print('Islescope at http://localhost:4173',flush=True)
+    print('World0 at http://localhost:4173',flush=True)
     server.serve_forever()

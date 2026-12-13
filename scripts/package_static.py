@@ -1,4 +1,4 @@
-"""Bundle a verified production tree for serving from the root of a static host."""
+"""Bundle a verified production tree for serving from a static host."""
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 import json
@@ -6,7 +6,7 @@ import re
 
 base = Path(__file__).resolve().parents[1]
 dist = base / "dist"
-out = base / "output" / "Islescope-static.zip"
+out = base / "output" / "World0-static.zip"
 out.parent.mkdir(exist_ok=True)
 world = json.loads((dist / "world.json").read_text(encoding="utf8"))
 html = (dist / "index.html").read_text(encoding="utf8")
@@ -20,7 +20,7 @@ files.update(["models/ApplePark.glb","models/NvidiaCampus.glb"])
 files.update(name+".png" for name in "satya jensen sam mark sundar jeff bill dario tim john".split())
 files.update("marks/" + c["id"] + ".png" for c in world["companies"])
 files.update(p.relative_to(dist).as_posix() for p in (dist / "assets").iterdir() if p.is_file())
-assert all(src in files for src in re.findall(r'(?:src|href)="/([^"]+)"',html))
+assert all(src in files for src in re.findall(r'(?:src|href)="(?:\./|/)?([^"]+)"',html))
 with ZipFile(out, "w", ZIP_DEFLATED) as z:
     for filename in sorted(files):
         z.write(dist / filename, filename)

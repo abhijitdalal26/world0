@@ -33,7 +33,7 @@ export function GuidePortrait() {
       const { GLTFLoader } =
         await import("three/examples/jsm/loaders/GLTFLoader.js");
       if (done) return;
-      const gltf = await new GLTFLoader().loadAsync("/models/Volt.glb");
+      const gltf = await new GLTFLoader().loadAsync("./models/Volt.glb");
       if (done) {
         dispose(gltf.scene);
         return;

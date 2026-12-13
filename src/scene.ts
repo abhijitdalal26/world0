@@ -594,7 +594,7 @@ export function createView(
         const [asset, zOffset] = landmarks[i.company.id];
         import("three/examples/jsm/loaders/GLTFLoader.js")
           .then(({ GLTFLoader }) =>
-            new GLTFLoader().loadAsync("/models/" + asset + ".glb"),
+            new GLTFLoader().loadAsync("./models/" + asset + ".glb"),
           )
           .then(({ scene: model }) => {
             if (controller.signal.aborted) {

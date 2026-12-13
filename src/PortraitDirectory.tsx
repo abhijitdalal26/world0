@@ -39,7 +39,7 @@ export function HostDialog({
         >
           <X />
         </button>
-        <img alt={host.name} src={"/" + host.photo + ".png"} />
+        <img alt={host.name} src={"./" + host.photo + ".png"} />
         <h2>{host.name}</h2>
         <p>{host.role}</p>
         <a href={host.source} target="_blank" rel="noopener noreferrer">
@@ -63,7 +63,7 @@ export function PortraitDirectory({
     foldName(p.name + " " + p.role + " " + company).includes(q);
   const item = (p: Person, action: () => void, company?: string) => (
     <button key={p.name + company} className="portraitItem" onClick={action}>
-      <img alt="" loading="lazy" src={"/" + p.photo + ".png"} />
+      <img alt="" loading="lazy" src={"./" + p.photo + ".png"} />
       <span>
         <strong>{p.name}</strong>
         <small>
