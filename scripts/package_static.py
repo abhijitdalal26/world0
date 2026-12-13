@@ -16,6 +16,8 @@ roster=json.loads((base/"src/leadership.json").read_text(encoding="utf8"))
 for line in [*roster["people"].values(),roster["hosts"]]:
     files.update(person["photo"].replace("portraits/", "figures/")+".png" for person in line)
 files.update("models/figures/" + p.name for p in (dist / "models/figures").glob("*.glb"))
+studio = json.loads((base / "src/studioPeople.json").read_text(encoding="utf8"))
+files.update(f"figures/studio/{slug}.png" for slug in studio)
 files.add("elon-marker.png")
 files.update(["models/ApplePark.glb","models/NvidiaCampus.glb"])
 files.update(name+".png" for name in "satya jensen sam mark sundar jeff bill dario tim john".split())

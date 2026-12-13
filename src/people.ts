@@ -1,3 +1,4 @@
+import studioPeople from "./studioPeople.json";
 import roster from "./leadership.json";
 export type Person = {
   name: string;
@@ -8,8 +9,11 @@ export type Person = {
 };
 export const people: Record<string, Person[]> = roster.people;
 export const hosts: Person[] = roster.hosts;
-export const figureFor = (person: Person) =>
-  "./" + person.photo.replace("portraits/", "figures/") + ".png";
+const studioPhotos = new Set(studioPeople.map((slug) => "portraits/" + slug));
+export function figureFor(person: Person) {
+  const folder = studioPhotos.has(person.photo) ? "figures/studio/" : "figures/";
+  return "./" + person.photo.replace("portraits/", folder) + ".png";
+}
 
 // Editorial picks, never employee assignments. A new session restarts the rotation.
 export const guestPicks: Record<string, string[]> = {
