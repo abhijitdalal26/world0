@@ -1921,7 +1921,9 @@ main[data-immersive=true] .maptools:not(.expanded) {bottom:max(15px,env(safe-are
 main[data-immersive=true] .miniworld > svg:first-child {display:block;}
 main[data-immersive=true] .miniworld {display:block;top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:12px;}
 @media(max-width:719px){
-  main[data-immersive=true] .miniworld {width:84px;}
+  main[data-immersive=true] .miniworld {width:98px;}
+  main[data-immersive=true] .miniworld span {gap:4px;white-space:nowrap;}
+  main[data-immersive=true] .miniworld > svg:first-child {margin-inline:auto;}
   main[data-immersive=true] .miniworld > svg:first-child {height:44px;}
 }
 main[data-immersive=true] .lines * {pointer-events:none;}

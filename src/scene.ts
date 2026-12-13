@@ -962,6 +962,7 @@ export function createView(
     });
     sun.shadow.camera.updateProjectionMatrix();
     shadowDirty = true;
+    const immersive = root.dataset.immersive === "true";
     const boxes: number[][] = [];
     const distant =
       cam.span > 125 || (mode.sector === "World" && cam.span > 99);
@@ -985,7 +986,7 @@ export function createView(
       const z = Math.min(...region.map((i) => i.z + i.r * 0.15));
       const [a, b] = project(mid, 0, z);
       if (
-        b < (root.dataset.immersive === "true" ? 35 : w < 1100 ? 140 : 106) ||
+        b < (immersive ? 35 : w < 1100 ? 140 : 106) ||
         (w < 720 &&
           boxes.some(([x, y]) => Math.abs(a - x) < 72 && Math.abs(b - y) < 25))
       ) {
@@ -1149,7 +1150,7 @@ export function createView(
         i.z - i.r * 0.27,
       );
       const ty =
-        !mode.chain && tx < (w >= 971 ? 430 : 215) && top > 28 && top < 127
+        !immersive && !mode.chain && tx < (w >= 971 ? 430 : 215) && top > 28 && top < 127
           ? Math.max(127, top)
           : top;
       const small =
@@ -1167,7 +1168,7 @@ export function createView(
         (rad > 14 || focus) &&
         tx > 9 &&
         tx < w - 9 &&
-        ty > (w < 1100 ? 148 : 114) &&
+        ty > (immersive ? 0 : w < 1100 ? 148 : 114) &&
         ty < h - 5 &&
         !mode.selected &&
         (!mode.chain || focus);
@@ -1187,6 +1188,8 @@ export function createView(
                 ),
           height = expanded ? 56 : small ? 35 : 44;
         if (
+          ty < height + 5 ||
+          (immersive && tx + width / 2 > w - 68 && ty - height < 68) ||
           tx < width * 0.37 ||
           tx > w - width * 0.37 ||
           boxes.some(
