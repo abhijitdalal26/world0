@@ -830,7 +830,7 @@ export function createView(
   // Each visible waterfront owns its figures, including visiting hosts.
   const standing = standingFigures(scene, () => {
     dirty = true;
-  });
+  }, reduced);
   const occupied: number[][] = [];
   let shortcuts: number[] = [];
   const localPoint = new T.Vector3();
@@ -1538,6 +1538,7 @@ export function createView(
       renderer.shadowMap.needsUpdate = renderer.shadowMap.enabled;
       shadowDirty = false;
     }
+    standing.animate(t, px, cam.yaw);
     renderer.render(scene, camera);
     if (star && mode.district === 2 && launchStart !== null)
       inSpace.render(

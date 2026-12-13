@@ -1,3 +1,4 @@
+import { jointedFigure, leaderMotion, animatedLeaders } from "./leaderMotion";
 import { batchFigure } from "./batchFigure";
 import * as T from "three";
 import { facing, ground } from "./terrain";
@@ -18,7 +19,17 @@ export function waterfrontSpot(index: number): [number, number, number] {
 
 // One fixed waterfront spot per person. The model and contact shadow
 // share an origin. The clickable tag follows the projected model bounds.
-export function standingFigures(scene: T.Scene, refresh: () => void) {
+export function standingFigures(
+  scene: T.Scene,
+  refresh: () => void,
+  reduced = false,
+) {
+  const motions = new Map<T.Group, ReturnType<typeof leaderMotion>>();
+  const visible = new Set<T.Group>();
+  function animate(t: number, px: number, yaw: number) {
+    for (const group of visible)
+      motions.get(group)!.update(t, px * group.scale.x, yaw - group.rotation.y);
+  }
   const figures = new Map<string, T.Group>();
   const assets = new Map<string, Promise<T.Group>>();
   const lastVisitor = new Map<string, string>();
@@ -26,6 +37,7 @@ export function standingFigures(scene: T.Scene, refresh: () => void) {
   const bounds = new T.Box3(),
     point = new T.Vector3();
   function clear() {
+    visible.clear();
     for (const item of figures.values()) item.visible = false;
   }
   function place(
@@ -45,14 +57,19 @@ export function standingFigures(scene: T.Scene, refresh: () => void) {
       const target = new T.Group();
       target.name = "Standing " + slug;
       figures.set(key, target);
+      const move = !reduced && animatedLeaders.includes(slug);
       let asset = assets.get(slug);
       if (!asset) {
         asset = import("three/examples/jsm/loaders/GLTFLoader.js")
           .then(({ GLTFLoader }) =>
-            new GLTFLoader().loadAsync("./models/standing/" + slug + ".glb"),
+            new GLTFLoader().loadAsync(
+              (move ? "./models/figures/" : "./models/standing/") +
+                slug +
+                ".glb",
+            ),
           )
           .then(({ scene }) => {
-            const model = batchFigure(scene);
+            const model = move ? jointedFigure(scene) : batchFigure(scene);
             clay(model);
             model.traverse((n) => {
               if (!(n instanceof T.Mesh)) return;
@@ -77,6 +94,7 @@ export function standingFigures(scene: T.Scene, refresh: () => void) {
           const factor = height / (bounds.max.y - bounds.min.y);
           model.scale.multiplyScalar(factor);
           model.position.y = -bounds.min.y * factor;
+          if (move) motions.set(target, leaderMotion(model, slug));
           const shade = new T.Mesh(
             new T.PlaneGeometry(0.72, 0.42),
             new T.ShaderMaterial({
@@ -110,6 +128,11 @@ export function standingFigures(scene: T.Scene, refresh: () => void) {
     group.rotation.y = angle - 0.18;
     group.scale.setScalar(unit);
     group.visible = true;
+    if (motions.has(group)) {
+      point.copy(group.position).project(camera);
+      if (Math.abs(point.x) < 1.08 && Math.abs(point.y) < 1.2)
+        visible.add(group);
+    }
     if (!button) return true;
     group.updateMatrixWorld(true);
     const model = group.children[0];
@@ -252,5 +275,5 @@ export function standingFigures(scene: T.Scene, refresh: () => void) {
     );
     if (guest) draw(guest, list.length, guestButton, true);
   }
-  return { clear, show, dispose };
+  return { clear, show, dispose, animate };
 }
