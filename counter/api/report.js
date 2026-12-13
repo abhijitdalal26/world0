@@ -8,7 +8,7 @@ function safe(text) {
 function table(title, data, unit, labels = {}) {
   const rows = Object.entries(data).sort((a, b) => b[1] - a[1]);
   const sum = rows.reduce((s, [, n]) => s + n, 0);
-  return `<article><h2>${title}</h2><small>${sum} ${unit}</small>${rows.length ? '<div class="scroll">' + rows.map(([key, n]) => `<div class="row"><span>${safe(labels[key] ?? key)}</span><b>${n}</b></div><progress max="${rows[0][1]}" value="${n}"></progress>`).join("") + "</div>" : "<p>No data yet</p>"}</article>`;
+  return `<article><h2>${title}</h2><small>${sum} ${sum === 1 ? unit.slice(0,-1) : unit}</small>${rows.length ? '<div class="scroll">' + rows.map(([key, n]) => `<div class="row"><span>${safe(labels[key] ?? key)}</span><b>${n}</b></div><progress max="${rows[0][1]}" value="${n}"></progress>`).join("") + "</div>" : "<p>No data yet</p>"}</article>`;
 }
 import { indiaHour, reportMonth } from "../storage.js";
 
@@ -48,12 +48,12 @@ export default async function report(req, res) {
   h2{margin:0 0 6px;font-size:19px}small{color:#526778}
   section{gap:18px}strong{margin-top:6px}progress{width:100%;margin:4px 0}
   </style>
-  <h1>World0 · Page loads</h1>
+  <h1>World0 · Traffic</h1>
   <form><input type="month" aria-label="Month" name="month" value="${month}"> <button>View month</button></form>
   <section><div>Monthly page loads<strong>${total}</strong></div>${month === now.slice(0, 7) ? `<div>Today<strong>${days[now.slice(0, 10)] || 0}</strong></div><div>This hour<strong>${hours[now] || 0}</strong></div>` : ""}</section>
   <div class="grid">
-   <article>Estimated unique browsers<strong>${stats.eligible ? stats.unique : "�"}</strong><small>First visit this month on this browser</small></article>
-   <article>Average active time<strong>${stats.tracked ? Math.round(stats.seconds / stats.tracked) + "s" : "�"}</strong><small>Per measured page load</small></article>
+   <article>Estimated unique browsers<strong>${stats.eligible ? stats.unique : "&mdash;"}</strong><small>Browsers counted once per month</small></article>
+   <article>Average active time<strong>${stats.tracked ? Math.round(stats.seconds / stats.tracked) + "s" : "&mdash;"}</strong><small>Per measured page load</small></article>
    <article>Measured page loads<strong>${stats.tracked}</strong><small>${stats.eligible} eligible for browser estimates</small></article>
   </div>
   <div class="grid">
@@ -63,6 +63,7 @@ export default async function report(req, res) {
   </div>
   <p>Breakdowns start with the analytics upgrade. Browsers with storage disabled are excluded from the estimate. Clearing storage or using several devices can increase it. Time pauses in hidden tabs and after 60 seconds without input. Activity updates each minute and on leaving. Incomplete visits may undercount time. Country is approximate. Missing referrers appear under Direct or unknown.</p>
   <h2>Page loads by day</h2>
+  <details><summary>How privacy works</summary><p>Only totals are saved. World0 stores the last counted month on the device, with no visitor ID. Source categories, country totals and island counts are stored separately. The counter skips browsers with Do Not Track or Global Privacy Control enabled.</p></details>
   <p>India time · Includes repeat visits and reloads. Select a day for hourly totals.</p>
   ${
     dates
