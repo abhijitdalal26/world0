@@ -38,6 +38,8 @@ Use `npm run dev` for frontend editing. This Vite-only mode reads the saved snap
 
 ## Controls and map details
 
+Open the floating menu for Companies, Supply chains, Compare, the map guide and the data date. Choose **Immersive mode** to hide labels and panels while you pan and zoom. Use the eye button or press Escape to restore controls.
+
 - Start in Technology. Choose a sector or World view to travel. Search with / and select a company, brand or product. Arrow keys pan the focused map. Shift-drag rotates it.
 - Campus is the default. Its area score blends ratios raised to 0.8 for valuation relative to $1T (50%), employee count relative to 180,000 (25%) and revenue relative to $300B (25%). The valuation term substitutes for each missing input. Apply a land factor of 1, 1.3, 1.8 or 2.5 according to activity in `src/campus.ts`. These choices model space needs and are not measurements. Ranking, search and hover use valuation on this layer.
 - Revenue, Employees and Valuation each use one uncompressed measure. Each polygon is normalized by the shoelace formula. Sizes are comparable within the same layer and camera zoom. Use Compare for precise numbers. Small companies can be found through Companies.

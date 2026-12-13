@@ -191,6 +191,9 @@ export function createView(
           : selected
             ? 0.657
             : 0.76;
+    const topSpace = root.dataset.immersive === "true"
+      ? 0
+      : w < 1100 && !m.chain ? 104 : 62;
     const padX = m.panel && !narrow ? Math.min(408, w * 0.39) : 0;
     const padY = m.panel && narrow ? Math.min(460, h * 0.52) : 0;
     const lo = Math.min(...targets.map((i) => i.x - i.outer)),
@@ -222,7 +225,7 @@ export function createView(
       span =
         Math.max(
           ((narrow ? 2.72 : 2.86) * w) / (w - padX),
-          ((narrow ? 2.34 : 2.06) * w) / (h - padY),
+          ((narrow ? 2.34 : 2.06) * w) / Math.max(120, h - padY - topSpace),
         ) * selected.r;
       // Leave context around smaller islands instead of filling the frame identically.
       if (m.district === -1 && !m.chain)
@@ -248,7 +251,7 @@ export function createView(
           w,
       z:
         z +
-        ((padY * 0.5 - (m.route && narrow ? 22 : 0)) * span) /
+        (((padY - topSpace) * 0.5 - (m.route && narrow ? 22 : 0)) * span) /
           w /
           Math.sin(angle),
       span,
@@ -407,7 +410,7 @@ export function createView(
     (e) => {
       touches.delete(e.pointerId);
       canvas.style.cursor = "grab";
-      if (!moved && e.button === 0) {
+      if (!moved && e.button === 0 && root.dataset.immersive !== "true") {
         const r = canvas.getBoundingClientRect(),
           i = pick(e.clientX - r.left, e.clientY - r.top);
         if (i && i.company.id !== mode.selected) choose(i.company.id);
@@ -523,6 +526,7 @@ export function createView(
       const z = Math.min(...region.map((i) => i.z + i.r * 0.15));
       const [a, b] = project(mid, 0, z);
       if (
+        b < (w < 1100 ? 140 : 106) ||
         w < 720 &&
         boxes.some(([x, y]) => Math.abs(a - x) < 72 && Math.abs(b - y) < 25)
       ) {
@@ -640,7 +644,7 @@ export function createView(
         (rad > 14 || focus) &&
         tx > 9 &&
         tx < w - 9 &&
-        ty > 20 &&
+        ty > (w < 1100 ? 148 : 114) &&
         ty < h - 5 &&
         !mode.selected &&
         (!mode.chain || focus);

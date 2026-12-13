@@ -25,6 +25,8 @@ import React, {
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Eye,
+  EyeOff,
   Compass,
   Menu,
   Ship,
@@ -182,6 +184,16 @@ function App({ world }: { world: World }) {
     [term, setTerm] = state(""),
     [slot, setSlot] = state(-1),
     [full, setFull] = state(false);
+  const [immersive, setImmersive] = state(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const restore = useRef<HTMLButtonElement>(null);
+  const previousMode = useRef(false);
+  useLayoutEffect(() => {
+    if (immersive) restore.current?.focus({ preventScroll: true });
+    else if (previousMode.current)
+      menuButton.current?.focus({ preventScroll: true });
+    previousMode.current = immersive;
+  }, [immersive]);
   const map = useRef<HTMLDivElement>(null),
     view = useRef<ReturnType<typeof createView> | null>(null),
     search = useRef<HTMLInputElement>(null);
@@ -331,13 +343,29 @@ function App({ world }: { world: World }) {
       air,
       district,
       reset,
-      panel: chain || !!sel,
+      panel: !immersive && (chain || !!sel),
     });
-  }, [islands, sel, sector, flat, route, chain, air, district, reset]);
+  }, [
+    islands,
+    sel,
+    sector,
+    flat,
+    route,
+    chain,
+    air,
+    district,
+    reset,
+    immersive,
+  ]);
   effect(() => {
     function key(e: KeyboardEvent) {
       if (document.querySelector("dialog[open]")) return;
+      if (immersive) {
+        if (e.key === "Escape") setImmersive(false);
+        return;
+      }
       if (e.key === "Escape") {
+        if (menu === "navigation") menuButton.current?.focus();
         if (menu) {
           setMenu("");
           search.current?.blur();
@@ -364,7 +392,7 @@ function App({ world }: { world: World }) {
       document.removeEventListener("pointerdown", away);
       document.removeEventListener("fullscreenchange", size);
     };
-  }, [menu, district, route, slot]);
+  }, [menu, district, route, slot, immersive]);
   effect(() => {
     document.querySelector(".scroll")?.scrollTo(0, 0);
   }, [panel, sel, route, slot, district]);
@@ -493,7 +521,18 @@ function App({ world }: { world: World }) {
   const modeName = metricNames[metric];
   return (
     <>
-      <header>
+      {immersive && (
+        <button
+          className="restoreMap"
+          ref={restore}
+          title="Show controls (Esc)"
+          aria-label="Show controls"
+          onClick={() => setImmersive(false)}
+        >
+          <Eye />
+        </button>
+      )}
+      <header hidden={immersive}>
         <button
           className="home"
           aria-label="World0 home"
@@ -507,44 +546,12 @@ function App({ world }: { world: World }) {
           <img src="./atlas.svg" alt="" />
           World<span>0</span>
         </button>
-        <button
-          data-pop
-          className="menuToggle"
-          aria-label="Navigation"
-          aria-expanded={menu === "navigation"}
-          onClick={() => toggle("navigation")}
-        >
-          <Menu />
-        </button>
-        <nav data-pop className={menu === "navigation" ? "opened" : ""}>
-          {(
-            [
-              ["", Compass, "Explore"],
-              ["directory", LayoutGrid, "Companies"],
-              ["chains", Route, "Supply chains"],
-              ["compare", ArrowLeftRight, "Compare"],
-            ] as const
-          ).map(([id, Icon, label]) => (
-            <button
-              key={label}
-              onClick={() => (id ? open(id) : go(sector))}
-              className={
-                (panel === "profile" || panel === "help" ? "" : panel) === id
-                  ? "active"
-                  : ""
-              }
-            >
-              <Icon />
-              {label}
-            </button>
-          ))}
-        </nav>
         <div className={"lookup " + (menu === "search" ? "on" : "")} data-pop>
           <div className="query">
             <Search />
             <input
               aria-label="Search companies, products and people"
-              placeholder="Companies, people, products…"
+              placeholder={menu === "search" ? "Companies, people, products…" : "Search"}
               aria-expanded={menu === "search"}
               aria-controls={menu === "search" ? "destinations" : undefined}
               aria-activedescendant={
@@ -698,27 +705,85 @@ function App({ world }: { world: World }) {
         </div>
         <Soundtrack />
         <button
-          className="icon help"
-          title="Map guide & data sources"
-          aria-label="Map guide"
-          onClick={() => open("help")}
+          data-pop
+          className="menuToggle"
+          ref={menuButton}
+          aria-controls="world-menu"
+          aria-label="Navigation"
+          aria-expanded={menu === "navigation"}
+          onClick={() => toggle("navigation")}
         >
-          <CircleHelp />
+          {menu === "navigation" ? <X /> : <Menu />}
         </button>
-        <button
-          className="icon fullscreen"
-          title="Toggle fullscreen"
-          aria-label="Toggle fullscreen"
-          onClick={() =>
-            document.fullscreenElement
-              ? document.exitFullscreen()
-              : document.documentElement.requestFullscreen?.()
-          }
+        <nav
+          id="world-menu"
+          aria-label="World0"
+          data-pop
+          className={menu === "navigation" ? "opened" : ""}
         >
-          {full ? <Minimize2 /> : <Maximize2 />}
-        </button>
+          {(
+            [
+              ["", Compass, "Explore"],
+              ["directory", LayoutGrid, "Companies"],
+              ["chains", Route, "Supply chains"],
+              ["compare", ArrowLeftRight, "Compare"],
+            ] as const
+          ).map(([id, Icon, label]) => (
+            <button
+              key={label}
+              onClick={() => (id ? open(id) : go(sector))}
+              className={
+                (panel === "profile" || panel === "help" ? "" : panel) === id
+                  ? "active"
+                  : ""
+              }
+            >
+              <Icon />
+              {label}
+            </button>
+          ))}
+
+          <button onClick={() => open("help")}>
+            <CircleHelp />
+            Map guide
+          </button>
+          <button
+            onClick={() => {
+              setMenu("");
+              setImmersive(true);
+            }}
+          >
+            <EyeOff />
+            Immersive mode
+          </button>
+          {document.fullscreenEnabled && (
+            <button
+              onClick={async () => {
+                setMenu("");
+                if (document.fullscreenElement) await document.exitFullscreen();
+                else await document.documentElement.requestFullscreen();
+              }}
+            >
+              {full ? <Minimize2 /> : <Maximize2 />}
+              {full ? "Exit fullscreen" : "Fullscreen"}
+            </button>
+          )}
+          <button
+            className="dataStamp"
+            onClick={() => open("help")}
+            title={"Fetched " + time(world.fetched)}
+          >
+            <Info /> {stale ? "Cached" : "Data"} ·{" "}
+            {new Date(world.fetched).toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            })}
+          </button>
+        </nav>
       </header>
       <main
+        data-immersive={immersive}
         ref={map}
         className={
           (chain ? "chain " : "") +
@@ -1299,22 +1364,6 @@ function App({ world }: { world: World }) {
               <Scan />
               {sector === "World" ? "Technology" : "World view"}
             </span>
-          </button>
-        )}
-        {!sel && (
-          <button
-            className="status"
-            onClick={() => open("help")}
-            title={"Fetched " + time(world.fetched)}
-          >
-            <i className={stale ? "stale" : ""} />
-            {stale ? "Cached" : "Data"} ·{" "}
-            {new Date(world.fetched).toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })}
-            <Info size={13} />
           </button>
         )}
         {company && (
@@ -2037,9 +2086,10 @@ function App({ world }: { world: World }) {
                     </p>
                     <h3>Data and timing</h3>
                     <p>
-                      Last downloaded {time(world.fetched)}. The local refresh
-                      service checks hourly. Prices can lag by minutes or hours.
-                      Figures stay cached when a source is unavailable.
+                      Last downloaded {time(world.fetched)}. GitHub Pages checks
+                      daily. The local server checks hourly. Prices can lag by
+                      minutes or hours. Figures stay cached when a source is
+                      unavailable.
                     </p>
                     <p>
                       TTM means trailing 12 months. Sales and pretax earnings,
