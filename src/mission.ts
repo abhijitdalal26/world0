@@ -50,21 +50,21 @@ export function mission(t: number) {
     events[0][1],
   );
   const ascent = Math.max(0, Math.min(1, (t - 8) / 7));
-  const rise = 4.15 * ascent * ascent;
+  const rise = 6.225 * ascent * ascent;
   const arc = s(15, 20);
   const descend = s(20, 29);
   const returnShip = s(36, 50);
   const boosterY =
     0.29 +
     rise +
-    1.28 * (1 - (1 - arc) ** 2) -
-    4.77 * descend -
+    1.92 * (1 - (1 - arc) ** 2) -
+    7.485 * descend -
     0.66 * s(30, 33);
   const boosterX = 0.27 + 1.22 * s(15, 20) * (1 - s(20, 27));
   const shipY =
     t < 36
-      ? 0.29 + 1.92 + rise + 1.2 * Math.max(0, t - 15)
-      : 9.4 + 1.9 * (1 - s(36, 37.65)) - 6.68 * returnShip - 0.51 * s(52, 57);
+      ? 0.29 + 1.92 + rise + 3.3 * Math.max(0, t - 15)
+      : 25.42 - 22.7 * returnShip - 0.51 * s(52, 57);
   const shipX = t < 36 ? 0.27 + 2.8 * s(15, 20) : 0.27 - 1.85 * (1 - s(37, 48));
   const jaw =
     0.42 -
@@ -91,7 +91,9 @@ export function mission(t: number) {
     boosterAngle: -0.21 * s(15, 18) + 0.4 * s(18, 21) - 0.19 * s(21, 26),
     boostFire: s(7, 8) * (1 - s(14.8, 15.3)) + s(23, 25) * (1 - s(28.3, 29)),
     shipFire: s(15.2, 16) * (1 - s(20, 21)) + s(45, 47) * (1 - s(49, 50)),
-    view: s(9, 16) * (1 - s(21, 29)) + s(33, 36) * (1 - s(39, 49)),
+    // Follow the stack, hold for the booster catch, then widen for reentry.
+    view:
+      1.55 * s(9, 16) * (1 - s(20, 29)) + 3.55 * s(33, 36) * (1 - returnShip),
     load: s(0, 4.7) * (1 - s(6, 7)),
     vapor: s(0, 1) * (1 - s(5, 7)),
     visible: t < 22 || t >= 36,

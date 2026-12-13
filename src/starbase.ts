@@ -218,7 +218,7 @@ export function starbase(parent: T.Object3D) {
   parent.add(cloud);
   // A translucent sky behind the two stages. The coastline stays visible below.
   const sky = new T.Mesh(
-    new T.PlaneGeometry(84, 20),
+    new T.PlaneGeometry(128, 48),
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -240,7 +240,7 @@ export function starbase(parent: T.Object3D) {
       }`,
     }),
   );
-  sky.position.set(0, 12.35, -2.45);
+  sky.position.set(0, 26.35, -2.45);
   sky.name = "Starbase sky";
   sky.renderOrder = 3;
   parent.add(sky);

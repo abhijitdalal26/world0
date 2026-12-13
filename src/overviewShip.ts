@@ -5,7 +5,7 @@ import { ground } from "./terrain";
 // At atlas scale the island mesh is replaced by a flat silhouette. Keep
 // a readable miniature over the launch site using the same mission clock.
 export function overviewPhase(phase: number) {
-  const lift = T.MathUtils.smoothstep(phase, 8, 22);
+  const lift = T.MathUtils.smoothstep(phase, 15, 22);
   const landing = T.MathUtils.smoothstep(phase, 36, 49);
   return lift * (1 - landing);
 }
@@ -69,7 +69,9 @@ export function overviewShip(
     hidden: boolean,
   ) {
     marker.visible = false;
-    if (hidden || !island || span <= 125) return;
+    if (hidden || !island || span <= 125 || reduced) return;
+    const altitude = overviewPhase(phase);
+    if (!altitude) return;
     position.set(island.x, ground * siteUnit(island), island.z).project(camera);
     const x = ((1 + position.x) * w) / 2,
       y = ((1 - position.y) * h) / 2;
@@ -77,9 +79,10 @@ export function overviewShip(
     if (!requested)
       void load().catch(() => console.warn("Starship overview unavailable"));
     if (!ship) return;
-    const strength = T.MathUtils.smoothstep(span, 125, 163);
+    const strength =
+      T.MathUtils.smoothstep(span, 125, 163) *
+      T.MathUtils.smoothstep(altitude, 0, 0.15);
     const unit = span / w;
-    const altitude = reduced ? 1 : overviewPhase(phase);
     const size = Math.min(62, w * 0.106, h * 0.093) * strength;
     // Ease the horizontal offset toward open water near the right edge.
     const side =
@@ -87,11 +90,11 @@ export function overviewShip(
     const rise =
       size * 0.74 +
       Math.min(50, island.r / unit) +
-      altitude * Math.min(77, h * 0.12);
+      altitude * Math.min(165, h * 0.22, Math.max(0, y - size * 1.5 - 60));
     const drift =
       altitude * (Math.min(58, w * 0.085) + 10 * Math.sin(t * 0.11));
     const dx = side * (size * 0.87 + drift);
-    const dy = rise + (reduced ? 0 : altitude * 4 * Math.sin(t * 0.55));
+    const dy = rise + altitude * 4 * Math.sin(t * 0.55);
     // Keep the orbiting satellite clear of the ship during a flyby.
     const sat = camera.getObjectByName("World satellite");
     if (sat?.visible) {

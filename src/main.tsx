@@ -466,7 +466,7 @@ function App({ world }: { world: World }) {
           <Eye />
         </button>
       )}
-      <header hidden={immersive}>
+      <header data-immersive={immersive}>
         <button
           className="home"
           aria-label="World0 home"
@@ -637,7 +637,7 @@ function App({ world }: { world: World }) {
             </div>
           )}
         </div>
-        {!immersive && <Soundtrack />}
+        <Soundtrack />
         <button
           data-pop
           className="menuToggle"

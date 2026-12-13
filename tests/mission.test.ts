@@ -74,3 +74,12 @@ test("extra time is spent in orbit instead of slowing flight or recovery", () =>
     assert.equal(mission(showTime(period / 2, period)).label, "In orbit");
   }
 });
+
+test("higher flight preserves tower catch and restacking heights", () => {
+  close(mission(20).boosterY - mission(0).boosterY, 5.43 * 1.5);
+  close(mission(29).boosterY, 0.95);
+  close(mission(33).boosterY, 0.29);
+  close(mission(36).shipY, 25.42);
+  close(mission(50).shipY, 2.72);
+  close(mission(57).shipY, 2.21);
+});

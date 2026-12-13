@@ -36,7 +36,7 @@ const labels: HTMLElement[] = [];
 const bands: HTMLElement[] = [];
 const all = [...leaders, ...hosts];
 document.getElementById("title")!.textContent =
-  `World0 — all ${all.length} characters (${leaders.length} leaders, ${hosts.length} visiting creators)`;
+  `World0 | all ${all.length} characters (${leaders.length} leaders, ${hosts.length} visiting creators)`;
 
 const cells: { e: Entry; group: T.Group }[] = [];
 const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");

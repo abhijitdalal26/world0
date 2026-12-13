@@ -1877,6 +1877,8 @@ header:not([hidden]) {
   z-index: 9;
 }
 header > * { pointer-events: auto; }
+header[data-immersive=true] > :not(.soundtrack) {display:none !important;}
+header[data-immersive=true] .soundtrack {margin-left:auto;margin-right:54px;}
 .home, .menuToggle, .restoreMap, header .music, .lookup .query, .sectorZone .tool, #world-menu {
   background: rgb(255 255 255 / 91%);
   backdrop-filter: blur(16px) saturate(135%);

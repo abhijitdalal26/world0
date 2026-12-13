@@ -1,7 +1,7 @@
 {
  "0001.HK": {
-  "intro": "CK Hutchison Holdings Limited is a Hong Kong–based and Cayman Islands–registered multinational conglomerate corporation.",
-  "detail": "It has four core businesses – ports and related services, retail, infrastructure and telecommunications – which operate in over 50 countries, as well as several other investments around the world.",
+  "intro": "CK Hutchison Holdings Limited is a Hong Kong-based and Cayman Islands-registered multinational conglomerate corporation.",
+  "detail": "It has four core businesses, ports and related services, retail, infrastructure and telecommunications, which operate in over 50 countries, as well as several other investments around the world.",
   "title": "CK Hutchison Holdings",
   "url": "https://en.wikipedia.org/wiki/CK_Hutchison_Holdings",
   "checked": "2026-12-13"
@@ -441,7 +441,7 @@
   "checked": "2026-12-13"
  },
  "AZN": {
-  "intro": "AstraZeneca plc is a Swedish–British multinational pharmaceutical and biotechnology company.",
+  "intro": "AstraZeneca plc is a Swedish-British multinational pharmaceutical and biotechnology company.",
   "detail": "It has a portfolio of products for major diseases in areas including oncology, cardiovascular, gastrointestinal, infection, neuroscience, respiratory, and inflammation.",
   "title": "AstraZeneca",
   "url": "https://en.wikipedia.org/wiki/AstraZeneca",
@@ -722,7 +722,7 @@
  },
  "DAL": {
   "intro": "Delta Air Lines, Inc. is a major airline in the United States headquartered in Atlanta, Georgia.",
-  "detail": "It operates nine hubs, of which Hartsfield–Jackson Atlanta International Airport is its largest in terms of total passengers and number of daily departures.",
+  "detail": "It operates nine hubs, of which Hartsfield-Jackson Atlanta International Airport is its largest in terms of total passengers and number of daily departures.",
   "title": "Delta Air Lines",
   "url": "https://en.wikipedia.org/wiki/Delta_Air_Lines",
   "checked": "2026-12-13"
@@ -1492,14 +1492,14 @@
  },
  "PSX": {
   "intro": "The Phillips 66 Company is an American multinational energy company headquartered in Westchase, Houston, Texas.",
-  "detail": "The merged company spun off its refining, chemical, and retail assets – known in the oil industry as downstream operations – into a new company bearing the Phillips 66 name.",
+  "detail": "The merged company spun off its refining, chemical, and retail assets, known in the oil industry as downstream operations, into a new company bearing the Phillips 66 name.",
   "title": "Phillips 66",
   "url": "https://en.wikipedia.org/wiki/Phillips_66",
   "checked": "2026-12-13"
  },
  "QCOM": {
   "intro": "Qualcomm Incorporated is an American multinational technology corporation headquartered in San Diego, California.",
-  "detail": "The company develops and designs technologies for global communications and computing, including next-generation mobile networks, smart devices, and semiconductors — such as mobile processors and artificial intelligence chips.",
+  "detail": "The company develops and designs technologies for global communications and computing, including next-generation mobile networks, smart devices, and semiconductors, such as mobile processors and artificial intelligence chips.",
   "title": "Qualcomm",
   "url": "https://en.wikipedia.org/wiki/Qualcomm",
   "checked": "2026-12-13"
@@ -1547,7 +1547,7 @@
   "checked": "2026-12-13"
  },
  "RIO": {
-  "intro": "Rio Tinto Group is a British–Australian multinational mining company headquartered in London, England, and Melbourne, Australia.",
+  "intro": "Rio Tinto Group is a British-Australian multinational mining company headquartered in London, England, and Melbourne, Australia.",
   "detail": "It has grown through a long series of mergers and acquisitions and is today a major producer of commodities such as copper, iron ore, aluminium and lithium.",
   "title": "Rio Tinto Group",
   "url": "https://en.wikipedia.org/wiki/Rio_Tinto_Group",
@@ -1639,7 +1639,7 @@
  },
  "SHEL": {
   "intro": "Shell plc is a British multinational oil and gas company, headquartered in London, England.",
-  "detail": "Measured by both its own emissions, and the emissions of all the fossil fuels it sells, Shell was the ninth-largest corporate producer of greenhouse gas emissions in the period 1988–2015.",
+  "detail": "Measured by both its own emissions, and the emissions of all the fossil fuels it sells, Shell was the ninth-largest corporate producer of greenhouse gas emissions in the period 1988 to 2015.",
   "title": "Shell plc",
   "url": "https://en.wikipedia.org/wiki/Shell_plc",
   "checked": "2026-12-13"

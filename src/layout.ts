@@ -86,7 +86,7 @@ export const metricNames = {
 };
 export const fmt = (n: number | null, people = false) =>
   n == null
-    ? "—"
+    ? "N/A"
     : people
       ? n.toLocaleString("en-US")
       : (n < 0 ? "−" : "") +

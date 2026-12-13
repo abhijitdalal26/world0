@@ -18,7 +18,7 @@ export function Soundtrack() {
   function start() {
     const track = audio.current;
     if (!track || !active.current || document.hidden || !track.paused) return;
-    track.volume = 0.43;
+    track.volume = 0.22;
     track.play().catch((e) => {
       if (e.name !== "AbortError" && e.name !== "NotAllowedError")
         setError(true);
@@ -35,11 +35,11 @@ export function Soundtrack() {
       if (document.hidden) track.pause();
       else if (track.currentTime > 0) start();
     }
-    window.addEventListener("click", unlock);
+    window.addEventListener("click", unlock, true);
     window.addEventListener("keydown", unlock);
     document.addEventListener("visibilitychange", focus);
     return () => {
-      window.removeEventListener("click", unlock);
+      window.removeEventListener("click", unlock, true);
       window.removeEventListener("keydown", unlock);
       document.removeEventListener("visibilitychange", focus);
       track.pause();

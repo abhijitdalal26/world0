@@ -8,7 +8,10 @@ test("world Starship follows launch, orbit and return for every interval", () =>
     const at = (second: number) => overviewPhase(showTime(second, period));
     assert.equal(at(0), 0);
     assert.equal(at(8), 0);
-    assert.ok(at(20) > 0 && at(20) < 1);
+    assert.equal(overviewPhase(15), 0);
+    assert.ok(at(24) > 0 && at(24) < 1);
+    assert.equal(overviewPhase(32), 1);
+    assert.equal(overviewPhase(49), 0);
     assert.equal(at(53), 1);
     assert.equal(at(period - 47), 1);
     assert.ok(at(period - 36) > 0 && at(period - 36) < 1);
