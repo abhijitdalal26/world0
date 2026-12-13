@@ -466,7 +466,7 @@ function App({ world }: { world: World }) {
           <Eye />
         </button>
       )}
-      <header data-immersive={immersive}>
+      <header hidden={immersive}>
         <button
           className="home"
           aria-label="World0 home"

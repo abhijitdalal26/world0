@@ -33,8 +33,9 @@ export function Soundtrack() {
     }
     function focus() {
       if (document.hidden) track.pause();
-      else if (track.currentTime > 0) start();
+      else start();
     }
+    start();
     window.addEventListener("click", unlock, true);
     window.addEventListener("keydown", unlock);
     document.addEventListener("visibilitychange", focus);
