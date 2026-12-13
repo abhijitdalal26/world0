@@ -2027,3 +2027,25 @@ main[data-immersive=true] .lines * {pointer-events:none;}
   header:has(.lookup.on) > :not(.lookup) {visibility:hidden;}
   .lookup.on .query input {font-size:16px;}
 }
+
+.pins button[data-part] {
+  height: auto;
+  min-height: 26px;
+  padding: 5px 4px;
+  font-size: 11px;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.pins button[data-part]:after {
+  width: 8px;
+  height: 8px;
+  left: calc(50% - 4px);
+  bottom: -4px;
+}
+@media (max-width: 719px) {
+  .pins button[data-part] {
+    font-size: 10px;
+    min-height: 22px;
+    padding: 4px 2px;
+  }
+}

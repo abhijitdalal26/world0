@@ -1,3 +1,4 @@
+import { lots } from "./plots";
 import { teamFor } from "./team";
 import { overview } from "./overview";
 import { people, hosts, guestFor, type Person } from "./people";
@@ -943,11 +944,14 @@ function App({ world }: { world: World }) {
                 </em>
               </button>
             ))}
-          <button
-            hidden
-            data-part=""
-            onClick={(e) => pickProduct(Number(e.currentTarget.dataset.part))}
-          />
+          {Array.from({ length: lots.length }, (_, lot) => (
+            <button
+              key={"plot-" + lot}
+              hidden
+              data-part=""
+              onClick={(e) => pickProduct(Number(e.currentTarget.dataset.part))}
+            />
+          ))}
         </div>
         <div className="employeeLayer" data-team={teamId}>
           {team.map((p) => (

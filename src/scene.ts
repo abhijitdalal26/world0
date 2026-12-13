@@ -1,3 +1,4 @@
+import { areasFor } from "./campus";
 import { lots, plan, pier, plotName } from "./plots";
 import { openBlock } from "./blocks";
 import { shelves } from "./regions";
@@ -84,7 +85,9 @@ export function createView(
   );
   const employeeLayer = root.querySelector<HTMLElement>(".employeeLayer")!;
   const portrait = root.querySelector<HTMLElement>(".founderPin")!;
-  const hint = root.querySelector<HTMLButtonElement>("[data-part]")!;
+  const hints = Array.from(
+    root.querySelectorAll<HTMLButtonElement>("[data-part]"),
+  );
   let hovered = -1;
   const links = Array.from(root.querySelectorAll<SVGGElement>("[data-link]"));
   const pin = root.querySelector<HTMLElement>(".compass svg")!;
@@ -507,7 +510,7 @@ export function createView(
   canvas.addEventListener(
     "pointerleave",
     (e) => {
-      if (e.relatedTarget !== hint) hover(-1);
+      if (!hints.includes(e.relatedTarget as HTMLButtonElement)) hover(-1);
     },
     options,
   );
@@ -1044,31 +1047,63 @@ export function createView(
         Math.round(y) +
         "px) translate(-50%,-100%)";
     }
-    hint.hidden = true;
+    // A shared address gets one name, with departments taking priority.
+    const selectedCampus = mode.selected && byId(mode.selected);
+    const phone = w < 720;
+    const shown = new Set<number>();
     if (
-      hovered >= 0 &&
-      mode.selected &&
-      mode.district !== hovered &&
-      launchStart === null
+      selectedCampus &&
+      !mode.chain &&
+      launchStart === null &&
+      selectedCampus.r * px >= (phone ? 65 : 98)
     ) {
-      const i = byId(mode.selected),
-        k = plan(i).get(hovered);
-      if (k !== undefined) {
-        const [u, v] = turn(lots[k], facing(i)),
-          unit = i.r / 5;
-        const [x, y] = project(
+      const i = selectedCampus,
+        unit = i.r / 5;
+      const addresses = plan(i);
+      const names = areasFor(i.company);
+      const order =
+        hovered >= 0 ? [hovered, ...addresses.keys()] : addresses.keys();
+      for (const j of order) {
+        const k = addresses.get(j);
+        if (
+          k === undefined ||
+          (phone && j >= 4 && hovered !== j && unit * px < 50) ||
+          shown.has(k) ||
+          mode.district === j ||
+          (mode.district >= 0 && hovered !== j)
+        )
+          continue;
+        const [u, v] = turn(lots[k], facing(i));
+        const height =
+          k === 5 ? 2.45 : k === 3 || k === 4 ? 1.13 : k >= 6 ? 0.56 : 0.77;
+        const [x, base] = project(
           i.x + u * unit,
-          (ground + (k === 5 ? 1.8 : 0.82)) * unit,
+          (ground + height) * unit,
           i.z + v * unit,
         );
-        hint.textContent = plotName(i, hovered);
-        hint.dataset.part = String(hovered);
+        const y =
+          base - (k === 2 && unit * px < 65 ? 28 : 0) - (phone ? 4 : 12);
+        const hint = hints[k];
+        const label = j < 4 ? names[j] : plotName(i, j);
+        const half = Math.min(
+          phone ? 49 : 85,
+          (phone ? 7 : 10) + label.length * (phone ? 2.95 : 3.45),
+        );
+        const cy = y - (phone ? 14 : 17);
+        if (cy > h || !fitsName(x, cy, half, w, phone ? 54 : 60, occupied))
+          continue;
+        if (hint.textContent !== label) hint.textContent = label;
+        hint.dataset.part = String(j);
+        hint.style.width = 2 * half + "px";
         hint.style.transform =
           "translate(" + x + "px," + y + "px) translate(-50%,-100%)";
-        hint.hidden = false;
-        occupied.push([x, y - 16, 90, 20]);
+        shown.add(k);
+        occupied.push([x, cy, half, phone ? 13 : 16]);
       }
     }
+    hints.forEach((hint, k) => {
+      hint.hidden = !shown.has(k);
+    });
     links.forEach((g) => {
       const from = g.dataset.from!,
         to = g.dataset.to!;
