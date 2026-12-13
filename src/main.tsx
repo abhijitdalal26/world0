@@ -1,3 +1,4 @@
+import { Analytics } from "./Analytics";
 import { campusPlan } from "./plots";
 import { teamFor } from "./team";
 import { CompanyBrief } from "./CompanyBrief";
@@ -452,6 +453,7 @@ function App({ world }: { world: World }) {
   const modeName = metricNames[metric];
   return (
     <>
+      <Analytics company={sel} guide={panel === "help"} />
       {immersive && (
         <button
           className="restoreMap"

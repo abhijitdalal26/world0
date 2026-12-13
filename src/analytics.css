@@ -1,0 +1,46 @@
+.analyticsChoice {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: min(540px, 94vw);
+  padding: 12px 15px;
+  background: white;
+  color: var(--ink);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  border-radius: 16px;
+  box-shadow: 0 4px 24px #14364833;
+}
+.analyticsChoice div:first-child {
+  flex: 1 1 255px;
+}
+.analyticsChoice small {
+  display: block;
+  color: var(--dim);
+}
+.analyticsChoice div:last-child {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.analyticsChoice a {
+  color: var(--teal);
+  text-decoration: underline;
+}
+.analyticsChoice button {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #e7f5f3;
+  color: #07655d;
+}
+.analyticsChoice button:hover,
+.analyticsChoice button[aria-pressed="true"] {
+  background: var(--teal);
+  color: white;
+}
