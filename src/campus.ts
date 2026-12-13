@@ -62,6 +62,15 @@ type Site = {
   notes?: string[];
 };
 const sites: Record<string, Site> = {
+  KEP: {
+    name: "Headquarters",
+    summary: "This illustrative grid campus brings together electricity distribution, operations and field support.",
+    notes: [
+      "The substation connects transmission lines to local distribution. Transformers step the voltage down before electricity reaches customers.",
+      "The control room illustrates how operators monitor the grid and coordinate a response to outages.",
+      "At the maintenance depot, field crews prepare vehicles and equipment for inspections and repairs on the distribution network.",
+    ],
+  },
   CRM: {
     name: "Salesforce Tower",
     summary:

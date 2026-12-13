@@ -350,6 +350,7 @@ function App({ world }: { world: World }) {
       },
       () => pickProduct(-1),
       setNearbyTeam,
+      pickProduct,
     );
     view.current = v;
     return () => v.dispose();
@@ -942,16 +943,11 @@ function App({ world }: { world: World }) {
                 </em>
               </button>
             ))}
-          {[0, 1, 2, 3].map((j) => (
-            <button
-              key={j}
-              data-part={j}
-              className={j === district ? "chosen" : ""}
-              onClick={() => setDistrict(j === district ? -1 : j)}
-            >
-              {company && areasFor(company)[j]}
-            </button>
-          ))}
+          <button
+            hidden
+            data-part=""
+            onClick={(e) => pickProduct(Number(e.currentTarget.dataset.part))}
+          />
         </div>
         <div className="employeeLayer" data-team={teamId}>
           {team.map((p) => (
@@ -1453,7 +1449,7 @@ function App({ world }: { world: World }) {
                       <small>
                         {district >= 4 || solarDistrict(company.id, district)
                           ? category(company, areasFor(company)[district])
-                          : "Workplace"}{" "}
+                          : "On the island"}{" "}
                         · {productIndex + 1} / {products.length}
                       </small>
                     </div>

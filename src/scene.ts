@@ -1,4 +1,5 @@
-import { blockFor, openBlock, placeBlock } from "./blocks";
+import { lots, plan, pier, plotName } from "./plots";
+import { openBlock } from "./blocks";
 import { shelves } from "./regions";
 import { staff } from "./staff";
 import { teamFor } from "./team";
@@ -9,7 +10,6 @@ import {
   pickWorkers,
 } from "./employeeMarkers";
 import { people } from "./people";
-import { solarDistrict } from "./solar";
 
 import { orbit } from "./orbit";
 import { illumination, type Lighting } from "./lighting";
@@ -20,14 +20,13 @@ import { passage } from "./shipping";
 import { cloudField } from "./clouds";
 import * as T from "three";
 import { type Island, type Pt, type Supply } from "./layout";
-import { workplace } from "./workplace";
+
 import {
   terrain,
   atlasModel,
   town,
   city,
   ground,
-  districts,
   facing,
   turn,
 } from "./terrain";
@@ -74,6 +73,7 @@ export function createView(
   fail: () => void,
   exitDistrict: () => void,
   showTeam: (id: string) => void,
+  inspect: (part: number) => void,
 ) {
   const canvas = root.querySelector("canvas")!;
   const labels = Array.from(
@@ -84,7 +84,8 @@ export function createView(
   );
   const employeeLayer = root.querySelector<HTMLElement>(".employeeLayer")!;
   const portrait = root.querySelector<HTMLElement>(".founderPin")!;
-  const parts = Array.from(root.querySelectorAll<HTMLElement>("[data-part]"));
+  const hint = root.querySelector<HTMLButtonElement>("[data-part]")!;
+  let hovered = -1;
   const links = Array.from(root.querySelectorAll<SVGGElement>("[data-link]"));
   const pin = root.querySelector<HTMLElement>(".compass svg")!;
   let renderer: T.WebGLRenderer | undefined;
@@ -140,7 +141,8 @@ export function createView(
     reset: 0,
   };
   let workers: ReturnType<typeof staff> | undefined,
-    room: ReturnType<typeof workplace> | undefined;
+    room: ReturnType<typeof exhibit> | undefined,
+    anchor: T.Vector3 | undefined;
   const fallback = () => {
     renderer = undefined;
     root.classList.add("fallback");
@@ -199,7 +201,7 @@ export function createView(
     const angle =
       m.flat || !renderer
         ? Math.PI / 2 - 0.001
-        : room
+        : anchor
           ? 0.91
           : selected?.company.id === "AAPL"
             ? 0.93
@@ -248,7 +250,7 @@ export function createView(
       if (m.district === -1 && !m.chain)
         span *= clip((6 / selected.r) ** 0.24, 0.98, 1.48);
       // Frame the walkways and the garden between the island labels.
-      if (m.district < 0 && teamFor(m.selected).length && m.panel) {
+      if (m.district < 0 && !m.chain && m.panel) {
         yaw = facing(selected);
         span =
           (selected.r * w) /
@@ -260,19 +262,24 @@ export function createView(
         span *= 0.93;
         z = selected.z - 0.67 * selected.r;
       } else if (m.district === 3) {
-        span *= 0.82;
-        z = selected.z - 0.22 * selected.r;
+        const [dx, dz] = turn(lots[plan(selected).get(3)!], facing(selected));
+        span *= 0.54;
+        x = selected.x + (dx * selected.r) / 5;
+        z =
+          selected.z +
+          (dz * selected.r) / 5 -
+          (0.35 * selected.r) / Math.tan(angle);
       } else if (m.district >= 0) {
-        if (room) {
+        if (anchor) {
           yaw =
             cam.yaw +
             Math.atan2(
               Math.sin(facing(selected) - cam.yaw),
               Math.cos(facing(selected) - cam.yaw),
             );
-          x = room.g.position.x;
-          z = room.g.position.z;
-          span *= narrow ? 0.165 : 0.178;
+          x = anchor.x;
+          z = anchor.z;
+          span *= room ? 0.18 : 0.235;
         }
       }
     }
@@ -286,13 +293,13 @@ export function createView(
         (((padY - topSpace) * 0.5 - (m.route && narrow ? 22 : 0)) * span) /
           w /
           Math.sin(angle) -
-          (room?.g.position.y ?? 0) / Math.tan(angle) -
-          (room && selected ? (0.048 * selected.r) / Math.tan(angle) : 0),
+          (anchor?.y ?? 0) / Math.tan(angle) -
+          (anchor && selected ? (0.048 * selected.r) / Math.tan(angle) : 0),
       ],
       yaw,
     );
     aim = { x: x + shiftX, z: z + shiftZ, span, yaw, angle };
-    if (room) inspectionSpan = span;
+    if (m.district >= 0) inspectionSpan = span;
     if (
       instant ||
       reduced ||
@@ -339,24 +346,37 @@ export function createView(
     if (mode.selected !== m.selected || m.district !== mode.district) {
       finish();
       if (room) remove(room.g);
-      room =
-        renderer &&
+      room = undefined;
+      anchor = undefined;
+      hovered = -1;
+      if (
         m.selected &&
         m.district >= 0 &&
         m.district !== 3 &&
         !(isSpace(m.selected) && m.district === 2)
-          ? (m.district >= 4 || solarDistrict(m.selected, m.district)
-              ? exhibit
-              : workplace)(byId(m.selected), m.district)
-          : undefined;
-      if (room) {
-        placeBlock(
-          room.g,
-          byId(m.selected),
-          m.district,
-          m.district < 3 && !solarDistrict(m.selected, m.district),
+      ) {
+        const i = byId(m.selected),
+          lot = plan(i).get(m.district),
+          unit = i.r / 5;
+        const [dx, dz] = turn(lot === undefined ? pier : lots[lot], facing(i));
+        anchor = new T.Vector3(
+          i.x + dx * unit,
+          (ground +
+            (lot === undefined
+              ? 0.085
+              : lot === 3 || lot === 4 || lot === 8
+                ? 0.35
+                : 0.07)) *
+            unit,
+          i.z + dz * unit,
         );
-        scene.add(room.g);
+        if (renderer && lot === undefined) {
+          room = exhibit(i, m.district);
+          room.g.position.copy(anchor);
+          room.g.scale.setScalar(unit * 0.214);
+          room.g.rotation.y = facing(i);
+          scene.add(room.g);
+        }
       }
     }
     const change =
@@ -409,13 +429,19 @@ export function createView(
   }
   function zoom(f: number, x = w / 2, y = h / 2) {
     // Absorb the tail of the same trackpad/pinch gesture after restoring the island.
+    hover(-1);
     const now = performance.now();
     if (f > 1 && now < returningUntil) {
       returningUntil = now + 180;
       return;
     }
     returningUntil = 0;
-    if (room && f > 1 && aim.span * f >= inspectionSpan * 1.65) {
+    if (
+      mode.district >= 0 &&
+      launchStart === null &&
+      f > 1 &&
+      aim.span * f >= inspectionSpan * 1.65
+    ) {
       returningUntil = now + 280;
       exitDistrict();
       return;
@@ -436,8 +462,55 @@ export function createView(
       ),
     );
   }
+  // Orthographic hit testing in local street coordinates, only on pointer events.
+  function lotAt(x: number, y: number) {
+    if (
+      !mode.selected ||
+      mode.chain ||
+      launchStart !== null ||
+      root.dataset.immersive === "true"
+    )
+      return -1;
+    const i = byId(mode.selected),
+      unit = i.r / 5;
+    if (unit * px < 14) return -1;
+    const [a, b] = onPlane(x, y, cam);
+    const [dx, dz] = turn([(a - i.x) / unit, (b - i.z) / unit], -cam.yaw);
+    const [lx, lz] = turn(
+      [dx, dz + (ground + 0.17) / Math.tan(cam.angle)],
+      cam.yaw - facing(i),
+    );
+    for (const [part, k] of plan(i)) {
+      const [u, v] = lots[k],
+        depth = k === 8 ? 1.05 : k >= 6 ? 0.51 : k >= 3 ? 1.04 : 0.68;
+
+      if (Math.abs(lx - u) < (k === 5 ? 0.8 : 0.61) && Math.abs(lz - v) < depth)
+        return part;
+    }
+    // Upper floors project beyond the footprint of tall buildings.
+    if (
+      lz < -1.85 &&
+      lz > -1.86 - 2.9 / Math.tan(cam.angle) &&
+      Math.abs(lx) < 0.8
+    )
+      return isSpace(i.company.id) ? 2 : 3;
+    return -1;
+  }
+  function hover(j: number) {
+    if (j !== hovered) {
+      hovered = j;
+      dirty = true;
+    }
+  }
   const controller = new AbortController(),
     options = { signal: controller.signal };
+  canvas.addEventListener(
+    "pointerleave",
+    (e) => {
+      if (e.relatedTarget !== hint) hover(-1);
+    },
+    options,
+  );
   const touches = new Map<number, Pt>();
   let click: Pt = [0, 0],
     moved = false;
@@ -457,11 +530,13 @@ export function createView(
       const prev = touches.get(e.pointerId),
         r = canvas.getBoundingClientRect();
       if (!prev) {
+        hover(lotAt(e.clientX - r.left, e.clientY - r.top));
         canvas.style.cursor = pick(e.clientX - r.left, e.clientY - r.top)
           ? "pointer"
           : "grab";
         return;
       }
+      hover(-1);
       canvas.style.cursor = "grabbing";
       const dx = e.clientX - prev[0],
         dy = e.clientY - prev[1];
@@ -492,7 +567,9 @@ export function createView(
       if (!moved && e.button === 0 && root.dataset.immersive !== "true") {
         const r = canvas.getBoundingClientRect(),
           i = pick(e.clientX - r.left, e.clientY - r.top);
-        if (i && i.company.id !== mode.selected) choose(i.company.id);
+        const j = lotAt(e.clientX - r.left, e.clientY - r.top);
+        if (j >= 0) inspect(j);
+        else if (i && i.company.id !== mode.selected) choose(i.company.id);
       }
     },
     options,
@@ -557,13 +634,6 @@ export function createView(
         pool.set(id, crowd);
       }
       if (!active.has(id)) scene.add(crowd.g);
-      const gardenOpen =
-        !room ||
-        id !== mode.selected ||
-        blockFor(byId(id), mode.district) !== 2;
-      for (const mesh of crowd.g.children)
-        if (mesh.name === "Laptop garden" || mesh.name === "Typing")
-          mesh.visible = gardenOpen;
     }
     active = wanted;
     // Retain a small warm cache across the zoom threshold.
@@ -635,7 +705,11 @@ export function createView(
     const boxes = occupied.slice();
     for (const i of shortcuts)
       if (i >= 0)
-        boxes.push([...visible[clearPaths.indexOf(i)], size / 2, w < 720 ? 10 : 14]);
+        boxes.push([
+          ...visible[clearPaths.indexOf(i)],
+          size / 2,
+          w < 720 ? 10 : 14,
+        ]);
     let available = w < 720 ? 2 : 3;
     const showNames =
       byId(focusId).r * px >= (w < 720 ? (mode.selected ? 98 : 150) : 190);
@@ -818,11 +892,10 @@ export function createView(
         entry.animate = activity(entry.buildings, i, hubs);
         group.add(entry.buildings);
       }
-      const interior = room && i.company.id === mode.selected;
+
       if (entry.town) entry.town.visible = rad <= 34;
       if (entry.buildings) {
         entry.buildings.visible = rad > 34;
-        openBlock(entry.buildings, interior ? blockFor(i, mode.district) : -1);
       }
       const focus = routeIDs.includes(i.company.id);
       const active = mode.selected === i.company.id;
@@ -971,56 +1044,31 @@ export function createView(
         Math.round(y) +
         "px) translate(-50%,-100%)";
     }
-    parts.forEach((el, j) => {
-      if (mode.district >= 4) {
-        el.hidden = true;
-        return;
-      }
-      el.hidden =
-        launchStart !== null ||
-        !mode.selected ||
-        (mode.district === -1 &&
-          byId(mode.selected).r * px < (w < 720 ? 50 : 74)) ||
-        (mode.district !== -1 && mode.district !== j);
-      if (el.hidden) return;
+    hint.hidden = true;
+    if (
+      hovered >= 0 &&
+      mode.selected &&
+      mode.district !== hovered &&
+      launchStart === null
+    ) {
       const i = byId(mode.selected),
-        marker = isSpace(i.company.id) && j >= 2 ? 5 - j : j,
-        [u, v] = turn(
-          employeeLayer.childElementCount && marker === 2
-            ? [0, 3.95]
-            : districts[marker],
-          facing(i),
+        k = plan(i).get(hovered);
+      if (k !== undefined) {
+        const [u, v] = turn(lots[k], facing(i)),
+          unit = i.r / 5;
+        const [x, y] = project(
+          i.x + u * unit,
+          (ground + (k === 5 ? 1.8 : 0.82)) * unit,
+          i.z + v * unit,
         );
-      const [tx, ty] = room
-        ? project(
-            room.g.position.x,
-            room.g.position.y + 0.215 * i.r,
-            room.g.position.z,
-          )
-        : project(
-            i.x + (u * i.r) / 5,
-            ((marker === 3
-              ? mode.flat
-                ? 1
-                : isSpace(i.company.id)
-                  ? 4.5
-                  : 3.5
-              : marker === 2
-                ? 0.06
-                : w < 720 && employeeLayer.childElementCount ? 2 : 1.43) *
-              i.r) /
-              5,
-            i.z + (v * i.r) / 5,
-          );
-      occupied.push([
-        tx,
-        ty - 16,
-        Math.min(77, 17 + (el.textContent?.length ?? 0) * 3.6),
-        22,
-      ]);
-      el.style.transform =
-        "translate(" + tx + "px," + ty + "px) translate(-50%,-100%)";
-    });
+        hint.textContent = plotName(i, hovered);
+        hint.dataset.part = String(hovered);
+        hint.style.transform =
+          "translate(" + x + "px," + y + "px) translate(-50%,-100%)";
+        hint.hidden = false;
+        occupied.push([x, y - 16, 90, 20]);
+      }
+    }
     links.forEach((g) => {
       const from = g.dataset.from!,
         to = g.dataset.to!;

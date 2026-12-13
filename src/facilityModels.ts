@@ -15,8 +15,13 @@ const dish = new T.SphereGeometry(
 const plane = new T.SphereGeometry(0.5, 16, 10);
 const brace = new T.BoxGeometry(1, 1, 1).rotateZ(0.6);
 const back = new T.BoxGeometry(1, 1, 1).rotateZ(-0.6);
-export function drawFacility(m: Model, kind: Facility, side = 0) {
-  const s = side ? 0.36 : 1,
+export function drawFacility(
+  m: Model,
+  kind: Facility,
+  side = 0,
+  location?: [number, number, number],
+) {
+  const s = location?.[2] ?? (side ? 0.36 : 1),
     b = (
       x: number,
       y: number,
@@ -27,9 +32,9 @@ export function drawFacility(m: Model, kind: Facility, side = 0) {
       c: string,
       g?: T.BufferGeometry,
     ) => {
-      const a = side * 1.65 + x * s,
-        e = y * s + 0.025,
-        f = (side ? -0.87 : 0) + z * s;
+      const a = (location?.[0] ?? side * 1.65) + x * s,
+        e = y * s + (location ? 0.08 : 0.025),
+        f = (location?.[1] ?? (side ? -0.87 : 0)) + z * s;
       if (g) m.solid(g, a, e, f, w * s, h * s, d * s, c);
       else m.box(a, e, f, w * s, h * s, d * s, c);
     };

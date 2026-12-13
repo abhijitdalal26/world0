@@ -1,5 +1,8 @@
 import { teamFor } from "./team";
-import { facilities } from "./facilities";
+import { plan } from "./plots";
+import { buildLot } from "./streets";
+import { areasFor } from "./campus";
+import { facility } from "./facilities";
 import { drawFacility } from "./facilityModels";
 import { logisticsDepot } from "./logistics";
 import { solarSites, solarField } from "./solar";
@@ -281,7 +284,8 @@ export function city(i: Island, hubs: number[][] = []) {
   const flag = pick(["#e85c30", "#28a78a", "#2972ce", "#fdb332"]);
   const tree = (x: number, z: number, h: number) => {
     // Keep a clear sightline to the front walkways on team campuses.
-    if(z>1.7 && z<3.3 && Math.abs(x)<2.9 && teamFor(id).length)h=Math.min(h,.22);
+    if (z > 1.7 && z < 3.3 && Math.abs(x) < 2.9 && teamFor(id).length)
+      h = Math.min(h, 0.22);
     const col = pick(trees);
     solid(drum, x, 0.19 * h, z, 0.12 * h, 0.38 * h, 0.12 * h, "#896538");
     if (rand() > 0.42) {
@@ -395,6 +399,8 @@ export function city(i: Island, hubs: number[][] = []) {
       ];
     if (
       ((Math.hypot(...p) * 5) / i.r) * 0.825 < r ||
+      (x < -2.5 && x > -3.4 && z > -0.3 && z < 1.6) ||
+      (z > 2.1 && z < 3.6 && Math.abs(x) < 1.94) ||
       Math.abs(x) < 0.36 ||
       Math.abs(z) < 0.26
     )
@@ -643,11 +649,17 @@ export function city(i: Island, hubs: number[][] = []) {
   }
   const plots: [number, number][] = [];
   const rearPlots: [number, number][] = [];
-  const sites = facilities(id).filter((v) => !v.startsWith("Data center"));
+  const addresses = plan(i);
+  const tenants = new Map<number, number>();
+  for (const [j, k] of addresses) tenants.set(k, j);
+  const tenant = (lot: number) => tenants.get(lot);
   for (const dir of [-1, 1]) {
     const rear = m.indices.length;
+    const rearPart = tenant(dir < 0 ? 3 : 4);
     const site =
-      sites[dir < 0 || solarSites[id] || cloudSide(id) === -1 ? 0 : 1];
+      rearPart === undefined
+        ? undefined
+        : facility(id, areasFor(i.company)[rearPart]);
     if (space) {
       /* high bays above */
     } else if (dir === -1 && solarSites[id]) {
@@ -696,42 +708,48 @@ export function city(i: Island, hubs: number[][] = []) {
     }
     rearPlots.push([rear, m.indices.length]);
     const plot = m.indices.length;
-    if (sector === "Health") {
-      box(dir * 1.65, 0.27, 1.11, 1, 0.53, 0.81, "#ffffff");
-      box(dir * 1.65, 0.55, 1.11, 0.46, 0.04, 0.135, "#fb514d");
-      box(dir * 1.65, 0.55, 1.11, 0.135, 0.04, 0.46, "#fb514d");
-    } else {
-      tower(dir * 1.59, 0.99, 0.76, 0.54, 0.38 + rand() * 0.6, 1);
-      for (let j = 0; j < 3; j++) {
-        const x = dir * (1.26 + j * 0.329);
-        box(x, 0.171, 1.68, 0.262, 0.25, 0.37, "#fff2d9");
-        solid(
-          pine,
-          x,
-          0.363,
-          1.68,
-          0.43,
-          0.194,
-          0.54,
-          pick(["#f88449", "#dc5537", "#ce5d32"]),
-          pi / 4,
-        );
-      }
+    const k = dir < 0 ? 0 : 1;
+    const j = tenant(k);
+    if (j !== undefined) buildLot(m, i, k, j);
+    else {
+      tree(dir * 1.65, 1, 0.54);
+      tree(dir * 1.43, 1.51, 0.39);
+      box(dir * 1.6, 0.05, 1.26, 1, 0.04, 1.26, "#85c561");
     }
     plots.push([plot, m.indices.length]);
   }
   const park = m.indices.length;
   if (!factory) {
-    // Central park and fountain.
-    box(0, 0.047, 1.24, 1.4, 0.04, 1.21, "#85c561");
-    solid(drum, 0, 0.085, 1.24, 0.76, 0.084, 0.76, "#fffce9");
-    solid(drum, 0, 0.13, 1.24, 0.655, 0.03, 0.655, "#38cbe8");
-    solid(pine, 0, 0.29, 1.24, 0.18, 0.29, 0.18, "#ebffff");
-    for (const x of [-0.52, 0.52])
-      for (let z = 0.8; z < 1.8; z += 0.31)
-        if (z < 1 || z > 1.5) tree(x, z, 0.36);
+    const j = tenant(2);
+    if (j !== undefined) buildLot(m, i, 2, j);
+    else {
+      box(0, 0.047, 1.24, 1.4, 0.04, 1.21, "#85c561");
+      solid(drum, 0, 0.09, 1.24, 0.65, 0.1, 0.65, "#38cbe8");
+    }
   }
   plots.push([park, m.indices.length]);
+  if (id === "KEP") {
+    // A transmission spur links the substation to the local distribution grid.
+    for (const x of [-2.7, -1.56]) {
+      for (const d of [-1, 1]) {
+        box(x + d * 0.072, 0.52, -1.75, 0.035, 1.04, 0.05, "#547280");
+        box(x, 0.69 + d * 0.21, -1.75, 0.53, 0.042, 0.052, "#36576b");
+        for (const z of [-1, 1])
+          box(
+            x + z * 0.217,
+            0.76 + d * 0.21,
+            -1.75,
+            0.048,
+            0.11,
+            0.054,
+            "#87bfa8",
+          );
+      }
+    }
+    for (const dx of [-0.217, 0.217])
+      for (const y of [0.605, 1.025])
+        box(-2.13 + dx, y, -1.75, 1.14, 0.014, 0.014, "#243c4e");
+  }
   // Wharf and breakwater.
   const end =
     (Math.hypot(...i.points[Math.round(22 - (facing(i) * 44) / pi)]) * 5) / i.r;
@@ -741,7 +759,11 @@ export function city(i: Island, hubs: number[][] = []) {
   for (let j = 0; j < 4; j++)
     box(-0.16 + j * 0.2, -0.025, end + 1, 0.087, 0.12, 0.096, "#805841");
   // Waterfront navigation beacon or an offshore wind farm.
-  if (["MSFT", "TSM", "005930.KS"].includes(id) || sector === "Energy") {
+  if (
+    tenants.has(8) ||
+    ["MSFT", "TSM", "005930.KS"].includes(id) ||
+    sector === "Energy"
+  ) {
     turbine(-2.94, 1.15);
     turbine(-2.94, 0.17);
   } else {
@@ -754,10 +776,24 @@ export function city(i: Island, hubs: number[][] = []) {
     solid(drum, x, 0.678, z, 0.23, 0.2, 0.23, "#ffdf68");
     solid(pine, x, 0.85, z, 0.4, 0.2, 0.4, "#e4523c");
   }
+  // A permanent exhibition pier keeps product previews clear of the streets.
+  box(0, 0.034, 3.05, 1.17, 0.067, 1.12, "#a9744a");
+  for (const dir of [-1, 1]) {
+    box(0.57 * dir, 0.135, 3.05, 0.043, 0.118, 1.14, "#fff1d0");
+    for (const z of [2.52, 3.58])
+      box(0.57 * dir, 0.15, z, 0.075, 0.21, 0.075, "#694333");
+  }
+  for (let a = -4; a <= 4; a++)
+    box(0, 0.074, 3.05 + a * 0.12, 1.15, 0.018, 0.112, "#e7b980");
+  for (const k of [6, 7]) {
+    const j = tenant(k);
+    if (j !== undefined) buildLot(m, i, k, j);
+  }
   // Low residential buildings and terraces near the harbour.
   for (let side of [-1, 1])
     for (let k = 0; k < 7; k++) {
-      const x = side * (0.63 + k * 0.257),
+      if (tenant(side < 0 ? 6 : 7) !== undefined) continue;
+      const x = side * (0.79 + k * 0.257),
         z = 2.53 + 0.38 * rand();
       if (Math.hypot(x, z) > 3.52) continue;
       const h = 0.11 + rand() * 0.19;
