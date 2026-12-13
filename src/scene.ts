@@ -1,3 +1,4 @@
+import { overviewShip } from "./overviewShip";
 import { mapBounds, limitStep, wheelGesture } from "./navigation";
 import { siteUnit } from "./layout";
 import { spaceView } from "./spaceView";
@@ -105,6 +106,13 @@ export function createView(
   const satellite = orbit(camera, () => {
     dirty = true;
   });
+  const overviewFlight = overviewShip(
+    camera,
+    islands.find((i) => i.company.id === "SPCX"),
+    () => {
+      dirty = true;
+    },
+  );
   const inSpace = spaceView();
   scene.add(camera);
   const sun = new T.DirectionalLight(0xfff5df, 2.15);
@@ -1453,6 +1461,16 @@ export function createView(
     );
     regions.visible = cam.span > 45;
     satellite(t, cam.span, w, h, !!mode.selected || mode.chain || mode.flat);
+    overviewFlight.update(
+      w,
+      h,
+      cam.span,
+      ambient,
+      t,
+      reduced,
+      !!mode.selected || mode.flat || mode.chain,
+    );
+
     sky(t, cam, nearby, !!mode.selected || mode.flat || mode.chain);
     boats.forEach((b, k) => {
       b.children[0].visible = light.glow.value > 0.15;
@@ -1602,6 +1620,7 @@ export function createView(
       for (const crowd of pool.values()) if (!crowd.g.parent) remove(crowd.g);
       teamObserver.disconnect();
       pool.clear();
+      overviewFlight.dispose();
       remove(inSpace.scene);
       remove(scene);
       sun.shadow.dispose();

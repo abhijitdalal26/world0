@@ -1103,7 +1103,7 @@ function App({ world }: { world: World }) {
             </button>
           </div>
         </div>
-        {!sel && panel !== "directory" && (
+        {(immersive || !sel) && panel !== "directory" && (
           <button
             className={
               "surface miniworld " + (sector === "World" ? "overview" : "")

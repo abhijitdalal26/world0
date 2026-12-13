@@ -27,6 +27,7 @@ export function orbit(camera: T.OrthographicCamera, refresh = () => {}) {
   m.box(0, 0.64, 0, 0.07, 0.6, 0.06, "#ffffff");
   m.box(0, 0.91, 0, 0.18, 0.18, 0.18, "#ff6245");
   const sat = new T.Group();
+  sat.name = "World satellite";
   const fallback = m.mesh(new T.MeshBasicMaterial({ vertexColors: true }));
   fallback.castShadow = false;
   sat.add(fallback);
