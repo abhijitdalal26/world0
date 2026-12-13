@@ -1,4 +1,3 @@
-import { Analytics } from "./Analytics";
 import { campusPlan } from "./plots";
 import { teamFor } from "./team";
 import { CompanyBrief } from "./CompanyBrief";
@@ -453,7 +452,6 @@ function App({ world }: { world: World }) {
   const modeName = metricNames[metric];
   return (
     <>
-      <Analytics company={sel} guide={panel === "help"} />
       {immersive && (
         <button
           className="restoreMap"
@@ -1531,3 +1529,19 @@ async function load() {
 }
 load();
 setInterval(load, 60000);
+
+// One empty request per World0 document, independent of map navigation and data refreshes.
+if (
+  import.meta.env.PROD &&
+  location.origin === "https://abhijitdalal26.github.io" &&
+  ["/world0/", "/world0/index.html"].includes(location.pathname)
+) {
+  void fetch("https://world0-count.vercel.app/api/count", {
+    method: "POST",
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    keepalive: true,
+  }).catch(() => {
+    // A blocked counter should never interrupt the map.
+  });
+}
