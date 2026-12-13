@@ -1,3 +1,4 @@
+import { startTraffic } from "./traffic";
 import { campusPlan } from "./plots";
 import { teamFor } from "./team";
 import { CompanyBrief } from "./CompanyBrief";
@@ -143,6 +144,7 @@ function App({ world }: { world: World }) {
     [panel, setPanel] = state<Panel>(initial.company ? "profile" : "");
   const [sel, setSel] = state(initial.company?.id ?? ""),
     [reset, setReset] = state(0);
+  effect(() => { recordIsland?.(sel); }, [sel]);
   const [q, setQ] = state(""),
     [menu, setMenu] = state(""),
     [district, setDistrict] = state(initial.district),
@@ -1531,18 +1533,7 @@ async function load() {
 load();
 setInterval(load, 60000);
 
-// One empty request per World0 document, independent of map navigation and data refreshes.
-if (
-  import.meta.env.PROD &&
+const recordIsland = import.meta.env.PROD &&
   location.origin === "https://abhijitdalal26.github.io" &&
   ["/world0/", "/world0/index.html"].includes(location.pathname)
-) {
-  void fetch("https://world0-count.vercel.app/api/count", {
-    method: "POST",
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-    keepalive: true,
-  }).catch(() => {
-    // A blocked counter should never interrupt the map.
-  });
-}
+  ? startTraffic() : undefined;
