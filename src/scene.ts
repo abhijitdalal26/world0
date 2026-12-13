@@ -241,6 +241,7 @@ export function createView(
     }
   }
   let flightView = 0;
+  let sectorOverviewSpan = 125;
   function aimAt(m: Options, instant = false) {
     const narrow = w < 720;
     const selected = m.selected ? byId(m.selected) : null;
@@ -294,6 +295,10 @@ export function createView(
       x = 0;
       z = -0.96;
       span = Math.min(span, 35);
+    }
+    // A wide viewport can fit one sector at a larger span than the world LOD cutoff.
+    if (!selected && !m.route && m.sector !== "World") {
+      sectorOverviewSpan = Math.max(125, span * 1.15);
     }
     let yaw = selected && !m.route ? cam.yaw : 0;
     if (selected && !m.route) {
@@ -965,7 +970,7 @@ export function createView(
     const immersive = root.dataset.immersive === "true";
     const boxes: number[][] = [];
     const distant =
-      cam.span > 125 || (mode.sector === "World" && cam.span > 99);
+      cam.span > (mode.sector === "World" ? 99 : sectorOverviewSpan);
     const overview = !mode.selected && !mode.chain && distant;
     if (distant && renderer && !overviewMesh) {
       overviewMesh = atlasModel(islands);
