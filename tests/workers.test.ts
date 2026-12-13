@@ -5,7 +5,7 @@ import { layout, type World } from "../src/layout";
 import { category } from "../src/exhibit";
 import { destinations } from "../src/search";
 import { staff } from "../src/staff";
-import { pickWorkers } from "../src/employeeMarkers";
+import { closeCampuses, fitsName, pickWorkers } from "../src/employeeMarkers";
 import type { InstancedMesh } from "three";
 const { companies }: World = JSON.parse(
   readFileSync("public/world.json", "utf8"),
@@ -98,4 +98,38 @@ test("Prologis logistics and rooftop solar have separate exhibits", () => {
     category(entry.company, "Logistics warehouses"),
     "Logistics depot",
   );
+});
+
+test("only nearby islands activate, with hysteresis, mobile and slow frame caps", () => {
+  const all = Array.from({ length: 426 }, (_, i) => ({
+    id: String(i),
+    radius: 150,
+    distance: i * 12,
+  }));
+  const idle = new Set<string>();
+  assert.deepEqual(
+    closeCampuses(all, idle, false, false).map((x) => x.id),
+    ["0", "1", "2"],
+  );
+  assert.equal(closeCampuses(all, idle, true, false).length, 2);
+  assert.equal(closeCampuses(all, idle, false, true).length, 1);
+  const small = all.map((c) => ({ ...c, radius: 116 }));
+  assert.equal(closeCampuses(small, idle, false, false).length, 0);
+  assert.equal(closeCampuses(small, new Set(["1"]), false, false)[0].id, "1");
+  assert.equal(
+    closeCampuses(
+      small.map((c) => ({ ...c, radius: 22 })),
+      new Set(["1"]),
+      true,
+      false,
+    ).length,
+    0,
+  );
+});
+test("profile captions avoid adjacent names, panels and floating controls", () => {
+  const boxes = [[120, 200, 46, 11]];
+  assert.equal(fitsName(170, 203, 45, 360, 105, boxes), false);
+  assert.equal(fitsName(336, 196, 45, 360, 105, boxes), false);
+  assert.equal(fitsName(120, 111, 45, 360, 105, boxes), false);
+  assert.equal(fitsName(235, 203, 45, 360, 105, boxes), true);
 });

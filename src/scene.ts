@@ -1,7 +1,13 @@
 import { blockFor, openBlock, placeBlock } from "./blocks";
 import { shelves } from "./regions";
 import { staff } from "./staff";
-import { pickWorkers } from "./employeeMarkers";
+import { teamFor } from "./team";
+import {
+  closeCampuses,
+  fitsName,
+  type CrowdCandidate,
+  pickWorkers,
+} from "./employeeMarkers";
 import { people } from "./people";
 import { solarDistrict } from "./solar";
 
@@ -67,6 +73,7 @@ export function createView(
   choose: (id: string) => void,
   fail: () => void,
   exitDistrict: () => void,
+  showTeam: (id: string) => void,
 ) {
   const canvas = root.querySelector("canvas")!;
   const labels = Array.from(
@@ -197,7 +204,7 @@ export function createView(
           : selected?.company.id === "AAPL"
             ? 0.93
             : selected
-              ? employeeLayer.childElementCount
+              ? teamFor(m.selected).length
                 ? 0.78
                 : 0.657
               : 0.76;
@@ -241,7 +248,7 @@ export function createView(
       if (m.district === -1 && !m.chain)
         span *= clip((6 / selected.r) ** 0.24, 0.98, 1.48);
       // Frame the walkways and the garden between the island labels.
-      if (m.district < 0 && employeeLayer.childElementCount && m.panel) {
+      if (m.district < 0 && teamFor(m.selected).length && m.panel) {
         yaw = facing(selected);
         span =
           (selected.r * w) /
@@ -350,20 +357,6 @@ export function createView(
           m.district < 3 && !solarDistrict(m.selected, m.district),
         );
         scene.add(room.g);
-      }
-      // A cutaway only replaces its plot. Keep walkers on their original paths.
-      if (mode.selected !== m.selected) {
-        shortcuts = [];
-        if (workers) remove(workers.g);
-        workers = renderer && m.selected ? staff(byId(m.selected)) : undefined;
-        if (workers) scene.add(workers.g);
-      }
-      if (workers) {
-        const gardenOpen =
-          !room || blockFor(byId(m.selected), m.district) !== 2;
-        for (const mesh of workers.g.children)
-          if (mesh.name === "Laptop garden" || mesh.name === "Typing")
-            mesh.visible = gardenOpen;
       }
     }
     const change =
@@ -547,12 +540,64 @@ export function createView(
     },
     options,
   );
+  const pool = new Map<string, ReturnType<typeof staff>>();
+  let active = new Set<string>();
+  let focusId = "";
+  let slowFrames = 0,
+    constrained = false;
+  function syncCrowds(candidates: CrowdCandidate[]) {
+    const closest = closeCampuses(candidates, active, w < 720, constrained);
+    const wanted = new Set(closest.map((c) => c.id));
+    for (const id of active)
+      if (!wanted.has(id)) pool.get(id)?.g.removeFromParent();
+    for (const id of wanted) {
+      let crowd = pool.get(id);
+      if (!crowd) {
+        crowd = staff(byId(id));
+        pool.set(id, crowd);
+      }
+      if (!active.has(id)) scene.add(crowd.g);
+      const gardenOpen =
+        !room ||
+        id !== mode.selected ||
+        blockFor(byId(id), mode.district) !== 2;
+      for (const mesh of crowd.g.children)
+        if (mesh.name === "Laptop garden" || mesh.name === "Typing")
+          mesh.visible = gardenOpen;
+    }
+    active = wanted;
+    // Retain a small warm cache across the zoom threshold.
+    for (const [id, crowd] of pool) {
+      if (pool.size <= 5) break;
+      if (!active.has(id)) {
+        remove(crowd.g);
+        pool.delete(id);
+      }
+    }
+    const next = closest[0]?.id ?? "";
+    if (next !== focusId) {
+      focusId = next;
+      shortcuts = [];
+      workers = pool.get(next);
+      showTeam(teamFor(next).length ? next : "");
+    }
+    if (root.dataset.crowds !== String(active.size))
+      root.dataset.crowds = String(active.size);
+  }
+  // React commits a different set of shortcut buttons after a focus change.
+  // Redraw once even when reduced motion has stopped the frame loop.
+  const teamObserver = new MutationObserver(() => {
+    dirty = true;
+  });
+  teamObserver.observe(employeeLayer, { childList: true });
   const occupied: number[][] = [];
   let shortcuts: number[] = [];
   const localPoint = new T.Vector3();
   function updateWorkers(t: number) {
+    for (const id of active) if (id !== focusId) pool.get(id)!.update(t);
     if (!workers) return;
     if (
+      employeeLayer.dataset.team !== focusId ||
       employeeLayer.hidden ||
       !employeeLayer.childElementCount ||
       root.dataset.immersive === "true"
@@ -566,17 +611,16 @@ export function createView(
     );
     workers.update(t, shortcuts[held]);
     workers.g.updateWorldMatrix(true, false);
-    const points = workers.targets.map((target) => {
+    const crowd = workers.targets.length - 2;
+    const clearPaths = [0, 1, 2, 3, crowd, crowd + 1];
+    const visible = clearPaths.map((k) => {
+      const target = workers!.targets[k];
       const v = localPoint.copy(target).applyMatrix4(workers!.g.matrixWorld);
       return project(v.x, v.y, v.z);
     });
     const size = w < 720 ? 27 : 32;
-    // Prefer the open paths and seated workers over distant streets.
-    const crowd = workers.targets.length - 2;
-    const clearPaths = [0, 1, 2, 3, crowd, crowd + 1];
-    const visible = clearPaths.map((k) => points[k]);
-    const edge = w < 720 ? w : w - Math.min(385, w * 0.38) - 18;
-    const bottom = w < 720 ? h * 0.5 - 8 : h;
+    const edge = !mode.panel || w < 720 ? w : w - Math.min(385, w * 0.38) - 18;
+    const bottom = mode.panel && w < 720 ? h * 0.5 - 8 : h;
     const ring = clip(px * workers.g.scale.x * 0.36, 10, 36);
     shortcuts = pickWorkers(
       visible,
@@ -588,11 +632,38 @@ export function createView(
       w < 1100 ? 104 : 64,
       held,
     ).map((i) => clearPaths[i] ?? -1);
+    const boxes = occupied.slice();
+    for (const i of shortcuts)
+      if (i >= 0)
+        boxes.push([...visible[clearPaths.indexOf(i)], size / 2, w < 720 ? 10 : 14]);
+    let available = w < 720 ? 2 : 3;
+    const showNames =
+      byId(focusId).r * px >= (w < 720 ? (mode.selected ? 98 : 150) : 190);
     buttons.forEach((button, j) => {
       const k = shortcuts[j];
       button.hidden = k < 0;
       if (k < 0) return;
-      const [x, y] = points[k];
+      const [x, y] = visible[clearPaths.indexOf(k)];
+      const label = button.firstElementChild as HTMLElement;
+      const halfWidth = 10 + (label.textContent?.length ?? 0) * 3.35;
+      const yName = y - Math.max(15, ring * 0.81) - 11;
+      // Skip the target directly below this caption.
+      const clear =
+        showNames &&
+        available > 0 &&
+        fitsName(
+          x,
+          yName,
+          halfWidth,
+          edge,
+          w < 1100 ? 107 : 65,
+          boxes.filter(([cx, cy]) => cx !== x || cy !== y),
+        );
+      if (label.hidden === clear) label.hidden = !clear;
+      if (clear) {
+        boxes.push([x, yName, halfWidth, 11]);
+        available--;
+      }
       button.style.transform =
         "translate(" +
         Math.round(x) +
@@ -606,7 +677,7 @@ export function createView(
         "--tip-shift",
         clip(x, half, edge - half) - x + "px",
       );
-      button.toggleAttribute("data-below", y < 224);
+      button.toggleAttribute("data-below", y < 262);
     });
   }
   function position() {
@@ -700,6 +771,7 @@ export function createView(
         Number(routeIDs.includes(b.i.company.id)) -
           Number(routeIDs.includes(a.i.company.id)) || b.i.r - a.i.r,
     );
+    const candidates: CrowdCandidate[] = [];
     let path = "";
     for (const entry of sorted) {
       const { i, group, tag } = entry;
@@ -707,6 +779,24 @@ export function createView(
       const rad = px * i.outer;
       const show = sx > -rad && sx < w + rad && sy > -rad && sy < h + rad * 1.5;
       group.visible = show && !distant;
+      const radius = px * i.r;
+      if (
+        renderer &&
+        group.visible &&
+        !mode.chain &&
+        (!mode.selected || i.company.id === mode.selected) &&
+        radius > 65 &&
+        sx > -radius * 0.55 &&
+        sx < w + radius * 0.55 &&
+        sy > -radius * 0.55 &&
+        sy < h + radius * 0.65
+      ) {
+        candidates.push({
+          id: i.company.id,
+          radius,
+          distance: Math.hypot(sx - w / 2, sy - h / 2),
+        });
+      }
       if (renderer && group.visible && !entry.town) {
         const land = terrain(i);
         entry.town = town(i);
@@ -844,12 +934,13 @@ export function createView(
       }
     }
     if (!renderer) mapArea.firstElementChild?.setAttribute("d", path);
+    syncCrowds(candidates);
     employeeLayer.hidden =
-      !renderer ||
-      mode.district !== -1 ||
-      launchStart !== null ||
-      !mode.selected;
+      !renderer || mode.district !== -1 || launchStart !== null || !focusId;
     occupied.length = 0;
+    if (!mode.selected)
+      for (const [x, y, width, height] of boxes)
+        occupied.push([x, y - height / 2, width / 2, height / 2]);
     portrait.hidden =
       launchStart !== null || mode.district !== -1 || !people[mode.selected];
     if (!portrait.hidden) {
@@ -916,7 +1007,7 @@ export function createView(
                   : 3.5
               : marker === 2
                 ? 0.06
-                : 1.43) *
+                : w < 720 && employeeLayer.childElementCount ? 2 : 1.43) *
               i.r) /
               5,
             i.z + (v * i.r) / 5,
@@ -996,6 +1087,13 @@ export function createView(
         !renderer)
     )
       return;
+    if (!reduced && active.size > 1 && !constrained) {
+      slowFrames = now - prev > 85 ? slowFrames + 1 : 0;
+      if (slowFrames >= 8) {
+        constrained = true;
+        dirty = true;
+      }
+    }
     changing = light.update(
       now / 1000,
       Math.min(0.15, (now - prev) / 1000),
@@ -1089,6 +1187,9 @@ export function createView(
       controller.abort();
       resizeObserver.disconnect();
       canvas.removeEventListener("webglcontextlost", fallback);
+      for (const crowd of pool.values()) if (!crowd.g.parent) remove(crowd.g);
+      teamObserver.disconnect();
+      pool.clear();
       remove(scene);
       sun.shadow.dispose();
       renderer?.dispose();

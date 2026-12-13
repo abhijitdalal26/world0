@@ -38,6 +38,8 @@ Use `npm run dev` for frontend editing. This Vite-only mode reads the saved snap
 
 ## Controls and map details
 
+Zoom in to reveal campus workers without opening an island. At close range, the nearest campus shows up to three employee names on desktop or two on phones. Select a name or a ring beneath a worker to read the profile. These are generic figures with profile shortcuts. The map does not track anyone’s location or activity.
+
 Open the floating menu for Companies, Supply chains, Compare, the map guide and the data date. Choose **Immersive mode** to hide labels and panels while you pan and zoom. Use the eye button or press Escape to restore controls.
 
 - Start in Technology. Choose a sector or World view to travel. Search with / and select a company, brand or product. Arrow keys pan the focused map. Shift-drag rotates it.

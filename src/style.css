@@ -1812,6 +1812,27 @@ small {
 }
 .teamTarget:is(:hover,:focus-visible) {z-index:4;}
 .teamTarget:is(:hover,:focus-visible)::before {border-color:#fff;box-shadow:0 0 0 2px #00877d,0 0 12px #26ffe7;}
+.workerName {
+  position:absolute;
+  bottom:calc(50% + max(15px, var(--ring) * .81));
+  background:#123445ee;
+  color:white;
+  border:1px solid #bdf9e9;
+  border-radius:8px;
+  font-size:11px;
+  font-weight:620;
+  padding:3px 7px;
+  line-height:14px;
+  white-space:nowrap;
+  box-shadow:0 2px 6px #08284238;
+}
+
+@media (hover:hover) {
+  .teamTarget:hover .workerName {background:#086358;}
+  .teamTarget:has(.workerName:not([hidden])):not([data-below]) .teamPreview {
+    bottom:calc(100% + var(--ring) + 24px);
+  }
+}
 .teamPreview {
   display:none;
   position:absolute;

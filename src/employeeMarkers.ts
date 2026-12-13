@@ -55,3 +55,39 @@ export function pickWorkers(
   }
   return selected;
 }
+
+export type CrowdCandidate = { id: string; radius: number; distance: number };
+export function closeCampuses(
+  candidates: CrowdCandidate[],
+  active: Set<string>,
+  phone: boolean,
+  slow: boolean,
+) {
+  const enter = phone ? 85 : 135;
+  const weight = (c: CrowdCandidate) =>
+    c.distance / c.radius - (active.has(c.id) ? 0.15 : 0);
+  return candidates
+    .filter((c) => c.radius >= enter * (active.has(c.id) ? 0.8 : 1))
+    .sort((a, b) => weight(a) - weight(b))
+    .slice(0, slow ? 1 : phone ? 2 : 3);
+}
+
+// Boxes are centered with half-extents in CSS pixels.
+export function fitsName(
+  x: number,
+  y: number,
+  half: number,
+  edge: number,
+  top: number,
+  boxes: number[][],
+) {
+  return (
+    x - half > 5 &&
+    x + half < edge - 5 &&
+    y > top + 14 &&
+    boxes.every(
+      ([a, b, w, h]) =>
+        Math.abs(a - x) > half + w + 3 || Math.abs(b - y) > h + 13,
+    )
+  );
+}

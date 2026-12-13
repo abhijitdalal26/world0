@@ -232,7 +232,10 @@ function App({ world }: { world: World }) {
   const [directoryPeople, setDirectoryPeople] = state(false);
   const [activeHost, setActiveHost] = state<Person>();
   const [personIndex, setPersonIndex] = state(0);
-  const team = teamFor(sel);
+  const [nearbyTeam, setNearbyTeam] = state("");
+  const teamId = sel || nearbyTeam;
+  const team = teamFor(teamId);
+  const teamName = teamId ? lookup(teamId)?.name : "";
   const [handle, setHandle] = state("");
   const colleague = team.find((p) => p.x === handle);
   const lineup = people[sel] ?? [];
@@ -346,6 +349,7 @@ function App({ world }: { world: World }) {
         setFlat(true);
       },
       () => pickProduct(-1),
+      setNearbyTeam,
     );
     view.current = v;
     return () => v.dispose();
@@ -949,7 +953,7 @@ function App({ world }: { world: World }) {
             </button>
           ))}
         </div>
-        <div className="employeeLayer">
+        <div className="employeeLayer" data-team={teamId}>
           {team.map((p) => (
             <button
               className="teamTarget"
@@ -962,8 +966,11 @@ function App({ world }: { world: World }) {
                 employee.current?.showModal();
               }}
             >
+              <span className="workerName" aria-hidden="true" hidden>
+                {p.name}
+              </span>
               <span className="teamPreview" aria-hidden="true">
-                <small>People at {company?.name}</small>
+                <small>People at {teamName}</small>
                 <strong>
                   {p.name} <b>@{p.x}</b>
                 </strong>
@@ -975,7 +982,7 @@ function App({ world }: { world: World }) {
         {team.length > 0 && district < 0 && (
           <dialog
             ref={employee}
-            key={"staff-" + sel}
+            key={"staff-" + teamId}
             className="employeeCard"
             aria-labelledby="employee-name"
             onClick={(e) => {
@@ -992,7 +999,7 @@ function App({ world }: { world: World }) {
               </button>
               {colleague && (
                 <>
-                  <span>{company?.name} · People to follow</span>
+                  <span>{teamName} · People to follow</span>
                   <h2 id="employee-name">{colleague.name}</h2>
                   <p>{colleague.about}</p>
                   <XProfile handle={colleague.x} />
