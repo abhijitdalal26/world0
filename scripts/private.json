@@ -1,0 +1,296 @@
+[
+  {
+    "id": "OPENAI",
+    "name": "OpenAI",
+    "domain": "openai.com",
+    "country": "United States",
+    "sector": "AI labs",
+    "value": 852000000000,
+    "date": "Mar 2026",
+    "source": "https://openai.com/index/accelerating-the-next-phase-ai/",
+    "about": "AI models and developer tools",
+    "divisions": [
+      "ChatGPT",
+      "Codex",
+      "API"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  },
+  {
+    "id": "DEEPSEEK",
+    "name": "DeepSeek",
+    "domain": "deepseek.com",
+    "country": "China",
+    "sector": "AI labs",
+    "value": 89640000000,
+    "date": "Dec 2026 listing",
+    "source": "https://www.cbinsights.com/research-Unicorn-companies",
+    "about": "Reasoning models and AI services",
+    "divisions": [
+      "Chat",
+      "API",
+      "Model research"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  },
+  {
+    "id": "MISTRAL",
+    "name": "Mistral AI",
+    "domain": "mistral.ai",
+    "country": "France",
+    "sector": "AI labs",
+    "value": 24000000000,
+    "date": "Sep 2026",
+    "source": "https://live.euronext.com/en/financial-news/french-ai-company-mistral-hits-24-billion-valuation-funding-round",
+    "about": "Language models and enterprise AI",
+    "divisions": [
+      "Le Chat",
+      "AI Studio",
+      "Models"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  },
+  {
+    "id": "ELEVEN",
+    "name": "ElevenLabs",
+    "domain": "elevenlabs.io",
+    "country": "United States",
+    "sector": "AI labs",
+    "value": 22000000000,
+    "date": "Oct 2026",
+    "source": "https://elevenlabs.io/blog/tender-22bn",
+    "about": "Audio models and conversational AI",
+    "divisions": [
+      "Speech",
+      "Dubbing",
+      "Agents"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  },
+  {
+    "id": "PERPLEXITY",
+    "name": "Perplexity",
+    "domain": "perplexity.ai",
+    "country": "United States",
+    "sector": "AI labs",
+    "value": 20000000000,
+    "date": "Sep 2025",
+    "source": "https://vcmarketcap.com/company/perplexity",
+    "about": "AI search and research tools",
+    "divisions": [
+      "Search",
+      "Comet",
+      "API"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  },
+  {
+    "id": "BYTEDANCE",
+    "name": "ByteDance",
+    "domain": "bytedance.com",
+    "country": "China",
+    "sector": "Startups",
+    "value": 480000000000,
+    "date": "Dec 2026 listing",
+    "source": "https://www.cbinsights.com/research-Unicorn-companies",
+    "about": "Video platforms and software products",
+    "divisions": [
+      "Douyin",
+      "TikTok",
+      "CapCut"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  },
+  {
+    "id": "STRIPE",
+    "name": "Stripe",
+    "domain": "stripe.com",
+    "country": "United States",
+    "sector": "Startups",
+    "value": 159000000000,
+    "date": "Feb 2026",
+    "source": "https://stripe.com/newsroom/news/stripe-2025-update",
+    "about": "Payments and billing infrastructure",
+    "divisions": [
+      "Payments",
+      "Connect",
+      "Billing"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  },
+  {
+    "id": "REVOLUT",
+    "name": "Revolut",
+    "domain": "revolut.com",
+    "country": "United Kingdom",
+    "sector": "Startups",
+    "value": 115000000000,
+    "date": "Dec 2026 listing",
+    "source": "https://www.cbinsights.com/research-Unicorn-companies",
+    "about": "Mobile financial services",
+    "divisions": [
+      "Personal",
+      "Business",
+      "Payments"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  },
+  {
+    "id": "DATABRICKS",
+    "name": "Databricks",
+    "domain": "databricks.com",
+    "country": "United States",
+    "sector": "Startups",
+    "value": 188000000000,
+    "date": "Jul 2026",
+    "source": "https://www.databricks.com/company/newsroom/press-releases/databricks-raising-strategic-round-funding-188-billion-valuation",
+    "about": "Data engineering and machine learning",
+    "divisions": [
+      "Data warehouse",
+      "Engineering",
+      "Mosaic AI"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  },
+  {
+    "id": "RAMP",
+    "name": "Ramp",
+    "domain": "ramp.com",
+    "country": "United States",
+    "sector": "Startups",
+    "value": 44000000000,
+    "date": "Jun 2026",
+    "source": "https://ramp.com/press/",
+    "about": "Corporate spend management",
+    "divisions": [
+      "Cards",
+      "Bill Pay",
+      "Travel"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  },
+  {
+    "id": "CANVA",
+    "name": "Canva",
+    "domain": "canva.com",
+    "country": "Australia",
+    "sector": "Startups",
+    "value": 42000000000,
+    "date": "Aug 2025",
+    "source": "https://pitchbook.com/news/articles/design-software-company-canva-valued-at-42b-ahead-of-possible-ipo",
+    "about": "Collaborative design tools",
+    "divisions": [
+      "Design",
+      "Canva Docs",
+      "Presentations"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  },
+  {
+    "id": "RIPPLING",
+    "name": "Rippling",
+    "domain": "rippling.com",
+    "country": "United States",
+    "sector": "Startups",
+    "value": 16800000000,
+    "date": "May 2025",
+    "source": "https://www.rippling.com/blog/series-g-fundraising-tender-offer",
+    "about": "Workforce management software",
+    "divisions": [
+      "HR",
+      "IT",
+      "Payroll"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  },
+  {
+    "id": "BLUEORIGIN",
+    "name": "Blue Origin",
+    "domain": "blueorigin.com",
+    "country": "United States",
+    "sector": "Startups",
+    "value": 140000000000,
+    "date": "Dec 2026 listing",
+    "source": "https://www.cbinsights.com/research-Unicorn-companies",
+    "about": "Space launch services",
+    "divisions": [
+      "New Glenn",
+      "New Shepard",
+      "Engines"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  },
+  {
+    "id": "DEEL",
+    "name": "Deel",
+    "domain": "deel.com",
+    "country": "United States",
+    "sector": "Startups",
+    "value": 17300000000,
+    "date": "Company press page, Dec 2026",
+    "source": "https://www.deel.com/en-gb/press/",
+    "about": "International hiring, payroll and HR software",
+    "divisions": [
+      "Payroll",
+      "HR",
+      "IT"
+    ],
+    "private": true,
+    "people": null,
+    "revenue": null,
+    "price": null,
+    "earnings": null
+  }
+]

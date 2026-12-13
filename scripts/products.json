@@ -1,0 +1,2942 @@
+{
+  "NVDA": [
+    "GeForce RTX",
+    "RTX PRO",
+    "DGX",
+    "HGX",
+    "Grace CPU",
+    "Blackwell",
+    "Jetson",
+    "BlueField",
+    "ConnectX",
+    "Spectrum-X",
+    "CUDA",
+    "TensorRT",
+    "Omniverse",
+    "NVIDIA AI Enterprise",
+    "NIM",
+    "GeForce NOW",
+    "DLSS",
+    "DRIVE AGX",
+    "G-SYNC"
+  ],
+  "MSFT": [
+    "Windows",
+    "Surface Pro",
+    "Surface Laptop",
+    "Xbox Series X",
+    "Xbox Series S",
+    "Xbox Game Pass",
+    "Microsoft 365",
+    "Word",
+    "Excel",
+    "PowerPoint",
+    "Teams",
+    "OneDrive",
+    "Outlook",
+    "Edge",
+    "Bing",
+    "Copilot",
+    "Azure AI",
+    "GitHub Copilot",
+    "Visual Studio",
+    "VS Code",
+    "SQL Server",
+    "Dynamics 365",
+    "Power BI",
+    "Power Apps",
+    "Defender",
+    "SharePoint",
+    "OneNote",
+    "Minecraft"
+  ],
+  "GOOG": [
+    "Google Search",
+    "Google Maps",
+    "Gmail",
+    "Google Drive",
+    "Docs",
+    "Sheets",
+    "Slides",
+    "Chrome",
+    "ChromeOS",
+    "Android",
+    "Google Play",
+    "Google Photos",
+    "Gemini",
+    "Google DeepMind",
+    "Google Cloud",
+    "Google Workspace",
+    "Google Ads",
+    "Google Meet",
+    "Google Translate",
+    "Pixel phones",
+    "Pixel Watch",
+    "Pixel Buds",
+    "Nest",
+    "Google TV",
+    "TPU",
+    "TensorFlow",
+    "Android Auto",
+    "YouTube Music",
+    "YouTube TV"
+  ],
+  "AAPL": [
+    "iPhone",
+    "iPad",
+    "iPad Pro",
+    "iPad Air",
+    "iPad mini",
+    "MacBook Air",
+    "MacBook Pro",
+    "Mac mini",
+    "Mac Studio",
+    "iMac",
+    "Apple Watch",
+    "Apple Watch Ultra",
+    "AirPods",
+    "AirPods Pro",
+    "AirPods Max",
+    "Apple Vision Pro",
+    "Apple TV 4K",
+    "HomePod",
+    "AirTag",
+    "Apple Pencil",
+    "Studio Display",
+    "Apple silicon",
+    "iOS",
+    "macOS",
+    "iPadOS",
+    "watchOS",
+    "visionOS",
+    "Safari",
+    "Siri",
+    "Apple Intelligence",
+    "Apple Music",
+    "Apple TV",
+    "iCloud",
+    "App Store",
+    "Apple Pay",
+    "Apple Maps",
+    "FaceTime",
+    "iMessage",
+    "Xcode",
+    "Final Cut Pro",
+    "Logic Pro"
+  ],
+  "META": [
+    "Facebook",
+    "Messenger",
+    "Threads",
+    "Meta AI",
+    "Llama",
+    "Meta Quest",
+    "Ray-Ban Meta",
+    "Horizon Worlds",
+    "Meta Ads",
+    "WhatsApp Business"
+  ],
+  "TSM": [
+    "N3",
+    "N2",
+    "A16",
+    "CoWoS",
+    "InFO",
+    "SoIC",
+    "3DFabric",
+    "Open Innovation Platform"
+  ],
+  "005930.KS": [
+    "Galaxy S",
+    "Galaxy Z Fold",
+    "Galaxy Z Flip",
+    "Galaxy A",
+    "Galaxy Tab",
+    "Galaxy Book",
+    "Galaxy Watch",
+    "Galaxy Buds",
+    "Galaxy Ring",
+    "SmartThings",
+    "One UI",
+    "Knox",
+    "Tizen",
+    "Neo QLED TVs",
+    "The Frame",
+    "Odyssey monitors",
+    "Bespoke refrigerators",
+    "Washing machines",
+    "Exynos",
+    "ISOCELL",
+    "DRAM",
+    "NAND flash",
+    "SSD"
+  ],
+  "ORCL": [
+    "Oracle Database",
+    "OCI",
+    "MySQL",
+    "Fusion Cloud ERP",
+    "Fusion Cloud HCM",
+    "Oracle Health",
+    "Exadata",
+    "Autonomous Database",
+    "Oracle Linux",
+    "VirtualBox"
+  ],
+  "ASML": [
+    "TWINSCAN NXE",
+    "TWINSCAN EXE",
+    "TWINSCAN NXT",
+    "YieldStar",
+    "HMI eScan",
+    "Computational lithography",
+    "TWINSCAN EXE:5200B",
+    "TWINSCAN NXE:3800E",
+    "TWINSCAN NXT:2050i",
+    "YieldStar 500",
+    "YieldStar 1390",
+    "HMI eScan 1100",
+    "HMI eP5",
+    "PAS 5500 refurbishment",
+    "Fab equipment support"
+  ],
+  "INTC": [
+    "Core Ultra",
+    "Intel Arc",
+    "Gaudi",
+    "Intel vPro",
+    "Intel Evo",
+    "Ethernet adapters",
+    "Thunderbolt",
+    "OpenVINO",
+    "oneAPI"
+  ],
+  "AMZN": [
+    "Kindle",
+    "Kindle Paperwhite",
+    "Fire TV",
+    "Fire tablets",
+    "Echo",
+    "Echo Show",
+    "Alexa",
+    "Ring",
+    "Blink",
+    "eero",
+    "Amazon Prime",
+    "Amazon Music",
+    "Amazon Fresh",
+    "Amazon Ads",
+    "Amazon Business",
+    "Amazon Pharmacy",
+    "Amazon EC2",
+    "Amazon S3",
+    "Amazon RDS",
+    "AWS Lambda",
+    "Amazon Bedrock",
+    "Amazon SageMaker",
+    "Trainium",
+    "Inferentia",
+    "Graviton",
+    "Amazon CloudFront",
+    "DynamoDB",
+    "Amazon EKS"
+  ],
+  "WMT": [
+    "Walmart+",
+    "Walmart Marketplace",
+    "Great Value",
+    "Equate",
+    "Walmart Connect"
+  ],
+  "COST": [
+    "Executive membership",
+    "Costco Travel",
+    "Costco Pharmacy",
+    "Fuel stations",
+    "Optical centers"
+  ],
+  "HD": [
+    "Husky",
+    "HDX",
+    "The Home Depot Pro",
+    "Tool rental",
+    "Garden centers"
+  ],
+  "BABA": [
+    "Tmall",
+    "Cainiao",
+    "DingTalk",
+    "Qwen",
+    "Alibaba.com",
+    "Lazada",
+    "ApsaraDB"
+  ],
+  "JD": [
+    "JD Cloud",
+    "JD Worldwide",
+    "JD Industrial",
+    "Jingxi"
+  ],
+  "TGT": [
+    "Drive Up",
+    "Target Circle",
+    "Good & Gather",
+    "Cat & Jack",
+    "Threshold",
+    "up & up"
+  ],
+  "TSCO.L": [
+    "Clubcard",
+    "Tesco Finest",
+    "Tesco Express",
+    "Tesco Mobile",
+    "Whoosh"
+  ],
+  "MELI": [
+    "Mercado Pago",
+    "Mercado Envios",
+    "Mercado Ads",
+    "Mercado Crédito"
+  ],
+  "WOW.AX": [
+    "Everyday Rewards",
+    "Woolworths Metro",
+    "BIG W",
+    "Grocery delivery"
+  ],
+  "2222.SR": [
+    "Arab Light crude",
+    "Natural gas",
+    "Base oils",
+    "Lubricants",
+    "Petrochemicals"
+  ],
+  "0857.HK": [
+    "Crude oil",
+    "LNG",
+    "Diesel",
+    "Petrochemicals"
+  ],
+  "XOM": [
+    "Mobil 1",
+    "Mobil Delvac",
+    "Synergy fuels",
+    "LNG",
+    "Polyethylene"
+  ],
+  "SHEL": [
+    "V-Power",
+    "Shell Helix",
+    "Shell Rimula",
+    "Shell Recharge",
+    "LNG"
+  ],
+  "BP": [
+    "Castrol EDGE",
+    "Castrol MAGNATEC",
+    "Ultimate fuels"
+  ],
+  "CVX": [
+    "Havoline",
+    "Delo",
+    "Techron",
+    "Texaco",
+    "Caltex"
+  ],
+  "TTE": [
+    "Quartz lubricants",
+    "Excellium fuels",
+    "Solar power",
+    "LNG"
+  ],
+  "PBR": [
+    "Pre-salt crude",
+    "Diesel",
+    "Aviation kerosene",
+    "Natural gas"
+  ],
+  "EQNR": [
+    "Offshore wind power",
+    "Natural gas",
+    "Crude oil",
+    "Carbon storage"
+  ],
+  "IOC.NS": [
+    "Indane LPG",
+    "SERVO lubricants",
+    "XP95",
+    "Aviation fuel"
+  ],
+  "VOW3.DE": [
+    "Golf",
+    "Polo",
+    "Tiguan",
+    "ID.3",
+    "ID.4",
+    "ID. Buzz",
+    "Audi e-tron",
+    "Škoda Octavia",
+    "Porsche 911",
+    "CUPRA"
+  ],
+  "TM": [
+    "Corolla",
+    "Camry",
+    "RAV4",
+    "Prius",
+    "Land Cruiser",
+    "Hilux",
+    "bZ4X",
+    "Lexus RX",
+    "Toyota Safety Sense"
+  ],
+  "F": [
+    "F-150",
+    "Mustang",
+    "Mustang Mach-E",
+    "Bronco",
+    "Ranger",
+    "Transit",
+    "Ford Pro",
+    "SYNC"
+  ],
+  "GM": [
+    "Chevrolet Silverado",
+    "Corvette",
+    "GMC Sierra",
+    "Cadillac LYRIQ",
+    "Buick Enclave",
+    "OnStar",
+    "Super Cruise"
+  ],
+  "BMW.DE": [
+    "3 Series",
+    "5 Series",
+    "7 Series",
+    "X3",
+    "X5",
+    "i4",
+    "iX",
+    "MINI Cooper",
+    "Rolls-Royce Phantom",
+    "BMW Motorrad",
+    "iDrive"
+  ],
+  "MBG.DE": [
+    "C-Class",
+    "E-Class",
+    "S-Class",
+    "G-Class",
+    "GLC",
+    "EQS",
+    "Sprinter",
+    "AMG",
+    "MBUX"
+  ],
+  "005380.KS": [
+    "IONIQ 5",
+    "IONIQ 6",
+    "Tucson",
+    "Santa Fe",
+    "Kona",
+    "Creta",
+    "Palisade",
+    "Bluelink"
+  ],
+  "002594.SZ": [
+    "Atto 3",
+    "Dolphin",
+    "Seal",
+    "Han",
+    "Tang",
+    "Seagull",
+    "Blade Battery",
+    "DM-i"
+  ],
+  "TSLA": [
+    "Robotaxi",
+    "Cybercab",
+    "Full Self-Driving (Supervised)",
+    "Model S",
+    "Model 3",
+    "Model X",
+    "Model Y",
+    "Cybertruck",
+    "Semi",
+    "Powerwall",
+    "Powerwall 3",
+    "Solar Roof",
+    "Solar Panels",
+    "Megapack",
+    "Wall Connector",
+    "Supercharger",
+    "Autopilot",
+    "Tesla app",
+    "Optimus",
+    "Robotaxi app",
+    "Actually Smart Summon",
+    "Autopark",
+    "Sentry Mode",
+    "Dashcam",
+    "Dog Mode",
+    "Camp Mode",
+    "Powershare",
+    "Mobile Connector",
+    "Universal Wall Connector",
+    "Tesla Outlet Adapter",
+    "Virtual Power Plant",
+    "Autobidder"
+  ],
+  "HMC": [
+    "Civic",
+    "Accord",
+    "CR-V",
+    "City",
+    "Honda Activa",
+    "Gold Wing",
+    "Outboard motors",
+    "Honda Sensing"
+  ],
+  "BA": [
+    "737 MAX",
+    "767 Freighter",
+    "777",
+    "787 Dreamliner",
+    "Boeing Global Services"
+  ],
+  "GE": [
+    "GE90",
+    "GEnx",
+    "GE9X",
+    "CFM LEAP",
+    "Engine maintenance"
+  ],
+  "AIR.PA": [
+    "A220",
+    "A320neo",
+    "A330neo",
+    "A350",
+    "BelugaXL",
+    "H125",
+    "H145"
+  ],
+  "SIE.DE": [
+    "SIMATIC",
+    "SINAMICS",
+    "TIA Portal",
+    "NX",
+    "Solid Edge",
+    "Teamcenter",
+    "Xcelerator"
+  ],
+  "CAT": [
+    "Excavators",
+    "Wheel loaders",
+    "Dozers",
+    "Mining trucks",
+    "Cat generators",
+    "VisionLink"
+  ],
+  "FDX": [
+    "FedEx International Priority",
+    "FedEx Ground",
+    "Freight forwarding",
+    "Shipment tracking"
+  ],
+  "UPS": [
+    "UPS Next Day Air",
+    "UPS Ground",
+    "UPS My Choice",
+    "Supply chain logistics"
+  ],
+  "DHL.DE": [
+    "DHL Express",
+    "Air freight",
+    "Ocean freight",
+    "DHL eCommerce",
+    "Parcel tracking"
+  ],
+  "2317.TW": [
+    "Electronics assembly",
+    "Server manufacturing",
+    "Smartphone assembly",
+    "EV platforms"
+  ],
+  "MAERSK-B.CO": [
+    "Container shipping",
+    "Refrigerated cargo",
+    "Port terminals",
+    "Air freight",
+    "Warehousing"
+  ],
+  "UNH": [
+    "UnitedHealthcare plans",
+    "Optum Rx",
+    "Optum Health",
+    "Optum Insight"
+  ],
+  "CVS": [
+    "CVS Pharmacy",
+    "Aetna plans",
+    "Caremark",
+    "MinuteClinic",
+    "Oak Street Health"
+  ],
+  "MCK": [
+    "Drug distribution",
+    "Specialty pharmacy",
+    "Medical supplies",
+    "CoverMyMeds"
+  ],
+  "CI": [
+    "Cigna Healthcare",
+    "Evernorth",
+    "Express Scripts",
+    "Accredo"
+  ],
+  "JNJ": [
+    "Stelara",
+    "Darzalex",
+    "Tremfya",
+    "Acuvue",
+    "Ethicon",
+    "DePuy Synthes"
+  ],
+  "LLY": [
+    "Mounjaro",
+    "Zepbound",
+    "Trulicity",
+    "Humalog",
+    "Verzenio"
+  ],
+  "PFE": [
+    "Eliquis",
+    "Prevnar",
+    "Comirnaty",
+    "Paxlovid",
+    "Ibrance"
+  ],
+  "RO.SW": [
+    "Ocrevus",
+    "Hemlibra",
+    "Perjeta",
+    "Vabysmo",
+    "cobas diagnostics"
+  ],
+  "AZN": [
+    "Tagrisso",
+    "Farxiga",
+    "Imfinzi",
+    "Lynparza",
+    "Symbicort"
+  ],
+  "NVS": [
+    "Entresto",
+    "Cosentyx",
+    "Kisqali",
+    "Kesimpta",
+    "Pluvicto"
+  ],
+  "JPM": [
+    "Chase Sapphire",
+    "Chase Freedom",
+    "Chase Mobile",
+    "J.P. Morgan Payments",
+    "Private banking"
+  ],
+  "BAC": [
+    "Erica",
+    "Merrill Edge",
+    "BankAmericard",
+    "Zelle payments",
+    "CashPro"
+  ],
+  "1398.HK": [
+    "ICBC Mobile Banking",
+    "Peony cards",
+    "Trade finance",
+    "Personal loans"
+  ],
+  "HSBC": [
+    "HSBC Premier",
+    "HSBCnet",
+    "Global Money",
+    "Trade finance"
+  ],
+  "ALV.DE": [
+    "Allianz Travel",
+    "Motor insurance",
+    "Life insurance",
+    "PIMCO",
+    "AllianzGI"
+  ],
+  "BNP.PA": [
+    "Hello bank!",
+    "Cardif",
+    "Asset management",
+    "Leasing"
+  ],
+  "ITUB": [
+    "Itaú Personnalité",
+    "Itaú Empresas",
+    "Credit cards",
+    "Pix payments"
+  ],
+  "HDB": [
+    "PayZapp",
+    "SmartBuy",
+    "Regalia",
+    "Home loans",
+    "NetBanking"
+  ],
+  "SBK.JO": [
+    "Business Online",
+    "Mobile banking",
+    "Vehicle finance",
+    "Home loans"
+  ],
+  "OMU.JO": [
+    "Retirement plans",
+    "Life cover",
+    "Unit trusts",
+    "Savings plans"
+  ],
+  "NESN.SW": [
+    "Nescafé",
+    "Nespresso",
+    "KitKat",
+    "Purina",
+    "Maggi",
+    "Nesquik"
+  ],
+  "PEP": [
+    "Pepsi",
+    "Mountain Dew",
+    "Lay’s",
+    "Doritos",
+    "Gatorade",
+    "Quaker",
+    "Cheetos"
+  ],
+  "KO": [
+    "Coca-Cola Zero Sugar",
+    "Diet Coke",
+    "Sprite",
+    "Fanta",
+    "Powerade",
+    "Minute Maid"
+  ],
+  "PG": [
+    "Tide",
+    "Ariel",
+    "Pampers",
+    "Gillette",
+    "Oral-B",
+    "Head & Shoulders"
+  ],
+  "UL": [
+    "Dove",
+    "Vaseline",
+    "Lifebuoy",
+    "Rexona",
+    "Knorr",
+    "Hellmann’s"
+  ],
+  "MC.PA": [
+    "Louis Vuitton",
+    "Dior",
+    "Tiffany & Co.",
+    "Sephora",
+    "Bulgari",
+    "Moët & Chandon"
+  ],
+  "NKE": [
+    "Air Max",
+    "Air Force 1",
+    "Air Jordan",
+    "Nike Running",
+    "Nike Training Club",
+    "Converse"
+  ],
+  "SBUX": [
+    "Frappuccino",
+    "Cold Brew",
+    "Espresso",
+    "Starbucks Rewards",
+    "Coffee beans"
+  ],
+  "BIMBOA.MX": [
+    "Bimbo bread",
+    "Marinela",
+    "Barcel",
+    "Takis"
+  ],
+  "OR.PA": [
+    "Maybelline",
+    "Garnier",
+    "Lancôme",
+    "CeraVe",
+    "La Roche-Posay"
+  ],
+  "DIS": [
+    "Disney+",
+    "Hulu",
+    "ESPN",
+    "Disneyland",
+    "Walt Disney World",
+    "Pixar",
+    "Marvel Studios"
+  ],
+  "NFLX": [
+    "Streaming subscriptions",
+    "Advertising",
+    "Netflix Games",
+    "Original series",
+    "Films"
+  ],
+  "SONY": [
+    "PlayStation 5",
+    "PlayStation Plus",
+    "DualSense",
+    "Alpha cameras",
+    "BRAVIA",
+    "Walkman",
+    "WH headphones",
+    "Xperia",
+    "Image sensors"
+  ],
+  "TCEHY": [
+    "QQ",
+    "Weixin Pay",
+    "Tencent Meeting",
+    "Tencent Video",
+    "WeChat Mini Programs",
+    "Hunyuan"
+  ],
+  "CMCSA": [
+    "Xfinity Internet",
+    "Xfinity Mobile",
+    "Peacock",
+    "NBC",
+    "Universal Pictures",
+    "Theme parks"
+  ],
+  "DTE.DE": [
+    "MagentaTV",
+    "MagentaMobil",
+    "T-Mobile 5G",
+    "T-Systems"
+  ],
+  "BHARTIARTL.NS": [
+    "Airtel Xstream",
+    "Airtel 5G Plus",
+    "Airtel Payments Bank",
+    "Airtel Business"
+  ],
+  "AMX": [
+    "Telcel",
+    "Claro Mobile",
+    "Telmex",
+    "Infinitum"
+  ],
+  "0941.HK": [
+    "5G mobile plans",
+    "Home broadband",
+    "Mobile Cloud",
+    "Enterprise connectivity"
+  ],
+  "VZ": [
+    "Fios",
+    "5G Home",
+    "Verizon Business",
+    "Visible"
+  ],
+  "INFY": [
+    "Infosys Topaz",
+    "Infosys Cobalt",
+    "EdgeVerve",
+    "Finacle Digital Banking"
+  ],
+  "TCS.NS": [
+    "TCS BaNCS",
+    "TCS iON",
+    "TCS MasterCraft",
+    "TCS Cognix"
+  ],
+  "IBM": [
+    "IBM Z",
+    "Power servers",
+    "watsonx",
+    "Red Hat OpenShift",
+    "Db2",
+    "Maximo",
+    "IBM Cloud",
+    "SPSS"
+  ],
+  "SAP": [
+    "S/4HANA",
+    "SAP HANA",
+    "SuccessFactors",
+    "Ariba",
+    "Concur",
+    "Business Technology Platform"
+  ],
+  "CRM": [
+    "Sales Cloud",
+    "Service Cloud",
+    "Marketing Cloud",
+    "Slack",
+    "Tableau",
+    "MuleSoft",
+    "Agentforce"
+  ],
+  "QCOM": [
+    "Snapdragon",
+    "Snapdragon X",
+    "Adreno",
+    "FastConnect",
+    "Dragonwing"
+  ],
+  "IFX.DE": [
+    "AURIX",
+    "CoolSiC",
+    "OPTIGA",
+    "XENSIV",
+    "PSoC"
+  ],
+  "AVGO": [
+    "Tomahawk",
+    "Trident",
+    "Jericho",
+    "VMware Cloud Foundation",
+    "VMware vSphere",
+    "Wi-Fi chips"
+  ],
+  "AMD": [
+    "Ryzen",
+    "Ryzen Threadripper",
+    "EPYC",
+    "Radeon",
+    "Instinct",
+    "ROCm",
+    "Versal",
+    "Alveo"
+  ],
+  "DELL": [
+    "Alienware",
+    "PowerEdge",
+    "PowerStore",
+    "PowerScale",
+    "Dell Pro",
+    "UltraSharp"
+  ],
+  "7974.T": [
+    "Nintendo Switch",
+    "Nintendo Switch 2",
+    "Joy-Con",
+    "Nintendo Switch Online",
+    "Nintendo eShop"
+  ],
+  "BIDU": [
+    "Baidu Search",
+    "Baidu Maps",
+    "ERNIE",
+    "Apollo Go",
+    "PaddlePaddle"
+  ],
+  "MTN.JO": [
+    "MoMo",
+    "Mobile broadband",
+    "MTN Business",
+    "Fibre"
+  ],
+  "SHP.JO": [
+    "Checkers",
+    "Usave",
+    "Sixty60",
+    "Shoprite supermarkets"
+  ],
+  "SE": [
+    "Shopee",
+    "Garena",
+    "SeaMoney",
+    "Free Fire"
+  ],
+  "EC": [
+    "Crude oil",
+    "Refined fuels",
+    "Gas transmission",
+    "Electricity transmission"
+  ],
+  "VIC.VN": [
+    "VinFast electric vehicles",
+    "Vinhomes",
+    "Vinmec",
+    "Vinpearl"
+  ],
+  "SVTMF": [
+    "SM Store",
+    "SM Supermalls",
+    "BDO banking",
+    "Residential property"
+  ],
+  "BBRI.JK": [
+    "BRImo",
+    "Simpedes",
+    "Microcredit",
+    "BRILink"
+  ],
+  "QNBK.QA": [
+    "QNB Mobile",
+    "Trade finance",
+    "Savings accounts",
+    "Credit cards"
+  ],
+  "NU": [
+    "Nu cards",
+    "Nubank app",
+    "Savings accounts",
+    "Personal loans"
+  ],
+  "PYPL": [
+    "Venmo",
+    "Braintree",
+    "PayPal Checkout",
+    "PayPal Credit",
+    "Xoom",
+    "Honey"
+  ],
+  "VALE": [
+    "Iron ore pellets",
+    "Nickel",
+    "Copper",
+    "Logistics"
+  ],
+  "ADBE": [
+    "Photoshop",
+    "Illustrator",
+    "Acrobat",
+    "Premiere Pro",
+    "After Effects",
+    "InDesign",
+    "Lightroom",
+    "Firefly",
+    "Adobe Express",
+    "Experience Cloud"
+  ],
+  "TEAM": [
+    "Jira",
+    "Confluence",
+    "Trello",
+    "Bitbucket",
+    "Loom",
+    "Jira Service Management"
+  ],
+  "LTM": [
+    "LATAM Pass",
+    "Passenger flights",
+    "Air cargo",
+    "Premium Business"
+  ],
+  "RACE": [
+    "Purosangue",
+    "296 GTB",
+    "12Cilindri"
+  ],
+  "SNOW": [
+    "Snowflake Marketplace",
+    "Iceberg Tables",
+    "Streamlit",
+    "Snowpipe",
+    "Cortex Analyst"
+  ],
+  "NOW": [
+    "Now Platform",
+    "ITSM",
+    "ITOM",
+    "Now Assist",
+    "App Engine"
+  ],
+  "ZM": [
+    "Zoom Workplace",
+    "Zoom Rooms",
+    "Zoom Webinars",
+    "Zoom AI Companion",
+    "Zoom Team Chat"
+  ],
+  "RDDT": [
+    "Reddit Answers",
+    "Reddit Ads",
+    "Reddit Pro",
+    "Reddit Gold",
+    "Developer Platform"
+  ],
+  "PINS": [
+    "Pinterest Lens",
+    "Shopping ads",
+    "Boards",
+    "Product Pins"
+  ],
+  "SNAP": [
+    "Snapchat+",
+    "AR Lenses",
+    "Bitmoji",
+    "My AI"
+  ],
+  "RBLX": [
+    "Roblox Studio",
+    "Robux",
+    "Avatar Marketplace",
+    "Roblox Premium"
+  ],
+  "TTWO": [
+    "Grand Theft Auto",
+    "Red Dead Redemption",
+    "NBA 2K",
+    "Civilization",
+    "Zynga games"
+  ],
+  "COIN": [
+    "Coinbase Advanced",
+    "Coinbase One",
+    "Coinbase Prime",
+    "Base network"
+  ],
+  "HOOD": [
+    "Robinhood Gold",
+    "Robinhood Crypto",
+    "Robinhood Legend",
+    "Retirement accounts"
+  ],
+  "DASH": [
+    "DashPass",
+    "DoorDash Drive",
+    "Storefront",
+    "Wolt delivery"
+  ],
+  "CRWV": [
+    "Kubernetes Service",
+    "GPU instances",
+    "Object storage",
+    "Mission Control"
+  ],
+  "DDOG": [
+    "APM",
+    "Real User Monitoring",
+    "Cloud SIEM",
+    "Log Management",
+    "Observability Pipelines"
+  ],
+  "FIG": [
+    "Figma Design",
+    "FigJam",
+    "Figma Slides",
+    "Dev Mode",
+    "Figma Sites",
+    "Figma Make"
+  ],
+  "KLAR": [
+    "Pay in 4",
+    "Pay later",
+    "Klarna Card",
+    "Klarna app"
+  ],
+  "SPCX": [
+    "Crew Dragon",
+    "Cargo Dragon",
+    "Smallsat Rideshare",
+    "Falcon 9",
+    "Falcon Heavy",
+    "Starship",
+    "Dragon",
+    "Starlink Mini",
+    "Starlink Standard",
+    "Starlink Maritime",
+    "Direct to Cell",
+    "Starlink Router Mini",
+    "Starlink Mesh",
+    "Starlink Aviation",
+    "Starlink Roam",
+    "Starlink Residential",
+    "Starlink Performance",
+    "Starlink Pivot Mount",
+    "Starlink Pipe Adapter",
+    "Starlink Ethernet Cable"
+  ],
+  "ANT": [
+    "Claude Sonnet",
+    "Claude Opus",
+    "Claude Haiku",
+    "Claude API",
+    "Claude for Enterprise",
+    "Claude Cowork",
+    "Model Context Protocol"
+  ],
+  "BRK-B": [
+    "GEICO",
+    "BNSF Railway",
+    "Berkshire Hathaway Energy",
+    "Dairy Queen",
+    "NetJets"
+  ],
+  "IHC.AE": [
+    "Healthcare investments",
+    "Energy investments",
+    "Real estate development",
+    "Food businesses"
+  ],
+  "PRX.AS": [
+    "iFood",
+    "OLX",
+    "PayU",
+    "eMAG"
+  ],
+  "INVE-B.ST": [
+    "Listed investments",
+    "Patricia Industries",
+    "EQT investments"
+  ],
+  "9984.T": [
+    "Vision Fund",
+    "Arm investment",
+    "Telecom investments",
+    "AI infrastructure"
+  ],
+  "BN": [
+    "Insurance solutions",
+    "Infrastructure investments",
+    "Real estate investments",
+    "Renewable power"
+  ],
+  "0267.HK": [
+    "Financial services",
+    "Specialty steel",
+    "Engineering contracts",
+    "Consumer goods"
+  ],
+  "J36.SI": [
+    "Mandarin Oriental",
+    "Jardine Cycle & Carriage",
+    "Property development"
+  ],
+  "0001.HK": [
+    "Hutchison Ports",
+    "A.S. Watson",
+    "3 mobile",
+    "Infrastructure services"
+  ],
+  "EXO.AS": [
+    "Automotive investments",
+    "Healthcare investments",
+    "Publishing investments"
+  ],
+  "KCHOL.IS": [
+    "Arçelik appliances",
+    "Ford Otosan",
+    "Tüpraş fuels",
+    "Yapı Kredi banking"
+  ],
+  "000880.KS": [
+    "Solar modules",
+    "Life insurance",
+    "Industrial machinery",
+    "Chemicals"
+  ],
+  "MU": [
+    "HBM",
+    "DDR5",
+    "LPDDR5X",
+    "NAND flash",
+    "Data center SSDs"
+  ],
+  "000660.KS": [
+    "HBM",
+    "DDR5",
+    "LPDDR",
+    "NAND flash",
+    "Enterprise SSDs"
+  ],
+  "688825.SS": [
+    "DDR4",
+    "DDR5",
+    "LPDDR4X",
+    "LPDDR5"
+  ],
+  "TXN": [
+    "Analog chips",
+    "C2000",
+    "MSP430",
+    "Sitara",
+    "DLP",
+    "Power management ICs"
+  ],
+  "2454.TW": [
+    "Dimensity",
+    "Helio",
+    "Kompanio",
+    "Pentonic",
+    "Filogic"
+  ],
+  "ARM": [
+    "Cortex-A",
+    "Cortex-M",
+    "Neoverse",
+    "Mali",
+    "Immortalis",
+    "Arm Keil"
+  ],
+  "ADI": [
+    "Data converters",
+    "Amplifiers",
+    "Power management ICs",
+    "Sensors"
+  ],
+  "MRVL": [
+    "OCTEON",
+    "Teralynx",
+    "Optical DSPs",
+    "Custom silicon"
+  ],
+  "STX": [
+    "Exos",
+    "IronWolf",
+    "BarraCuda",
+    "Lyve"
+  ],
+  "WDC": [
+    "WD Red",
+    "WD Blue",
+    "WD Purple",
+    "Ultrastar HDDs"
+  ],
+  "AMAT": [
+    "Endura",
+    "Centura",
+    "Producer",
+    "Semiconductor deposition equipment"
+  ],
+  "LRCX": [
+    "Etch systems",
+    "Deposition systems",
+    "Wafer cleaning equipment"
+  ],
+  "KLAC": [
+    "Wafer inspection",
+    "Reticle inspection",
+    "Process metrology"
+  ],
+  "6857.T": [
+    "V93000",
+    "Memory test systems",
+    "SoC test systems"
+  ],
+  "8035.T": [
+    "Coat and develop systems",
+    "Plasma etch systems",
+    "Wafer cleaning systems"
+  ],
+  "V": [
+    "Visa Debit",
+    "Visa Credit",
+    "Visa Direct",
+    "Visa Token Service",
+    "Cybersource"
+  ],
+  "MA": [
+    "Mastercard Debit",
+    "Mastercard Credit",
+    "Maestro",
+    "Mastercard Send",
+    "Click to Pay"
+  ],
+  "AXP": [
+    "Platinum Card",
+    "Gold Card",
+    "Membership Rewards",
+    "Business cards"
+  ],
+  "COF": [
+    "Venture",
+    "Savor",
+    "Quicksilver",
+    "Capital One Shopping",
+    "360 Checking"
+  ],
+  "ABBV": [
+    "Humira",
+    "Skyrizi",
+    "Rinvoq",
+    "Botox",
+    "Venclexta"
+  ],
+  "MRK": [
+    "Keytruda",
+    "Gardasil",
+    "Januvia",
+    "Animal health"
+  ],
+  "AMGN": [
+    "Enbrel",
+    "Prolia",
+    "Repatha",
+    "Otezla"
+  ],
+  "GILD": [
+    "Biktarvy",
+    "Descovy",
+    "Veklury",
+    "Trodelvy"
+  ],
+  "NVO": [
+    "Ozempic",
+    "Wegovy",
+    "Rybelsus",
+    "Tresiba"
+  ],
+  "VRTX": [
+    "Trikafta",
+    "Kalydeco",
+    "Symdeko",
+    "Casgevy"
+  ],
+  "SNY": [
+    "Dupixent",
+    "Lantus",
+    "Beyfortus",
+    "Vaccines"
+  ],
+  "BMY": [
+    "Opdivo",
+    "Eliquis",
+    "Revlimid",
+    "Yervoy"
+  ],
+  "REGN": [
+    "Eylea",
+    "Dupixent",
+    "Libtayo",
+    "Praluent"
+  ],
+  "GSK": [
+    "Shingrix",
+    "Arexvy",
+    "Trelegy",
+    "Dovato"
+  ],
+  "BAYN.DE": [
+    "Aspirin",
+    "Xarelto",
+    "Eylea",
+    "Crop science"
+  ],
+  "601939.SS": [
+    "Long Card",
+    "Mortgages",
+    "Mobile banking",
+    "Trade finance"
+  ],
+  "601288.SS": [
+    "Kins cards",
+    "Agricultural loans",
+    "Mobile banking",
+    "Deposits"
+  ],
+  "601988.SS": [
+    "Great Wall cards",
+    "Cross-border payments",
+    "Mortgages",
+    "Mobile banking"
+  ],
+  "RY": [
+    "RBC Avion",
+    "RBC Direct Investing",
+    "RBC Mobile",
+    "Mortgages"
+  ],
+  "WFC": [
+    "Wells Fargo Active Cash",
+    "Autograph",
+    "Home loans",
+    "Commercial banking"
+  ],
+  "MUFG": [
+    "MUFG Bank",
+    "Trust banking",
+    "Corporate finance",
+    "Asset management"
+  ],
+  "CBA.AX": [
+    "CommBank app",
+    "NetBank",
+    "CommSec",
+    "Home loans"
+  ],
+  "C": [
+    "Citi Double Cash",
+    "Citi Strata",
+    "CitiDirect",
+    "Treasury services"
+  ],
+  "TD": [
+    "TD EasyWeb",
+    "TD Direct Investing",
+    "TD Aeroplan",
+    "Mortgages"
+  ],
+  "3968.HK": [
+    "All-in-One Card",
+    "Mobile banking",
+    "Wealth management",
+    "Consumer loans"
+  ],
+  "SAN": [
+    "Openbank",
+    "Santander Consumer Finance",
+    "International payments",
+    "Mortgages"
+  ],
+  "SMFG": [
+    "SMBC Direct",
+    "Olive",
+    "Credit cards",
+    "Corporate banking"
+  ],
+  "D05.SI": [
+    "DBS digibank",
+    "PayLah!",
+    "DBS IDEAL",
+    "POSB"
+  ],
+  "IBN": [
+    "iMobile",
+    "InstaBIZ",
+    "ICICI Direct",
+    "Home loans"
+  ],
+  "UBS": [
+    "UBS Key4",
+    "UBS E-Banking",
+    "Wealth management",
+    "Investment banking"
+  ],
+  "UCG.MI": [
+    "Mobile banking",
+    "Corporate lending",
+    "Cards",
+    "Investment funds"
+  ],
+  "BBVA": [
+    "BBVA app",
+    "Aqua cards",
+    "Mortgages",
+    "SME banking"
+  ],
+  "601328.SS": [
+    "Pacific cards",
+    "Deposits",
+    "Corporate loans",
+    "International settlement"
+  ],
+  "SBIN.NS": [
+    "YONO",
+    "SBI Card",
+    "Home loans",
+    "Education loans"
+  ],
+  "MFG": [
+    "Mizuho Direct",
+    "Mizuho Securities",
+    "Trust banking",
+    "Corporate finance"
+  ],
+  "ISP.MI": [
+    "Isybank",
+    "XME accounts",
+    "Eurizon funds",
+    "Insurance"
+  ],
+  "BMO": [
+    "BMO InvestorLine",
+    "BMO Digital Banking",
+    "Mortgages",
+    "Cards"
+  ],
+  "601658.SS": [
+    "Postal savings",
+    "Microfinance",
+    "Personal loans",
+    "Mobile banking"
+  ],
+  "GLE.PA": [
+    "BoursoBank",
+    "Ayvens",
+    "Investment banking",
+    "Business loans"
+  ],
+  "CSCO": [
+    "Catalyst",
+    "Nexus",
+    "Meraki",
+    "Webex",
+    "Cisco IOS",
+    "Splunk",
+    "Duo",
+    "ThousandEyes"
+  ],
+  "PANW": [
+    "Prisma Cloud",
+    "Cortex XDR",
+    "Strata",
+    "Prisma Access"
+  ],
+  "ANET": [
+    "EOS",
+    "CloudVision",
+    "Ethernet switches",
+    "Cloud networking"
+  ],
+  "CRWD": [
+    "Falcon Insight",
+    "Falcon Prevent",
+    "Falcon Identity Protection",
+    "Falcon Cloud Security"
+  ],
+  "FTNT": [
+    "FortiGate",
+    "FortiOS",
+    "FortiSwitch",
+    "FortiAP",
+    "FortiManager"
+  ],
+  "NET": [
+    "Workers",
+    "R2",
+    "Pages",
+    "WARP",
+    "Cloudflare CDN",
+    "Zero Trust",
+    "1.1.1.1"
+  ],
+  "PLTR": [
+    "Foundry",
+    "Apollo",
+    "AIP"
+  ],
+  "SHOP": [
+    "Shopify Plus",
+    "Shopify POS",
+    "Shop Pay",
+    "Shopify Payments",
+    "Shop app"
+  ],
+  "APP": [
+    "AppDiscovery",
+    "MAX",
+    "Adjust",
+    "Advertising software"
+  ],
+  "ADP": [
+    "Workforce Now",
+    "RUN",
+    "GlobalView Payroll",
+    "Time tracking"
+  ],
+  "600519.SS": [
+    "Moutai liquor",
+    "Moutai Prince",
+    "Moutai 1935"
+  ],
+  "PM": [
+    "IQOS",
+    "ZYN",
+    "Marlboro international"
+  ],
+  "BUD": [
+    "Budweiser",
+    "Corona",
+    "Stella Artois",
+    "Michelob ULTRA"
+  ],
+  "MO": [
+    "Marlboro US",
+    "Black & Mild",
+    "on!"
+  ],
+  "BTI": [
+    "Vuse",
+    "VELO",
+    "glo",
+    "Dunhill"
+  ],
+  "FMX": [
+    "OXXO",
+    "Coca-Cola FEMSA",
+    "Pharmacies"
+  ],
+  "RTX": [
+    "Pratt & Whitney GTF",
+    "Collins cabin systems",
+    "Commercial aviation services"
+  ],
+  "RR.L": [
+    "Trent XWB",
+    "Trent 1000",
+    "MTU power systems",
+    "TotalCare"
+  ],
+  "SAF.PA": [
+    "LEAP engines",
+    "Aircraft seats",
+    "Landing systems",
+    "Cabin interiors"
+  ],
+  "LMT": [
+    "Orion spacecraft",
+    "Space exploration",
+    "Weather satellites"
+  ],
+  "GD": [
+    "Gulfstream G700",
+    "Gulfstream G800",
+    "Jet Aviation"
+  ],
+  "MS": [
+    "E*TRADE",
+    "Morgan Stanley at Work",
+    "Wealth management",
+    "Investment banking"
+  ],
+  "GS": [
+    "Marcus",
+    "Asset management",
+    "Private banking",
+    "Institutional trading"
+  ],
+  "BLK": [
+    "iShares",
+    "Aladdin",
+    "Index funds",
+    "Private markets"
+  ],
+  "SCHW": [
+    "thinkorswim",
+    "Schwab One",
+    "Intelligent Portfolios",
+    "Brokerage"
+  ],
+  "BX": [
+    "BREIT",
+    "BCRED",
+    "Private equity",
+    "Infrastructure investing"
+  ],
+  "SPGI": [
+    "S&P Global Ratings",
+    "Capital IQ Pro",
+    "Platts",
+    "Dow Jones Indices"
+  ],
+  "IBKR": [
+    "Trader Workstation",
+    "IBKR Mobile",
+    "GlobalTrader",
+    "Client Portal"
+  ],
+  "CME": [
+    "Globex",
+    "CME Direct",
+    "Futures",
+    "Options"
+  ],
+  "ICE": [
+    "NYSE",
+    "ICE Data Services",
+    "Mortgage technology",
+    "Clearing"
+  ],
+  "SNEX": [
+    "FOREX.com",
+    "StoneX One",
+    "Commodity trading",
+    "Payments"
+  ],
+  "TMO": [
+    "Fisher Scientific",
+    "Orbitrap instruments",
+    "Laboratory equipment",
+    "Clinical research services"
+  ],
+  "ABT": [
+    "FreeStyle Libre",
+    "Ensure",
+    "Similac",
+    "Alinity"
+  ],
+  "DHR": [
+    "Beckman Coulter",
+    "Cepheid",
+    "Leica Microsystems",
+    "Cytiva"
+  ],
+  "ISRG": [
+    "da Vinci",
+    "Ion",
+    "Surgical instruments",
+    "Training services"
+  ],
+  "SYK": [
+    "Mako",
+    "Orthopedic implants",
+    "Hospital beds",
+    "Surgical equipment"
+  ],
+  "MDT": [
+    "MiniMed",
+    "Pacemakers",
+    "Hugo robotic system",
+    "Patient monitoring"
+  ],
+  "EL.PA": [
+    "Ray-Ban",
+    "Oakley",
+    "Varilux",
+    "Transitions",
+    "LensCrafters"
+  ],
+  "LIN": [
+    "Industrial oxygen",
+    "Nitrogen",
+    "Hydrogen",
+    "Engineering services"
+  ],
+  "AI.PA": [
+    "Medical gases",
+    "Hydrogen",
+    "Industrial gases",
+    "Home healthcare"
+  ],
+  "BAS.DE": [
+    "Ultramid",
+    "Coatings",
+    "Catalysts",
+    "Agricultural solutions"
+  ],
+  "MCD": [
+    "Big Mac",
+    "McNuggets",
+    "McCafé",
+    "McDelivery"
+  ],
+  "CPG.L": [
+    "Eurest",
+    "Chartwells",
+    "Restaurant Associates",
+    "Catering"
+  ],
+  "DRI": [
+    "Olive Garden",
+    "LongHorn Steakhouse",
+    "Cheddar’s",
+    "Ruth’s Chris"
+  ],
+  "YUMC": [
+    "KFC China",
+    "Pizza Hut China",
+    "Lavazza coffee shops"
+  ],
+  "ARMK": [
+    "Food services",
+    "Facilities management",
+    "Sports hospitality"
+  ],
+  "SW.PA": [
+    "Workplace catering",
+    "Healthcare meals",
+    "Facilities services"
+  ],
+  "ITX.MC": [
+    "Zara",
+    "Massimo Dutti",
+    "Pull&Bear",
+    "Bershka",
+    "Stradivarius",
+    "Oysho"
+  ],
+  "9983.T": [
+    "UNIQLO",
+    "GU",
+    "Theory",
+    "HEATTECH",
+    "AIRism"
+  ],
+  "RMS.PA": [
+    "Birkin",
+    "Kelly",
+    "Silk scarves",
+    "Fragrances",
+    "Watches"
+  ],
+  "CFR.SW": [
+    "Cartier",
+    "Van Cleef & Arpels",
+    "IWC",
+    "Montblanc",
+    "Panerai"
+  ],
+  "RELIANCE.NS": [
+    "Jio",
+    "JioFiber",
+    "JioMart",
+    "Reliance Digital",
+    "AJIO",
+    "Petrochemicals"
+  ],
+  "BHP": [
+    "Iron ore",
+    "Copper",
+    "Metallurgical coal",
+    "Potash projects"
+  ],
+  "601088.SS": [
+    "Thermal coal",
+    "Rail freight",
+    "Electricity generation",
+    "Port handling"
+  ],
+  "RIO": [
+    "Iron ore",
+    "Aluminium",
+    "Copper",
+    "Lithium"
+  ],
+  "SCCO": [
+    "Copper cathodes",
+    "Molybdenum",
+    "Zinc",
+    "Silver"
+  ],
+  "NEM": [
+    "Gold",
+    "Copper",
+    "Silver",
+    "Zinc"
+  ],
+  "601899.SS": [
+    "Gold",
+    "Copper",
+    "Lithium",
+    "Zinc"
+  ],
+  "GLCNF": [
+    "Copper",
+    "Cobalt",
+    "Zinc",
+    "Commodity marketing"
+  ],
+  "COALINDIA.NS": [
+    "Thermal coal",
+    "Coking coal",
+    "Washed coal"
+  ],
+  "600362.SS": [
+    "Copper cathodes",
+    "Copper wire",
+    "Gold",
+    "Sulfuric acid"
+  ],
+  "WELL": [
+    "Senior housing",
+    "Outpatient medical properties",
+    "Post-acute care properties"
+  ],
+  "PLD": [
+    "Logistics warehouses",
+    "Industrial parks",
+    "Solar installations",
+    "Warehouse services"
+  ],
+  "APH": [
+    "Connectors",
+    "Antennas",
+    "Sensors",
+    "Fiber optic cables"
+  ],
+  "002475.SZ": [
+    "Cable assemblies",
+    "Precision connectors",
+    "Consumer electronics assembly"
+  ],
+  "5802.T": [
+    "Optical fiber",
+    "Automotive wiring harnesses",
+    "Power cables"
+  ],
+  "GEV": [
+    "Gas turbines",
+    "Wind turbines",
+    "Grid equipment",
+    "Power conversion"
+  ],
+  "DE": [
+    "John Deere tractors",
+    "Combines",
+    "Sprayers",
+    "Operations Center",
+    "AutoTrac"
+  ],
+  "6501.T": [
+    "Lumada",
+    "Rail systems",
+    "Industrial equipment",
+    "Hitachi Energy"
+  ],
+  "SU.PA": [
+    "EcoStruxure",
+    "APC UPS",
+    "PowerLogic",
+    "Modicon",
+    "Square D"
+  ],
+  "ABBN.SW": [
+    "YuMi",
+    "GoFa",
+    "Industrial drives",
+    "Motors",
+    "Electrification"
+  ],
+  "ETN": [
+    "Circuit breakers",
+    "UPS systems",
+    "Power distribution",
+    "Electrical controls"
+  ],
+  "PH": [
+    "Hydraulic pumps",
+    "Filtration",
+    "Pneumatics",
+    "Sealing systems"
+  ],
+  "ENR.F": [
+    "Gas turbines",
+    "Steam turbines",
+    "Grid technologies",
+    "Wind power"
+  ],
+  "6861.T": [
+    "Machine vision",
+    "Laser sensors",
+    "Digital microscopes",
+    "Barcode readers"
+  ],
+  "267250.KS": [
+    "Container ships",
+    "Marine engines",
+    "Excavators",
+    "Transformers"
+  ],
+  "UNP": [
+    "Intermodal rail",
+    "Automotive freight",
+    "Agricultural freight"
+  ],
+  "6178.T": [
+    "Japan Post Bank",
+    "Japan Post Insurance",
+    "Yu-Pack",
+    "Mail delivery"
+  ],
+  "NEE": [
+    "Florida Power & Light",
+    "Solar power",
+    "Wind power",
+    "Battery storage"
+  ],
+  "IBE.MC": [
+    "Offshore wind",
+    "Solar electricity",
+    "Grid networks",
+    "EV charging"
+  ],
+  "600900.SS": [
+    "Three Gorges hydropower",
+    "Hydroelectricity",
+    "Power dispatch"
+  ],
+  "SO": [
+    "Georgia Power",
+    "Alabama Power",
+    "Electricity supply",
+    "Natural gas"
+  ],
+  "ENEL.MI": [
+    "Enel Green Power",
+    "Power distribution",
+    "Solar generation",
+    "EV charging"
+  ],
+  "ENGI.PA": [
+    "District heating",
+    "Renewable electricity",
+    "Natural gas supply"
+  ],
+  "EOAN.DE": [
+    "Grid connections",
+    "Electricity tariffs",
+    "Home energy systems"
+  ],
+  "VIE.PA": [
+    "Drinking water",
+    "Wastewater treatment",
+    "Recycling",
+    "District heating"
+  ],
+  "UN0.DE": [
+    "Electricity generation",
+    "Natural gas supply",
+    "Energy trading"
+  ],
+  "KEP": [
+    "Electricity transmission",
+    "Power distribution",
+    "Electricity sales"
+  ],
+  "COP": [
+    "Crude oil",
+    "Natural gas",
+    "LNG",
+    "Natural gas liquids"
+  ],
+  "0883.HK": [
+    "Offshore oil",
+    "Natural gas",
+    "Oilfield development"
+  ],
+  "ENB": [
+    "Liquid pipelines",
+    "Gas distribution",
+    "Renewable energy"
+  ],
+  "600028.SS": [
+    "Gasoline",
+    "Diesel",
+    "Lubricants",
+    "Petrochemicals"
+  ],
+  "MPC": [
+    "Refined fuels",
+    "Asphalt",
+    "MPLX logistics"
+  ],
+  "VLO": [
+    "Gasoline",
+    "Diesel",
+    "Ethanol",
+    "Renewable diesel"
+  ],
+  "PSX": [
+    "Phillips 66 fuels",
+    "76",
+    "Conoco",
+    "Lubricants"
+  ],
+  "EPD": [
+    "NGL pipelines",
+    "Gas processing",
+    "Petrochemical transport"
+  ],
+  "E": [
+    "Enilive",
+    "Plenitude",
+    "Natural gas",
+    "Biofuels"
+  ],
+  "ET": [
+    "Gas pipelines",
+    "Crude oil transport",
+    "NGL fractionation"
+  ],
+  "ROSN.ME": [
+    "Crude oil",
+    "Refined fuels",
+    "Lubricants"
+  ],
+  "PKN.WA": [
+    "VERVA fuels",
+    "ORLEN Charge",
+    "Natural gas",
+    "Electricity"
+  ],
+  "PTT-R.BK": [
+    "PTT Station",
+    "Natural gas",
+    "Petrochemicals",
+    "Café Amazon"
+  ],
+  "GAZP.ME": [
+    "Natural gas",
+    "Gas pipelines",
+    "Helium",
+    "LNG"
+  ],
+  "ONGC.NS": [
+    "Crude oil",
+    "Natural gas",
+    "LPG",
+    "Petrochemicals"
+  ],
+  "REP.MC": [
+    "Repsol fuels",
+    "Lubricants",
+    "Electricity supply",
+    "EV charging"
+  ],
+  "5020.T": [
+    "ENEOS gasoline",
+    "Motor oils",
+    "Refining",
+    "Electricity"
+  ],
+  "PAA": [
+    "Crude oil pipelines",
+    "Storage terminals",
+    "NGL logistics"
+  ],
+  "BPCL.NS": [
+    "Bharatgas",
+    "Speed petrol",
+    "MAK lubricants",
+    "Aviation fuel"
+  ],
+  "5019.T": [
+    "apollostation",
+    "Lubricants",
+    "Functional materials",
+    "Petroleum products"
+  ],
+  "T": [
+    "AT&T Fiber",
+    "AT&T Wireless",
+    "FirstNet",
+    "Business connectivity"
+  ],
+  "9432.T": [
+    "NTT DOCOMO",
+    "NTT DATA",
+    "FLET’S Hikari",
+    "Data centers"
+  ],
+  "0728.HK": [
+    "5G plans",
+    "Broadband",
+    "e-Surfing Cloud",
+    "IPTV"
+  ],
+  "ORA.PA": [
+    "Orange Money",
+    "Livebox",
+    "Orange Business",
+    "5G mobile"
+  ],
+  "CHTR": [
+    "Spectrum Internet",
+    "Spectrum Mobile",
+    "Spectrum TV"
+  ],
+  "0762.HK": [
+    "5G mobile",
+    "Broadband",
+    "Unicom Cloud",
+    "Enterprise networking"
+  ],
+  "601628.SS": [
+    "Life cover",
+    "Health cover",
+    "Annuities",
+    "Pension plans"
+  ],
+  "601318.SS": [
+    "Ping An Bank",
+    "Auto insurance",
+    "Life insurance",
+    "Health services"
+  ],
+  "CB": [
+    "Property insurance",
+    "Liability insurance",
+    "Accident cover"
+  ],
+  "PGR": [
+    "Auto insurance",
+    "Snapshot",
+    "Home insurance",
+    "Motorcycle cover"
+  ],
+  "ZURN.SW": [
+    "Life insurance",
+    "Commercial insurance",
+    "Travel insurance"
+  ],
+  "CS.PA": [
+    "Health insurance",
+    "Property cover",
+    "Life insurance",
+    "AXA XL"
+  ],
+  "8766.T": [
+    "Marine insurance",
+    "Motor insurance",
+    "Life cover"
+  ],
+  "MRSH": [
+    "Marsh",
+    "Mercer",
+    "Guy Carpenter",
+    "Oliver Wyman"
+  ],
+  "MUV2.DE": [
+    "Reinsurance",
+    "ERGO",
+    "Risk services"
+  ],
+  "G.MI": [
+    "Life insurance",
+    "Motor insurance",
+    "Asset management"
+  ],
+  "ALL": [
+    "Auto insurance",
+    "Home insurance",
+    "Drivewise"
+  ],
+  "MET": [
+    "Dental insurance",
+    "Life cover",
+    "Employee benefits"
+  ],
+  "601319.SS": [
+    "Agricultural insurance",
+    "Property cover",
+    "Motor cover"
+  ],
+  "601601.SS": [
+    "Life insurance",
+    "Health insurance",
+    "Auto insurance"
+  ],
+  "8725.T": [
+    "Mitsui Sumitomo Insurance",
+    "Aioi Nissay Dowa",
+    "Life insurance"
+  ],
+  "8750.T": [
+    "Life cover",
+    "Annuities",
+    "Group insurance"
+  ],
+  "TLX.DE": [
+    "HDI",
+    "Hannover Re",
+    "Corporate insurance"
+  ],
+  "PRU": [
+    "PGIM",
+    "Annuities",
+    "Life insurance"
+  ],
+  "LICI.NS": [
+    "Jeevan Anand",
+    "Jeevan Umang",
+    "Pension plans",
+    "Term insurance"
+  ],
+  "TJX": [
+    "TJ Maxx",
+    "Marshalls",
+    "HomeGoods",
+    "TK Maxx"
+  ],
+  "LOW": [
+    "Kobalt",
+    "Lowe’s Pro",
+    "Appliances",
+    "Installation services"
+  ],
+  "L.TO": [
+    "Shoppers Drug Mart",
+    "President’s Choice",
+    "No Frills",
+    "PC Optimum"
+  ],
+  "ATD.TO": [
+    "Circle K",
+    "Couche-Tard",
+    "Fuel retail"
+  ],
+  "KR": [
+    "Ralphs",
+    "Fred Meyer",
+    "Simple Truth",
+    "Kroger Delivery"
+  ],
+  "AD.AS": [
+    "Albert Heijn",
+    "Food Lion",
+    "Stop & Shop",
+    "bol"
+  ],
+  "3382.T": [
+    "7-Eleven",
+    "Convenience retail",
+    "Seven Bank"
+  ],
+  "8267.T": [
+    "AEON Mall",
+    "MaxValu",
+    "WAON",
+    "Supermarkets"
+  ],
+  "CA.PA": [
+    "Carrefour Market",
+    "Carrefour Express",
+    "Online groceries"
+  ],
+  "ACI": [
+    "Safeway",
+    "Vons",
+    "Jewel-Osco",
+    "Signature Select"
+  ],
+  "300750.SZ": [
+    "Qilin battery",
+    "Shenxing battery",
+    "TENER storage",
+    "Battery swapping"
+  ],
+  "ACN": [
+    "Cloud migration",
+    "Technology consulting",
+    "Managed services",
+    "Accenture Song"
+  ],
+  "6098.T": [
+    "Indeed",
+    "Glassdoor",
+    "Staffing services",
+    "HR technology"
+  ],
+  "HCLTECH.NS": [
+    "HCLSoftware",
+    "Digital workplace",
+    "Engineering services",
+    "Cloud operations"
+  ],
+  "CTSH": [
+    "TriZetto",
+    "IT outsourcing",
+    "Digital engineering"
+  ],
+  "CAP.PA": [
+    "Capgemini Invent",
+    "Engineering services",
+    "Cloud consulting"
+  ],
+  "WIT": [
+    "Wipro FullStride Cloud",
+    "IT consulting",
+    "Business process services"
+  ],
+  "SECU-B.ST": [
+    "On-site guarding",
+    "Mobile patrols",
+    "Remote monitoring"
+  ],
+  "ISS.CO": [
+    "Cleaning services",
+    "Workplace management",
+    "Catering"
+  ],
+  "TEP.PA": [
+    "Customer support",
+    "Back-office services",
+    "Interpreting"
+  ],
+  "CNXC": [
+    "Customer experience consulting",
+    "Contact centers",
+    "Digital services"
+  ],
+  "SPOT": [
+    "Spotify Premium",
+    "Spotify Free",
+    "Podcasts",
+    "Audiobooks",
+    "Spotify for Artists",
+    "Spotify Connect"
+  ],
+  "PDD": [
+    "Pinduoduo",
+    "Temu",
+    "Online marketplace"
+  ],
+  "3690.HK": [
+    "Food delivery",
+    "Meituan Instashopping",
+    "Hotel booking",
+    "Bike sharing"
+  ],
+  "UBER": [
+    "UberX",
+    "Uber Eats",
+    "Uber Freight",
+    "Uber One",
+    "Uber for Business"
+  ],
+  "8058.T": [
+    "LNG trading",
+    "Mineral resources",
+    "Food distribution",
+    "Industrial machinery"
+  ],
+  "8001.T": [
+    "Textile trading",
+    "FamilyMart",
+    "Food distribution",
+    "Machinery"
+  ],
+  "8031.T": [
+    "Iron ore trading",
+    "Energy projects",
+    "Food supply",
+    "Infrastructure"
+  ],
+  "8002.T": [
+    "Grain trading",
+    "Power projects",
+    "Forest products",
+    "Metals"
+  ],
+  "8015.T": [
+    "Automotive logistics",
+    "Metal trading",
+    "Renewable energy",
+    "Parts distribution"
+  ],
+  "BKNG": [
+    "Booking.com",
+    "Priceline",
+    "Agoda",
+    "KAYAK",
+    "OpenTable"
+  ],
+  "ABNB": [
+    "Homes",
+    "Experiences",
+    "Airbnb Services",
+    "Host tools"
+  ],
+  "MAR": [
+    "Marriott Bonvoy",
+    "Ritz-Carlton",
+    "Sheraton",
+    "Westin",
+    "Courtyard"
+  ],
+  "H": [
+    "World of Hyatt",
+    "Park Hyatt",
+    "Grand Hyatt",
+    "Andaz"
+  ],
+  "AC.PA": [
+    "ALL loyalty",
+    "Sofitel",
+    "Novotel",
+    "ibis",
+    "Fairmont"
+  ],
+  "000333.SZ": [
+    "Air conditioners",
+    "Refrigerators",
+    "Washing machines",
+    "Microwaves",
+    "KUKA robots"
+  ],
+  "XIACF": [
+    "Xiaomi phones",
+    "Redmi",
+    "POCO",
+    "Xiaomi Pad",
+    "Xiaomi Watch",
+    "Smart Band",
+    "HyperOS",
+    "Xiaomi Home",
+    "SU7",
+    "Robot vacuum"
+  ],
+  "6752.T": [
+    "LUMIX",
+    "Toughbook",
+    "Eneloop",
+    "EV batteries",
+    "Home appliances",
+    "Technics"
+  ],
+  "066570.KS": [
+    "OLED TVs",
+    "webOS",
+    "LG gram",
+    "ThinQ",
+    "InstaView refrigerators",
+    "WashTower",
+    "UltraGear"
+  ],
+  "HCA": [
+    "Hospital care",
+    "Outpatient surgery",
+    "Emergency care"
+  ],
+  "ELV": [
+    "Anthem health plans",
+    "Carelon",
+    "Health benefits"
+  ],
+  "HUM": [
+    "Medicare Advantage",
+    "CenterWell",
+    "Pharmacy services"
+  ],
+  "CNC": [
+    "Ambetter",
+    "Wellcare",
+    "Medicaid plans"
+  ],
+  "DG.PA": [
+    "VINCI Airports",
+    "VINCI Autoroutes",
+    "Construction",
+    "Energy systems"
+  ],
+  "601668.SS": [
+    "Building construction",
+    "Urban infrastructure",
+    "Property development"
+  ],
+  "ACS.MC": [
+    "Turner Construction",
+    "Dragados",
+    "Infrastructure concessions"
+  ],
+  "EN.PA": [
+    "Bouygues Telecom",
+    "Colas",
+    "TF1",
+    "Construction"
+  ],
+  "601800.SS": [
+    "Port construction",
+    "Dredging",
+    "Bridges",
+    "Road engineering"
+  ],
+  "601186.SS": [
+    "Railway construction",
+    "Tunnels",
+    "Urban transit"
+  ],
+  "601669.SS": [
+    "Hydropower projects",
+    "Power engineering",
+    "Solar farms"
+  ],
+  "0390.HK": [
+    "Rail construction",
+    "Bridge engineering",
+    "Urban transit"
+  ],
+  "COR": [
+    "Drug distribution",
+    "Specialty logistics",
+    "Pharmacy services"
+  ],
+  "CAH": [
+    "Pharmaceutical distribution",
+    "Medical supplies",
+    "Nuclear pharmacy"
+  ],
+  "1099.HK": [
+    "Drug distribution",
+    "Medical devices",
+    "Retail pharmacy"
+  ],
+  "DAL": [
+    "SkyMiles",
+    "Delta One",
+    "Delta Cargo",
+    "Fly Delta"
+  ],
+  "UAL": [
+    "MileagePlus",
+    "Polaris",
+    "United Club",
+    "United Cargo"
+  ],
+  "AAL": [
+    "AAdvantage",
+    "Flagship Business",
+    "Admirals Club",
+    "Air cargo"
+  ],
+  "M&M.NS": [
+    "Thar",
+    "Scorpio",
+    "XUV700",
+    "Bolero",
+    "BE 6",
+    "Farm tractors"
+  ],
+  "DTG.F": [
+    "Freightliner Cascadia",
+    "Mercedes-Benz Actros",
+    "eActros",
+    "Western Star"
+  ],
+  "000270.KS": [
+    "EV6",
+    "EV9",
+    "Sportage",
+    "Seltos",
+    "Sorento",
+    "Carnival"
+  ],
+  "600104.SS": [
+    "MG4",
+    "MG ZS",
+    "Roewe",
+    "Maxus vans"
+  ],
+  "STLA": [
+    "Jeep Wrangler",
+    "Ram 1500",
+    "Fiat 500",
+    "Peugeot 208",
+    "Citroën C3",
+    "Opel Corsa"
+  ],
+  "RNO.PA": [
+    "Clio",
+    "Megane E-Tech",
+    "Renault 5",
+    "Dacia Duster",
+    "Alpine A110"
+  ],
+  "7201.T": [
+    "LEAF",
+    "Ariya",
+    "Qashqai",
+    "Rogue",
+    "Patrol",
+    "ProPILOT"
+  ],
+  "MT": [
+    "Automotive steel",
+    "Flat steel",
+    "Steel beams",
+    "Iron ore"
+  ],
+  "SGO.PA": [
+    "Insulation",
+    "Architectural glass",
+    "Gypsum boards",
+    "Construction chemicals"
+  ],
+  "5401.T": [
+    "Steel sheets",
+    "Steel pipes",
+    "Rail products"
+  ],
+  "JBS": [
+    "Beef",
+    "Poultry",
+    "Pork",
+    "Pilgrim’s Pride",
+    "Seara"
+  ],
+  "SYY": [
+    "Foodservice distribution",
+    "Sysco Classic",
+    "Fresh produce"
+  ],
+  "ADM": [
+    "Oilseeds",
+    "Animal nutrition",
+    "Starches",
+    "Sweeteners"
+  ],
+  "TSN": [
+    "Tyson chicken",
+    "Jimmy Dean",
+    "Hillshire Farm",
+    "Ball Park"
+  ],
+  "PFGC": [
+    "Foodservice distribution",
+    "Vistar",
+    "Convenience distribution"
+  ],
+  "BG": [
+    "Oilseed processing",
+    "Vegetable oils",
+    "Grain trading"
+  ],
+  "F34.SI": [
+    "Edible oils",
+    "Sugar",
+    "Flour",
+    "Consumer food products"
+  ],
+  "0992.HK": [
+    "ThinkPad",
+    "ThinkBook",
+    "Yoga",
+    "Legion",
+    "IdeaPad",
+    "ThinkCentre",
+    "ThinkSystem",
+    "Motorola phones"
+  ],
+  "HPQ": [
+    "OmniBook",
+    "EliteBook",
+    "OMEN",
+    "LaserJet",
+    "OfficeJet",
+    "Instant Ink",
+    "Poly"
+  ],
+  "SNX": [
+    "Technology distribution",
+    "Cloud marketplace",
+    "Device logistics"
+  ],
+  "SMCI": [
+    "SuperServer",
+    "SuperBlade",
+    "GPU servers",
+    "Liquid cooling",
+    "Storage systems"
+  ],
+  "INGM": [
+    "IT distribution",
+    "Cloud marketplace",
+    "Device lifecycle services"
+  ],
+  "OPENAI": [
+    "ChatGPT",
+    "ChatGPT Enterprise",
+    "ChatGPT Business",
+    "ChatGPT Edu",
+    "ChatGPT Search",
+    "Deep research",
+    "Codex",
+    "OpenAI API",
+    "GPT models",
+    "Image generation",
+    "Voice mode",
+    "Whisper",
+    "Agents SDK"
+  ],
+  "DEEPSEEK": [
+    "DeepSeek Chat",
+    "DeepSeek API",
+    "DeepSeek-R1",
+    "DeepSeek-V3",
+    "DeepSeek Coder"
+  ],
+  "MISTRAL": [
+    "Le Chat",
+    "Mistral Large",
+    "Codestral",
+    "Pixtral",
+    "La Plateforme"
+  ],
+  "ELEVEN": [
+    "ElevenReader",
+    "Text to Speech",
+    "Voice Changer",
+    "Dubbing Studio",
+    "ElevenLabs Agents"
+  ],
+  "PERPLEXITY": [
+    "Perplexity Pro",
+    "Sonar API",
+    "Comet",
+    "Enterprise Pro"
+  ],
+  "BYTEDANCE": [
+    "TikTok",
+    "Douyin",
+    "CapCut",
+    "Lark",
+    "Pico VR",
+    "TikTok Shop"
+  ],
+  "STRIPE": [
+    "Stripe Payments",
+    "Billing",
+    "Connect",
+    "Radar",
+    "Atlas",
+    "Terminal",
+    "Issuing",
+    "Checkout"
+  ],
+  "REVOLUT": [
+    "Revolut Business",
+    "Revolut Pay",
+    "Cards",
+    "Currency exchange",
+    "Savings"
+  ],
+  "DATABRICKS": [
+    "Lakehouse",
+    "Delta Lake",
+    "Unity Catalog",
+    "Mosaic AI",
+    "Databricks SQL",
+    "MLflow"
+  ],
+  "RAMP": [
+    "Corporate cards",
+    "Expense management",
+    "Bill Pay",
+    "Procurement"
+  ],
+  "CANVA": [
+    "Canva Pro",
+    "Magic Studio",
+    "Canva Docs",
+    "Canva Presentations",
+    "Whiteboards",
+    "Affinity"
+  ],
+  "RIPPLING": [
+    "Payroll",
+    "Benefits",
+    "Device management",
+    "HRIS",
+    "Expense management"
+  ],
+  "BLUEORIGIN": [
+    "New Glenn",
+    "New Shepard",
+    "BE-4",
+    "Blue Moon"
+  ],
+  "DEEL": [
+    "Global Payroll",
+    "Employer of Record",
+    "Deel HR",
+    "Deel IT",
+    "Contractor management"
+  ]
+}

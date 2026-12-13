@@ -1,0 +1,238 @@
+import { campusUnits } from "./campus";
+export type Metric = "revenue" | "people" | "value";
+export interface Company {
+  id: string;
+  name: string;
+  country: string;
+  sector: string;
+  domain: string;
+  about: string;
+  divisions: string[];
+  products?: string[];
+  productSource?: string;
+  revenue: number | null;
+  people: number | null;
+  value: number;
+  earnings: number | null;
+  price: number | null;
+  private?: boolean;
+  source: string;
+  aliases?: string[];
+  date?: string;
+  note?: string;
+  filing?: string;
+}
+export type Supply = { from: string; to: string; label: string; url: string };
+export type World = {
+  companies: Company[];
+  routes: Supply[];
+  fetched: string;
+  sources: Record<string, string>;
+};
+export type Pt = [number, number];
+export type Island = {
+  company: Company;
+  points: Pt[];
+  r: number;
+  outer: number;
+  x: number;
+  z: number;
+  seed: number;
+};
+export const sectors = [
+  "Technology",
+  "Retail",
+  "Energy",
+  "Mobility",
+  "Industry",
+  "Health",
+  "Finance",
+  "Consumer",
+  "Networks",
+  "Enterprise",
+  "AI labs",
+  "Startups",
+  "Aerospace",
+  "Investments",
+  "Chips",
+  "Payments",
+  "Pharma",
+  "Banking",
+  "Materials",
+  "Hospitality",
+  "Infrastructure",
+  "Electronics",
+  "Transport",
+  "Utilities",
+  "Insurance",
+  "Services",
+  "Trading",
+  "Agriculture",
+];
+export const metricNames = {
+  revenue: "Revenue",
+  people: "Employees",
+  value: "Valuation",
+};
+export const fmt = (n: number | null, people = false) =>
+  n == null
+    ? "—"
+    : people
+      ? n.toLocaleString("en-US")
+      : (n < 0 ? "−" : "") +
+        "$" +
+        (Math.abs(n) >= 1e12
+          ? (Math.abs(n) / 1e12).toFixed(2) + "T"
+          : (Math.abs(n) / 1e9).toFixed(2) + "B");
+export function random(seed: number) {
+  return () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) | 0;
+    return (seed >>> 0) / 4294967296;
+  };
+}
+export function area(p: Pt[]) {
+  return Math.abs(
+    p.reduce((n, [x, y], i) => {
+      const [u, v] = p[(i + 1) % p.length];
+      return n + x * v - y * u;
+    }, 0) / 2,
+  );
+}
+const anchors = [
+  [0, 0],
+  [-1, 0],
+  [-0.55, -1],
+  [1, 0],
+  [0.55, 1],
+  [-0.55, 1],
+  [0.55, -1],
+  [-1.6, 1],
+  [-1.63, -1],
+  [1.57, -1],
+];
+const capital = [
+  [0, -0.3],
+  [-10.8, 1],
+  [-5.75, -10],
+  [11, 1],
+  [5.75, -9.4],
+  [-5.2, 8.5],
+  [-17.6, -10.6],
+  [4, 8.5],
+  [-14, 9],
+  [13, 10],
+];
+function separate(
+  items: { x: number; z: number; outer: number }[],
+  gap: number,
+) {
+  for (let step = 0; step < 130; step++) {
+    let max = 0;
+    items.forEach((a, i) =>
+      items.slice(i + 1).forEach((b) => {
+        const x = b.x - a.x,
+          z = b.z - a.z,
+          dist = Math.hypot(x, z) || 0.01;
+        const d = (a.outer + b.outer + gap - dist) / dist / 2;
+        if (d > 0) {
+          max = Math.max(max, d);
+          a.x -= x * d;
+          a.z -= z * d;
+          b.x += x * d;
+          b.z += z * d;
+        }
+      }),
+    );
+    if (max < 0.000001) break;
+  }
+}
+export function layout(
+  companies: Company[],
+  metric: Metric,
+  campus = false,
+): Island[] {
+  const unit = { revenue: 3e11, people: 180000, value: 1.8e12 }[metric];
+  const groups = sectors
+    .map((sector, index) => {
+      const set = companies.filter(
+        (c) => c.sector === sector && Number(c[metric]) > 0,
+      );
+      if (index) set.sort((a, b) => Number(b[metric]) - Number(a[metric]));
+      const islands = set.map((company, j) => {
+        const seed = Array.from(company.id).reduce(
+          (s, c) => (s * 31 + c.charCodeAt(0)) | 0,
+          42,
+        );
+        const rand = random(seed);
+        const r =
+          4.2 *
+          Math.sqrt(
+            campus ? campusUnits(company) : Number(company[metric]) / unit,
+          );
+        const phases = Array.from({ length: 6 }, () => rand() * Math.PI * 2);
+        const hull: Pt[] = Array.from({ length: 88 }, (_, k) => {
+          const angle = (k * Math.PI) / 44;
+          const rho =
+            1 +
+            [0.084, 0.077, 0.048, 0.039, 0.025, 0.015].reduce(
+              (a, f, h) =>
+                a + f * Math.sin(angle * [3, 4, 6, 9, 13, 18][h] + phases[h]),
+              0,
+            ) +
+            (rand() - 0.5) * 0.04;
+          return [rho * Math.cos(angle), rho * Math.sin(angle)];
+        });
+        const mult = r * Math.sqrt(Math.PI / area(hull));
+        const points = hull.map(([x, z]) => [x * mult, z * mult] as Pt);
+        let [x, z] = capital[j] ?? [0, 0];
+        if (index || (!campus && metric !== "revenue")) {
+          const angle = j * 2.39996 + index,
+            dist = Math.sqrt(j) * (metric === "value" ? 2.38 : 4.68);
+          x = Math.cos(angle) * dist;
+          z = Math.sin(angle) * dist * 0.83;
+        }
+        return {
+          x,
+          z,
+          points,
+          company,
+          r,
+          seed,
+          outer: Math.max(...points.map((p) => Math.hypot(...p))),
+        };
+      });
+      separate(islands, 1.48);
+      const a = ((index - 10) * 2 * Math.PI) / (sectors.length - 10);
+      const [x, z] = anchors[index] ?? [Math.cos(a) * 2.68, Math.sin(a) * 2.68];
+      return {
+        x: x * 37,
+        z: z * 32,
+        islands,
+        outer: Math.max(...islands.map((i) => Math.hypot(i.x, i.z) + i.outer)),
+      };
+    })
+    .filter((g) => g.islands.length);
+  separate(groups, 4);
+  return groups.flatMap((g) =>
+    g.islands.map((i) => ({
+      ...i,
+      x: i.x + g.x - groups[0].x,
+      z: i.z + g.z - groups[0].z,
+    })),
+  );
+}
+export function match(c: Company, q: string) {
+  return [
+    c.name,
+    c.id,
+    c.country,
+    c.sector,
+    c.about,
+    ...c.divisions,
+    ...(c.products ?? []),
+    ...(c.aliases ?? []),
+  ]
+    .join(" ")
+    .toLocaleLowerCase()
+    .includes(q.trim().toLocaleLowerCase());
+}

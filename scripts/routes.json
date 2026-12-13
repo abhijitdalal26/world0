@@ -1,0 +1,242 @@
+[
+  {
+    "from": "TSM",
+    "to": "NVDA",
+    "label": "Chip manufacturing",
+    "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Expands-Commitments-With-Supply-Chain-Partners-to-Support-AI-Infrastructure-Buildout/default.aspx"
+  },
+  {
+    "from": "TSM",
+    "to": "AAPL",
+    "label": "Apple silicon fabrication",
+    "url": "https://www.apple.com/newsroom/2026/10/apple-announces-american-manufacturing-program-partners-for-latest-iphone-lineup/"
+  },
+  {
+    "from": "NVDA",
+    "to": "MSFT",
+    "label": "Blackwell GPUs for Azure",
+    "url": "https://images.nvidia.com/aem-dam/Solutions/homepage/pdf/NVIDIA-Story.pdf?ncid=so-pr-23905#page=10"
+  },
+  {
+    "from": "NVDA",
+    "to": "GOOG",
+    "label": "Blackwell GPUs for Google Cloud",
+    "url": "https://images.nvidia.com/aem-dam/Solutions/homepage/pdf/NVIDIA-Story.pdf?ncid=so-pr-23905#page=10"
+  },
+  {
+    "from": "NVDA",
+    "to": "META",
+    "label": "AI infrastructure",
+    "url": "https://about.fb.com/news/2026/02/meta-nvidia-announce-long-term-infrastructure-partnership/"
+  },
+  {
+    "from": "ASML",
+    "to": "TSM",
+    "label": "Photomask development partnership",
+    "url": "https://www.investor.asml.com/news-releases/news-release-details/asml-and-tsmc-announce-initiative-pioneer-industry-transition-large-format-photomasks-high-na-euv"
+  },
+  {
+    "from": "ASML",
+    "to": "INTC",
+    "label": "High-NA EUV equipment",
+    "url": "https://newsroom.intel.com/de/intel-foundry/intel-foundry-opens-new-frontier-chipmaking"
+  },
+  {
+    "from": "NVDA",
+    "to": "AMZN",
+    "label": "Blackwell GPUs for AWS",
+    "url": "https://images.nvidia.com/aem-dam/Solutions/homepage/pdf/NVIDIA-Story.pdf?ncid=so-pr-23905#page=10"
+  },
+  {
+    "from": "NVDA",
+    "to": "ORCL",
+    "label": "Cloud GPU infrastructure",
+    "url": "https://images.nvidia.com/aem-dam/Solutions/homepage/pdf/NVIDIA-Story.pdf?ncid=so-pr-23905#page=10"
+  },
+  {
+    "from": "NVDA",
+    "to": "IBM",
+    "label": "Blackwell cloud computing",
+    "url": "https://images.nvidia.com/aem-dam/Solutions/homepage/pdf/NVIDIA-Story.pdf?ncid=so-pr-23905#page=10"
+  },
+  {
+    "from": "2317.TW",
+    "to": "NVDA",
+    "label": "Manufacturing capacity",
+    "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Expands-Commitments-With-Supply-Chain-Partners-to-Support-AI-Infrastructure-Buildout/default.aspx"
+  },
+  {
+    "from": "QCOM",
+    "to": "BMW.DE",
+    "label": "Snapdragon driving software",
+    "url": "https://www.qualcomm.com/news/onq/2025/09/automated-driving-for-all-snapdragon-ride-pilot"
+  },
+  {
+    "from": "MSFT",
+    "to": "VOW3.DE",
+    "label": "Azure automotive cloud partnership",
+    "url": "https://news.microsoft.com/transform/volkswagen-and-microsoft-partner-to-give-drivers-a-connected-seamless-ride/"
+  },
+  {
+    "from": "NVDA",
+    "to": "TM",
+    "label": "DRIVE automotive platform",
+    "url": "https://nvidianews.nvidia.com/news/toyota-aurora-continental-nvidia-drive"
+  },
+  {
+    "from": "GE",
+    "to": "BA",
+    "label": "GE9X aircraft engines",
+    "url": "https://www.boeing.com/commercial/freighters"
+  },
+  {
+    "from": "IFX.DE",
+    "to": "005380.KS",
+    "label": "Power semiconductors",
+    "url": "https://www.infineon.com/press-release/2023/infatv202310-006"
+  },
+  {
+    "from": "AMZN",
+    "to": "NFLX",
+    "label": "AWS data processing",
+    "url": "https://aws.amazon.com/solutions/case-studies/innovators/netflix/"
+  },
+  {
+    "from": "NVDA",
+    "to": "002594.SZ",
+    "label": "Hyperion development platform",
+    "url": "https://nvidianews.nvidia.com/news/drive-hyperion-level-4"
+  },
+  {
+    "from": "BA",
+    "to": "FDX",
+    "label": "767 cargo aircraft",
+    "url": "https://newsroom.fedex.com/newsroom/asia-english/fedex-expands-thailand-cargo-capacity-enabling-faster-more-reliable-deliveries"
+  },
+  {
+    "from": "IBM",
+    "to": "SAP",
+    "label": "Managed cloud infrastructure",
+    "url": "https://newsroom.ibm.com/2022-02-10-IBM-and-SAP-Strengthen-Partnership-to-Help-Clients-Move-Workloads-from-SAP-R-Solutions-to-the-Cloud"
+  },
+  {
+    "from": "MSFT",
+    "to": "WMT",
+    "label": "Cloud services partnership (2018)",
+    "url": "https://news.microsoft.com/source/2018/07/17/walmart-establishes-strategic-partnership-with-microsoft-to-further-accelerate-digital-innovation-in-retail/?ver=3.7.1"
+  },
+  {
+    "from": "MSFT",
+    "to": "SHEL",
+    "label": "Digital operations partnership (2018)",
+    "url": "https://news.microsoft.com/source/2018/09/20/shell-expands-strategic-collaboration-with-microsoft-to-drive-industry-transformation-and-innovation/"
+  },
+  {
+    "from": "MSFT",
+    "to": "OR.PA",
+    "label": "Technology partnership in China (2021)",
+    "url": "https://news.microsoft.com/zh-cn/loreal-china-and-microsoft-china-activate-enterprise-intelligence-and-accelerate-the-transformation-of-beauty-tech/"
+  },
+  {
+    "from": "AMZN",
+    "to": "AZN",
+    "label": "Drug discovery computing",
+    "url": "https://aws.amazon.com/solutions/case-studies/innovators/astrazeneca/"
+  },
+  {
+    "from": "AMZN",
+    "to": "PFE",
+    "label": "Virtual laboratory via Helical",
+    "url": "https://aws.amazon.com/aws-startups/learn/from-data-to-discovery-helical-powers-a-virtual-lab-for-pfizer-with-aws/?lang=en-US"
+  },
+  {
+    "from": "AMZN",
+    "to": "SIE.DE",
+    "label": "AWS integration platform",
+    "url": "https://aws.amazon.com/solutions/case-studies/siemens-valantic/"
+  },
+  {
+    "from": "GOOG",
+    "to": "HD",
+    "label": "Cloud and AI services",
+    "url": "https://cloud.google.com/customers/featured/the-home-depot/"
+  },
+  {
+    "from": "GOOG",
+    "to": "HSBC",
+    "label": "Cloud data services",
+    "url": "https://cloud.google.com/customers/featured/hsbc"
+  },
+  {
+    "from": "AMZN",
+    "to": "TCS.NS",
+    "label": "Cloud delivery partnership",
+    "url": "https://aws.amazon.com/partners/tataconsultancyservices/"
+  },
+  {
+    "from": "MAERSK-B.CO",
+    "to": "UL",
+    "label": "Logistics partnership (2021)",
+    "url": "https://www.maersk.com/news/articles/2021/12/16/maersk-enters-strategic-partnership-with-unilever-on-international-logistics"
+  },
+  {
+    "from": "BA",
+    "to": "DHL.DE",
+    "label": "767-300 freighters (2021 order)",
+    "url": "https://investors.boeing.com/investors/news/press-release-details/2021/DHL-Express-Places-Its-Largest-Boeing-Converted-Freighter-Order-to-Date/default.aspx"
+  },
+  {
+    "from": "SAP",
+    "to": "NESN.SW",
+    "label": "S/4HANA Cloud software",
+    "url": "https://news.sap.com/uk/2025/10/nestle-sweetens-its-digital-future-with-an-upgrade-to-sap-s-4hana-cloud-private-edition/?amp=1"
+  },
+  {
+    "from": "NVDA",
+    "to": "OPENAI",
+    "label": "AI infrastructure partnership",
+    "url": "https://openai.com/index/openai-nvidia-systems-partnership/"
+  },
+  {
+    "from": "AMZN",
+    "to": "OPENAI",
+    "label": "Cloud capacity partnership",
+    "url": "https://openai.com/index/amazon-partnership/"
+  },
+  {
+    "from": "ASML",
+    "to": "MISTRAL",
+    "label": "AI development partnership",
+    "url": "https://www.asml.com/en/news/press-releases/2025/asml-mistral-ai-enter-strategic-partnership"
+  },
+  {
+    "from": "AMZN",
+    "to": "ANT",
+    "label": "Trainium cloud infrastructure",
+    "url": "https://press.aboutamazon.com/2023/9/amazon-and-anthropic-announce-strategic-collaboration-to-advance-generative-ai"
+  },
+  {
+    "from": "GOOG",
+    "to": "ANT",
+    "label": "Claude deployment on Google Cloud",
+    "url": "https://cloud.google.com/blog/products/ai-machine-learning/expanding-claude-availability-on-google-cloud"
+  },
+  {
+    "from": "NVDA",
+    "to": "DATABRICKS",
+    "label": "AI infrastructure partnership",
+    "url": "https://www.databricks.com/company/newsroom/press-releases/databricks-and-nvidia-strengthen-partnership-accelerate-enterprise"
+  },
+  {
+    "to": "OPENAI",
+    "from": "AVGO",
+    "label": "Inference chip design partnership",
+    "url": "https://openai.com/index/openai-broadcom-jalapeno-inference-chip/"
+  },
+  {
+    "from": "CRWV",
+    "to": "OPENAI",
+    "label": "Cloud computing for model training and inference",
+    "url": "https://www.coreweave.com/news/coreweave-announces-agreement-with-openai-to-deliver-ai-infrastructure"
+  }
+]

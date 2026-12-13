@@ -1,0 +1,159 @@
+#Technology
+NVDA|NVIDIA|nvidia.com|Accelerated computing and graphics|Data Center|GeForce|DRIVE
+MSFT|Microsoft|microsoft.com|Business software, cloud computing and games|Azure|LinkedIn|Xbox
+GOOG|Alphabet|abc.xyz|Search, digital advertising and cloud computing|Google|YouTube|Waymo
+AAPL|Apple|apple.com|Consumer devices, software and digital services|iPhone|Mac|Apple Services
+META|Meta|meta.com|Social networks and immersive computing|Instagram|WhatsApp|Reality Labs
+TSM|TSMC|tsmc.com|Contract chip manufacturing|Wafer fabrication|Advanced packaging|Design services
+005930.KS|Samsung Electronics|samsung.com|Electronics, smartphones and semiconductors|Galaxy|Foundry|Memory
+ORCL|Oracle|oracle.com|Enterprise databases and cloud infrastructure|Oracle Cloud|NetSuite|Java
+ASML|ASML|asml.com|Lithography equipment for chip factories|EUV|DUV|Metrology
+INTC|Intel|intel.com|Processors and semiconductor manufacturing|Intel Core|Xeon|Intel Foundry
+#Retail
+AMZN|Amazon|amazon.com|Online marketplaces, fulfillment and cloud computing|Amazon Stores|AWS|Whole Foods Market
+WMT|Walmart|walmart.com|Supercenters, supermarkets and membership retail|Walmart US|Sam’s Club|Flipkart
+COST|Costco|costco.com|Members-only warehouse retail|Warehouses|Kirkland Signature|E-commerce
+HD|Home Depot|homedepot.com|Home improvement stores and professional supplies|Retail stores|SRS Distribution|Installation
+BABA|Alibaba|alibabagroup.com|E-commerce marketplaces and cloud services|Taobao|Alibaba Cloud|AliExpress
+JD|JD.com|jd.com|Online retail and delivery logistics|JD Retail|JD Logistics|JD Health
+TGT|Target|target.com|General merchandise and groceries|Stores|Shipt|Target Plus
+TSCO.L|Tesco|tescoplc.com|Supermarkets and wholesale distribution|Superstores|Tesco Express|Booker
+MELI|Mercado Libre|mercadolibre.com|Latin American commerce and payments|Marketplace|Mercado Pago|Mercado Envíos
+WOW.AX|Woolworths|woolworthsgroup.com.au|Groceries and everyday goods across Oceania|Australian Food|New Zealand Food|BIG W
+#Energy
+2222.SR|Saudi Aramco|aramco.com|Oil and gas production, refining and chemicals|Upstream|Downstream|SABIC
+0857.HK|PetroChina|petrochina.com.cn|Oil production, pipelines and energy sales|Exploration|Refining|Natural gas
+XOM|ExxonMobil|corporate.exxonmobil.com|Petroleum, industrial fuels and materials|Upstream|Energy Products|Chemical Products
+SHEL|Shell|shell.com|Oil, gas and electricity supply|Integrated Gas|Upstream|Mobility
+BP|BP|bp.com|Fuels, lubricants and energy production|Production|Refining|Retail
+CVX|Chevron|chevron.com|Oil and gas exploration and processing|Upstream|Downstream|Texaco
+TTE|TotalEnergies|totalenergies.com|Oil, natural gas and renewable power|Exploration|Integrated Power|Refining
+PBR|Petrobras|petrobras.com.br|Offshore oil production and refining|Exploration|Refining|Gas and power
+EQNR|Equinor|equinor.com|Offshore petroleum and renewable power|Norway production|International|Renewables
+IOC.NS|Indian Oil|iocl.com|Fuel distribution and refinery operations|Refineries|Pipelines|Marketing
+#Mobility
+VOW3.DE|Volkswagen|volkswagen-group.com|Passenger cars, trucks and mobility services|Volkswagen|Audi|Porsche
+TM|Toyota|global.toyota|Passenger cars and hybrid drivetrains|Toyota|Lexus|Daihatsu
+F|Ford|ford.com|Passenger vehicles and commercial fleets|Ford Blue|Ford Pro|Model e
+GM|General Motors|gm.com|Cars, trucks and electric vehicles|Chevrolet|GMC|Cadillac
+BMW.DE|BMW|bmwgroup.com|Premium vehicles and motorcycles|BMW|MINI|Rolls-Royce Motor Cars
+MBG.DE|Mercedes-Benz|group.mercedes-benz.com|Luxury cars, vans and financial services|Cars|Vans|Mobility
+005380.KS|Hyundai Motor|hyundai.com|Passenger cars and commercial vehicles|Hyundai|Genesis|Commercial vehicles
+002594.SZ|BYD|byd.com|Electric transport and battery cells|BYD Auto|Denza|Batteries
+TSLA|Tesla|tesla.com|Electric vehicles and energy storage|Automotive|Megapack|Supercharger
+HMC|Honda|global.honda|Motorcycles, vehicles and power equipment|Motorcycles|Automobiles|Power products
+#Industry
+BA|Boeing|boeing.com|Aircraft manufacturing and aviation services|Commercial Airplanes|Engineering|Global Services
+GE|GE Aerospace|geaerospace.com|Aircraft propulsion and engine services|Commercial engines|Services|Avionics
+AIR.PA|Airbus|airbus.com|Aircraft, helicopters and space systems|Commercial Aircraft|Helicopters|Space
+SIE.DE|Siemens|siemens.com|Factory automation, infrastructure and rail|Digital Industries|Smart Infrastructure|Mobility
+CAT|Caterpillar|caterpillar.com|Heavy machinery and industrial engines|Construction|Resources|Power systems
+FDX|FedEx|fedex.com|Express parcels and international transport|Express|Ground delivery|FedEx Office
+UPS|UPS|ups.com|Parcel delivery and supply chain services|US packages|International|Logistics
+DHL.DE|DHL Group|group.dhl.com|Express distribution, forwarding and post|DHL Express|Supply Chain|Deutsche Post
+2317.TW|Foxconn|foxconn.com|Electronics assembly and contract manufacturing|Consumer electronics|Cloud equipment|Components
+MAERSK-B.CO|Maersk|maersk.com|Container shipping and port operations|Ocean|Logistics|Terminals
+#Health
+UNH|UnitedHealth|unitedhealthgroup.com|Health coverage and care services|UnitedHealthcare|Optum Health|Optum Rx
+CVS|CVS Health|cvshealth.com|Pharmacies, insurance and benefits|CVS Pharmacy|Aetna|Caremark
+MCK|McKesson|mckesson.com|Medicine distribution and pharmacy technology|Distribution|Oncology|Prescription technology
+CI|Cigna|thecignagroup.com|Healthcare benefits and insurance plans|Cigna Healthcare|Evernorth|Express Scripts
+JNJ|Johnson & Johnson|jnj.com|Pharmaceuticals and medical technology|Innovative Medicine|Surgery|Vision
+LLY|Eli Lilly|lilly.com|Prescription medicines and research|Metabolic care|Oncology|Neuroscience
+PFE|Pfizer|pfizer.com|Medicines, vaccines and therapies|Primary care|Oncology|Specialty care
+RO.SW|Roche|roche.com|Diagnostics and biopharmaceuticals|Pharma|Diagnostics|Genentech
+AZN|AstraZeneca|astrazeneca.com|Research and prescription medicines|Oncology|BioPharmaceuticals|Rare disease
+NVS|Novartis|novartis.com|Innovative medicines and therapies|Cardiovascular|Immunology|Oncology
+#Finance
+JPM|JPMorgan Chase|jpmorganchase.com|Retail, corporate and investment banking|Chase|Investment Banking|Asset Management
+BAC|Bank of America|bankofamerica.com|Consumer banking and wealth management|Consumer Banking|Merrill|Global Markets
+1398.HK|ICBC|icbc.com.cn|Commercial banking and treasury services|Corporate|Personal|Treasury
+HSBC|HSBC|hsbc.com|International banking and wealth services|UK|Hong Kong|Corporate banking
+ALV.DE|Allianz|allianz.com|Insurance and investment management|Property insurance|Life insurance|PIMCO
+BNP.PA|BNP Paribas|group.bnpparibas|Retail and institutional banking|Commercial banking|Institutional|Investment services
+ITUB|Itaú Unibanco|itau.com.br|Retail and wholesale financial services|Retail|Wholesale|Asset management
+HDB|HDFC Bank|hdfcbank.com|Consumer and corporate banking in India|Retail|Wholesale|Treasury
+SBK.JO|Standard Bank|standardbank.com|Banking and investments across Africa|Personal banking|Commercial|Corporate
+OMU.JO|Old Mutual|oldmutual.com|Insurance and savings in Africa|Life cover|Investments|Wealth management
+#Consumer
+NESN.SW|Nestlé|nestle.com|Packaged foods, coffee and pet care|Nespresso|Nescafé|Purina
+PEP|PepsiCo|pepsico.com|Beverages and packaged snacks|Pepsi|Lay’s|Gatorade
+KO|Coca-Cola|coca-colacompany.com|Drink concentrates and beverage brands|Coca-Cola|Sprite|Fanta
+PG|P&G|pg.com|Household products and personal care|Tide|Pampers|Gillette
+UL|Unilever|unilever.com|Personal care, home care and foods|Dove|Knorr|Hellmann’s
+MC.PA|LVMH|lvmh.com|Luxury fashion, retail and fragrances|Louis Vuitton|Dior|Sephora
+NKE|Nike|nike.com|Sports footwear, equipment and apparel|Nike|Jordan|Converse
+SBUX|Starbucks|starbucks.com|Coffeehouses and packaged drinks|Cafés|Roasting|Licensed stores
+BIMBOA.MX|Grupo Bimbo|grupobimbo.com|Packaged bread and bakery products|Bimbo|Barcel|Bimbo Bakeries USA
+OR.PA|L’Oréal|loreal.com|Cosmetics, skincare and hair products|L’Oréal Paris|Maybelline|Lancôme
+#Networks
+DIS|Disney|thewaltdisneycompany.com|Movies, streaming and theme parks|Entertainment|ESPN|Disney Parks
+NFLX|Netflix|netflix.com|Subscription entertainment and production|Series|Films|Games
+SONY|Sony|sony.com|Entertainment, gaming and image sensors|PlayStation|Sony Pictures|Sony Music
+TCEHY|Tencent|tencent.com|Messaging, gaming and digital payments|WeChat|Tencent Games|Tencent Cloud
+CMCSA|Comcast|corporate.comcast.com|Broadband networks and entertainment|Xfinity|NBCUniversal|Sky
+DTE.DE|Deutsche Telekom|telekom.com|Mobile and broadband networks|Telekom Deutschland|T-Mobile US|T-Systems
+BHARTIARTL.NS|Bharti Airtel|airtel.in|Wireless, broadband and business networks|Mobile|Homes|Airtel Africa
+AMX|América Móvil|americamovil.com|Mobile communications across the Americas|Claro|Telcel|Telmex
+0941.HK|China Mobile|chinamobileltd.com|Wireless networks and data services|Mobile|Broadband|Enterprise
+VZ|Verizon|verizon.com|Wireless connectivity and fiber networks|Wireless|Fios|Business
+#Enterprise
+INFY|Infosys|infosys.com|IT services and business consulting|Infosys BPM|Finacle|Consulting
+TCS.NS|TCS|tcs.com|Tata Consultancy Services delivers enterprise IT systems|Consulting|Cloud|Engineering
+IBM|IBM|ibm.com|Enterprise software, systems and consulting|Red Hat|IBM Consulting|Infrastructure
+SAP|SAP|sap.com|Enterprise business software|S/4HANA|SuccessFactors|Concur
+CRM|Salesforce|salesforce.com|Customer management and collaboration software|Sales Cloud|Slack|Tableau
+QCOM|Qualcomm|qualcomm.com|Mobile processors and wireless licensing|Snapdragon|Automotive|Licensing
+IFX.DE|Infineon|infineon.com|Power chips and embedded systems|Automotive|Power systems|Connected systems
+AVGO|Broadcom|broadcom.com|Networking chips and infrastructure software|Semiconductors|VMware|Networking
+AMD|AMD|amd.com|Computing processors and graphics chips|Ryzen|Radeon|EPYC
+DELL|Dell|dell.com|Personal computers and data center systems|Client solutions|Infrastructure|Alienware
+#Networks
+7974.T|Nintendo|nintendo.com|Game hardware and entertainment|Switch|Software|Digital services
+BIDU|Baidu|baidu.com|Search and artificial intelligence|Search|ERNIE|Apollo
+MTN.JO|MTN Group|mtn.com|Mobile connectivity across Africa|Mobile|MoMo|Enterprise
+#Retail
+SHP.JO|Shoprite|shopriteholdings.co.za|Grocery and household retail in Africa|Shoprite|Checkers|Usave
+SE|Sea Limited|sea.com|Digital commerce and financial services|Shopee|Garena|Monee
+#Energy
+EC|Ecopetrol|ecopetrol.com.co|Energy production in Colombia|Exploration|Refining|Transport
+#Investments
+VIC.VN|Vingroup|vingroup.net|Industrial and service businesses in Vietnam|VinFast|Vinhomes|Vinpearl
+SVTMF|SM Investments|sminvestments.com|Philippine retail, property and banking|SM Retail|SM Prime|Banking
+#Banking
+BBRI.JK|Bank Rakyat Indonesia|bri.co.id|Consumer and small business banking|Microfinance|Retail|Corporate
+QNBK.QA|QNB|qnb.com|Banking and finance in the Middle East|Corporate|Retail|Investments
+#Payments
+NU|Nubank|nu.com.br|Digital banking in Latin America|Accounts|Cards|Credit
+PYPL|PayPal|paypal.com|Online payment infrastructure|PayPal|Venmo|Braintree
+#Materials
+VALE|Vale|vale.com|Iron ore and base metals|Iron ore|Copper|Nickel
+#Enterprise
+ADBE|Adobe|adobe.com|Design and document software|Creative Cloud|Acrobat|Experience Cloud
+TEAM|Atlassian|atlassian.com|Project management and collaboration software|Jira|Confluence|Trello
+#Transport
+LTM|LATAM Airlines|latamairlines.com|Passenger and cargo flights across Latin America|Flight operations|Cargo|Maintenance
+#Mobility
+RACE|Ferrari|ferrari.com|Sports cars and motorsport|Cars|Racing|Lifestyle
+#Enterprise
+SNOW|Snowflake|snowflake.com|Cloud data storage, analytics and AI tools|Data Warehouse|Snowpark|Cortex AI
+NOW|ServiceNow|servicenow.com|Workflow software for enterprise teams|IT service management|Customer service|HR workflows
+ZM|Zoom|zoom.com|Video communications and workplace collaboration|Meetings|Phone|Contact Center
+#Networks
+RDDT|Reddit|reddit.com|Interest communities and discussion forums|Communities|Advertising|Premium
+PINS|Pinterest|pinterest.com|Visual discovery and shopping recommendations|Pins|Shopping|Advertising
+SNAP|Snap|snap.com|Camera messaging and augmented reality|Snapchat|Spectacles|Lens Studio
+#Consumer
+RBLX|Roblox|roblox.com|A platform for creating and playing shared virtual experiences|Studio|Marketplace|Experiences
+TTWO|Take-Two|take2games.com|Video game production and publishing|Rockstar Games|2K|Zynga
+#Finance
+COIN|Coinbase|coinbase.com|Digital asset trading and custody|Trading|Custody|Base
+HOOD|Robinhood|robinhood.com|Mobile brokerage and investing services|Brokerage|Crypto|Gold
+#Transport
+DASH|DoorDash|doordash.com|Local commerce and last-mile delivery|Restaurant delivery|Grocery|Wolt
+#Enterprise
+CRWV|CoreWeave|coreweave.com|Cloud computing infrastructure for AI workloads|GPU cloud|Storage|Networking
+DDOG|Datadog|datadoghq.com|Monitoring for cloud applications and infrastructure|Infrastructure|Log management|Security
+FIG|Figma|figma.com|Collaborative design and prototyping tools|Design|FigJam|Dev Mode
+#Payments
+KLAR|Klarna|klarna.com|Digital payments and shopping tools|Payments|Shopping|Merchant tools

@@ -1,0 +1,204 @@
+{
+  "ANT": [
+    {
+      "name": "Boris Cherny",
+      "x": "bcherny",
+      "about": "Created Claude Code, Anthropic’s coding assistant for the terminal.",
+      "source": "https://www.youtube.com/watch?v=We7BZVKbCVw"
+    },
+    {
+      "name": "Amanda Askell",
+      "x": "AmandaAskell",
+      "about": "Leads work on Claude’s character and wrote the main text of Claude’s constitution.",
+      "source": "https://www-cdn.anthropic.com/cffd979fd050fbc0d8874b8c58b24cc10554e208/claudes-constitution_webPDF_26-01.26a.pdf#page=83"
+    },
+    {
+      "name": "Chris Olah",
+      "x": "ch402",
+      "about": "Co-founded Anthropic and leads research into how neural networks work internally.",
+      "source": "https://investor.anthropic.com/leadership-governance/default.aspx"
+    },
+    {
+      "name": "Jack Clark",
+      "x": "jackclarkSF",
+      "about": "Co-founded Anthropic and leads the Anthropic Institute, which studies how AI affects society.",
+      "source": "https://investor.anthropic.com/leadership-governance/co-founders-executives/default.aspx"
+    }
+  ],
+  "OPENAI": [
+    {
+      "name": "Alexander Embiricos",
+      "x": "embirico",
+      "about": "Works on Codex product design, including the connection between Codex and Figma.",
+      "source": "https://openai.com/index/figma-partnership/"
+    },
+    {
+      "name": "Thibault Sottiaux",
+      "x": "thsottiaux",
+      "about": "Leads work on Codex, helping people delegate coding tasks to AI agents.",
+      "source": "https://forum.openai.com/en/public/events/codex-is-for-everyone-why-codex-matters-beyond-code-fa40puy7wi"
+    },
+    {
+      "name": "Cat Wu",
+      "x": "_catwu",
+      "about": "Joined OpenAI to lead product management for its core products after working on Claude Code.",
+      "source": "https://www.advanceintelligence.ai/story/2026-11-04-35"
+    },
+    {
+      "name": "Thariq Shihipar",
+      "x": "trq212",
+      "about": "Joined OpenAI after working on the Claude Code engineering team at Anthropic.",
+      "source": "https://www.advanceintelligence.ai/2026-11-25"
+    },
+    {
+      "name": "Peter Steinberger",
+      "x": "steipete",
+      "about": "Created OpenClaw and now works on personal AI agents at OpenAI.",
+      "source": "https://steipete.me/about"
+    },
+    {
+      "name": "Jakub Pachocki",
+      "x": "merettm",
+      "about": "Helped develop GPT-4 and became OpenAI’s chief scientist in 2024.",
+      "source": "https://openai.com/index/jakub-pachocki-announced-as-chief-scientist/"
+    }
+  ],
+  "MSFT": [
+    {
+      "name": "Mark Russinovich",
+      "x": "markrussinovich",
+      "about": "Works on Azure’s technology and security as its CTO and deputy security chief.",
+      "source": "https://markrussinovich.com/about-mark/"
+    },
+    {
+      "name": "Scott Hanselman",
+      "x": "shanselman",
+      "about": "Works across Microsoft and GitHub on developer tools and open source.",
+      "source": "https://www.hanselman.com/about/"
+    },
+    {
+      "name": "Kevin Scott",
+      "x": "kevin_scott",
+      "about": "Microsoft’s chief technology officer and host of the Behind the Tech podcast.",
+      "source": "https://news.microsoft.com/source/exec/kevin-scott/"
+    }
+  ],
+  "GOOG": [
+    {
+      "name": "Logan Kilpatrick",
+      "x": "OfficialLoganK",
+      "about": "Works on Google AI Studio and the Gemini API for developers.",
+      "source": "https://blog.google/authors/logan-kilpatrick/"
+    }
+  ],
+  "NVDA": [
+    {
+      "name": "Jim Fan",
+      "x": "DrJimFan",
+      "about": "Researches AI agents that can learn to act in games and the physical world.",
+      "source": "https://research.nvidia.com/person/linxi-jim-fan"
+    },
+    {
+      "name": "Bryan Catanzaro",
+      "x": "ctnzr",
+      "about": "Leads applied deep learning research at NVIDIA.",
+      "source": "https://blogs.nvidia.com/blog/author/bcatanzaro/"
+    }
+  ],
+  "TSLA": [
+    {
+      "name": "Ashok Elluswamy",
+      "x": "aelluswamy",
+      "about": "Leads AI work at Tesla, including driving software.",
+      "source": "https://zamantika.com/en/profile/aelluswamy"
+    },
+    {
+      "name": "Lars Moravy",
+      "x": "larsmoravy",
+      "about": "Leads vehicle engineering at Tesla.",
+      "source": "https://www.commerce.senate.gov/wp-content/uploads/media/doc/2026.02.02%20Lars%20Moravy%20Written%20Testimony.pdf#page=1"
+    }
+  ],
+  "SPCX": [
+    {
+      "name": "Michael Nicolls",
+      "x": "michaelnicollsx",
+      "about": "Leads engineering for the Starlink satellite network.",
+      "source": "https://space.commerce.gov/advisory-committee-on-excellence-in-space-aces/aces-membership/michael-nicolls/"
+    }
+  ],
+  "META": [
+    {
+      "name": "Adam Mosseri",
+      "x": "mosseri",
+      "about": "Heads Instagram and works on how people share content and connect.",
+      "source": "https://about.fb.com/news/2025/10/teen-ai-safety-approach/"
+    },
+    {
+      "name": "Andrew Bosworth",
+      "x": "boztank",
+      "about": "Meta’s chief technology officer, known for his work on Reality Labs.",
+      "source": "https://www.meta.com/about/leadership/andrew-boz-bosworth/"
+    },
+    {
+      "name": "Alexandr Wang",
+      "x": "alexandr_wang",
+      "about": "Joined Meta as its first chief AI officer.",
+      "source": "https://www.meta.com/about/leadership/alexandr-wang/"
+    }
+  ],
+  "AMZN": [
+    {
+      "name": "Werner Vogels",
+      "x": "Werner",
+      "about": "Amazon’s chief technology officer and author of All Things Distributed.",
+      "source": "https://www.allthingsdistributed.com/about.html"
+    },
+    {
+      "name": "Jeff Barr",
+      "x": "jeffbarr",
+      "about": "AWS evangelist who spent two decades explaining new services on the AWS News Blog.",
+      "source": "https://aws.amazon.com/blogs/aws/author/jbarr/"
+    }
+  ],
+  "AAPL": [
+    {
+      "name": "Greg Joswiak",
+      "x": "gregjoz",
+      "about": "Leads worldwide marketing at Apple, helping introduce its products to customers.",
+      "source": "https://investor.apple.com/leadership-and-governance/person-details/default.aspx?ItemId=91ee9907-100f-4e58-9229-fe78f73d41b9"
+    }
+  ],
+  "AMD": [
+    {
+      "name": "Frank Azor",
+      "x": "AzorFrank",
+      "about": "Works on marketing AMD’s client computing products.",
+      "source": "https://www.dell.com/en-us/learn/events/lp/forums-podcast-architecting-for-agentic-ai-with-amd-and-dell-technologies"
+    }
+  ],
+  "ADBE": [
+    {
+      "name": "Julieanne Kost",
+      "x": "julieannekost",
+      "about": "Teaches photographers and digital artists how to use Photoshop and Lightroom.",
+      "source": "https://www.jkost.com/about_jkost.html"
+    }
+  ],
+  "SHOP": [
+    {
+      "name": "Harley Finkelstein",
+      "x": "harleyf",
+      "about": "President of Shopify, focused on the merchants who use its commerce platform.",
+      "source": "https://www.shopify.com/news/shopify-q2-2026-financial-results"
+    }
+  ],
+  "INFY": [
+    {
+      "name": "Nandan Nilekani",
+      "x": "NandanNilekani",
+      "about": "Co-founded Infosys and serves as its non-executive chairman.",
+      "source": "https://www.infosys.com/investors/reports-filings/annual-report/form20f/documents/form20f-2026.pdf#page=91"
+    }
+  ]
+}

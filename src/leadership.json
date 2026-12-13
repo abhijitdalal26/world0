@@ -1,0 +1,398 @@
+{
+  "reviewed": "2026-12-13",
+  "people": {
+    "TSLA": [
+      {
+        "name": "Elon Musk",
+        "role": "CEO",
+        "photo": "portraits/elon-musk",
+        "x": "elonmusk",
+        "source": "https://ir.tesla.com/corporate/elon-musk"
+      }
+    ],
+    "SPCX": [
+      {
+        "name": "Elon Musk",
+        "role": "Founder and CEO",
+        "photo": "portraits/elon-musk",
+        "x": "elonmusk",
+        "source": "https://ir.spacex.com/leadership/"
+      }
+    ],
+    "NVDA": [
+      {
+        "name": "Jensen Huang",
+        "role": "CEO",
+        "photo": "portraits/jensen-huang",
+        "source": "https://investor.nvidia.com/governance/management-team/default.aspx"
+      }
+    ],
+    "AAPL": [
+      {
+        "name": "John Ternus",
+        "role": "CEO",
+        "photo": "portraits/john-ternus",
+        "source": "https://www.apple.com/leadership/john-ternus/"
+      },
+      {
+        "name": "Tim Cook",
+        "role": "Executive chair",
+        "photo": "portraits/tim-cook",
+        "x": "tim_cook",
+        "source": "https://www.apple.com/leadership/tim-cook/"
+      }
+    ],
+    "MSFT": [
+      {
+        "name": "Satya Nadella",
+        "role": "Chair and CEO",
+        "photo": "portraits/satya-nadella",
+        "x": "satyanadella",
+        "source": "https://news.microsoft.com/Leadership/"
+      }
+    ],
+    "AMZN": [
+      {
+        "name": "Andy Jassy",
+        "role": "CEO",
+        "photo": "portraits/andy-jassy",
+        "source": "https://ir.aboutamazon.com/officers-and-directors/default.aspx"
+      },
+      {
+        "name": "Jeff Bezos",
+        "role": "Executive chair",
+        "photo": "portraits/jeff-bezos",
+        "x": "jeffbezos",
+        "source": "https://ir.aboutamazon.com/officers-and-directors/default.aspx"
+      }
+    ],
+    "GOOG": [
+      {
+        "name": "Sundar Pichai",
+        "role": "CEO",
+        "photo": "portraits/sundar-pichai",
+        "x": "sundarpichai",
+        "source": "https://blog.google/authors/sundar-pichai/"
+      },
+      {
+        "name": "Demis Hassabis",
+        "role": "CEO of Google DeepMind",
+        "photo": "portraits/demis-hassabis",
+        "source": "https://deepmind.google/about/"
+      }
+    ],
+    "META": [
+      {
+        "name": "Mark Zuckerberg",
+        "role": "CEO",
+        "photo": "portraits/mark-zuckerberg",
+        "x": "finkd",
+        "source": "https://www.meta.com/about/leadership/mark-zuckerberg/"
+      }
+    ],
+    "OPENAI": [
+      {
+        "name": "Sam Altman",
+        "role": "CEO",
+        "photo": "portraits/sam-altman",
+        "x": "sama",
+        "source": "https://openai.com/our-structure/"
+      },
+      {
+        "name": "Greg Brockman",
+        "role": "President",
+        "photo": "portraits/greg-brockman",
+        "x": "gdb",
+        "source": "https://openai.com/index/leadership-team-update/"
+      }
+    ],
+    "ANT": [
+      {
+        "name": "Dario Amodei",
+        "role": "CEO",
+        "photo": "portraits/dario-amodei",
+        "source": "https://investor.anthropic.com/leadership-governance/co-founders-executives/default.aspx"
+      },
+      {
+        "name": "Daniela Amodei",
+        "role": "President",
+        "photo": "portraits/daniela-amodei",
+        "source": "https://investor.anthropic.com/leadership-governance/co-founders-executives/default.aspx"
+      }
+    ],
+    "AMD": [
+      {
+        "name": "Lisa Su",
+        "role": "Chair and CEO",
+        "photo": "portraits/lisa-su",
+        "source": "https://www.amd.com/en/corporate/leadership.html"
+      }
+    ],
+    "ORCL": [
+      {
+        "name": "Clay Magouyrk",
+        "role": "Co-CEO",
+        "photo": "portraits/clay-magouyrk",
+        "source": "https://www.oracle.com/corporate/executives/"
+      },
+      {
+        "name": "Mike Sicilia",
+        "role": "Co-CEO",
+        "photo": "portraits/mike-sicilia",
+        "source": "https://www.oracle.com/corporate/executives/"
+      },
+      {
+        "name": "Larry Ellison",
+        "role": "Chair and CTO",
+        "photo": "portraits/larry-ellison",
+        "source": "https://www.oracle.com/corporate/executives/"
+      }
+    ],
+    "CRM": [
+      {
+        "name": "Marc Benioff",
+        "role": "Chair and CEO",
+        "photo": "portraits/marc-benioff",
+        "source": "https://investor.salesforce.com/governance/executive-management/default.aspx"
+      }
+    ],
+    "NFLX": [
+      {
+        "name": "Ted Sarandos",
+        "role": "Co-CEO",
+        "photo": "portraits/ted-sarandos",
+        "source": "https://about.netflix.com/en/leadership"
+      },
+      {
+        "name": "Greg Peters",
+        "role": "Co-CEO",
+        "photo": "portraits/greg-peters",
+        "source": "https://about.netflix.com/en/leadership"
+      }
+    ],
+    "SPOT": [
+      {
+        "name": "Alex Norström",
+        "role": "Co-CEO",
+        "photo": "portraits/alex-norstrom",
+        "source": "https://newsroom.spotify.com/2026-12-09/an-update-on-december-2026-organizational-changes/"
+      },
+      {
+        "name": "Gustav Söderström",
+        "role": "Co-CEO",
+        "photo": "portraits/gustav-soderstrom",
+        "source": "https://newsroom.spotify.com/2026-12-09/an-update-on-december-2026-organizational-changes/"
+      },
+      {
+        "name": "Daniel Ek",
+        "role": "Executive chair",
+        "photo": "portraits/daniel-ek",
+        "source": "https://newsroom.spotify.com/2025-09-30/spotify-announcement-daniel-ek-executive-chairman/"
+      }
+    ],
+    "ABNB": [
+      {
+        "name": "Brian Chesky",
+        "role": "CEO",
+        "photo": "portraits/brian-chesky",
+        "source": "https://investors.airbnb.com/governance/executive-management/executive-person-details/default.aspx?ItemId=1e5f3a6d-2dfb-4a84-bccd-d2d19f8162ea"
+      }
+    ],
+    "UBER": [
+      {
+        "name": "Dara Khosrowshahi",
+        "role": "CEO",
+        "photo": "portraits/dara-khosrowshahi",
+        "source": "https://www.uber.com/us/en/about/leadership/dara-khosrowshahi/"
+      }
+    ],
+    "RDDT": [
+      {
+        "name": "Steve Huffman",
+        "role": "CEO",
+        "photo": "portraits/steve-huffman",
+        "source": "https://investor.redditinc.com/governance/executive-management/default.aspx"
+      }
+    ],
+    "BRK-B": [
+      {
+        "name": "Greg Abel",
+        "role": "CEO",
+        "photo": "portraits/greg-abel",
+        "source": "https://www.berkshirehathaway.com/news/sep1826.pdf#page=1"
+      }
+    ],
+    "RELIANCE.NS": [
+      {
+        "name": "Mukesh Ambani",
+        "role": "Chair and managing director",
+        "photo": "portraits/mukesh-ambani",
+        "source": "https://www.ril.com/about/board-of-directors"
+      }
+    ],
+    "INFY": [
+      {
+        "name": "Salil Parekh",
+        "role": "CEO and managing director",
+        "photo": "portraits/salil-parekh",
+        "source": "https://www.infosys.com/about/management-profiles/executive-committee.html"
+      }
+    ],
+    "TCS.NS": [
+      {
+        "name": "K. Krithivasan",
+        "role": "CEO and managing director",
+        "photo": "portraits/k-krithivasan",
+        "source": "https://www.tcs.com/who-we-are/leadership"
+      }
+    ],
+    "XIACF": [
+      {
+        "name": "Lei Jun",
+        "role": "Chair and CEO",
+        "photo": "portraits/lei-jun",
+        "source": "https://ir.mi.com/corporate-information/management"
+      }
+    ],
+    "BABA": [
+      {
+        "name": "Eddie Wu",
+        "role": "CEO",
+        "photo": "portraits/eddie-wu",
+        "source": "https://www.alibabagroup.com/en-US/about-alibaba-leadership-1637927598568767488"
+      }
+    ],
+    "9984.T": [
+      {
+        "name": "Masayoshi Son",
+        "role": "Chair and CEO",
+        "photo": "portraits/masayoshi-son",
+        "source": "https://group.softbank/en/about/officer/son"
+      }
+    ],
+    "TSM": [
+      {
+        "name": "C. C. Wei",
+        "role": "Chair and CEO",
+        "photo": "portraits/c-c-wei",
+        "source": "https://investor.tsmc.com/static/annualReports/2025/english/index.html"
+      }
+    ],
+    "BLUEORIGIN": [
+      {
+        "name": "Dave Limp",
+        "role": "CEO",
+        "photo": "portraits/dave-limp",
+        "source": "https://www.blueorigin.com/news/new-glenn-return-to-flight"
+      }
+    ],
+    "ADBE": [
+      {
+        "name": "Anil Chakravarthy",
+        "role": "President and CEO",
+        "photo": "portraits/anil-chakravarthy",
+        "source": "https://news.adobe.com/news/2026/09/adobe-announces-anil-chakravarthy-to-become-president-and-ceo"
+      }
+    ],
+    "SHOP": [
+      {
+        "name": "Tobias Lütke",
+        "role": "CEO",
+        "photo": "portraits/tobias-lutke",
+        "source": "https://www.shopify.com/investors/board-of-directors"
+      }
+    ]
+  },
+  "hosts": [
+    {
+      "name": "Lex Fridman",
+      "role": "Lex Fridman Podcast",
+      "photo": "portraits/lex-fridman",
+      "source": "https://lexfridman.com/podcast/"
+    },
+    {
+      "name": "Dwarkesh Patel",
+      "role": "Dwarkesh Podcast",
+      "photo": "portraits/dwarkesh-patel",
+      "source": "https://www.dwarkesh.com/"
+    },
+    {
+      "name": "Nikhil Kamath",
+      "role": "WTF is with Nikhil Kamath",
+      "photo": "portraits/nikhil-kamath",
+      "source": "https://www.youtube.com/@nikhil.kamath"
+    },
+    {
+      "name": "Steven Bartlett",
+      "role": "The Diary Of A CEO",
+      "photo": "portraits/steven-bartlett",
+      "source": "https://stevenbartlett.com/"
+    },
+    {
+      "name": "Tim Ferriss",
+      "role": "The Tim Ferriss Show",
+      "photo": "portraits/tim-ferriss",
+      "source": "https://tim.blog/podcast/"
+    },
+    {
+      "name": "Marques Brownlee",
+      "role": "MKBHD",
+      "photo": "portraits/marques-brownlee",
+      "source": "https://www.youtube.com/@mkbhd"
+    },
+    {
+      "name": "Linus Sebastian",
+      "role": "Linus Tech Tips",
+      "photo": "portraits/linus-sebastian",
+      "source": "https://www.youtube.com/@LinusTechTips"
+    },
+    {
+      "name": "Arun Maini",
+      "role": "Mrwhosetheboss",
+      "photo": "portraits/arun-maini",
+      "source": "https://www.youtube.com/@Mrwhosetheboss"
+    },
+    {
+      "name": "Justine Ezarik",
+      "role": "iJustine",
+      "photo": "portraits/justine-ezarik",
+      "source": "https://www.youtube.com/@iJustine"
+    },
+    {
+      "name": "Gaurav Chaudhary",
+      "role": "Technical Guruji",
+      "photo": "portraits/gaurav-chaudhary",
+      "source": "https://www.youtube.com/@TechnicalGuruji"
+    },
+    {
+      "name": "Kara Swisher",
+      "role": "On with Kara Swisher",
+      "photo": "portraits/kara-swisher",
+      "source": "https://nymag.com/on-with-kara-swisher"
+    },
+    {
+      "name": "Nilay Patel",
+      "role": "The Verge",
+      "photo": "portraits/nilay-patel",
+      "source": "https://www.theverge.com/authors/nilay-patel"
+    },
+    {
+      "name": "Casey Newton",
+      "role": "Platformer",
+      "photo": "portraits/casey-newton",
+      "source": "https://www.platformer.news/"
+    },
+    {
+      "name": "Guy Raz",
+      "role": "How I Built This",
+      "photo": "portraits/guy-raz",
+      "source": "https://www.guyraz.com/"
+    },
+    {
+      "name": "Jason Calacanis",
+      "role": "All-In",
+      "photo": "portraits/jason-calacanis",
+      "source": "https://www.allinpodcast.co/"
+    }
+  ]
+}
