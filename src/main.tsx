@@ -74,6 +74,8 @@ import {
   type Company,
   type Supply,
 } from "./layout";
+import { figureFor } from "./people";
+import { readVisit, visitLink } from "./visitLink";
 import { createView } from "./scene";
 
 const metrics = Object.keys(metricNames) as Metric[];
@@ -168,16 +170,17 @@ function App({ world }: { world: World }) {
   const [lighting, setLighting] = state<Lighting>("Day");
   const LightIcon = { Day: Sun, Sunset, Night: Moon, Auto: Clock3 }[lighting];
   const [flight, setFlight] = state("");
+  const [initial] = state(() => readVisit(new URL(location.href), companies));
   const [metric, setMetric] = state<Metric>("value"),
-    [sector, setSector] = state("Technology"),
-    [panel, setPanel] = state<Panel>("");
-  const [sel, setSel] = state(""),
+    [sector, setSector] = state(initial.company?.sector ?? "Technology"),
+    [panel, setPanel] = state<Panel>(initial.company ? "profile" : "");
+  const [sel, setSel] = state(initial.company?.id ?? ""),
     [pair, setPair] = state<string[]>(["NVDA", "INFY"]),
     [route, setRoute] = state<Supply>(),
     [reset, setReset] = state(0);
   const [q, setQ] = state(""),
     [menu, setMenu] = state(""),
-    [district, setDistrict] = state(-1),
+    [district, setDistrict] = state(initial.district),
     [flat, setFlat] = state(false),
     [failed, setFailed] = state(false);
   const [filter, setFilter] = state("World"),
@@ -217,6 +220,10 @@ function App({ world }: { world: World }) {
     ].join(" ");
   }, [islands]);
   const company = sel ? lookup(sel) : null;
+  effect(() => {
+    const next = visitLink(new URL(location.href), company ?? undefined, district);
+    if (location.href !== next.href) history.replaceState(history.state, "", next.href);
+  }, [company, district]);
   const [directoryPeople, setDirectoryPeople] = state(false);
   const [activeHost, setActiveHost] = state<Person>();
   const [personIndex, setPersonIndex] = state(0);
@@ -658,7 +665,7 @@ function App({ world }: { world: World }) {
                       >
                         <img
                           className="brand"
-                          src={"./" + hit.host.photo + ".png"}
+                          src={figureFor(hit.host)}
                           alt=""
                         />
                         <div>
@@ -1056,11 +1063,7 @@ function App({ world }: { world: World }) {
               <span>{lineup[0].name}</span>
               <img
                 alt=""
-                src={
-                  lineup[0].name === "Elon Musk"
-                    ? "./elon-marker.png"
-                    : "./" + lineup[0].photo + ".png"
-                }
+                src={figureFor(lineup[0])}
               />
             </>
           )}
@@ -1091,7 +1094,7 @@ function App({ world }: { world: World }) {
               </button>
               <img
                 key={person.photo}
-                src={"./" + person.photo + ".png"}
+                src={figureFor(person)}
                 alt={person.name}
               />
               <h2>{person.name}</h2>
@@ -1422,7 +1425,7 @@ function App({ world }: { world: World }) {
                 <div className="leadStrip">
                   {lineup.map((entry, index) => (
                     <button key={entry.name} onClick={() => showPerson(index)}>
-                      <img alt="" src={"./" + entry.photo + ".png"} />
+                      <img alt="" src={figureFor(entry)} />
                       <span>
                         {entry.name}
                         <small>{entry.role}</small>
@@ -1436,7 +1439,7 @@ function App({ world }: { world: World }) {
                   className="guestPick"
                   onClick={() => setActiveHost(guest)}
                 >
-                  <img src={"./" + guest.photo + ".png"} alt="" />
+                  <img src={figureFor(guest)} alt="" />
                   <span>
                     <small>Guest creator</small>
                     {guest.name}

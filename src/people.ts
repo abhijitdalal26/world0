@@ -8,6 +8,8 @@ export type Person = {
 };
 export const people: Record<string, Person[]> = roster.people;
 export const hosts: Person[] = roster.hosts;
+export const figureFor = (person: Person) =>
+  "./" + person.photo.replace("portraits/", "figures/") + ".png";
 
 // Editorial picks, never employee assignments. A new session restarts the rotation.
 export const guestPicks: Record<string, string[]> = {

@@ -1933,7 +1933,11 @@ a.xProfile:focus-visible {
 .leadStrip button,.portraitItem {display:flex;align-items:center;text-align:left;justify-content:flex-start;width:100%;gap:12px;padding:7px;border-radius:10px;font-size:13px}
 .leadStrip button{background:#f1f8f8}
 .leadStrip button:hover,.portraitItem:hover{background:#e1f4f1}
-.leadStrip img,.portraitItem img,.founderPin img[src*="portraits/"]{width:44px;height:44px;object-fit:cover;object-position:top;background:#cde9e9;border-radius:50%}
+.leadStrip img,.portraitItem img{width:42px;height:52px;object-fit:contain}
+.founderCard img[src*="figures/"]{height:min(42dvh,315px);margin-bottom:10px}
+.founderCard{max-height:92dvh;overflow:auto}
+.founderPin img[src*="figures/"]{aspect-ratio:2/3}
+.guestPick img[src*="figures/"]{width:38px;height:46px;object-fit:contain;background:transparent;border-radius:0}
 .leadStrip img{width:33px;height:33px}
 .leadStrip small,.portraitItem small{display:block;font-size:12px;color:var(--dim);font-weight:500}
 .portraitItem span{flex:1}
