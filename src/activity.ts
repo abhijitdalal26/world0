@@ -164,6 +164,7 @@ export function activity(parent: T.Mesh, i: Island, hubs: number[][]) {
       fans.box(0, 0, 0, 0.197, 0.025, 0.028, "#c4edf6", (j * Math.PI) / 3);
     const mesh = fans.mesh();
     const group = new T.InstancedMesh(mesh.geometry, mesh.material, 10);
+    group.name = side < 0 ? "cooling3" : "cooling4";
     const pose = new T.Object3D();
     parent.add(group);
     jobs.push((t) => {
@@ -181,6 +182,9 @@ export function activity(parent: T.Mesh, i: Island, hubs: number[][]) {
     });
   }
   if (isPlant(i) && !isSpace(id)) {
+    const production = new T.Group();
+    production.name = "production";
+    parent.add(production);
     const belt = new Model();
     belt.box(0, 0.12, 1.21, 1.38, 0.14, 0.55, "#354c59");
     for (let k = 0; k < 12; k++)
@@ -188,13 +192,13 @@ export function activity(parent: T.Mesh, i: Island, hubs: number[][]) {
     for (const x of [-0.57, 0.57])
       belt.box(x, 0.31, 0.92, 0.11, 0.56, 0.11, "#ffad23");
     belt.box(0, 0.58, 0.92, 1.24, 0.105, 0.13, "#ffaf15");
-    parent.add(belt.mesh());
+    production.add(belt.mesh());
     const arm = new Model();
     arm.box(0, 0, 1.07, 0.14, 0.12, 0.44, "#ee7621");
     arm.box(0, -0.09, 1.21, 0.19, 0.14, 0.11, "#213d55");
     const gantry = arm.mesh();
     gantry.castShadow = false;
-    parent.add(gantry);
+    production.add(gantry);
     const cargo = new Model();
     if (i.company.sector === "Mobility") {
       cargo.box(
@@ -221,7 +225,7 @@ export function activity(parent: T.Mesh, i: Island, hubs: number[][]) {
     const crates = Array.from({ length: 3 }, () => {
       const c = cargo.mesh();
       c.castShadow = false;
-      parent.add(c);
+      production.add(c);
       return c;
     });
     jobs.push((t) => {

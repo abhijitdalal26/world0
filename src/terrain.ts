@@ -638,8 +638,11 @@ export function city(i: Island, hubs: number[][] = []) {
     tower(0.45, -0.39, 0.46, 0.66, 1 + rand() * 1.23);
     tower(-0.31, -1.58, 0.56, 0.6, 0.69 + rand() * 0.72);
   }
+  const plots: [number, number][] = [];
+  const rearPlots: [number, number][] = [];
   const sites = facilities(id).filter((v) => !v.startsWith("Data center"));
   for (const dir of [-1, 1]) {
+    const rear = m.indices.length;
     const site =
       sites[dir < 0 || solarSites[id] || cloudSide(id) === -1 ? 0 : 1];
     if (space) {
@@ -688,6 +691,8 @@ export function city(i: Island, hubs: number[][] = []) {
           j,
         );
     }
+    rearPlots.push([rear, m.indices.length]);
+    const plot = m.indices.length;
     if (sector === "Health") {
       box(dir * 1.65, 0.27, 1.11, 1, 0.53, 0.81, "#ffffff");
       box(dir * 1.65, 0.55, 1.11, 0.46, 0.04, 0.135, "#fb514d");
@@ -710,7 +715,9 @@ export function city(i: Island, hubs: number[][] = []) {
         );
       }
     }
+    plots.push([plot, m.indices.length]);
   }
+  const park = m.indices.length;
   if (!factory) {
     // Central park and fountain.
     box(0, 0.047, 1.24, 1.4, 0.04, 1.21, "#85c561");
@@ -721,6 +728,7 @@ export function city(i: Island, hubs: number[][] = []) {
       for (let z = 0.8; z < 1.8; z += 0.31)
         if (z < 1 || z > 1.5) tree(x, z, 0.36);
   }
+  plots.push([park, m.indices.length]);
   // Wharf and breakwater.
   const end =
     (Math.hypot(...i.points[Math.round(22 - (facing(i) * 44) / pi)]) * 5) / i.r;
@@ -764,6 +772,7 @@ export function city(i: Island, hubs: number[][] = []) {
       );
     }
   const object = m.mesh();
+  object.userData.plots = [...plots, ...rearPlots];
   if (landmarkEnd > start) object.userData.landmark = [start, landmarkEnd];
   object.position.y = ground;
   object.rotation.y = facing(i);

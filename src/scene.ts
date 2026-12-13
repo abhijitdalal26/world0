@@ -1,3 +1,5 @@
+import { blockFor, openBlock, placeBlock } from "./blocks";
+import { shelves } from "./regions";
 import { staff } from "./staff";
 import { markerPositions } from "./employeeMarkers";
 import { people } from "./people";
@@ -64,6 +66,7 @@ export function createView(
   islands: Island[],
   choose: (id: string) => void,
   fail: () => void,
+  exitDistrict: () => void,
 ) {
   const canvas = root.querySelector("canvas")!;
   const labels = Array.from(
@@ -86,6 +89,9 @@ export function createView(
   const ambient = new T.HemisphereLight(0xf5fbff, 0xd7e5f5, 1.84);
   const light = illumination(sun, ambient);
   const sea = ocean();
+  const regions = shelves(islands);
+  regions.material.uniforms.night = light.glow;
+  scene.add(regions);
   sea.material.uniforms.glow = light.glow;
   sea.material.uniforms.warm = light.warm;
   const sky = cloudField(scene, light.glow, light.warm);
@@ -186,14 +192,15 @@ export function createView(
     const angle =
       m.flat || !renderer
         ? Math.PI / 2 - 0.001
-        : selected?.company.id === "AAPL"
-          ? 0.93
-          : selected
-            ? 0.657
-            : 0.76;
-    const topSpace = root.dataset.immersive === "true"
-      ? 0
-      : w < 1100 && !m.chain ? 104 : 62;
+        : room
+          ? 0.91
+          : selected?.company.id === "AAPL"
+            ? 0.93
+            : selected
+              ? 0.657
+              : 0.76;
+    const topSpace =
+      root.dataset.immersive === "true" ? 0 : w < 1100 && !m.chain ? 104 : 62;
     const padX = m.panel && !narrow ? Math.min(408, w * 0.39) : 0;
     const padY = m.panel && narrow ? Math.min(460, h * 0.52) : 0;
     const lo = Math.min(...targets.map((i) => i.x - i.outer)),
@@ -219,6 +226,7 @@ export function createView(
       z = -0.96;
       span = Math.min(28, Math.max(17, (31 * w) / h));
     }
+    let yaw = selected && !m.route ? cam.yaw : 0;
     if (selected && !m.route) {
       x = selected.x;
       z = selected.z - 0.33 * selected.r;
@@ -237,27 +245,36 @@ export function createView(
         span *= 0.82;
         z = selected.z - 0.22 * selected.r;
       } else if (m.district >= 0) {
-        z = selected.z - 0.17 * selected.r;
-        span *= narrow ? 0.646 : 0.652;
+        if (room) {
+          yaw =
+            cam.yaw +
+            Math.atan2(
+              Math.sin(facing(selected) - cam.yaw),
+              Math.cos(facing(selected) - cam.yaw),
+            );
+          x = room.g.position.x;
+          z = room.g.position.z;
+          span *= narrow ? 0.165 : 0.178;
+        }
       }
     }
     if (m.chain) span *= m.route ? (narrow ? 1.35 : 1.24) : 1.04;
     const leftPanel = m.chain;
-    aim = {
-      x:
-        x +
+    const [shiftX, shiftZ] = turn(
+      [
         (((leftPanel ? -1 : 1) * padX * 0.5 + (m.chain && !narrow ? 46 : 0)) *
           span) /
           w,
-      z:
-        z +
         (((padY - topSpace) * 0.5 - (m.route && narrow ? 22 : 0)) * span) /
           w /
-          Math.sin(angle),
-      span,
-      yaw: 0,
-      angle,
-    };
+          Math.sin(angle) -
+          (room?.g.position.y ?? 0) / Math.tan(angle) -
+          (room && selected ? (0.048 * selected.r) / Math.tan(angle) : 0),
+      ],
+      yaw,
+    );
+    aim = { x: x + shiftX, z: z + shiftZ, span, yaw, angle };
+    if (room) inspectionSpan = span;
     if (
       instant ||
       reduced ||
@@ -274,7 +291,33 @@ export function createView(
     report = undefined;
     dirty = true;
   }
+  let previousIsland: typeof aim | undefined;
+  let previousMap: typeof aim | undefined;
+  let inspectionSpan = 0;
+  let returningUntil = 0;
   function set(m: Options) {
+    if (!mode.selected && m.selected && !mode.chain && !first)
+      previousMap = { ...cam };
+    if (mode.selected !== m.selected) previousIsland = undefined;
+    else if (m.selected && mode.district < 0 && m.district >= 0)
+      previousIsland = { ...aim };
+    const backToIsland =
+      m.selected &&
+      mode.selected === m.selected &&
+      mode.district >= 0 &&
+      m.district < 0;
+    const backToMap =
+      mode.selected &&
+      !m.selected &&
+      !m.chain &&
+      m.reset === mode.reset &&
+      mode.sector === m.sector;
+
+    if (
+      mode.flat !== m.flat ||
+      (mode.panel !== m.panel && !!mode.selected && !!m.selected)
+    )
+      previousIsland = previousMap = undefined;
     if (mode.selected !== m.selected || m.district !== mode.district) {
       finish();
       if (room) remove(room.g);
@@ -288,13 +331,28 @@ export function createView(
               ? exhibit
               : workplace)(byId(m.selected), m.district)
           : undefined;
-      if (room) scene.add(room.g);
-      if (workers) remove(workers.g);
-      workers =
-        renderer && m.selected && m.district < 0
-          ? staff(byId(m.selected))
-          : undefined;
-      if (workers) scene.add(workers.g);
+      if (room) {
+        placeBlock(
+          room.g,
+          byId(m.selected),
+          m.district,
+          m.district < 3 && !solarDistrict(m.selected, m.district),
+        );
+        scene.add(room.g);
+      }
+      // A cutaway only replaces its plot. Keep walkers on their original paths.
+      if (mode.selected !== m.selected) {
+        if (workers) remove(workers.g);
+        workers = renderer && m.selected ? staff(byId(m.selected)) : undefined;
+        if (workers) scene.add(workers.g);
+      }
+      if (workers) {
+        const gardenOpen =
+          !room || blockFor(byId(m.selected), m.district) !== 2;
+        for (const mesh of workers.g.children)
+          if (mesh.name === "Laptop garden" || mesh.name === "Typing")
+            mesh.visible = gardenOpen;
+      }
     }
     const change =
       mode.reset !== m.reset ||
@@ -306,11 +364,15 @@ export function createView(
       mode.selected !== m.selected ||
       mode.chain !== m.chain;
     mode = m;
-    if (change || first) aimAt(m, first);
+    if (backToIsland && previousIsland) aim = { ...previousIsland };
+    else if (backToMap && previousMap) aim = { ...previousMap };
+    else if (change || first) aimAt(m, first);
+    if (!m.selected) previousMap = undefined;
     first = false;
     dirty = true;
   }
   function resize() {
+    previousIsland = previousMap = undefined;
     w = root.clientWidth;
     h = root.clientHeight;
     if (!w || !h) return;
@@ -341,6 +403,18 @@ export function createView(
     aim.z = clip(b, -135, 135);
   }
   function zoom(f: number, x = w / 2, y = h / 2) {
+    // Absorb the tail of the same trackpad/pinch gesture after restoring the island.
+    const now = performance.now();
+    if (f > 1 && now < returningUntil) {
+      returningUntil = now + 180;
+      return;
+    }
+    returningUntil = 0;
+    if (room && f > 1 && aim.span * f >= inspectionSpan * 1.65) {
+      returningUntil = now + 280;
+      exitDistrict();
+      return;
+    }
     const [a, b] = onPlane(x, y);
     aim.span = clip(aim.span * f, 0.36, Math.max(270, aim.span));
     const [u, v] = onPlane(x, y);
@@ -424,9 +498,15 @@ export function createView(
     options,
   );
   canvas.addEventListener("contextmenu", (e) => e.preventDefault(), options);
-  canvas.addEventListener(
+  root.addEventListener(
     "wheel",
     (e) => {
+      // A pointer over an island label is still over the map, unlike a scrolling panel.
+      if (
+        e.target !== canvas &&
+        !(e.target as Element).closest(".pins, .employeeLayer, .founderPin")
+      )
+        return;
       e.preventDefault();
       const r = canvas.getBoundingClientRect();
       zoom(
@@ -527,8 +607,8 @@ export function createView(
       const [a, b] = project(mid, 0, z);
       if (
         b < (w < 1100 ? 140 : 106) ||
-        w < 720 &&
-        boxes.some(([x, y]) => Math.abs(a - x) < 72 && Math.abs(b - y) < 25)
+        (w < 720 &&
+          boxes.some(([x, y]) => Math.abs(a - x) < 72 && Math.abs(b - y) < 25))
       ) {
         el.hidden = true;
         continue;
@@ -575,8 +655,11 @@ export function createView(
         group.add(entry.buildings);
       }
       const interior = room && i.company.id === mode.selected;
-      if (entry.town) entry.town.visible = rad <= 34 && !interior;
-      if (entry.buildings) entry.buildings.visible = rad > 34 && !interior;
+      if (entry.town) entry.town.visible = rad <= 34;
+      if (entry.buildings) {
+        entry.buildings.visible = rad > 34;
+        openBlock(entry.buildings, interior ? blockFor(i, mode.district) : -1);
+      }
       const focus = routeIDs.includes(i.company.id);
       const active = mode.selected === i.company.id;
       const campus = entry.buildings;
@@ -605,10 +688,8 @@ export function createView(
               remove(model);
               return;
             }
-            const [a, b] = campus.userData.landmark;
-            const index = Array.from(campus.geometry.index!.array);
-            index.splice(a, b - a);
-            campus.geometry.setIndex(index);
+            campus.userData.loaded = true;
+            openBlock(campus, campus.userData.open ?? -1);
             model.position.z = zOffset;
             model.traverse((node) => {
               if (node instanceof T.Mesh) {
@@ -731,7 +812,11 @@ export function createView(
         marker = isSpace(i.company.id) && j >= 2 ? 5 - j : j,
         [u, v] = turn(districts[marker], facing(i));
       const [tx, ty] = room
-        ? project(i.x, (2.46 * i.r) / 5, i.z - (2.26 * i.r) / 5)
+        ? project(
+            room.g.position.x,
+            room.g.position.y + 0.215 * i.r,
+            room.g.position.z,
+          )
         : project(
             i.x + (u * i.r) / 5,
             ((marker === 3
@@ -871,6 +956,12 @@ export function createView(
     const t = reduced ? 10 : now / 1000;
     sea.material.uniforms.time.value = t;
     sea.material.uniforms.span.value = cam.span;
+    regions.material.uniforms.opacity.value = T.MathUtils.smoothstep(
+      cam.span,
+      45,
+      118,
+    );
+    regions.visible = cam.span > 45;
     satellite(t, cam.span, w, h, !!mode.selected || mode.chain || mode.flat);
     sky(t, cam, nearby, !!mode.selected || mode.flat || mode.chain);
     boats.forEach((b, k) => {

@@ -185,23 +185,10 @@ export function exhibit(i: Island, part: number) {
     d: number,
     c: string,
   ) => m.solid(cylinder, x, y, z, w, h, d, c);
-  floor.solid(cylinder, 0, 0.06, 0, 5.3, 0.18, 5.3, blue);
-  floor.solid(cylinder, 0, 0.17, 0, 5.1, 0.06, 5.1, mint);
-  floor.solid(cylinder, 0, 0.23, 0, 5, 0.12, 5, white);
-  floor.solid(cylinder, 0, 0.31, 0, 4.25, 0.06, 4.25, "#c0dee8");
-  for (let j = 0; j < 48; j++) {
-    const a = (j * Math.PI) / 24;
-    floor.box(
-      2.31 * Math.sin(a),
-      0.3,
-      2.31 * Math.cos(a),
-      0.045,
-      0.025,
-      j % 4 ? 0.09 : 0.23,
-      blue,
-      a,
-    );
-  }
+  // A paved courtyard that fits between the surrounding streets.
+  floor.box(0, 0.14, 0, 4.65, 0.26, 4.42, blue);
+  floor.box(0, 0.28, 0, 4.6, 0.04, 4.37, mint);
+  floor.box(0, 0.32, 0, 4.55, 0.04, 4.32, "#d3e3e7");
   const screen = (w: number, h: number, y: number) => {
     b(0, y, 0, w, h, 0.16, dark);
     b(0, y, 0.09, w * 0.93, h * 0.89, 0.02, blue);
@@ -715,7 +702,13 @@ export function exhibit(i: Island, part: number) {
         model.position.set(r * Math.sin(a), 0.401, r * Math.cos(a));
         model.rotation.y = a;
       } else {
-        model.rotation.y = -0.38 + 0.24 * Math.sin(t * 0.64);
+        model.rotation.y =
+          site ||
+          kind === "Solar farm" ||
+          kind === "Logistics depot" ||
+          kind === "Rooftop solar"
+            ? 0
+            : -0.22 + 0.17 * Math.sin(t * 0.64);
         if (kind === "Satellite")
           model.position.y = 0.52 + 0.105 * Math.sin(t * 1.8);
       }

@@ -274,7 +274,7 @@ function App({ world }: { world: World }) {
     setGuestVisits((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
     if (!lookup(id)[metric]) setMetric("value");
     clear();
-    setSector(lookup(id).sector);
+    // Keep the origin sector and map camera for the return trip.
     setPanel("profile");
     setSel(id);
   }
@@ -325,10 +325,16 @@ function App({ world }: { world: World }) {
     setTerm("");
   }
   useLayoutEffect(() => {
-    const v = createView(map.current!, islands, visit, () => {
-      setFailed(true);
-      setFlat(true);
-    });
+    const v = createView(
+      map.current!,
+      islands,
+      visit,
+      () => {
+        setFailed(true);
+        setFlat(true);
+      },
+      () => pickProduct(-1),
+    );
     view.current = v;
     return () => v.dispose();
   }, [islands]);
@@ -551,7 +557,9 @@ function App({ world }: { world: World }) {
             <Search />
             <input
               aria-label="Search companies, products and people"
-              placeholder={menu === "search" ? "Companies, people, products…" : "Search"}
+              placeholder={
+                menu === "search" ? "Companies, people, products…" : "Search"
+              }
               aria-expanded={menu === "search"}
               aria-controls={menu === "search" ? "destinations" : undefined}
               aria-activedescendant={
@@ -1123,7 +1131,11 @@ function App({ world }: { world: World }) {
                 onClick={() => (district >= 0 ? setDistrict(-1) : clear())}
               >
                 <ArrowLeft />
-                {district >= 0 ? company.name : sector}
+                {district >= 0
+                  ? company.name
+                  : sector === "World"
+                    ? "World view"
+                    : sector}
               </button>
             ) : (
               <button
@@ -1568,7 +1580,7 @@ function App({ world }: { world: World }) {
               {district >= 0 && (
                 <button className="back" onClick={() => setDistrict(-1)}>
                   <ArrowLeft />
-                  Exit {areasFor(company)[district]}
+                  Back to {company.name}
                 </button>
               )}
               {district >= 0 && (
