@@ -1916,7 +1916,7 @@ header .lookup {width:clamp(258px,25vw,340px)}
 #world-menu button svg {color:#087a71;}
 #world-menu button:focus-visible {outline-offset:-3px;}
 .restoreMap {position:absolute;top:var(--float-top);right:16px;z-index:10;}
-main[data-immersive=true] > :not(canvas, .flatMap, .lines, .miniworld, .maptools) {display:none !important;}
+main[data-immersive=true] > :is(.sectorZone, aside, .shade) {display:none !important;}
 main[data-immersive=true] .maptools:not(.expanded) {bottom:max(15px,env(safe-area-inset-bottom));}
 main[data-immersive=true] .miniworld > svg:first-child {display:block;}
 main[data-immersive=true] .miniworld {display:block;top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:12px;}

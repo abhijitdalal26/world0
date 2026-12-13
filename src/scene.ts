@@ -835,8 +835,7 @@ export function createView(
     if (
       employeeLayer.dataset.team !== focusId ||
       employeeLayer.hidden ||
-      !employeeLayer.childElementCount ||
-      root.dataset.immersive === "true"
+      !employeeLayer.childElementCount
     ) {
       workers.update(t);
       return;
@@ -920,10 +919,13 @@ export function createView(
         Math.abs(i.z - cam.z) < Math.max(22, cam.span * 0.6) + i.outer,
     );
     const { x, z, angle, yaw } = cam;
-    const radius = 420 * Math.cos(angle);
+    // Keep the near edge of the water in front of the camera on tall displays.
+    const distance = Math.max(420, h / (2 * px * Math.tan(angle)) + 32);
+    camera.far = Math.max(2000, distance * 2);
+    const radius = distance * Math.cos(angle);
     camera.position.set(
       x + radius * Math.sin(yaw),
-      420 * Math.sin(angle),
+      distance * Math.sin(angle),
       z + radius * Math.cos(yaw),
     );
     camera.left = -w / 2 / px;
@@ -983,7 +985,7 @@ export function createView(
       const z = Math.min(...region.map((i) => i.z + i.r * 0.15));
       const [a, b] = project(mid, 0, z);
       if (
-        b < (w < 1100 ? 140 : 106) ||
+        b < (root.dataset.immersive === "true" ? 35 : w < 1100 ? 140 : 106) ||
         (w < 720 &&
           boxes.some(([x, y]) => Math.abs(a - x) < 72 && Math.abs(b - y) < 25))
       ) {

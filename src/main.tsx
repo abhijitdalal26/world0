@@ -767,6 +767,7 @@ function App({ world }: { world: World }) {
               data-part=""
               onClick={(e) => {
                 const { campus, part } = e.currentTarget.dataset;
+                setImmersive(false);
                 if (campus && campus !== sel) visit(campus);
                 pickProduct(Number(part));
               }}
