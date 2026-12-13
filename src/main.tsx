@@ -1481,6 +1481,13 @@ function App({ world }: { world: World }) {
                   dates. Company reporting scopes vary, particularly in finance.
                   All monetary values are in US dollars.
                 </p>
+                <a
+                  href="https://abhijitdalal26.github.io/earth-economy/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Explore company data on Earth Economy <ExternalLink size={14} />
+                </a>
                 {Object.entries(world.sources).map(([k, url]) => (
                   <a key={k} href={url} target="_blank" rel="noreferrer">
                     CompaniesMarketCap · {k}

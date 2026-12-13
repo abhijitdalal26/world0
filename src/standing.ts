@@ -1,3 +1,4 @@
+import { batchFigure } from "./batchFigure";
 import * as T from "three";
 import { facing, ground } from "./terrain";
 import { siteUnit, type Island } from "./layout";
@@ -19,6 +20,7 @@ export function waterfrontSpot(index: number): [number, number, number] {
 // share an origin. The clickable tag follows the projected model bounds.
 export function standingFigures(scene: T.Scene, refresh: () => void) {
   const figures = new Map<string, T.Group>();
+  const assets = new Map<string, Promise<T.Group>>();
   const lastVisitor = new Map<string, string>();
   let disposed = false;
   const bounds = new T.Box3(),
@@ -43,23 +45,33 @@ export function standingFigures(scene: T.Scene, refresh: () => void) {
       const target = new T.Group();
       target.name = "Standing " + slug;
       figures.set(key, target);
-      import("three/examples/jsm/loaders/GLTFLoader.js")
-        .then(({ GLTFLoader }) =>
-          new GLTFLoader().loadAsync("./models/standing/" + slug + ".glb"),
-        )
-        .then(({ scene: model }) => {
-          if (disposed) return;
-          clay(model);
-          model.traverse((n) => {
-            if (!(n instanceof T.Mesh)) return;
-            for (const m of [n.material].flat()) {
-              if (m instanceof T.MeshStandardMaterial) {
-                m.emissive.copy(m.color);
-                m.emissiveIntensity = 0.34;
-                m.roughness = Math.max(0.78, m.roughness);
+      let asset = assets.get(slug);
+      if (!asset) {
+        asset = import("three/examples/jsm/loaders/GLTFLoader.js")
+          .then(({ GLTFLoader }) =>
+            new GLTFLoader().loadAsync("./models/standing/" + slug + ".glb"),
+          )
+          .then(({ scene }) => {
+            const model = batchFigure(scene);
+            clay(model);
+            model.traverse((n) => {
+              if (!(n instanceof T.Mesh)) return;
+              for (const m of [n.material].flat()) {
+                if (m instanceof T.MeshStandardMaterial) {
+                  m.emissive.copy(m.color);
+                  m.emissiveIntensity = 0.34;
+                  m.roughness = Math.max(0.78, m.roughness);
+                }
               }
-            }
+            });
+            return model;
           });
+        assets.set(slug, asset);
+      }
+      asset
+        .then((source) => {
+          if (disposed) return;
+          const model = source.clone();
           bounds.setFromObject(model, true);
           const height = guest ? 0.88 : 0.98;
           const factor = height / (bounds.max.y - bounds.min.y);
