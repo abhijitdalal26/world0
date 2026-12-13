@@ -1787,28 +1787,54 @@ small {
   border-radius: 10px;
 }
 
-.employeePin {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 38px;
-  height: 38px;
-  z-index: 2;
-  filter: drop-shadow(0 2px 2px #14303655);
+/* Transparent hit areas stay centered on the workers. Only a ground ring is visible. */
+.teamTarget {
+  position:absolute;
+  left:0;
+  top:0;
+  width:var(--hit,30px);
+  height:var(--hit,30px);
+  border-radius:50%;
+  z-index:2;
+  cursor:help;
+  touch-action:manipulation;
 }
-.employeePin svg {
-  width: 30px;
-  height: 30px;
+.teamTarget::before {
+  content:"";
+  position:absolute;
+  width:var(--ring);
+  height:calc(var(--ring) * .42);
+  top:calc(50% + var(--ring) * .18);
+  border-radius:50%;
+  border:1.5px solid #baffed;
+  box-shadow:0 0 0 1px #005b58,0 1px 6px #07ecd78c;
+  pointer-events:none;
 }
-.employeePin:hover,
-.employeePin:focus-visible {
-  z-index: 4;
+.teamTarget:is(:hover,:focus-visible) {z-index:4;}
+.teamTarget:is(:hover,:focus-visible)::before {border-color:#fff;box-shadow:0 0 0 2px #00877d,0 0 12px #26ffe7;}
+.teamPreview {
+  display:none;
+  position:absolute;
+  pointer-events:none;
+  width:min(245px,85vw);
+  bottom:calc(100% + 6px);
+  transform:translateX(var(--tip-shift,0px));
+  padding:12px 14px;
+  background:#102e40f7;
+  color:#e2edf3;
+  box-shadow:0 5px 22px #062b4459;
+  border-radius:14px;
+  text-align:left;
+  font-size:12px;
+  line-height:1.45;
+  font-weight:450;
 }
-.employeePin:hover svg,
-.employeePin:focus-visible svg {
-  width: 100%;
-  height: 100%;
-}
+.teamPreview small {display:block;color:#aed4dc;font-size:11px;}
+.teamPreview strong {display:block;color:white;font-size:14px;margin:3px 0;}
+.teamPreview b {color:#87efda;font-size:12px;}
+.teamTarget[data-below] .teamPreview {bottom:auto;top:calc(100% + 6px);}
+.teamTarget:focus-visible .teamPreview {display:block;}
+@media(hover:hover){.teamTarget:hover .teamPreview {display:block;}}
 .employeeCard {
   max-height: min(80dvh, 620px);
   padding: 0;
@@ -1858,46 +1884,6 @@ small {
 }
 .employeeCard a:hover {
   background: var(--teal);
-}
-@media (max-width: 719px) {
-  .employeePin {
-    width: 32px;
-    height: 32px;
-  }
-  .employeePin svg {
-    width: 24px;
-    height: 24px;
-  }
-}
-.employeePin span {
-  display: none;
-  position: absolute;
-  bottom: 100%;
-  background: #103446;
-  border-radius: 10px;
-  color: white;
-  white-space: nowrap;
-  padding: 7px 11px;
-  font-size: 12px;
-  pointer-events: none;
-}
-.employeePin small {
-  display: block;
-  color: #97efdb;
-  margin-top: 2px;
-  font-size: 11px;
-}
-.employeePin:focus-visible span {
-  display: block;
-}
-@media (hover: hover) {
-  .employeePin:hover span {
-    display: block;
-  }
-}
-
-.employeePin span {
-  transform: translateX(var(--tip-shift, 0px));
 }
 .employeeCard a.teamSource {
   color: var(--teal);

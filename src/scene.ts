@@ -1,7 +1,7 @@
 import { blockFor, openBlock, placeBlock } from "./blocks";
 import { shelves } from "./regions";
 import { staff } from "./staff";
-import { markerPositions } from "./employeeMarkers";
+import { pickWorkers } from "./employeeMarkers";
 import { people } from "./people";
 import { solarDistrict } from "./solar";
 
@@ -197,7 +197,9 @@ export function createView(
           : selected?.company.id === "AAPL"
             ? 0.93
             : selected
-              ? 0.657
+              ? employeeLayer.childElementCount
+                ? 0.78
+                : 0.657
               : 0.76;
     const topSpace =
       root.dataset.immersive === "true" ? 0 : w < 1100 && !m.chain ? 104 : 62;
@@ -238,6 +240,15 @@ export function createView(
       // Leave context around smaller islands instead of filling the frame identically.
       if (m.district === -1 && !m.chain)
         span *= clip((6 / selected.r) ** 0.24, 0.98, 1.48);
+      // Frame the walkways and the garden between the island labels.
+      if (m.district < 0 && employeeLayer.childElementCount && m.panel) {
+        yaw = facing(selected);
+        span =
+          (selected.r * w) /
+          Math.min((w - padX) * 0.47, (h - padY - topSpace) * 0.64);
+        x = selected.x;
+        z = selected.z;
+      }
       if (isSpace(m.selected) && m.district === 2) {
         span *= 0.93;
         z = selected.z - 0.67 * selected.r;
@@ -342,6 +353,7 @@ export function createView(
       }
       // A cutaway only replaces its plot. Keep walkers on their original paths.
       if (mode.selected !== m.selected) {
+        shortcuts = [];
         if (workers) remove(workers.g);
         workers = renderer && m.selected ? staff(byId(m.selected)) : undefined;
         if (workers) scene.add(workers.g);
@@ -535,6 +547,68 @@ export function createView(
     },
     options,
   );
+  const occupied: number[][] = [];
+  let shortcuts: number[] = [];
+  const localPoint = new T.Vector3();
+  function updateWorkers(t: number) {
+    if (!workers) return;
+    if (
+      employeeLayer.hidden ||
+      !employeeLayer.childElementCount ||
+      root.dataset.immersive === "true"
+    ) {
+      workers.update(t);
+      return;
+    }
+    const buttons = Array.from(employeeLayer.children) as HTMLButtonElement[];
+    const held = buttons.findIndex((el) =>
+      el.matches(":hover,:focus-visible,:active"),
+    );
+    workers.update(t, shortcuts[held]);
+    workers.g.updateWorldMatrix(true, false);
+    const points = workers.targets.map((target) => {
+      const v = localPoint.copy(target).applyMatrix4(workers!.g.matrixWorld);
+      return project(v.x, v.y, v.z);
+    });
+    const size = w < 720 ? 27 : 32;
+    // Prefer the open paths and seated workers over distant streets.
+    const crowd = workers.targets.length - 2;
+    const clearPaths = [0, 1, 2, 3, crowd, crowd + 1];
+    const visible = clearPaths.map((k) => points[k]);
+    const edge = w < 720 ? w : w - Math.min(385, w * 0.38) - 18;
+    const bottom = w < 720 ? h * 0.5 - 8 : h;
+    const ring = clip(px * workers.g.scale.x * 0.36, 10, 36);
+    shortcuts = pickWorkers(
+      visible,
+      occupied,
+      buttons.map((_, i) => clearPaths.indexOf(shortcuts[i])),
+      size,
+      edge,
+      bottom,
+      w < 1100 ? 104 : 64,
+      held,
+    ).map((i) => clearPaths[i] ?? -1);
+    buttons.forEach((button, j) => {
+      const k = shortcuts[j];
+      button.hidden = k < 0;
+      if (k < 0) return;
+      const [x, y] = points[k];
+      button.style.transform =
+        "translate(" +
+        Math.round(x) +
+        "px," +
+        Math.round(y) +
+        "px) translate(-50%,-50%)";
+      button.style.setProperty("--hit", Math.max(size, ring) + "px");
+      button.style.setProperty("--ring", ring + "px");
+      const half = Math.min(122.5, w * 0.425) + 8;
+      button.style.setProperty(
+        "--tip-shift",
+        clip(x, half, edge - half) - x + "px",
+      );
+      button.toggleAttribute("data-below", y < 224);
+    });
+  }
   function position() {
     px = w / cam.span;
     nearby = islands.filter(
@@ -771,13 +845,23 @@ export function createView(
     }
     if (!renderer) mapArea.firstElementChild?.setAttribute("d", path);
     employeeLayer.hidden =
-      mode.district !== -1 || launchStart !== null || !mode.selected;
-    const occupied: number[][] = [];
+      !renderer ||
+      mode.district !== -1 ||
+      launchStart !== null ||
+      !mode.selected;
+    occupied.length = 0;
     portrait.hidden =
       launchStart !== null || mode.district !== -1 || !people[mode.selected];
     if (!portrait.hidden) {
       const i = byId(mode.selected);
-      const [u, v] = turn([2.06, 2.25], facing(i));
+      const [u, v] = turn(
+        employeeLayer.childElementCount
+          ? w < 720
+            ? [1.92, 3.95]
+            : [3.19, 2.78]
+          : [2.06, 2.25],
+        facing(i),
+      );
       const [x, y] = project(
         i.x + (u * i.r) / 5,
         i.r * 0.09,
@@ -787,7 +871,7 @@ export function createView(
         x + (w < 720 ? 16 : 18),
         y - (w < 720 ? 10 : 30),
         w < 720 ? 47 : 59,
-        w < 720 ? 35 : 48,
+        w < 720 ? 33 : 48,
       ]);
       portrait.style.transform =
         "translate(" +
@@ -810,7 +894,12 @@ export function createView(
       if (el.hidden) return;
       const i = byId(mode.selected),
         marker = isSpace(i.company.id) && j >= 2 ? 5 - j : j,
-        [u, v] = turn(districts[marker], facing(i));
+        [u, v] = turn(
+          employeeLayer.childElementCount && marker === 2
+            ? [0, 3.95]
+            : districts[marker],
+          facing(i),
+        );
       const [tx, ty] = room
         ? project(
             room.g.position.x,
@@ -841,41 +930,6 @@ export function createView(
       el.style.transform =
         "translate(" + tx + "px," + ty + "px) translate(-50%,-100%)";
     });
-    if (!employeeLayer.hidden && employeeLayer.childElementCount) {
-      const island = byId(mode.selected);
-      const anchors = Array.from(employeeLayer.children, (_, index): Pt => {
-        const [u, v] = turn(
-          ([
-            [2.36, -1.91],
-            [-2.36, 1.97],
-            [-2.25, -1.8],
-            [0.65, 1.68],
-            [-0.98, 0.53],
-            [2.32, 0.71],
-          ][index] as Pt) ?? [0, 0],
-          facing(island),
-        );
-        return project(
-          island.x + (u * island.r) / 5,
-          0.14 * island.r,
-          island.z + (v * island.r) / 5,
-        );
-      });
-      markerPositions(anchors, occupied, w < 720 ? 32 : 38).forEach(
-        ([x, y], j) => {
-          const button = employeeLayer.children[j] as HTMLElement;
-          button.style.transform =
-            "translate(" + x + "px," + y + "px) translate(-50%,-50%)";
-          button.style.setProperty(
-            "--tip-shift",
-            Math.max(
-              -65,
-              Math.min(65, x < 85 ? 85 - x : Math.min(0, w - x - 85)),
-            ) + "px",
-          );
-        },
-      );
-    }
     links.forEach((g) => {
       const from = g.dataset.from!,
         to = g.dataset.to!;
@@ -998,7 +1052,7 @@ export function createView(
       )
         entry.animate?.(t, entry.i.company.id === mode.selected ? elapsed : 0);
     }
-    workers?.update(t);
+    updateWorkers(t);
     room?.update(t);
     if (shadowDirty) {
       renderer.shadowMap.enabled = cam.span < 80;

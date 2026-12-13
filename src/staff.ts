@@ -1,3 +1,4 @@
+import { teamFor } from "./team";
 import * as T from "three";
 import { Model, ground, facing } from "./terrain";
 import { random, type Island } from "./layout";
@@ -114,8 +115,13 @@ export function staff(i: Island) {
   );
   const factory = isPlant(i);
   const o = new T.Object3D();
+  // Local chest positions for picking the anonymous crowd without a scene raycast.
+  const targets = Array.from({ length: count + 2 }, () => new T.Vector3());
+  const guides = teamFor(i.company.id).length;
   const paths = Array.from({ length: count }, (_, k) => {
-    const lane = k % 7;
+    // Four short, independent routes around the laptop garden.
+    const front = guides && k < 4;
+    const lane = front ? [2, 2, 3, 6][k] : k % 7;
     const along = lane < 3;
     const line = [-1.916, 0.55, 1.949, -2.453, -0.764, 0.764, 2.453][lane];
     return {
@@ -123,24 +129,40 @@ export function staff(i: Island) {
       line,
       offset: rand() * 8,
       speed: 0.26 + rand() * 0.22,
-      scale: 0.74 + rand() * 0.16,
+      scale: front ? 1.19 : 0.74 + rand() * 0.16,
       phase: rand() * 6.28,
+      stoppedAt: -1,
+      paused: 0,
     };
   });
   return {
     g,
-    update(t: number) {
+    targets,
+    update(t: number, hold = -1) {
       guide?.(t);
       paths.forEach(({ along, line, offset, speed, scale, phase }, k) => {
-        const u = (offset + t * speed) % 8,
-          d = u < 4 ? 1 : -1,
-          v = 2 - Math.abs(u - 4);
+        const path = paths[k];
+        if (hold === k && path.stoppedAt < 0) path.stoppedAt = t;
+        if (hold !== k && path.stoppedAt >= 0) {
+          path.paused += t - path.stoppedAt;
+          path.stoppedAt = -1;
+        }
+        const clock = (path.stoppedAt < 0 ? t : path.stoppedAt) - path.paused;
+        const patrol = guides && k < 4;
+        const length = patrol ? (k < 2 ? 0.54 : 1.05) : 4;
+        const u = (offset + clock * speed) % (2 * length),
+          d = u < length ? 1 : -1,
+          v =
+            (patrol ? (k < 2 ? (k === 0 ? -1.53 : 1.53) : 1.48) : 0) +
+            length / 2 -
+            Math.abs(u - length);
         const a = along ? v : line,
           z = along ? line : v;
-        const step = Math.sin(t * speed * 22 + phase);
+        const step = Math.sin(clock * speed * 22 + phase);
         const yaw = along ? (d * Math.PI) / 2 : d < 0 ? Math.PI : 0;
         const y = ground + 0.044 + 0.008 * Math.abs(step);
         o.scale.setScalar(scale);
+        targets[k].set(a, y + 0.23 * scale, z);
         o.position.set(a, y, z);
         o.rotation.set(0, yaw, 0);
         o.updateMatrix();
@@ -165,6 +187,7 @@ export function staff(i: Island) {
           y = ground + (factory ? 0.04 : 0.069);
         const yaw = -s * 0.62;
         o.scale.setScalar(1);
+        targets[count + k].set(x, y + 0.225, z);
         o.position.set(x, y, z);
         o.rotation.set(0, yaw, 0);
         o.updateMatrix();

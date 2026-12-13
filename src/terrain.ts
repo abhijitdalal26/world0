@@ -1,3 +1,4 @@
+import { teamFor } from "./team";
 import { facilities } from "./facilities";
 import { drawFacility } from "./facilityModels";
 import { logisticsDepot } from "./logistics";
@@ -279,6 +280,8 @@ export function city(i: Island, hubs: number[][] = []) {
     solid = m.solid.bind(m);
   const flag = pick(["#e85c30", "#28a78a", "#2972ce", "#fdb332"]);
   const tree = (x: number, z: number, h: number) => {
+    // Keep a clear sightline to the front walkways on team campuses.
+    if(z>1.7 && z<3.3 && Math.abs(x)<2.9 && teamFor(id).length)h=Math.min(h,.22);
     const col = pick(trees);
     solid(drum, x, 0.19 * h, z, 0.12 * h, 0.38 * h, 0.12 * h, "#896538");
     if (rand() > 0.42) {

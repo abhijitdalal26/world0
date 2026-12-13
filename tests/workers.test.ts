@@ -5,7 +5,7 @@ import { layout, type World } from "../src/layout";
 import { category } from "../src/exhibit";
 import { destinations } from "../src/search";
 import { staff } from "../src/staff";
-import { markerPositions } from "../src/employeeMarkers";
+import { pickWorkers } from "../src/employeeMarkers";
 import type { InstancedMesh } from "three";
 const { companies }: World = JSON.parse(
   readFileSync("public/world.json", "utf8"),
@@ -54,17 +54,41 @@ test("Researchers, technicians and couriers move individually while seated worke
     }
   }
 });
-test("Six individual profile targets clear the same landmark", () => {
-  const points = markerPositions(
-    Array.from({ length: 6 }, () => [0, 0]),
-    [[0, 0, 45, 20]],
-    32,
+test("Worker shortcuts stay on the crowd and clear map labels", () => {
+  const targets = pickWorkers(
+    [
+      [50, 50],
+      [60, 60],
+      [120, 80],
+      [150, 110],
+      [125, 82],
+      [350, 50],
+    ],
+    [[50, 50, 22, 15]],
+    [0, 2, 3],
+    26,
+    300,
+    180,
+    0,
+    1,
   );
-  for (const [i, [x, y]] of points.entries()) {
-    assert.ok(Math.abs(x) > 61 || Math.abs(y) > 36);
-    for (const [u, v] of points.slice(i + 1))
-      assert.ok(Math.abs(x - u) >= 32 || Math.abs(y - v) >= 32);
-  }
+  assert.equal(targets[1], 2);
+  assert.deepEqual(targets.sort(), [-1, 2, 3]);
+});
+test("Holding one walking target leaves other paths moving and resumes without a jump", () => {
+  const island = layout(companies, "value", true).find(
+    (i) => i.company.id === "ANT",
+  )!;
+  const crowd = staff(island);
+  crowd.update(1, 2);
+  const initial = crowd.targets.map((p) => p.clone());
+  crowd.update(10, 2);
+  assert.ok(initial[2].equals(crowd.targets[2]));
+  assert.ok(!initial[1].equals(crowd.targets[1]));
+  crowd.update(10.1);
+  assert.ok(initial[2].distanceTo(crowd.targets[2]) < 0.01);
+  crowd.update(10.5);
+  assert.ok(initial[2].distanceTo(crowd.targets[2]) > 0.01);
 });
 test("Prologis logistics and rooftop solar have separate exhibits", () => {
   const entry = destinations(companies, "rooftop solar", "value")[0];

@@ -221,8 +221,13 @@ function App({ world }: { world: World }) {
   }, [islands]);
   const company = sel ? lookup(sel) : null;
   effect(() => {
-    const next = visitLink(new URL(location.href), company ?? undefined, district);
-    if (location.href !== next.href) history.replaceState(history.state, "", next.href);
+    const next = visitLink(
+      new URL(location.href),
+      company ?? undefined,
+      district,
+    );
+    if (location.href !== next.href)
+      history.replaceState(history.state, "", next.href);
   }, [company, district]);
   const [directoryPeople, setDirectoryPeople] = state(false);
   const [activeHost, setActiveHost] = state<Person>();
@@ -945,73 +950,25 @@ function App({ world }: { world: World }) {
           ))}
         </div>
         <div className="employeeLayer">
-          {team.map((p, index) => (
+          {team.map((p) => (
             <button
-              className="employeePin"
+              className="teamTarget"
               key={p.x}
-              aria-label={"Meet " + p.name}
+              aria-label={"Discover " + p.name}
+              aria-description={p.about + " @" + p.x}
               aria-haspopup="dialog"
               onClick={() => {
                 setHandle(p.x);
                 employee.current?.showModal();
               }}
             >
-              <span aria-hidden="true">
-                {p.name}
-                <small>@{p.x}</small>
+              <span className="teamPreview" aria-hidden="true">
+                <small>People at {company?.name}</small>
+                <strong>
+                  {p.name} <b>@{p.x}</b>
+                </strong>
+                {p.about}
               </span>
-              <svg viewBox="0 0 36 36" aria-hidden="true">
-                <circle
-                  cx="18"
-                  cy="18"
-                  r="16"
-                  fill={["#096759", "#a73c19", "#54408e"][index % 3]}
-                  stroke="white"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M9 27Q10 17 18 18Q26 17 27 27Q18 34 9 27"
-                  fill={["#7ee9da", "#ffd468", "#d8c3ff"][index % 3]}
-                />
-                <circle
-                  cx="18"
-                  cy="14"
-                  r="6.8"
-                  fill={["#f7b77d", "#c78459", "#ffe6bd"][index % 3]}
-                />
-                <path
-                  d="M11 14Q10 6 18 6T25 14L22 11Q17 14 11 12"
-                  fill="#182938"
-                />
-                <path
-                  d="M15 15h.1m5.7 0h.1"
-                  stroke="#182938"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-                {index % 3 === 1 && (
-                  <path d="M10 12Q11 6 18 6T26 12Z" fill="#ffb128" />
-                )}
-                {index % 3 === 2 && (
-                  <rect
-                    x="11"
-                    y="21"
-                    width="14"
-                    height="8"
-                    rx="2"
-                    fill="#35546b"
-                    stroke="white"
-                  />
-                )}
-                {index % 3 === 0 && (
-                  <path
-                    d="M14 21L18 26L22 21"
-                    fill="none"
-                    stroke="white"
-                    strokeWidth="2"
-                  />
-                )}
-              </svg>
             </button>
           ))}
         </div>
@@ -1061,10 +1018,7 @@ function App({ world }: { world: World }) {
           {lineup.length > 0 && (
             <>
               <span>{lineup[0].name}</span>
-              <img
-                alt=""
-                src={figureFor(lineup[0])}
-              />
+              <img alt="" src={figureFor(lineup[0])} />
             </>
           )}
         </button>
