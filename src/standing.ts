@@ -1,3 +1,4 @@
+import { animatedGuests, guestMotion, guestFigure } from "./guestMotion";
 import { jointedFigure, leaderMotion, animatedLeaders } from "./leaderMotion";
 import { batchFigure } from "./batchFigure";
 import * as T from "three";
@@ -24,7 +25,10 @@ export function standingFigures(
   refresh: () => void,
   reduced = false,
 ) {
-  const motions = new Map<T.Group, ReturnType<typeof leaderMotion>>();
+  const motions = new Map<
+    T.Group,
+    Pick<ReturnType<typeof leaderMotion>, "update">
+  >();
   const visible = new Set<T.Group>();
   function animate(t: number, px: number, yaw: number) {
     for (const group of visible)
@@ -57,7 +61,8 @@ export function standingFigures(
       const target = new T.Group();
       target.name = "Standing " + slug;
       figures.set(key, target);
-      const move = !reduced && animatedLeaders.includes(slug);
+      const move =
+        !reduced && (guest ? animatedGuests : animatedLeaders).includes(slug);
       let asset = assets.get(slug);
       if (!asset) {
         asset = import("three/examples/jsm/loaders/GLTFLoader.js")
@@ -69,7 +74,11 @@ export function standingFigures(
             ),
           )
           .then(({ scene }) => {
-            const model = move ? jointedFigure(scene) : batchFigure(scene);
+            const model = !move
+              ? batchFigure(scene)
+              : guest
+                ? guestFigure(scene, slug)
+                : jointedFigure(scene);
             clay(model);
             model.traverse((n) => {
               if (!(n instanceof T.Mesh)) return;
@@ -94,7 +103,15 @@ export function standingFigures(
           const factor = height / (bounds.max.y - bounds.min.y);
           model.scale.multiplyScalar(factor);
           model.position.y = -bounds.min.y * factor;
-          if (move) motions.set(target, leaderMotion(model, slug));
+          if (move) {
+            const direction = waterfrontSpot(index)[0] > 0 ? -1 : 1;
+            motions.set(
+              target,
+              guest
+                ? guestMotion(model, slug, direction)
+                : leaderMotion(model, slug),
+            );
+          }
           const shade = new T.Mesh(
             new T.PlaneGeometry(0.72, 0.42),
             new T.ShaderMaterial({
