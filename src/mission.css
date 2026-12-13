@@ -1,0 +1,134 @@
+.mission {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(472px, 94vw);
+  background: #082339ee;
+  backdrop-filter: blur(12px);
+  color: white;
+  box-shadow: 0 6px 30px #04152650;
+  border: 1px solid #a5dbf041;
+  border-radius: 18px;
+  padding: 10px 16px 8px;
+  pointer-events: auto;
+}
+.missionRow,
+.missionSettings label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.missionRow button {
+  flex: none;
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  color: #d3ecef;
+  justify-content: center;
+}
+.missionRow button:hover,
+.missionRow button[aria-expanded="true"] {
+  background: #ffffff27;
+}
+.missionRow button.playFlight {
+  background: #8af5df;
+  color: #042e40;
+  width: 38px;
+  height: 38px;
+}
+.missionRow button svg {
+  width: 16px;
+  height: 16px;
+}
+.missionPhase {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  margin-left: 4px;
+  font-size: 14px;
+}
+.missionPhase small {
+  font-size: 9px;
+  letter-spacing: 1px;
+  font-weight: 700;
+  color: #87d8cc;
+}
+.missionTime {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.mission input {
+  width: 100%;
+  appearance: none;
+  display: block;
+  height: 3px;
+  border-radius: 5px;
+  cursor: pointer;
+  margin: 9px 0 5px;
+  accent-color: #7cebd6;
+}
+.mission input::-webkit-slider-thumb {
+  appearance: none;
+  height: 11px;
+  width: 11px;
+  border-radius: 50%;
+  background: white;
+}
+.missionSettings {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  background: #0e3349;
+  padding: 14px;
+  border-radius: 14px;
+  font-size: 13px;
+  max-width: 100%;
+}
+.missionSettings label {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.missionSettings select {
+  background: #204e62;
+  border: 1px solid #478492;
+  border-radius: 8px;
+  color: white;
+  padding: 6px;
+  font: inherit;
+}
+.missionSettings small {
+  color: #a5d8e0;
+}
+main:has(.mission) .maptools:not(.expanded) {
+  right: 16px;
+  bottom: 104px;
+}
+@media (max-width: 520px) {
+  .mission {
+    padding: 9px 10px 6px;
+  }
+  .missionPhase {
+    font-size: 12px;
+    margin: 0;
+  }
+  .missionPhase small {
+    font-size: 8px;
+    letter-spacing: 0.4px;
+  }
+  .missionRow {
+    gap: 3px;
+  }
+  .missionRow button {
+    width: 28px;
+    height: 32px;
+  }
+  .missionRow button.playFlight {
+    width: 32px;
+    height: 32px;
+  }
+  .missionTime {
+    font-size: 11px;
+  }
+}

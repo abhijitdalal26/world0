@@ -1,5 +1,6 @@
+import { siteUnit } from "./layout";
 import { teamFor } from "./team";
-import { plan } from "./plots";
+import { plan, campusPlan, lots } from "./plots";
 import { buildLot } from "./streets";
 import { areasFor } from "./campus";
 import { facility } from "./facilities";
@@ -132,7 +133,7 @@ export function terrain(i: Island) {
     ? ["#aebe67", "#b9c36f", "#a6ba68"]
     : ["#77bb55", "#7abc57", "#80c255", "#7abe54"];
   const pick = (a: string[]) => a[Math.floor(rand() * a.length)];
-  const p = i.points.map(([x, z]) => [(x * 5) / i.r, (z * 5) / i.r] as Pt);
+  const p = i.points.map(([x, z]) => [x / siteUnit(i), z / siteUnit(i)] as Pt);
   for (let k = 0; k < p.length; k++) {
     const a = p[k],
       b = p[(k + 1) % p.length];
@@ -195,7 +196,7 @@ export function terrain(i: Island) {
   const group = new T.Group();
   group.add(m.mesh(), surf);
   group.position.set(i.x, 0, i.z);
-  group.scale.setScalar(i.r / 5);
+  group.scale.setScalar(siteUnit(i));
   return group;
 }
 // One draw call for the overview. Keep the coastline vertices identical to the close-up.
@@ -365,12 +366,15 @@ export function city(i: Island, hubs: number[][] = []) {
     hubs.push([x, z]);
     solid(ball, x, 1.1, z + 0.02, 0.12, 0.12, 0.12, "#f8ffff");
   }
+  const gallery = campusPlan(i);
+  const expanded = gallery.coords.length > lots.length;
   // Terraced foothills, trees and outlying reefs.
   const angle = rand() * 1.5 - 2.32;
   for (let j = 0; j < 10; j++) {
     const t = angle + (rand() - 0.5) * 1.12,
       x = cos(t) * 3.36,
       z = sin(t) * 3.36;
+    if (z > -2.84) continue;
     const h = 0.47 + rand() ** 1.6 * 1.35,
       w = 0.75 + rand() * 0.88;
     solid(
@@ -389,7 +393,7 @@ export function city(i: Island, hubs: number[][] = []) {
   }
   for (let j = 0; j < 198; j++) {
     const t = rand() * 2 * pi,
-      r = 2.69 + rand() * 1.61,
+      r = 2.69 + rand() * ((i.siteRadius ?? 5) * 0.91 - 2.69),
       x = cos(t) * r,
       z = sin(t) * r;
     const p =
@@ -398,9 +402,14 @@ export function city(i: Island, hubs: number[][] = []) {
           i.points.length
       ];
     if (
-      ((Math.hypot(...p) * 5) / i.r) * 0.825 < r ||
+      (expanded &&
+        Math.abs(x) > 2.4 &&
+        Math.abs(x) < gallery.inner + gallery.columns * gallery.pitch + 0.33 &&
+        Math.abs(z) < 2.1) ||
+      (Math.abs(x) < 2.84 && Math.abs(z) < 2.7) ||
+      (Math.hypot(...p) / siteUnit(i)) * 0.825 < r ||
       (x < -2.5 && x > -3.4 && z > -0.3 && z < 1.6) ||
-      (z > 2.1 && z < 3.6 && Math.abs(x) < 1.94) ||
+      (z > 1.91 && z < 3.95 && Math.abs(x) < 3.25) ||
       Math.abs(x) < 0.36 ||
       Math.abs(z) < 0.26
     )
@@ -413,9 +422,51 @@ export function city(i: Island, hubs: number[][] = []) {
       i.points[Math.floor(rand() * i.points.length)],
       -facing(i),
     );
-    const r = (5 / i.r) * (1 + rand() * 0.18),
+    const r = (1 / siteUnit(i)) * (1 + rand() * 0.18),
       h = 0.09 + rand() * 0.19;
     solid(rock, a * r, -0.38, b * r, h * 1.7, h * 1.3, h * 1.4, "#97a19b", j);
+  }
+  // A pedestrian ring outside the vehicle lanes, with links to the studios.
+  for (const side of [-1, 1]) {
+    box(side * 2.59, 0.018, 0, 0.4, 0.039, 5.2, "#eee4ca");
+    box(0, 0.019, side * 2.43, 5.57, 0.039, 0.36, "#eee4ca");
+    // Mark crossings and provide a central pedestrian access to each gallery.
+    for (const z of [-1.4, 0.38, 1.4]) {
+      for (let lane = -2; lane <= 2; lane++)
+        box(side * 2.28, 0.053, z + lane * 0.075, 0.2, 0.006, 0.034, "#fbf6dd");
+    }
+    if (expanded && (side === 1 || gallery.sides === 2)) {
+      const { pitch, columns, rows, inner, aisle } = gallery;
+      const width = columns * pitch;
+      const laneZ = rows % 2 === 0 ? 0 : -pitch / 2;
+      box(
+        side * (inner + width / 2),
+        0.006,
+        0,
+        width + 0.06,
+        0.02,
+        pitch * rows + (rows > 1 ? aisle : 0) + 0.05,
+        "#bbcdc5",
+      );
+      if (rows > 1) {
+        box(
+          side * ((inner + width + 2.75) / 2),
+          0.018,
+          laneZ,
+          inner + width - 2.75,
+          0.037,
+          aisle,
+          "#f9edce",
+        );
+        for (const sign of [-1, 1]) {
+          const x = side * 2.85,
+            z = laneZ + sign * 0.22;
+          box(x, 0.15, z, 0.033, 0.25, 0.033, "#284956");
+          box(x, 0.29, z, 0.083, 0.07, 0.083, "#fff2b8");
+          box(x, 0.33, z, 0.091, 0.021, 0.091, "#284956");
+        }
+      }
+    }
   }
   // A connected grid with light concrete sidewalks.
   box(0, 0.012, 0, 4.74, 0.028, 4.55, "#bfd1cb");
@@ -465,7 +516,7 @@ export function city(i: Island, hubs: number[][] = []) {
         0.51,
         j % 3 === 0 ? "#dc6a3c" : "#5c6877",
       );
-    box(-0.07, 2.18, -0.73, 0.71, 0.11, 0.69, "#e48535");
+    if (id !== "SPCX") box(-0.07, 2.18, -0.73, 0.71, 0.11, 0.69, "#e48535");
     for (const x of [-1.72, 1.72]) {
       box(x, 1, -0.91, 1, 2, 1.74, "#cddbe0");
       box(x, 1, -0.025, 0.74, 1.92, 0.03, "#263d52");
@@ -752,7 +803,8 @@ export function city(i: Island, hubs: number[][] = []) {
   }
   // Wharf and breakwater.
   const end =
-    (Math.hypot(...i.points[Math.round(22 - (facing(i) * 44) / pi)]) * 5) / i.r;
+    Math.hypot(...i.points[Math.round(22 - (facing(i) * 44) / pi)]) /
+    siteUnit(i);
   box(0, 0.026, 2.96, 0.32, 0.036, 1.64, "#d2c595");
   box(0, -0.132, (end + 4.9) / 2, 0.41, 0.078, end - 2.42, "#b67c4a");
   box(0.16, -0.12, end + 1, 0.95, 0.11, 0.36, "#c69560");
@@ -768,7 +820,7 @@ export function city(i: Island, hubs: number[][] = []) {
     turbine(-2.94, 0.17);
   } else {
     const a = id === "AAPL" ? -1 : 1,
-      x = a * 2.65,
+      x = a * 3.06,
       z = 2.1;
     solid(drum, x, 0.25, z, 0.31, 0.55, 0.31, "#ffffff");
     solid(drum, x, 0.32, z, 0.318, 0.128, 0.318, "#df4930");
@@ -776,7 +828,7 @@ export function city(i: Island, hubs: number[][] = []) {
     solid(drum, x, 0.678, z, 0.23, 0.2, 0.23, "#ffdf68");
     solid(pine, x, 0.85, z, 0.4, 0.2, 0.4, "#e4523c");
   }
-  // A permanent exhibition pier keeps product previews clear of the streets.
+  // A timber promenade connects the garden and the wharf.
   box(0, 0.034, 3.05, 1.17, 0.067, 1.12, "#a9744a");
   for (const dir of [-1, 1]) {
     box(0.57 * dir, 0.135, 3.05, 0.043, 0.118, 1.14, "#fff1d0");
@@ -789,12 +841,37 @@ export function city(i: Island, hubs: number[][] = []) {
     const j = tenant(k);
     if (j !== undefined) buildLot(m, i, k, j);
   }
+  // Timber work terraces just off the public waterfront path.
+  for (const side of [-1, 1]) {
+    const x = side * 1.98;
+    box(x, 0.016, 3.09, 0.79, 0.036, 1.07, "#9c7351");
+    for (let k = 0; k < 10; k++)
+      box(x, 0.038, 2.61 + k * 0.106, 0.78, 0.013, 0.099, "#e4c8a0");
+    for (const offset of [-0.35, 0.35]) {
+      box(x + offset, 0.116, 3.58, 0.068, 0.16, 0.064, "#76593e");
+      box(x + offset, 0.203, 3.58, 0.073, 0.024, 0.076, "#fff5cc");
+    }
+    box(x, 0.158, 3.58, 0.7, 0.039, 0.046, "#f5eddd");
+    const planter = x + side * 0.46;
+    box(planter, 0.08, 3.03, 0.14, 0.14, 0.75, "#eef4e9");
+    for (let j = -2; j <= 2; j++)
+      solid(
+        ball,
+        planter,
+        0.176,
+        3.03 + j * 0.144,
+        0.18,
+        0.16,
+        0.17,
+        j % 2 ? "#38866d" : "#6fae63",
+      );
+  }
   // Low residential buildings and terraces near the harbour.
   for (let side of [-1, 1])
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0; k < 3; k++) {
       if (tenant(side < 0 ? 6 : 7) !== undefined) continue;
       const x = side * (0.79 + k * 0.257),
-        z = 2.53 + 0.38 * rand();
+        z = 2.82 + 0.18 * rand();
       if (Math.hypot(x, z) > 3.52) continue;
       const h = 0.11 + rand() * 0.19;
       box(x, h / 2, z, 0.217, h, 0.3, pick(walls));
@@ -810,8 +887,61 @@ export function city(i: Island, hubs: number[][] = []) {
         pi / 4,
       );
     }
+  // Low exhibition platforms share the city mesh. A detailed model
+  // occupies its own platform when the visitor inspects a product.
+  const galleryPlots: [number, number][] = [];
+  for (const [part, k] of gallery.addresses) {
+    if (k < lots.length) continue;
+    const [x, z] = gallery.coords[k],
+      d = gallery.pitch;
+    const label = areasFor(i.company)[part];
+    const digital =
+      /software|cloud|platform|AI|app|studio|services|os$|web/i.test(label);
+    const hardware =
+      /chip|phone|car|model|power|battery|device|watch|mac|ipad/i.test(label);
+    const trim = hardware ? "#e59a40" : digital ? "#329e90" : "#3986ac";
+    box(x, 0.018, z, d * 0.93, 0.038, d * 0.93, "#e3ebe2");
+    box(x, 0.044, z, d * 0.84, 0.02, d * 0.8, trim);
+    box(x, 0.06, z, d * 0.68, 0.018, d * 0.64, "#f5f4e8");
+    const startIndex = m.indices.length;
+    const height = d * (hardware ? 0.24 : digital ? 0.36 : 0.31);
+    box(x, 0.07 + height / 2, z, d * 0.57, height, d * 0.52, "#28627a");
+    box(x, 0.07 + height, z, d * 0.66, d * 0.06, d * 0.61, "#fbfaf3");
+    if (hardware) {
+      for (const side of [-1, 1])
+        box(
+          x + side * d * 0.14,
+          0.07 + height * 0.45,
+          z + 0.266 * d,
+          d * 0.18,
+          height * 0.86,
+          0.015,
+          "#c8d5da",
+        );
+    } else {
+      box(
+        x,
+        0.075 + height,
+        z,
+        d * 0.43,
+        d * 0.1,
+        d * 0.32,
+        digital ? "#4d96a4" : "#bdcfd6",
+      );
+      box(
+        x,
+        0.07 + height * 0.5,
+        z + d * 0.26,
+        d * 0.54,
+        d * 0.06,
+        0.012,
+        "#9ae2ec",
+      );
+    }
+    galleryPlots.push([startIndex, m.indices.length]);
+  }
   const object = m.mesh();
-  object.userData.plots = [...plots, ...rearPlots];
+  object.userData.plots = [...plots, ...rearPlots, ...galleryPlots];
   if (landmarkEnd > start) object.userData.landmark = [start, landmarkEnd];
   object.position.y = ground;
   object.rotation.y = facing(i);

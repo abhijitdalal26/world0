@@ -300,7 +300,7 @@ canvas {
 .pins button.expanded {height:52px}
 .pins button.expanded small {display:block;font-weight:550;letter-spacing:0;font-size:10.5px;opacity:.8;margin-top:3px;max-width:193px;overflow:hidden;text-overflow:ellipsis}
 .groupLinks {display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
-.groupLinks button {padding:5px 8px;background:#e7f5f3;color:#155960;border-radius:9px;font-size:12px}
+.groupLinks button {padding:7px 10px;min-height:30px;white-space:normal;text-align:left;background:#e7f5f3;color:#155960;border-radius:9px;font-size:12px}
 .groupLinks button:hover {background:#b8e6e2}
 .pins button.mini {
   padding: 5px;
@@ -369,7 +369,6 @@ canvas {
 .row:hover,
 .edge:hover,
 .division:hover,
-.pair button:hover,
 .stop:hover {
   background: #edf6f5;
 }
@@ -414,11 +413,6 @@ canvas {
   width: 21px;
   height: 21px;
   stroke-width: 2.1;
-}
-.choices .selected,
-.primary {
-  background: var(--teal);
-  color: white;
 }
 .metrics .selected {
   box-shadow: 0 2px 5px #00766822;
@@ -679,13 +673,6 @@ small {
   font-weight: 690;
   letter-spacing: -0.6px;
 }
-.facts .current {
-  background: #e4f7f3;
-  color: #006f65;
-}
-.facts .current small {
-  color: #00766b;
-}
 .division {
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -706,15 +693,6 @@ small {
 .division.on {
   background: #e0f3f1;
 }
-.primary {
-  padding: 14px;
-  margin: 14px 18px;
-  border-radius: 11px;
-}
-.primary:hover {
-  background: #00635e;
-  color: white;
-}
 .shade {
   position: absolute;
   inset: 0;
@@ -730,48 +708,6 @@ small {
   max-height: calc(100dvh - var(--bar) - 44px);
   display: flex;
   flex-direction: column;
-}
-.pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-}
-.pair button {
-  border: 1px solid var(--line);
-  padding: 12px 5px;
-  border-radius: 10px;
-  font-size: 13px;
-}
-.compare {
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 10px;
-}
-.compare div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  margin: 7px 0;
-}
-.compare span {
-  width: 77px;
-  overflow: hidden;
-}
-.compare b {
-  text-align: right;
-  width: 73px;
-}
-.compare em {
-  flex: 1;
-  background: #edf3f5;
-}
-.compare i {
-  display: block;
-  height: 10px;
-  background: #07887c;
-}
-.compare div + div i {
-  background: #4087c9;
 }
 .modal .note {
   margin-bottom: 14px;
@@ -1051,27 +987,11 @@ small {
   .facts > * {
     padding: 7px 10px;
   }
-  .primary {
-    padding: 9px;
-    margin: 6px 12px;
-    font-size: 13px;
-  }
   .shade {
     padding: 8px;
   }
   .modal {
     max-height: calc(100dvh - 132px);
-  }
-  .pair button {
-    font-size: 12px;
-  }
-  .pair button .brand {
-    width: 18px;
-    height: 18px;
-  }
-  .compare h3 {
-    font-size: 14px;
-    margin: 15px 0 7px;
   }
 }
 @media (max-width: 380px) {
@@ -1111,10 +1031,6 @@ small {
   }
   .metrics button {
     height: 32px;
-  }
-  .profile .primary {
-    margin: 4px;
-    padding: 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1183,16 +1099,8 @@ small {
 .pins button:focus-visible em {
   display: block;
 }
-.metrics button:disabled,
-.facts button:disabled {
-  color: var(--dim);
-  opacity: 0.6;
-}
 .metrics button:disabled {
   display: none;
-}
-.facts button:disabled:hover {
-  background: white;
 }
 .sectors {
   width: 242px;
@@ -1228,15 +1136,6 @@ small {
   }
 }
 
-.measure {
-  position: relative;
-}
-.choices {
-  top: calc(100% + 9px);
-  right: 0;
-  width: 180px;
-}
-.choices button,
 .transit button {
   border-radius: 9px;
   padding: 10px 12px;
@@ -1245,10 +1144,6 @@ small {
   font-weight: 650;
   gap: 10px;
 }
-.choices button {
-  justify-content: flex-start;
-}
-.choices button:hover,
 .transit button[aria-pressed="true"] {
   background: #dbf5ef;
   color: #006e64;
@@ -1542,6 +1437,21 @@ small {
   height: 44px;
   color: #165664;
 }
+.lightChoices button {
+  display:flex;
+  width:100%;
+  align-items:center;
+  justify-content:flex-start;
+  gap:10px;
+  padding:10px;
+  border-radius:9px;
+  font-size:14px;
+  font-weight:600;
+}
+.lightChoices button:hover, .lightChoices button[aria-pressed="true"] {
+  background:#dbf5ef;
+  color:#006e64;
+}
 .lightChoices {
   right: 53px;
   top: auto;
@@ -1734,7 +1644,7 @@ small {
   text-align: center;
   padding: 24px;
 }
-.founderCard button {
+.founderCard button.icon {
   position: absolute;
   right: 10px;
   top: 10px;
@@ -2048,4 +1958,75 @@ main[data-immersive=true] .lines * {pointer-events:none;}
     min-height: 22px;
     padding: 4px 2px;
   }
+}
+
+.guestPin {
+  position:absolute;
+  top:0;
+  left:0;
+  z-index:2;
+  flex-direction:column;
+  gap:2px;
+  padding:0;
+}
+.guestPin span {
+  font-size:10px;
+  font-weight:700;
+  color:white;
+  background:#075f60;
+  border:1px solid white;
+  border-radius:12px;
+  padding:3px 7px;
+  white-space:nowrap;
+}
+.guestPin img { height:44px; filter:drop-shadow(0 3px 2px #00253655); }
+.guestPin:hover span {background:#103748}
+.founderCard .nextGuest {
+  display:flex;
+  margin:12px auto 0;
+  padding:8px 16px;
+  border-radius:14px;
+  background:#e6f5f2;
+  color:#03665f;
+  font-size:13px;
+}
+
+.leaderLayer .founderPin {margin:0}
+.leaderLayer .founderPin span {max-width:112px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:719px){.leaderLayer .founderPin span{max-width:88px}}
+.teamDirectory,.districtDirectory {margin:12px 0;background:#f1f8f8;border-radius:12px;padding:10px 12px;font-size:13px}
+.teamDirectory summary,.districtDirectory summary {cursor:pointer;font-weight:650;padding:3px 0}
+.teamDirectory input {width:100%;margin:10px 0;padding:8px;border:1px solid #bdd7d4;border-radius:8px;background:white;color:#113b4c}
+.teamDirectory>div,.leadStrip {max-height:26dvh;overflow:auto}
+.teamDirectory button {width:100%;padding:8px;justify-content:space-between;flex-wrap:wrap}
+.teamDirectory button:hover {background:#e1f4f1}
+.teamDirectory small {color:#066f68}
+
+.sizing summary {
+  cursor: pointer;
+  color: #5a6e7c;
+  font-weight: 600;
+  list-style: none;
+}
+.sizing summary::-webkit-details-marker {
+  display: none;
+}
+.sizing summary::before {
+  content: "ⓘ ";
+}
+.sizing p {
+  margin: 4px 0 0;
+}
+.companyOverview a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 12px 0 0;
+  font-size: 12px;
+  color: var(--teal);
+}
+
+.founderPin.live img,
+.guestPin.live img {
+  opacity: 0;
 }

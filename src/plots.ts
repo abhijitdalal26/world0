@@ -1,5 +1,6 @@
+import { siteUnit } from "./layout";
 import { wind } from "./wind";
-import { areasFor } from "./campus";
+import { areasFor, groupPlaces } from "./campus";
 import { facilities } from "./facilities";
 import { cloudSide, isPlant, isSpace } from "./industry";
 import { solarSites } from "./solar";
@@ -67,6 +68,7 @@ export function plan(i: Island) {
               id === "KEP"
             ? 3
             : [3, 4, 0, 1, 6, 7].find((k) => !taken.has(k))!;
+    if (j < 0 || lot === undefined) continue;
     places.set(j, lot);
     taken.add(lot);
   }
@@ -74,6 +76,16 @@ export function plan(i: Island) {
   if (project) {
     const j = names.indexOf(project.label);
     if (j >= 0) places.set(j, 8);
+  }
+  // Give subsidiaries first choice of unoccupied front-street offices.
+  for (const alias of c.aliases ?? []) {
+    const part = names.findIndex(
+      (n) => n.toLowerCase() === alias.toLowerCase(),
+    );
+    const office = [0, 1].find((k) => !taken.has(k));
+    if (part < 0 || places.has(part) || office === undefined) continue;
+    places.set(part, office);
+    taken.add(office);
   }
   plans.set(i, places);
   return places;
@@ -91,4 +103,93 @@ export function plotName(i: Island, j: number) {
       } as Record<string, string[]>
     )[id]?.[j] ?? areasFor(i.company)[j].split(" · ")[0]
   );
+}
+
+// Keep the shopfronts close to the streets, leaving walking space between plots.
+// Keep one physical destination for every catalog entry, even on dense sites.
+const campuses = new WeakMap<Island, ReturnType<typeof expand>>();
+function expand(i: Island) {
+  // A department and the facility it operates can share a campus block.
+  // Keep the department address and display its detailed model in its own lot.
+  const addresses = new Map<number, number>();
+  const assigned = new Set<number>();
+  for (const [part, k] of plan(i)) {
+    if (!assigned.has(k)) addresses.set(part, k);
+    assigned.add(k);
+  }
+  const coords = lots.slice();
+  const names = areasFor(i.company);
+  const featured = groupPlaces(i.company).map((place) => place.index);
+  const extra = names
+    .map((_, j) => j)
+    .filter((j) => !addresses.has(j))
+    .sort(
+      (a, b) => Number(featured.includes(b)) - Number(featured.includes(a)),
+    );
+  // Preserve a clear approach to turbines and the substation.
+  const westClosed =
+    addresses.has(8) ||
+    ["MSFT", "TSM", "005930.KS", "KEP"].includes(i.company.id) ||
+    i.company.sector === "Energy";
+  const sides = westClosed || extra.length < 2 ? 1 : 2;
+  // Reserve the outer edge of the promenade and leave a crosswalk
+  // between the north and south banks. Fit the largest square lots
+  // that keep the far corners on the grass, including irregular coasts.
+  const dryRadius =
+    (0.875 * Math.min(...i.points.map((p) => Math.hypot(...p)))) / siteUnit(i);
+  const inner = 2.91;
+  const perSide = Math.ceil(extra.length / sides);
+  const aisle = 0.28;
+  let pitch = 0,
+    columns = 1,
+    rows = 1;
+  for (let cols = 1; cols <= Math.max(1, perSide); cols++) {
+    const count = Math.max(1, Math.ceil(perSide / cols));
+    const gap = count > 1 ? aisle : 0;
+    let low = 0,
+      high = Math.min(1.24, (3.54 - gap) / count);
+    for (let n = 0; n < 20; n++) {
+      const trial = (low + high) / 2;
+      if (
+        Math.hypot(inner + trial * cols, (trial * count + gap) / 2) < dryRadius
+      )
+        low = trial;
+      else high = trial;
+    }
+    if (low > pitch) {
+      pitch = low;
+      columns = cols;
+      rows = count;
+    }
+  }
+  extra.forEach((j, n) => {
+    const side = n % sides ? -1 : 1,
+      index = Math.floor(n / sides);
+    const row = Math.floor(index / columns);
+    const x = side * (inner + ((index % columns) + 0.5) * pitch);
+    const z =
+      ((rows - 1) / 2 - row) * pitch +
+      (rows === 1 ? 0 : row < Math.ceil(rows / 2) ? aisle / 2 : -aisle / 2);
+    addresses.set(j, coords.length);
+    coords.push([x, z]);
+  });
+  return {
+    addresses,
+    coords,
+    pitch,
+    featured,
+    inner,
+    columns,
+    rows,
+    aisle,
+    sides,
+  };
+}
+export function campusPlan(i: Island) {
+  let result = campuses.get(i);
+  if (!result) {
+    result = expand(i);
+    campuses.set(i, result);
+  }
+  return result;
 }

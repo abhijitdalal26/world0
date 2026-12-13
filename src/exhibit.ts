@@ -1,3 +1,4 @@
+import { siteUnit } from "./layout";
 import { facility } from "./facilities";
 import { drawFacility } from "./facilityModels";
 import { logisticsDepot } from "./logistics";
@@ -688,8 +689,8 @@ export function exhibit(i: Island, part: number) {
     model.add(panel);
   }
 
-  g.position.set(i.x, (ground * i.r) / 5, i.z);
-  g.scale.setScalar(i.r / 5);
+  g.position.set(i.x, ground * siteUnit(i), i.z);
+  g.scale.setScalar(siteUnit(i));
   return {
     g,
     update(t: number) {

@@ -1,3 +1,4 @@
+import { siteUnit } from "./layout";
 import * as T from "three";
 import { areasFor } from "./campus";
 import { solarDistrict, solarSites } from "./solar";
@@ -50,7 +51,7 @@ export function placeBlock(
   workplace: boolean,
 ) {
   const block = blockFor(i, part);
-  const unit = i.r / 5;
+  const unit = siteUnit(i);
   const [dx, dz] = turn(
     [[-1.59, 1.59, 0, -1.65, 1.65][block], block > 2 ? -0.87 : 1.25],
     facing(i),
@@ -73,7 +74,8 @@ export function openBlock(mesh: T.Mesh, block: number) {
   const original = data.original ?? (data.original = indices.array.slice());
   const cuts: [number, number][] = [];
   if (data.loaded) cuts.push(data.landmark);
-  if (block >= 0) cuts.push(data.plots[block]);
+  if (block === -2) cuts.push(...data.plots.slice(5));
+  else if (block >= 0) cuts.push(data.plots[block]);
   let start = 0,
     write = 0;
   for (const [a, b] of cuts) {

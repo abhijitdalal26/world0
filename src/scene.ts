@@ -1,8 +1,13 @@
+import { siteUnit } from "./layout";
+import { spaceView } from "./spaceView";
+import { preferredPeriod, showTime, clockTime, mission } from "./mission";
 import { areasFor } from "./campus";
-import { lots, plan, pier, plotName } from "./plots";
+import { lots, plan, campusPlan, plotName } from "./plots";
 import { openBlock } from "./blocks";
 import { shelves } from "./regions";
 import { staff } from "./staff";
+import { cast } from "./cast";
+import { people } from "./people";
 import { teamFor } from "./team";
 import {
   closeCampuses,
@@ -10,9 +15,9 @@ import {
   type CrowdCandidate,
   pickWorkers,
 } from "./employeeMarkers";
-import { people } from "./people";
 
 import { orbit } from "./orbit";
+import { focusScale } from "./focusScale";
 import { illumination, type Lighting } from "./lighting";
 import { exhibit } from "./exhibit";
 import { activity } from "./activity";
@@ -66,6 +71,8 @@ type Options = {
   district: number;
   panel: boolean;
   reset: number;
+  guest?: boolean;
+  guestSlug?: string;
 };
 export function createView(
   root: HTMLElement,
@@ -84,7 +91,8 @@ export function createView(
     root.querySelectorAll<HTMLElement>("[data-sector]"),
   );
   const employeeLayer = root.querySelector<HTMLElement>(".employeeLayer")!;
-  const portrait = root.querySelector<HTMLElement>(".founderPin")!;
+  const guestPin = root.querySelector<HTMLButtonElement>(".guestPin")!;
+  const leaders = root.querySelector<HTMLElement>(".leaderLayer")!;
   const hints = Array.from(
     root.querySelectorAll<HTMLButtonElement>("[data-part]"),
   );
@@ -94,7 +102,10 @@ export function createView(
   let renderer: T.WebGLRenderer | undefined;
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 2000);
-  const satellite = orbit(camera);
+  const satellite = orbit(camera, () => {
+    dirty = true;
+  });
+  const inSpace = spaceView();
   scene.add(camera);
   const sun = new T.DirectionalLight(0xfff5df, 2.15);
   const ambient = new T.HemisphereLight(0xf5fbff, 0xd7e5f5, 1.84);
@@ -123,6 +134,10 @@ export function createView(
     first = true;
   const mapArea = root.querySelector<SVGSVGElement>(".flatMap")!;
   const lanes = new Map<string, Pt[]>();
+  const largestRadius = islands.reduce(
+    (largest, i) => Math.max(largest, i.r),
+    0,
+  );
   const byId = (id: string) => stage.get(id)!.i;
   let w = 0,
     h = 0,
@@ -143,6 +158,30 @@ export function createView(
     panel: false,
     reset: 0,
   };
+  const showcases = new Map<number, ReturnType<typeof exhibit>>();
+  function setShowcases(id: string) {
+    for (const item of showcases.values()) remove(item.g);
+    showcases.clear();
+    if (!renderer || !id) return;
+    const i = byId(id),
+      gallery = campusPlan(i),
+      unit = siteUnit(i);
+    for (const [part, k] of gallery.addresses) {
+      if (k < lots.length) continue;
+      const [dx, dz] = turn(gallery.coords[k], facing(i));
+      const item = exhibit(i, part);
+      item.g.position.set(
+        i.x + dx * unit,
+        (ground + 0.085) * unit,
+        i.z + dz * unit,
+      );
+      item.g.scale.setScalar(unit * 0.163 * gallery.pitch);
+      item.g.rotation.y = facing(i);
+      item.update(0);
+      scene.add(item.g);
+      showcases.set(part, item);
+    }
+  }
   let workers: ReturnType<typeof staff> | undefined,
     room: ReturnType<typeof exhibit> | undefined,
     anchor: T.Vector3 | undefined;
@@ -191,6 +230,7 @@ export function createView(
       boats.push(boat);
     }
   }
+  let flightView = 0;
   function aimAt(m: Options, instant = false) {
     const narrow = w < 720;
     const selected = m.selected ? byId(m.selected) : null;
@@ -204,19 +244,24 @@ export function createView(
     const angle =
       m.flat || !renderer
         ? Math.PI / 2 - 0.001
-        : anchor
-          ? 0.91
-          : selected?.company.id === "AAPL"
-            ? 0.93
+        : m.selected === "SPCX" && m.district === 2
+          ? 0.52
+          : anchor
+            ? 0.91
             : selected
-              ? teamFor(m.selected).length
-                ? 0.78
-                : 0.657
+              ? 0.8
               : 0.76;
     const topSpace =
       root.dataset.immersive === "true" ? 0 : w < 1100 && !m.chain ? 104 : 62;
-    const padX = m.panel && !narrow ? Math.min(408, w * 0.39) : 0;
-    const padY = m.panel && narrow ? Math.min(460, h * 0.52) : 0;
+    const pad = m.selected === "SPCX" && m.district === 2 && renderer;
+    const padX = !pad && m.panel && !narrow ? Math.min(408, w * 0.39) : 0;
+    const padY = pad
+      ? m.panel
+        ? 88
+        : 0
+      : m.panel && narrow
+        ? Math.min(460, h * 0.52)
+        : 0;
     const lo = Math.min(...targets.map((i) => i.x - i.outer)),
       hi = Math.max(...targets.map((i) => i.x + i.outer));
     const back = Math.min(...targets.map((i) => i.z - i.outer)),
@@ -249,9 +294,6 @@ export function createView(
           ((narrow ? 2.72 : 2.86) * w) / (w - padX),
           ((narrow ? 2.34 : 2.06) * w) / Math.max(120, h - padY - topSpace),
         ) * selected.r;
-      // Leave context around smaller islands instead of filling the frame identically.
-      if (m.district === -1 && !m.chain)
-        span *= clip((6 / selected.r) ** 0.24, 0.98, 1.48);
       // Frame the walkways and the garden between the island labels.
       if (m.district < 0 && !m.chain && m.panel) {
         yaw = facing(selected);
@@ -261,17 +303,38 @@ export function createView(
         x = selected.x;
         z = selected.z;
       }
-      if (isSpace(m.selected) && m.district === 2) {
+      // Preserve differences in scale while keeping even small campuses navigable.
+      if (m.district === -1 && !m.chain)
+        span /= focusScale(selected.r, largestRadius, narrow);
+      if (m.district >= 0) span *= (5 * siteUnit(selected)) / selected.r;
+      if (m.selected === "SPCX" && m.district === 2) {
+        const unit = siteUnit(selected);
+        yaw = facing(selected) + 0.14;
+        const [dx, dz] = turn([0.06, -0.73], facing(selected));
+        const [u, v] = turn(
+          [0, -(ground + 1.89 + 3.05 * flightView) / Math.tan(angle)],
+          yaw,
+        );
+        x = selected.x + (dx + u) * unit;
+        z = selected.z + (dz + v) * unit;
+        span =
+          unit *
+          w *
+          Math.max(
+            (4.12 + 6.93 * flightView) / Math.max(120, h - padY - topSpace),
+            (3.52 + 3.58 * flightView) / (w - padX),
+          );
+      } else if (isSpace(m.selected) && m.district === 2) {
         span *= 0.93;
         z = selected.z - 0.67 * selected.r;
       } else if (m.district === 3) {
         const [dx, dz] = turn(lots[plan(selected).get(3)!], facing(selected));
         span *= 0.54;
-        x = selected.x + (dx * selected.r) / 5;
+        x = selected.x + dx * siteUnit(selected);
         z =
           selected.z +
-          (dz * selected.r) / 5 -
-          (0.35 * selected.r) / Math.tan(angle);
+          dz * siteUnit(selected) -
+          (1.75 * siteUnit(selected)) / Math.tan(angle);
       } else if (m.district >= 0) {
         if (anchor) {
           yaw =
@@ -282,7 +345,7 @@ export function createView(
             );
           x = anchor.x;
           z = anchor.z;
-          span *= room ? 0.18 : 0.235;
+          span *= room ? 0.18 * campusPlan(selected).pitch : 0.235;
         }
       }
     }
@@ -297,7 +360,12 @@ export function createView(
           w /
           Math.sin(angle) -
           (anchor?.y ?? 0) / Math.tan(angle) -
-          (anchor && selected ? (0.048 * selected.r) / Math.tan(angle) : 0),
+          (anchor && selected
+            ? (0.24 *
+                siteUnit(selected) *
+                (room ? campusPlan(selected).pitch : 1)) /
+              Math.tan(angle)
+            : 0),
       ],
       yaw,
     );
@@ -313,8 +381,19 @@ export function createView(
   }
   let launchStart: number | null = null;
   let report: ((s: string) => void) | undefined;
+  let period: number = preferredPeriod(),
+    backgroundStart: number | null = reduced ? null : performance.now(),
+    pausedAt: number | null = null,
+    lastTick = -1;
+  let notify: ((t: number) => void) | undefined;
   function finish() {
+    if (pausedAt !== null && launchStart !== null)
+      backgroundStart = launchStart + performance.now() - pausedAt;
     launchStart = null;
+    pausedAt = null;
+    flightView = 0;
+    notify = undefined;
+    lastTick = -1;
     report?.("");
     report = undefined;
     dirty = true;
@@ -348,7 +427,7 @@ export function createView(
       previousIsland = previousMap = undefined;
     if (mode.selected !== m.selected || m.district !== mode.district) {
       finish();
-      if (room) remove(room.g);
+      if (mode.selected !== m.selected) setShowcases(m.selected);
       room = undefined;
       anchor = undefined;
       hovered = -1;
@@ -359,13 +438,14 @@ export function createView(
         !(isSpace(m.selected) && m.district === 2)
       ) {
         const i = byId(m.selected),
-          lot = plan(i).get(m.district),
-          unit = i.r / 5;
-        const [dx, dz] = turn(lot === undefined ? pier : lots[lot], facing(i));
+          gallery = campusPlan(i),
+          lot = gallery.addresses.get(m.district)!,
+          unit = siteUnit(i);
+        const [dx, dz] = turn(gallery.coords[lot], facing(i));
         anchor = new T.Vector3(
           i.x + dx * unit,
           (ground +
-            (lot === undefined
+            (lot >= lots.length
               ? 0.085
               : lot === 3 || lot === 4 || lot === 8
                 ? 0.35
@@ -373,12 +453,8 @@ export function createView(
             unit,
           i.z + dz * unit,
         );
-        if (renderer && lot === undefined) {
-          room = exhibit(i, m.district);
-          room.g.position.copy(anchor);
-          room.g.scale.setScalar(unit * 0.214);
-          room.g.rotation.y = facing(i);
-          scene.add(room.g);
+        if (renderer && lot >= lots.length) {
+          room = showcases.get(m.district);
         }
       }
     }
@@ -461,7 +537,7 @@ export function createView(
       inside(
         i.points,
         u - i.x,
-        v - i.z + (ground * i.r) / 5 / Math.tan(cam.angle),
+        v - i.z + (ground * siteUnit(i)) / Math.tan(cam.angle),
       ),
     );
   }
@@ -482,7 +558,7 @@ export function createView(
     )
       return -1;
     const i = byId(id),
-      unit = i.r / 5;
+      unit = siteUnit(i);
     if (unit * px < 14) return -1;
     const [a, b] = onPlane(x, y, cam);
     const [dx, dz] = turn([(a - i.x) / unit, (b - i.z) / unit], -cam.yaw);
@@ -490,9 +566,20 @@ export function createView(
       [dx, dz + (ground + 0.17) / Math.tan(cam.angle)],
       cam.yaw - facing(i),
     );
-    for (const [part, k] of plan(i)) {
-      const [u, v] = lots[k],
-        depth = k === 8 ? 1.05 : k >= 6 ? 0.51 : k >= 3 ? 1.04 : 0.68;
+    const { addresses, coords, pitch } = campusPlan(i);
+    for (const [part, k] of addresses) {
+      const [u, v] = coords[k];
+      if (k >= lots.length) {
+        const correction = (0.1 - 0.25 * pitch) / Math.tan(cam.angle);
+        const [cx, cz] = turn([0, correction], cam.yaw - facing(i));
+        if (
+          Math.abs(lx - u - cx) < pitch / 2 &&
+          Math.abs(lz - v - cz) < pitch / 2
+        )
+          return part;
+        continue;
+      }
+      const depth = k === 8 ? 1.05 : k >= 6 ? 0.51 : k >= 3 ? 1.04 : 0.68;
 
       if (Math.abs(lx - u) < (k === 5 ? 0.8 : 0.61) && Math.abs(lz - v) < depth)
         return part;
@@ -581,8 +668,7 @@ export function createView(
         if (j >= 0) {
           if (!mode.selected) choose(campusInView());
           inspect(j);
-        }
-        else if (i && i.company.id !== mode.selected) choose(i.company.id);
+        } else if (i && i.company.id !== mode.selected) choose(i.company.id);
       }
     },
     options,
@@ -599,7 +685,9 @@ export function createView(
       // A pointer over an island label is still over the map, unlike a scrolling panel.
       if (
         e.target !== canvas &&
-        !(e.target as Element).closest(".pins, .employeeLayer, .founderPin")
+        !(e.target as Element).closest(
+          ".pins, .employeeLayer, .founderPin, .guestPin",
+        )
       )
         return;
       e.preventDefault();
@@ -674,6 +762,63 @@ export function createView(
     dirty = true;
   });
   teamObserver.observe(employeeLayer, { childList: true });
+  // Named leaders stand on their shore markers; the guest sits at a studio desk.
+  let crew: ReturnType<typeof cast> | undefined,
+    crewKey = "",
+    crewShow = 0,
+    crewArmed = false,
+    crewLast = 0;
+  function updateCast(t: number) {
+    const id = mode.selected;
+    const slugs = id
+      ? [
+          ...(people[id] ?? []).map((p) => ({
+            slug: p.photo.split("/").pop()!,
+            guest: false,
+          })),
+          ...(mode.guestSlug ? [{ slug: mode.guestSlug, guest: true }] : []),
+        ]
+      : [];
+    const key = id + ":" + slugs.map((s) => s.slug).join(",");
+    if (key !== crewKey) {
+      crew?.dispose();
+      crew = undefined;
+      crewKey = key;
+      crewShow = 0;
+      crewArmed = false;
+      if (renderer && slugs.length) {
+        crew = cast(byId(id), slugs, reduced, w < 720, () => {
+          dirty = true;
+        });
+        crew.g.scale.setScalar(siteUnit(byId(id)));
+        scene.add(crew.g);
+      }
+    }
+    if (!crew) {
+      if (root.dataset.cast) delete root.dataset.cast;
+      return;
+    }
+    const rad = byId(id).r * px;
+    const hidden =
+      launchStart !== null ||
+      mode.district >= 0 ||
+      !!mode.route ||
+      mode.chain ||
+      mode.flat ||
+      root.dataset.immersive === "true";
+    const target = hidden ? 0 : T.MathUtils.smoothstep(rad, 52, 92);
+    const dt = Math.min(0.1, t - crewLast);
+    crewLast = t;
+    crewShow += (target - crewShow) * Math.min(1, Math.max(0, dt) * 5);
+    if (Math.abs(target - crewShow) < 0.01) crewShow = target;
+    if (crewShow > 0.6 && !crewArmed && crew.ready()) {
+      crewArmed = true;
+      crew.greet(t);
+    } else if (crewShow < 0.2) crewArmed = false;
+    crew.update(t, cam.yaw, crewShow);
+    const state = crew.ready() + ":" + crewShow.toFixed(1);
+    if (root.dataset.cast !== state) root.dataset.cast = state;
+  }
   const occupied: number[][] = [];
   let shortcuts: number[] = [];
   const localPoint = new T.Vector3();
@@ -695,50 +840,43 @@ export function createView(
     );
     workers.update(t, shortcuts[held]);
     workers.g.updateWorldMatrix(true, false);
-    const crowd = workers.targets.length - 2;
-    const clearPaths = [0, 1, 2, 3, crowd, crowd + 1];
-    const visible = clearPaths.map((k) => {
-      const target = workers!.targets[k];
+    const visible = workers.targets.map((target) => {
       const v = localPoint.copy(target).applyMatrix4(workers!.g.matrixWorld);
       return project(v.x, v.y, v.z);
     });
-    const size = w < 720 ? 27 : 32;
+    const size = Math.max(
+      w < 720 ? 27 : 32,
+      Math.min(36, px * workers.g.scale.x * 0.36),
+    );
     const edge = !mode.panel || w < 720 ? w : w - Math.min(385, w * 0.38) - 18;
     const bottom = mode.panel && w < 720 ? h * 0.5 - 8 : h;
     const ring = clip(px * workers.g.scale.x * 0.36, 10, 36);
     shortcuts = pickWorkers(
       visible,
       occupied,
-      buttons.map((_, i) => clearPaths.indexOf(shortcuts[i])),
+      buttons.map((_, i) => shortcuts[i] ?? -1),
       size,
       edge,
       bottom,
       w < 1100 ? 104 : 64,
       held,
-    ).map((i) => clearPaths[i] ?? -1);
+    );
     const boxes = occupied.slice();
     for (const i of shortcuts)
-      if (i >= 0)
-        boxes.push([
-          ...visible[clearPaths.indexOf(i)],
-          size / 2,
-          w < 720 ? 10 : 14,
-        ]);
-    let available = w < 720 ? 2 : 3;
-    const showNames =
-      byId(focusId).r * px >= (w < 720 ? (mode.selected ? 98 : 150) : 190);
+      if (i >= 0) boxes.push([...visible[i], size / 2, w < 720 ? 10 : 14]);
+
+    const showNames = byId(focusId).r * px > Math.min(w, h) * 0.62;
     buttons.forEach((button, j) => {
       const k = shortcuts[j];
       button.hidden = k < 0;
       if (k < 0) return;
-      const [x, y] = visible[clearPaths.indexOf(k)];
+      const [x, y] = visible[k];
       const label = button.firstElementChild as HTMLElement;
-      const halfWidth = 10 + (label.textContent?.length ?? 0) * 3.35;
+      const halfWidth = 12 + (label.textContent?.length ?? 0) * 3.55;
       const yName = y - Math.max(15, ring * 0.81) - 11;
       // Skip the target directly below this caption.
       const clear =
         showNames &&
-        available > 0 &&
         fitsName(
           x,
           yName,
@@ -750,7 +888,6 @@ export function createView(
       if (label.hidden === clear) label.hidden = !clear;
       if (clear) {
         boxes.push([x, yName, halfWidth, 11]);
-        available--;
       }
       button.style.transform =
         "translate(" +
@@ -904,6 +1041,48 @@ export function createView(
         entry.buildings = city(i, hubs);
         entry.buildings.material = light.facades;
         entry.animate = activity(entry.buildings, i, hubs);
+        if (i.company.id === "SPCX") {
+          const site = entry.buildings;
+          import("three/examples/jsm/loaders/GLTFLoader.js")
+            .then(({ GLTFLoader }) =>
+              new GLTFLoader().loadAsync("./models/Starbase.glb"),
+            )
+            .then(({ scene: model }) => {
+              if (controller.signal.aborted) {
+                remove(model);
+                return;
+              }
+              const skins = [
+                ["ShipSkin", "Starship"],
+                ["BoosterSkin", "Super Heavy"],
+              ].map(([skin, part]) => [
+                model.getObjectByName(skin),
+                site.getObjectByName(part),
+              ]);
+              const tower = model.getObjectByName("TowerTrim");
+              if (
+                !tower ||
+                !skins.every(
+                  ([skin, part]) =>
+                    skin instanceof T.Mesh && part instanceof T.Mesh,
+                )
+              ) {
+                remove(model);
+                return;
+              }
+              for (const [skin, part] of skins) {
+                if (!(skin instanceof T.Mesh && part instanceof T.Mesh))
+                  continue;
+                part.geometry.dispose();
+                part.geometry = skin.geometry;
+                part.material = skin.material;
+                part.userData.blender = true;
+              }
+              site.add(tower);
+              dirty = shadowDirty = true;
+            })
+            .catch(() => console.warn("Using built-in Starbase shapes"));
+        }
         group.add(entry.buildings);
       }
 
@@ -914,6 +1093,9 @@ export function createView(
       const focus = routeIDs.includes(i.company.id);
       const active = mode.selected === i.company.id;
       const campus = entry.buildings;
+      if (campus && (active || campus.userData.open === -2)) {
+        openBlock(campus, active && showcases.size ? -2 : -1);
+      }
       if (
         active &&
         campus?.visible &&
@@ -1028,37 +1210,85 @@ export function createView(
     if (!mode.selected)
       for (const [x, y, width, height] of boxes)
         occupied.push([x, y - height / 2, width / 2, height / 2]);
-    portrait.hidden =
-      launchStart !== null || mode.district !== -1 || !people[mode.selected];
-    if (!portrait.hidden) {
-      const i = byId(mode.selected);
-      const [u, v] = turn(
-        employeeLayer.childElementCount
-          ? w < 720
-            ? [1.92, 3.95]
-            : [3.19, 2.78]
-          : [2.06, 2.25],
-        facing(i),
-      );
-      const [x, y] = project(
-        i.x + (u * i.r) / 5,
-        i.r * 0.09,
-        i.z + (v * i.r) / 5,
-      );
-      occupied.push([
-        x + (w < 720 ? 16 : 18),
-        y - (w < 720 ? 10 : 30),
-        w < 720 ? 47 : 59,
-        w < 720 ? 33 : 48,
-      ]);
+    const showLeaders =
+      mode.selected && !mode.chain && mode.district < 0 && launchStart === null;
+    const leaderPins = Array.from(leaders.children) as HTMLButtonElement[];
+    const leaderSlugs = (people[mode.selected] ?? []).map((p) =>
+      p.photo.split("/").pop()!,
+    );
+    leaderPins.forEach((portrait, index) => {
+      portrait.hidden = true;
+      crew?.place(leaderSlugs[index], null);
+      portrait.classList.remove("live");
+      if (!showLeaders) return;
+      const i = byId(mode.selected),
+        unit = siteUnit(i);
+      const compact = w < 720,
+        half = compact ? 45 : 58,
+        tall = compact ? 66 : 92;
+      const edge = !mode.panel || compact ? w : w - Math.min(408, w * 0.39);
+      const bottom = mode.panel && compact ? h * 0.5 : h;
+      const step = (2 * half + 6) / (unit * px);
+      const across = Math.max(1, Math.floor(5.3 / step) + 1);
+      const row = Math.floor(index / across);
+      const length = Math.min(across, leaderPins.length - row * across);
+      const shift = ((index % across) - (length - 1) / 2) * step;
+      const standAt: Pt = [
+        shift + Math.min(1.85, 2.6 - ((length - 1) * step) / 2),
+        3.12,
+      ];
+      const [u, v] = turn(standAt, facing(i));
+      const [x, base] = project(i.x + u * unit, ground * unit, i.z + v * unit);
+      const y = base - row * (tall + 6);
+      if (
+        y > bottom ||
+        !fitsName(x, y - tall / 2, half, edge, 48 + tall / 2, occupied)
+      )
+        return;
+      portrait.hidden = false;
+      // The 3D leader stands on this marker; the flat picture steps aside.
+      if (crew?.has(leaderSlugs[index])) {
+        crew.place(leaderSlugs[index], [standAt[0], standAt[1] - row * 1.0]);
+        portrait.classList.add("live");
+      }
       portrait.style.transform =
         "translate(" +
         Math.round(x) +
         "px," +
         Math.round(y) +
         "px) translate(-50%,-100%)";
+      occupied.push([x, y - tall / 2, half, tall / 2]);
+    });
+    guestPin.hidden = true;
+    guestPin.classList.remove("live");
+    if (mode.guestSlug) crew?.place(mode.guestSlug, null);
+    if (
+      mode.guest &&
+      mode.selected &&
+      mode.district < 0 &&
+      launchStart === null &&
+      !mode.chain
+    ) {
+      const i = byId(mode.selected),
+        unit = siteUnit(i);
+      const [u, v] = turn([-2.65, 2.82], facing(i));
+      const [x, y] = project(i.x + u * unit, ground * unit, i.z + v * unit);
+      if (i.r * px > 110 && fitsName(x, y - 29, 53, w, 78, occupied) && y < h) {
+        guestPin.hidden = false;
+        if (mode.guestSlug && crew?.has(mode.guestSlug)) {
+          crew.place(mode.guestSlug, [-2.65, 2.82]);
+          guestPin.classList.add("live");
+        }
+        guestPin.style.transform =
+          "translate(" +
+          Math.round(x) +
+          "px," +
+          Math.round(y) +
+          "px) translate(-50%,-100%)";
+        occupied.push([x, y - 29, 53, 31]);
+      }
     }
-    // A shared address gets one name, with departments taking priority.
+    // Prioritize brands and departments, then reveal more names as space permits.
     const campusId = campusInView();
     const selectedCampus = campusId && byId(campusId);
     const phone = w < 720;
@@ -1070,24 +1300,53 @@ export function createView(
       selectedCampus.r * px >= (phone ? 65 : 98)
     ) {
       const i = selectedCampus,
-        unit = i.r / 5;
-      const addresses = plan(i);
+        unit = siteUnit(i);
+      const { addresses, coords, pitch, featured } = campusPlan(i);
       const names = areasFor(i.company);
-      const order =
-        hovered >= 0 ? [hovered, ...addresses.keys()] : addresses.keys();
+      const order = new Set([
+        hovered,
+        2,
+        ...featured.filter((j) => addresses.get(j)! < lots.length),
+        0,
+        1,
+        3,
+        ...featured,
+        ...addresses.keys(),
+      ]);
       for (const j of order) {
         const k = addresses.get(j);
         if (
           k === undefined ||
-          (phone && j >= 4 && hovered !== j && unit * px < 50) ||
+          (phone &&
+            j >= 4 &&
+            !featured.includes(j) &&
+            hovered !== j &&
+            unit * px < 50) ||
           shown.has(k) ||
           mode.district === j ||
           (mode.district >= 0 && hovered !== j)
         )
           continue;
-        const [u, v] = turn(lots[k], facing(i));
+        if (
+          k >= lots.length &&
+          hovered !== j &&
+          unit * px * pitch < 51 &&
+          (phone ||
+            !featured.includes(j) ||
+            i.company.divisions.includes(names[j]))
+        )
+          continue;
+        const [u, v] = turn(coords[k], facing(i));
         const height =
-          k === 5 ? 2.45 : k === 3 || k === 4 ? 1.13 : k >= 6 ? 0.56 : 0.77;
+          k >= lots.length
+            ? 0.08
+            : k === 5
+              ? 2.45
+              : k === 3 || k === 4
+                ? 1.13
+                : k >= 6
+                  ? 0.56
+                  : 0.77;
         const [x, base] = project(
           i.x + u * unit,
           (ground + height) * unit,
@@ -1102,9 +1361,15 @@ export function createView(
           (phone ? 7 : 10) + label.length * (phone ? 2.95 : 3.45),
         );
         const mid = y - (phone ? 14 : 17);
-        if (mid > h) continue;
-        const offset = [0, -32, 32].find(d =>
-          mid + d < h - 12 && fitsName(x, mid + d, half, w, phone ? 54 : 60, occupied)
+        const panelRight =
+          mode.panel && !phone ? w - Math.min(408, w * 0.39) : w;
+        const panelBottom = mode.panel && phone ? h * 0.5 : h;
+        if (mid > panelBottom || x - half < 0 || x + half > panelRight)
+          continue;
+        const offset = (phone ? [0, -32, -64, 32] : [0, -32, 32]).find(
+          (d) =>
+            mid + d < panelBottom - 12 &&
+            fitsName(x, mid + d, half, panelRight, phone ? 54 : 60, occupied),
         );
         if (offset === undefined) continue;
         const cy = mid + offset;
@@ -1169,6 +1434,29 @@ export function createView(
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
     if (!w || !h || document.hidden) return;
+    const star = mode.selected === "SPCX";
+    const elapsed =
+      launchStart === null
+        ? 0
+        : Math.max(0, ((pausedAt ?? now) - launchStart) / 1000);
+    const time = star ? showTime(elapsed, period) : elapsed;
+    const ambient =
+      backgroundStart === null || reduced
+        ? 0
+        : showTime((now - backgroundStart) / 1000, period);
+    if (star && launchStart !== null) {
+      const shot = mission(time);
+      if (shot.view !== flightView) {
+        flightView = shot.view;
+        aimAt(mode);
+      }
+      const tick = Math.floor((elapsed % period) * 5);
+      if (lastTick !== tick) {
+        lastTick = tick;
+        report?.(shot.label);
+        notify?.(elapsed % period);
+      }
+    }
     let changed = false;
     const speed = reduced ? 1 : 1 - Math.exp(-Math.min(now - prev, 55) * 0.013);
     for (const key of Object.keys(aim) as (keyof typeof aim)[]) {
@@ -1182,7 +1470,7 @@ export function createView(
     if (
       !changed &&
       !dirty &&
-      ((reduced && !changing && launchStart === null) ||
+      ((reduced && launchStart === null && (!changing || now - prev < 1000)) ||
         now - prev < (cam.span > 115 ? 120 : 40) ||
         !renderer)
     )
@@ -1225,13 +1513,13 @@ export function createView(
           Math.round(cam.x / 40) * 40,
         z = ((k * 9.75) % 28) - 14 + Math.round(cam.z / 28) * 28;
       b.visible =
+        !(star && launchStart !== null) &&
         !islands.some((i) => Math.hypot(x - i.x, z - i.z) < i.outer + 0.51) &&
         cam.span < 75;
       b.position.set(x, 0.018, z);
       b.rotation.y = dir > 0 ? 0 : Math.PI;
     });
-    const elapsed = launchStart === null ? 0 : (now - launchStart) / 1000;
-    if (launchStart !== null) {
+    if (!star && launchStart !== null) {
       if (elapsed > 8.3) finish();
       else
         report?.(
@@ -1247,10 +1535,25 @@ export function createView(
         entry.group.visible &&
         entry.buildings?.visible &&
         (entry.i.r * px > 37 || entry.i.company.id === mode.selected)
-      )
-        entry.animate?.(t, entry.i.company.id === mode.selected ? elapsed : 0);
+      ) {
+        const isPad = entry.i.company.id === "SPCX";
+        const inspecting = star && mode.district === 2;
+        entry.animate?.(
+          t,
+          isPad && !inspecting
+            ? ambient
+            : entry.i.company.id === mode.selected
+              ? time
+              : 0,
+        );
+        if (isPad && !inspecting) {
+          const sky = entry.buildings.getObjectByName("Starbase sky");
+          if (sky) sky.visible = false;
+        }
+      }
     }
     updateWorkers(t);
+    updateCast(t);
     room?.update(t);
     if (shadowDirty) {
       renderer.shadowMap.enabled = cam.span < 80;
@@ -1258,6 +1561,15 @@ export function createView(
       shadowDirty = false;
     }
     renderer.render(scene, camera);
+    if (star && mode.district === 2 && launchStart !== null)
+      inSpace.render(
+        renderer,
+        stage.get("SPCX")?.buildings?.getObjectByName("Starship"),
+        time,
+        elapsed % period,
+        w,
+        h,
+      );
   }
   raf = requestAnimationFrame(frame);
   return {
@@ -1266,11 +1578,56 @@ export function createView(
       light.choose(v);
       dirty = true;
     },
-    launch(cb: (label: string) => void) {
+    stopMission() {
+      backgroundStart = null;
+      finish();
+      aimAt(mode);
+    },
+    changeInterval(seconds: number) {
+      const now = pausedAt ?? performance.now();
+      if (launchStart !== null && mode.selected === "SPCX") {
+        const phase = showTime((now - launchStart) / 1000, period);
+        launchStart = now - clockTime(phase, seconds) * 1000;
+        backgroundStart = launchStart;
+        lastTick = -1;
+      }
+      period = seconds;
+      dirty = true;
+    },
+    pauseMission(paused: boolean) {
+      if (launchStart === null) return;
+      const now = performance.now();
+      if (paused) pausedAt = now;
+      else if (pausedAt !== null) {
+        launchStart += now - pausedAt;
+        backgroundStart = launchStart;
+        pausedAt = null;
+      }
+      dirty = true;
+    },
+    seekMission(seconds: number) {
+      if (launchStart === null) return;
+      launchStart = (pausedAt ?? performance.now()) - seconds * 1000;
+      backgroundStart = launchStart;
+      lastTick = -1;
+      dirty = true;
+    },
+    launch(
+      cb: (label: string) => void,
+      seconds = 300,
+      onTick?: (t: number) => void,
+    ) {
       if (!renderer || !isSpace(mode.selected) || launchStart !== null) return;
       launchStart = performance.now();
       report = cb;
-      cb("T − 2");
+      if (mode.selected === "SPCX") {
+        period = seconds;
+        if (backgroundStart !== null && onTick && !reduced)
+          launchStart = backgroundStart;
+        backgroundStart = launchStart;
+      }
+      notify = onTick;
+      cb(mode.selected === "SPCX" ? mission(0).label : "T − 2");
       dirty = true;
     },
     zoom: (f: number) => zoom(f),
@@ -1287,9 +1644,11 @@ export function createView(
       controller.abort();
       resizeObserver.disconnect();
       canvas.removeEventListener("webglcontextlost", fallback);
+      crew?.dispose();
       for (const crowd of pool.values()) if (!crowd.g.parent) remove(crowd.g);
       teamObserver.disconnect();
       pool.clear();
+      remove(inSpace.scene);
       remove(scene);
       sun.shadow.dispose();
       renderer?.dispose();

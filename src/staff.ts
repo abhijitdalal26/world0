@@ -1,3 +1,4 @@
+import { siteUnit } from "./layout";
 import { teamFor } from "./team";
 import * as T from "three";
 import { Model, ground, facing } from "./terrain";
@@ -77,10 +78,12 @@ export function staff(i: Island) {
     guide = crew(g, i.company.id),
     rand = random(i.seed);
   g.rotation.y = facing(i);
-  g.scale.setScalar(i.r / 5);
+  g.scale.setScalar(siteUnit(i));
   g.position.set(i.x, 0, i.z);
-  const count = Math.round(
-    10 + 14 * Math.log10(1 + (i.company.people ?? 0) / 10000),
+  const guides = teamFor(i.company.id).length;
+  const count = Math.max(
+    guides,
+    Math.round(10 + 14 * Math.log10(1 + (i.company.people ?? 0) / 10000)),
   );
   const feet = new Model();
   feet.box(0, -0.061, 0, 0.057, 0.123, 0.055, ink);
@@ -104,34 +107,35 @@ export function staff(i: Island) {
     batch(worker(1), Math.floor(count / 2), "Couriers"),
   ];
   const boots = batch(legs, count * 2, "Footsteps");
-  const seats = batch(worker(2), 2, "Laptop garden");
+  const factory = isPlant(i);
+  const seatCount = Math.max(1, Math.round(count / (factory ? 13 : 8)));
+  const seats = batch(worker(2), seatCount, "Laptop garden");
   const hands = batch(
     new T.Mesh(
       new T.BoxGeometry(0.043, 0.024, 0.05),
       new T.MeshLambertMaterial({ color: 0xffcf99 }),
     ),
-    4,
+    seatCount * 2,
     "Typing",
   );
-  const factory = isPlant(i);
   const o = new T.Object3D();
   // Local chest positions for picking the anonymous crowd without a scene raycast.
-  const targets = Array.from({ length: count + 2 }, () => new T.Vector3());
-  const guides = teamFor(i.company.id).length;
+  const targets = Array.from(
+    { length: count + seatCount },
+    () => new T.Vector3(),
+  );
+  let lastTime: number | undefined;
+  const stride = 20.08 / count;
   const paths = Array.from({ length: count }, (_, k) => {
-    // Four short, independent routes around the laptop garden.
-    const front = guides && k < 4;
-    const lane = front ? [2, 2, 3, 6][k] : k % 7;
-    const along = lane < 3;
-    const line = [-1.916, 0.55, 1.949, -2.453, -0.764, 0.764, 2.453][lane];
+    // Stagger walkers along a continuous footpath. Everyone keeps a
+    // personal stretch of path so a paused worker cannot cause a pile-up.
+
     return {
-      along,
-      line,
-      offset: rand() * 8,
-      speed: 0.26 + rand() * 0.22,
-      scale: front ? 1.19 : 0.74 + rand() * 0.16,
+      start: (k * stride + 1.2) % 20.08,
+      speed: 0.65 + rand() * 0.22,
+      scale: Math.min(k < guides ? 0.85 : 0.72 + rand() * 0.08, stride / 0.43),
       phase: rand() * 6.28,
-      stoppedAt: -1,
+      stopped: false,
       paused: 0,
     };
   });
@@ -140,26 +144,62 @@ export function staff(i: Island) {
     targets,
     update(t: number, hold = -1) {
       guide?.(t);
-      paths.forEach(({ along, line, offset, speed, scale, phase }, k) => {
+      // Queue behind a stopped worker. A little slack between neighbors
+      // lets the rest of the ring move, without overtaking or snapping on release.
+      const dt = lastTime === undefined ? 0 : Math.max(0, t - lastTime);
+      lastTime = t;
+      let front = 0;
+      for (let k = 0; k < count; k++) {
         const path = paths[k];
-        if (hold === k && path.stoppedAt < 0) path.stoppedAt = t;
-        if (hold !== k && path.stoppedAt >= 0) {
-          path.paused += t - path.stoppedAt;
-          path.stoppedAt = -1;
-        }
-        const clock = (path.stoppedAt < 0 ? t : path.stoppedAt) - path.paused;
-        const patrol = guides && k < 4;
-        const length = patrol ? (k < 2 ? 0.54 : 1.05) : 4;
-        const u = (offset + clock * speed) % (2 * length),
-          d = u < length ? 1 : -1,
-          v =
-            (patrol ? (k < 2 ? (k === 0 ? -1.53 : 1.53) : 1.48) : 0) +
-            length / 2 -
-            Math.abs(u - length);
-        const a = along ? v : line,
-          z = along ? line : v;
-        const step = Math.sin(clock * speed * 22 + phase);
-        const yaw = along ? (d * Math.PI) / 2 : d < 0 ? Math.PI : 0;
+        if (path.stopped) path.paused += dt;
+        path.stopped = k === hold;
+        if (path.paused > paths[front].paused) front = k;
+      }
+      const slack = (stride * 0.17) / 0.29;
+      for (let j = 1; j < count; j++) {
+        const k = (front - j + count) % count;
+        paths[k].paused = Math.max(
+          paths[k].paused,
+          paths[(k + 1) % count].paused - slack,
+        );
+      }
+      paths.forEach(({ start, speed, scale, phase, paused }, k) => {
+        const clock = t - paused;
+        // Each person follows the promenade rather than pacing in place.
+        const distance =
+          (start +
+            clock * 0.29 +
+            stride * 0.085 * Math.sin(clock * speed + phase) +
+            20.08) %
+          20.08;
+        const xEnd = 5.18,
+          back = 10.04,
+          west = 15.22;
+        const a =
+          distance < xEnd
+            ? -2.59 + distance
+            : distance < back
+              ? 2.59
+              : distance < west
+                ? 2.59 - (distance - back)
+                : -2.59;
+        const z =
+          distance < xEnd
+            ? 2.43
+            : distance < back
+              ? 2.43 - (distance - xEnd)
+              : distance < west
+                ? -2.43
+                : -2.43 + (distance - west);
+        const yaw =
+          distance < xEnd
+            ? Math.PI / 2
+            : distance < back
+              ? Math.PI
+              : distance < west
+                ? -Math.PI / 2
+                : 0;
+        const step = Math.sin(clock * 7 + phase);
         const y = ground + 0.044 + 0.008 * Math.abs(step);
         o.scale.setScalar(scale);
         targets[k].set(a, y + 0.23 * scale, z);
@@ -170,24 +210,26 @@ export function staff(i: Island) {
         for (let j = 0; j < 2; j++) {
           const side = (j - 0.5) * 0.077 * scale;
           o.position.set(
-            a + (along ? 0 : d * side),
+            a + Math.cos(yaw) * side,
             y + 0.134 * scale,
-            z - (along ? d * side : 0),
+            z - Math.sin(yaw) * side,
           );
           o.rotation.set((j ? 1 : -1) * step * 0.52, yaw, 0, "YXZ");
           o.updateMatrix();
           boots.setMatrixAt(k * 2 + j, o.matrix);
         }
       });
-      // The walking lanes stay clear of the desks on the fountain lawn.
-      for (let k = 0; k < 2; k++) {
-        const s = k ? 1 : -1;
-        const x = s * 0.55,
-          z = factory ? 1.68 : 1.21,
-          y = ground + (factory ? 0.04 : 0.069);
+      // The walking lanes stay clear of the desks at the waterfront.
+      const perSide = Math.ceil(seatCount / 2);
+      const scale = Math.min(0.8, 1.9 / perSide);
+      for (let k = 0; k < seatCount; k++) {
+        const s = k % 2 ? 1 : -1;
+        const x = s * 1.98,
+          z = 3.035 + (Math.floor(k / 2) - (perSide - 1) / 2) * 0.49 * scale,
+          y = ground + 0.045;
         const yaw = -s * 0.62;
-        o.scale.setScalar(1);
-        targets[count + k].set(x, y + 0.225, z);
+        o.scale.setScalar(scale);
+        targets[count + k].set(x, y + 0.225 * scale, z);
         o.position.set(x, y, z);
         o.rotation.set(0, yaw, 0);
         o.updateMatrix();
@@ -195,9 +237,9 @@ export function staff(i: Island) {
         for (let j = 0; j < 2; j++) {
           const dx = (j - 0.5) * 0.111;
           o.position.set(
-            x + dx * Math.cos(yaw) + 0.128 * Math.sin(yaw),
-            y + 0.176 + 0.012 * Math.sin(t * (6.4 + k) + 3 * j + k),
-            z + 0.128 * Math.cos(yaw) - dx * Math.sin(yaw),
+            x + scale * (dx * Math.cos(yaw) + 0.128 * Math.sin(yaw)),
+            y + scale * (0.176 + 0.012 * Math.sin(t * (6.4 + k) + 3 * j + k)),
+            z + scale * (0.128 * Math.cos(yaw) - dx * Math.sin(yaw)),
           );
           o.updateMatrix();
           hands.setMatrixAt(k * 2 + j, o.matrix);

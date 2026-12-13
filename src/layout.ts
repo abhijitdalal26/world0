@@ -1,4 +1,4 @@
-import { campusUnits } from "./campus";
+import { campusUnits, breadth } from "./campus";
 export type Metric = "revenue" | "people" | "value";
 export interface Company {
   id: string;
@@ -10,6 +10,13 @@ export interface Company {
   divisions: string[];
   products?: string[];
   productSource?: string;
+  blurb?: {
+    intro: string;
+    detail?: string | null;
+    title: string;
+    url: string;
+    checked: string;
+  };
   revenue: number | null;
   people: number | null;
   value: number;
@@ -30,7 +37,10 @@ export type World = {
   sources: Record<string, string>;
 };
 export type Pt = [number, number];
+// Use extra land for streets and exhibit space instead of inflating buildings.
+export const siteUnit = (i: Island) => i.r / (i.siteRadius ?? 5);
 export type Island = {
+  siteRadius?: number;
   company: Company;
   points: Pt[];
   r: number;
@@ -182,6 +192,16 @@ export function layout(
             (rand() - 0.5) * 0.04;
           return [rho * Math.cos(angle), rho * Math.sin(angle)];
         });
+        // Keep the pedestrian ring and gallery on dry ground. Fill only
+        // deep inlets, then normalize again to preserve the area score.
+        if (campus) {
+          const floor = 0.925 * Math.sqrt(area(hull) / Math.PI);
+          for (const point of hull) {
+            const scale = Math.max(1, floor / Math.hypot(...point));
+            point[0] *= scale;
+            point[1] *= scale;
+          }
+        }
         const mult = r * Math.sqrt(Math.PI / area(hull));
         const points = hull.map(([x, z]) => [x * mult, z * mult] as Pt);
         let [x, z] = capital[j] ?? [0, 0];
@@ -195,6 +215,7 @@ export function layout(
           x,
           z,
           points,
+          siteRadius: campus ? 5 * Math.sqrt(breadth(company)) : 5,
           company,
           r,
           seed,

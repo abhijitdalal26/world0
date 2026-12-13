@@ -11,10 +11,11 @@ out.parent.mkdir(exist_ok=True)
 world = json.loads((dist / "world.json").read_text(encoding="utf8"))
 html = (dist / "index.html").read_text(encoding="utf8")
 files = {"index.html", "atlas.svg", "world.json","exploration.mp3","CREDITS.txt"}
-files.update("models/"+name+".glb" for name in ["Volt","AmazonSpheres","GigaTexas","BayView","SalesforceTower"])
+files.update("models/"+name+".glb" for name in ["Satellite","Starbase","Volt","AmazonSpheres","GigaTexas","BayView","SalesforceTower"])
 roster=json.loads((base/"src/leadership.json").read_text(encoding="utf8"))
 for line in [*roster["people"].values(),roster["hosts"]]:
     files.update(person["photo"].replace("portraits/", "figures/")+".png" for person in line)
+files.update("models/figures/" + p.name for p in (dist / "models/figures").glob("*.glb"))
 files.add("elon-marker.png")
 files.update(["models/ApplePark.glb","models/NvidiaCampus.glb"])
 files.update(name+".png" for name in "satya jensen sam mark sundar jeff bill dario tim john".split())

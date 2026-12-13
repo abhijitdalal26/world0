@@ -19,6 +19,7 @@ test("A catalog overview adapts to missing headcount and refreshed examples", ()
   const c = {
     ...companies[0],
     id: "EXAMPLE",
+    blurb: undefined,
     about: "IT consulting",
     people: null,
     products: ["Software support"],

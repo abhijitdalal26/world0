@@ -43,15 +43,26 @@ export function intensity(c: Company) {
     return 1.3;
   return 1;
 }
+// Diminishing returns keep long catalogs of related models from dominating.
+// Aliases are search terms, so they do not earn additional space.
+export function breadth(c: Company) {
+  const distinct = new Set(
+    [...c.divisions, ...(c.products ?? []), ...facilities(c.id)]
+      .map((name) => name.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  return 1 + 0.12 * Math.log2(1 + distinct.size);
+}
 export function campusUnits(c: Company) {
   // Compress outliers while keeping differences legible in the default map.
   const score = (ratio: number) => ratio ** 0.8;
   const value = score(c.value / 1e12);
   return (
     intensity(c) *
-    (0.5 * value +
+    breadth(c) *
+    (0.6 * value +
       0.25 * (c.people ? score(c.people / 180000) : value) +
-      0.25 * (c.revenue ? score(c.revenue / 3e11) : value))
+      0.15 * (c.revenue ? score(c.revenue / 3e11) : value))
   );
 }
 type Site = {
@@ -64,7 +75,8 @@ type Site = {
 const sites: Record<string, Site> = {
   KEP: {
     name: "Headquarters",
-    summary: "This illustrative grid campus brings together electricity distribution, operations and field support.",
+    summary:
+      "This illustrative grid campus brings together electricity distribution, operations and field support.",
     notes: [
       "The substation connects transmission lines to local distribution. Transformers step the voltage down before electricity reaches customers.",
       "The control room illustrates how operators monitor the grid and coordinate a response to outages.",
@@ -142,7 +154,7 @@ const sites: Record<string, Site> = {
     notes: [
       "Tall bays give production teams room to assemble and inspect large flight hardware indoors.",
       "Satellite engineers work on the spacecraft and ground hardware behind the broadband network.",
-      "The tower and outdoor apron mark the launch area. The large open space around it distinguishes this district from the production halls.",
+      "Watch Super Heavy and Starship separate, return and meet the tower arms. This imagined reuse cycle compresses distance and time. It is an illustration, not a live flight or operational schedule.",
     ],
   },
   AAPL: {
@@ -237,7 +249,7 @@ export const siteFor = (c: Company): Site =>
       ". This campus is a symbolic grouping of activities.",
   };
 // Three map anchors plus the landmark stay stable across data refreshes.
-// Additional places appear on the product floor, searchable without a limit.
+// Extra places get individual addresses along the campus streets.
 const cache = new WeakMap<Company, string[]>();
 export function areasFor(c: Company) {
   const existing = cache.get(c);
@@ -265,7 +277,19 @@ export function areasFor(c: Company) {
   cache.set(c, places);
   return places;
 }
+// Reuse the canonical place names, including when a product and brand coincide.
+export function groupPlaces(c: Company) {
+  const labels = new Set(
+    [...(c.aliases ?? []), ...c.divisions].map((label) => label.toLowerCase()),
+  );
+  return areasFor(c).flatMap((name, index) =>
+    labels.has(name.toLowerCase()) ? [{ name, index }] : [],
+  );
+}
+
 const detail: Record<string, string> = {
+  xAI: "The AI team behind Grok develops models and tools for conversation, research and coding.",
+  Grok: "Grok is an AI assistant developed by xAI. Its tools include conversational search and help with code.",
   Powerwall:
     "A home battery stores electricity for later use, including backup power during outages.",
   "Powerwall 3":

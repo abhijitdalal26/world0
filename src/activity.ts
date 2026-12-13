@@ -1,3 +1,4 @@
+import { starbase } from "./starbase";
 import { vehicle as buildVehicle } from "./vehicles";
 import { isSpace, isPlant, cloudSide } from "./industry";
 import * as T from "three";
@@ -241,7 +242,8 @@ export function activity(parent: T.Mesh, i: Island, hubs: number[][]) {
       });
     });
   }
-  const launch = isSpace(id) ? pad(parent, id === "BLUEORIGIN") : null;
+  const launch =
+    id === "SPCX" ? starbase(parent) : isSpace(id) ? pad(parent, true) : null;
   launch?.(0);
   return (t: number, elapsed: number) => {
     for (const job of jobs) job(t);

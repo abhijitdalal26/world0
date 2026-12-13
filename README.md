@@ -10,10 +10,10 @@ World0 (pronounced *World Zero*) turns more than 400 companies into a 3D archipe
 
 ## Try a first trip
 
-1. Press `/` and search for **ASML**. Open **Products & activities** and choose **YieldStar 500** to see how chipmakers check wafer alignment.
+1. Press `/` and search for **ASML**. Open **Explore the island** and choose **YieldStar 500** to see how chipmakers check wafer alignment.
 2. Search for **Powerwall** to visit Tesla's energy business. Use **More** on the company overview to read about its other work.
-3. Open **Supply chains** and choose a route. The source link explains the relationship behind it.
-4. Choose **Compare** to put two companies side by side. Use the minimap to return to the world view.
+3. Open **Business connections** and choose a route. The source link explains the relationship behind it.
+4. Select a company to discover its divisions, products and people. Use the minimap to return to the world view.
 
 ## How the map works
 
@@ -40,23 +40,38 @@ Use `npm run dev` for frontend editing. This Vite-only mode reads the saved snap
 
 Zoom in to reveal campus workers without opening an island. At close range, the nearest campus shows up to three employee names on desktop or two on phones. Select a name or a ring beneath a worker to read the profile. These are generic figures with profile shortcuts. The map does not track anyone’s location or activity.
 
-Open the floating menu for Companies, Supply chains, Compare, the map guide and the data date. Choose **Immersive mode** to hide labels and panels while you pan and zoom. Use the eye button or press Escape to restore controls.
+Open the floating menu for Companies, Business connections, the map guide and the data date. Choose **Immersive mode** to hide labels and panels while you pan and zoom. Use the eye button or press Escape to restore controls.
 
 - Start in Technology. Choose a sector or World view to travel. Search with / and select a company, brand or product. Arrow keys pan the focused map. Shift-drag rotates it.
-- Campus is the default. Its area score blends ratios raised to 0.8 for valuation relative to $1T (50%), employee count relative to 180,000 (25%) and revenue relative to $300B (25%). The valuation term substitutes for each missing input. Apply a land factor of 1, 1.3, 1.8 or 2.5 according to activity in `src/campus.ts`. These choices model space needs and are not measurements. Ranking, search and hover use valuation on this layer.
-- Revenue, Employees and Valuation each use one uncompressed measure. Each polygon is normalized by the shoelace formula. Sizes are comparable within the same layer and camera zoom. Use Compare for precise numbers. Small companies can be found through Companies.
+- Every island uses the same sizing model. Its area score blends ratios raised to 0.8 for valuation relative to $1T (60%), employee count relative to 180,000 (25%) and revenue relative to $300B (15%). The valuation term substitutes for each missing input. Apply a land factor of 1, 1.3, 1.8 or 2.5 according to activity in `src/campus.ts`. Multiply by 1 + 0.12 × log₂(1 + N), where N counts distinct product, division and facility names, excluding search aliases. The result illustrates space needs. Ranking, search and hover use valuation. View financial figures in company profiles.
 - Open a country, then choose a campus landmark or workplace. Select the compass for zoom and rotation controls. The minimap tracks the camera. Cities, staff, routes and workplaces are illustrative. Department names can represent products, subsidiaries or typical business functions. None of these illustrations discloses real work locations or departmental headcounts.
-- Supply chains displays one connection at a time. Sea paths route around islands. Air paths arc directly between companies. Either vehicle is an illustration of direction. Select a relationship to follow it and read the source. Lines represent documented supply, service and technology partnerships. They are not live freight positions or contractual volumes.
+- Business connections shows one connection at a time. Sea paths route around islands. Air paths arc directly between companies. Either vehicle is an illustration of direction. Select a relationship to follow it and read the source. Lines represent documented supply, service and technology partnerships. They are not live freight positions or contractual volumes.
 
 ## Product catalog and atmosphere
 
-Use the global search or the Products & activities drawer. Zoom into a campus to see the facilities along its streets. Hover over a facility to identify it or tap to focus the camera. Try Claude Code at Anthropic or the maintenance depot at KEPCO. Zoom out, press Escape or use the back button to return to the island. Product previews share a waterfront display pier. The buildings and their locations are illustrative. Pale shallows group companies by sector in the world view. Add any number of names per company ID in `scripts/products.json`. Update `scripts/product-sources.json` when a reference is available. `python scripts/refresh.py --cached` rebuilds the local snapshot. Product lists are manually selected, include brands, services and projects, and are not inventories of currently sold SKUs. Company references provide context, not item-by-item validation. Model families and software screens are illustrative.
+Use the global search or the Explore the island drawer. Zoom into a campus to see the facilities along its streets. Hover over a facility to identify it or tap to focus the camera. Try Claude Code at Anthropic or the maintenance depot at KEPCO. Zoom out, press Escape or use the back button to return to the island. Additional products occupy separate plots on either side of the campus. Select one to inspect it in place. Select a named worker on the island to view their profile. The buildings and their locations are illustrative. Pale shallows group companies by sector in the world view. Add any number of names per company ID in `scripts/products.json`. Update `scripts/product-sources.json` when a reference is available. `python scripts/refresh.py --cached` rebuilds the local snapshot. Product lists are manually selected, include brands, services and projects, and are not inventories of currently sold SKUs. Company references provide context, not item-by-item validation. Model families and software screens are illustrative.
 
-The sun button controls the 20-minute lighting cycle and individual presets. New sessions start in daylight. The satellite fades in above a camera span of 115, outside inspections and overhead mode.
+New sessions start in daylight and cycle through sunset, night and dawn every 20 minutes. The clock menu lets visitors hold a preset or restart Auto. The selected island keeps a common viewing angle and fills a share of the frame based on its relative radius. The satellite fades in above a camera span of 115, outside inspections and overhead mode.
+
+## Company overview
+
+Select an island for a short introduction, founding history where available, products and scale. Expand the annual figures to see the reporting currency, year and source. Segment rows appear only when they add up to annual revenue within rounding tolerance. The trailing 12 months can cover a different period.
+
+The Pages workflow checks public metrics daily and caches annual figures from [Stock Analysis](https://stockanalysis.com/) monthly. Run `python scripts/briefs.py` to refresh the annual snapshot, optionally with `--history` for Wikipedia infoboxes. Review history changes before committing, especially for merged companies. Use `--cached` for an offline rebuild. Unavailable reports retain the last usable figures.
+
+## People on the islands
+
+The selected profiles in `src/teamProfiles.json` link to public professional pages and X accounts. The list includes people from company sites, self-described GitHub profiles, the [Cursor community directory](https://cursorcommunity.com/cursor-team) and [EGC Tracker](https://egctracker.com/docs). These are discovery suggestions, not a verified staff register. Review affiliations before updating the file. Search matches optional aliases, names, and X handles. The profile list is independent of the number of markers that fit on screen.
+
+## Guest profiles
+
+On supported islands, select the teal guest portrait or the Guest creator entry in the company panel. Next guest cycles through editorial picks. These creators are not listed as employees. Each card links to the creator's channel or publication.
 
 ## Island activity
 
-Find SpaceX or Blue Origin and select Launch pad, then Start launch. The countdown and flight are replayable visual illustrations. Ambient scenes include delivery vehicles, conveyors, wind turbines, and cloud cooling systems. Reduced motion freezes ambient activity. Launch playback is always opt-in.
+SpaceX runs a fictional Starship reuse cycle on the island. Open Launch pad for a full-screen flight view. Use the on-map flight strip to pause, restart, scrub or jump to the next phase. The settings button controls the repeat interval. Choose a 5, 10 or 15 minute interval. The browser remembers your choice and defaults to 5 minutes. Ascent and recovery play at the same speed across intervals. The extra time is spent following the ship above a stylized planet. The animation clock runs during the visit, independent of real flight schedules. Blue Origin uses Start launch for a separate demonstration. With reduced motion enabled, ambient activity freezes and launch playback waits for Start launch.
+
+The Blender source generator is `scripts/starbase.py`. It writes the editable scene to `output/Starbase.blend` and the three-part web asset to `public/models/Starbase.glb`. Three.js handles motion and provides fallback models during loading. The wide-view satellite is generated by `scripts/satellite.py` and stored in `public/models/Satellite.glb`.
 
 ## Publishing
 
@@ -69,7 +84,7 @@ For a static copy, run `npm run build` followed by `python scripts/package_stati
 The selected universe includes listed groups screened for $100B market cap, $50B trailing sales or 200,000 employees, plus selected regional and industry leaders. It omits some duplicates, controlled businesses and outliers. Screen membership and company identities are curated. No totals should be interpreted as an entire economy. A corporate revenue dollar is different from a dollar of GDP.
 
 - [CompaniesMarketCap](https://companiesmarketcap.com/) supplies public financial and employee data from four CSV exports. The previous snapshot survives a rejected refresh. Domain and source links are local catalogue metadata. Market prices are delayed. Reporting definitions and time windows vary. Earnings refers to pretax earnings.
-- `scripts/refresh.py` records retrieval time, plus specific fallbacks for BNP Paribas and Anthropic based on their disclosures. The map omits missing metrics. Company profiles and the comparison tool show a dash where a comparable figure is unavailable.
+- `scripts/refresh.py` records retrieval time, plus specific fallbacks for BNP Paribas and Anthropic based on their disclosures. Company profiles show a dash where a comparable figure is unavailable.
 - `scripts/companies.txt` and `scripts/extended.json` hold the public selection and descriptive labels. `scripts/private.json` holds selected private companies with dated valuations of at least $10B and individual sources. Dates on directory estimates indicate the listing snapshot. Private figures, ownership, supply connections in `scripts/routes.json` and listing status require manual review. The Valuation layer combines market capitalizations and selected private estimates for scale only.
 - The app uses local company marks from CompaniesLogo via CompaniesMarketCap and website favicons. They remain the property of their owners. Check the original terms before reusing third-party content.
 

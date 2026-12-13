@@ -1,0 +1,192 @@
+.profile .brief {
+  margin: 14px 0 4px;
+  color: #19374a;
+}
+.profile .brief p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0 0 14px;
+  color: #405a6d;
+}
+.brief .origin {
+  border-left: 3px solid #15998d;
+  padding-left: 11px;
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 620;
+  line-height: 1.45;
+}
+.brief .origin small,
+.brief .known h3 {
+  color: #536d7d;
+  font-weight: 600;
+  line-height: 1.35;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.brief .known h3 {
+  margin: 16px 0 6px;
+  font-family: inherit;
+  font-weight: 650;
+}
+.brief .known > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.brief .known button {
+  background: #e9f6f3;
+  border-radius: 8px;
+  color: #086859;
+  font-size: 12px;
+  text-align: left;
+  padding: 6px 9px;
+  line-height: 1.3;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  height: auto;
+}
+.brief .known button:hover {
+  background: #d3ede8;
+}
+.scaleFacts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 16px 0 0;
+  border-block: 1px solid #dce7ed;
+  padding: 13px 0;
+}
+.scaleFacts div {
+  display: grid;
+  gap: 5px;
+}
+.brief .scaleFacts small,
+.brief .asOf {
+  color: #526c80;
+  font-size: 11px;
+}
+.scaleFacts b {
+  font-size: 16px;
+  letter-spacing: -0.45px;
+  line-height: 1.2;
+}
+.brief summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.brief summary::-webkit-details-marker {
+  display: none;
+}
+.brief details[open] > summary svg {
+  transform: rotate(180deg);
+}
+.brief .mix summary {
+  padding: 13px 0;
+  border-bottom: 1px solid #dce7ed;
+}
+.brief .mix summary small {
+  margin-left: auto;
+  font-size: 11px;
+  color: #536d7d;
+}
+.mixBody {
+  padding: 10px 0;
+  border-bottom: 1px solid #dce7ed;
+}
+.mixBar {
+  display: flex;
+  overflow: hidden;
+  border-radius: 5px;
+  height: 12px;
+  gap: 2px;
+  margin: 12px 0;
+}
+.mixLine,
+.mixTotal {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 4px 0;
+}
+.mixLine span,
+.mixTotal span {
+  margin-right: auto;
+}
+.mixLine i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+}
+.mixLine small {
+  font-size: 11px;
+  color: #516a7d;
+  width: 46px;
+  text-align: right;
+  flex: none;
+}
+.mixLine b,
+.mixTotal strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mixTotal.bottom {
+  border-top: 1px solid #dce7ed;
+  padding-top: 10px;
+  margin-top: 8px;
+}
+.brief .credit summary {
+  font-size: 12px;
+  font-weight: 550;
+  color: #587080;
+  padding: 11px 0;
+}
+.brief .credit small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 6px 0;
+  color: #536d7d;
+}
+.profile .brief a {
+  font-size: 12px;
+  display: flex;
+  width: fit-content;
+  line-height: 1.4;
+  margin-top: 6px;
+}
+.profile .brief .mixBody a {
+  margin-top: 9px;
+}
+.profile .showcase {
+  margin-top: 0;
+}
+@media (max-width: 719px) {
+  .profile .brief p {
+    margin-bottom: 10px;
+  }
+  .profile .brief {
+    margin-top: 9px;
+  }
+  .brief .known h3 {
+    margin-top: 12px;
+  }
+  .scaleFacts {
+    padding: 10px 0;
+    margin-top: 12px;
+  }
+  .scaleFacts b {
+    font-size: 15px;
+  }
+}

@@ -32,7 +32,8 @@
         "name": "John Ternus",
         "role": "CEO",
         "photo": "portraits/john-ternus",
-        "source": "https://www.apple.com/leadership/john-ternus/"
+        "source": "https://www.apple.com/leadership/john-ternus/",
+        "x": "johnternus"
       },
       {
         "name": "Tim Cook",
@@ -56,7 +57,8 @@
         "name": "Andy Jassy",
         "role": "CEO",
         "photo": "portraits/andy-jassy",
-        "source": "https://ir.aboutamazon.com/officers-and-directors/default.aspx"
+        "source": "https://ir.aboutamazon.com/officers-and-directors/default.aspx",
+        "x": "ajassy"
       },
       {
         "name": "Jeff Bezos",
@@ -111,7 +113,8 @@
         "name": "Dario Amodei",
         "role": "CEO",
         "photo": "portraits/dario-amodei",
-        "source": "https://investor.anthropic.com/leadership-governance/co-founders-executives/default.aspx"
+        "source": "https://investor.anthropic.com/leadership-governance/co-founders-executives/default.aspx",
+        "x": "DarioAmodei"
       },
       {
         "name": "Daniela Amodei",
@@ -125,7 +128,8 @@
         "name": "Lisa Su",
         "role": "Chair and CEO",
         "photo": "portraits/lisa-su",
-        "source": "https://www.amd.com/en/corporate/leadership.html"
+        "source": "https://www.amd.com/en/corporate/leadership.html",
+        "x": "LisaSu"
       }
     ],
     "ORCL": [
@@ -153,7 +157,8 @@
         "name": "Marc Benioff",
         "role": "Chair and CEO",
         "photo": "portraits/marc-benioff",
-        "source": "https://investor.salesforce.com/governance/executive-management/default.aspx"
+        "source": "https://investor.salesforce.com/governance/executive-management/default.aspx",
+        "x": "Benioff"
       }
     ],
     "NFLX": [
@@ -195,7 +200,8 @@
         "name": "Brian Chesky",
         "role": "CEO",
         "photo": "portraits/brian-chesky",
-        "source": "https://investors.airbnb.com/governance/executive-management/executive-person-details/default.aspx?ItemId=1e5f3a6d-2dfb-4a84-bccd-d2d19f8162ea"
+        "source": "https://investors.airbnb.com/governance/executive-management/executive-person-details/default.aspx?ItemId=1e5f3a6d-2dfb-4a84-bccd-d2d19f8162ea",
+        "x": "bchesky"
       }
     ],
     "UBER": [
@@ -203,7 +209,8 @@
         "name": "Dara Khosrowshahi",
         "role": "CEO",
         "photo": "portraits/dara-khosrowshahi",
-        "source": "https://www.uber.com/us/en/about/leadership/dara-khosrowshahi/"
+        "source": "https://www.uber.com/us/en/about/leadership/dara-khosrowshahi/",
+        "x": "dkhos"
       }
     ],
     "RDDT": [
@@ -251,7 +258,8 @@
         "name": "Lei Jun",
         "role": "Chair and CEO",
         "photo": "portraits/lei-jun",
-        "source": "https://ir.mi.com/corporate-information/management"
+        "source": "https://ir.mi.com/corporate-information/management",
+        "x": "leijun"
       }
     ],
     "BABA": [
@@ -299,7 +307,8 @@
         "name": "Tobias Lütke",
         "role": "CEO",
         "photo": "portraits/tobias-lutke",
-        "source": "https://www.shopify.com/investors/board-of-directors"
+        "source": "https://www.shopify.com/investors/board-of-directors",
+        "x": "tobi"
       }
     ]
   },

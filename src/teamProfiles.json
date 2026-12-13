@@ -23,6 +23,48 @@
       "x": "jackclarkSF",
       "about": "Co-founded Anthropic and leads the Anthropic Institute, which studies how AI affects society.",
       "source": "https://investor.anthropic.com/leadership-governance/co-founders-executives/default.aspx"
+    },
+    {
+      "name": "Jan Leike",
+      "x": "janleike",
+      "about": "Alignment research · Anthropic",
+      "source": "https://egctracker.com/person/janleike"
+    },
+    {
+      "name": "Jarred Sumner",
+      "x": "jarredsumner",
+      "about": "Bun JavaScript runtime · Anthropic",
+      "source": "https://egctracker.com/person/jarredsumner"
+    },
+    {
+      "name": "Alex Albert",
+      "x": "alexalbert__",
+      "about": "Claude developer relations · Anthropic",
+      "source": "https://egctracker.com/person/alexalbert__"
+    },
+    {
+      "name": "Felix Rieseberg",
+      "x": "felixrieseberg",
+      "about": "Desktop software · Anthropic",
+      "source": "https://egctracker.com/person/felixrieseberg"
+    },
+    {
+      "name": "Lydia Hallie",
+      "x": "lydiahallie",
+      "about": "Developer education · Anthropic",
+      "source": "https://egctracker.com/person/lydiahallie"
+    },
+    {
+      "name": "Sholto Douglas",
+      "x": "_sholtodouglas",
+      "about": "AI research · Anthropic",
+      "source": "https://egctracker.com/person/_sholtodouglas"
+    },
+    {
+      "name": "Sam McCandlish",
+      "x": "Sam_McCandlish",
+      "about": "Scaling laws and model training · Anthropic",
+      "source": "https://egctracker.com/person/sam_mccandlish"
     }
   ],
   "OPENAI": [
@@ -61,6 +103,48 @@
       "x": "merettm",
       "about": "Helped develop GPT-4 and became OpenAI’s chief scientist in 2024.",
       "source": "https://openai.com/index/jakub-pachocki-announced-as-chief-scientist/"
+    },
+    {
+      "name": "Mark Chen",
+      "x": "markchen90",
+      "about": "AI research · OpenAI",
+      "source": "https://egctracker.com/person/markchen90"
+    },
+    {
+      "name": "Sherwin Wu",
+      "x": "sherwinwu",
+      "about": "Developer platform engineering · OpenAI",
+      "source": "https://egctracker.com/person/sherwinwu"
+    },
+    {
+      "name": "Wojciech Zaremba",
+      "x": "woj_zaremba",
+      "about": "Co-founder and scientist · OpenAI",
+      "source": "https://egctracker.com/person/woj_zaremba"
+    },
+    {
+      "name": "Romain Huet",
+      "x": "romainhuet",
+      "about": "Developer experience · OpenAI",
+      "source": "https://egctracker.com/person/romainhuet"
+    },
+    {
+      "name": "Sebastien Bubeck",
+      "x": "SebastienBubeck",
+      "about": "AI reasoning research · OpenAI",
+      "source": "https://egctracker.com/person/sebastienbubeck"
+    },
+    {
+      "name": "Aleksander Madry",
+      "x": "aleks_madry",
+      "about": "AI safety research · OpenAI",
+      "source": "https://egctracker.com/person/aleks_madry"
+    },
+    {
+      "name": "Fidji Simo",
+      "x": "fidjissimo",
+      "about": "Applications and product development · OpenAI",
+      "source": "https://egctracker.com/person/fidjissimo"
     }
   ],
   "MSFT": [
@@ -81,6 +165,66 @@
       "x": "kevin_scott",
       "about": "Microsoft’s chief technology officer and host of the Behind the Tech podcast.",
       "source": "https://news.microsoft.com/source/exec/kevin-scott/"
+    },
+    {
+      "name": "Guido van Rossum",
+      "x": "gvanrossum",
+      "about": "Created Python and works on Python performance.",
+      "source": "https://github.com/gvanrossum"
+    },
+    {
+      "name": "Daniel Rosenwasser",
+      "x": "drosenwasser",
+      "about": "Works on TypeScript product development.",
+      "source": "https://github.com/danielrosenwasser"
+    },
+    {
+      "name": "David Fowler",
+      "x": "davidfowl",
+      "about": "Works on .NET and web application infrastructure.",
+      "source": "https://github.com/davidfowl"
+    },
+    {
+      "name": "Brad Smith",
+      "x": "BradSmi",
+      "about": "Technology policy · Microsoft",
+      "source": "https://egctracker.com/person/bradsmi"
+    },
+    {
+      "name": "Jeff Teper",
+      "x": "jeffteper",
+      "about": "Collaboration software · Microsoft",
+      "source": "https://egctracker.com/person/jeffteper"
+    },
+    {
+      "name": "Yusuf Mehdi",
+      "x": "yusuf_i_mehdi",
+      "about": "Consumer products · Microsoft",
+      "source": "https://egctracker.com/person/yusuf_i_mehdi"
+    },
+    {
+      "name": "Damian Edwards",
+      "x": "DamianEdwards",
+      "about": "Developer tools · Microsoft",
+      "source": "https://egctracker.com/person/damianedwards"
+    },
+    {
+      "name": "Frank X. Shaw",
+      "x": "fxshaw",
+      "about": "Communications · Microsoft",
+      "source": "https://egctracker.com/person/fxshaw"
+    },
+    {
+      "name": "Kyle Daigle",
+      "x": "kdaigle",
+      "about": "GitHub operations · GitHub",
+      "source": "https://egctracker.com/person/kdaigle"
+    },
+    {
+      "name": "Burke Holland",
+      "x": "burkeholland",
+      "about": "Developer tools · GitHub",
+      "source": "https://egctracker.com/person/burkeholland"
     }
   ],
   "GOOG": [
@@ -89,6 +233,54 @@
       "x": "OfficialLoganK",
       "about": "Works on Google AI Studio and the Gemini API for developers.",
       "source": "https://blog.google/authors/logan-kilpatrick/"
+    },
+    {
+      "name": "Josh Woodward",
+      "x": "joshwoodward",
+      "about": "Google Labs and Gemini · Google",
+      "source": "https://egctracker.com/person/joshwoodward"
+    },
+    {
+      "name": "Koray Kavukcuoglu",
+      "x": "koraykv",
+      "about": "DeepMind research · Google",
+      "source": "https://egctracker.com/person/koraykv"
+    },
+    {
+      "name": "Steven Johnson",
+      "x": "stevenbjohnson",
+      "about": "NotebookLM · Google",
+      "source": "https://egctracker.com/person/stevenbjohnson"
+    },
+    {
+      "name": "Jon Barron",
+      "x": "jon_barron",
+      "about": "Computer vision and graphics · Google",
+      "source": "https://egctracker.com/person/jon_barron"
+    },
+    {
+      "name": "Parisa Tabriz",
+      "x": "laparisa",
+      "about": "Browser security and user safety · Google",
+      "source": "https://egctracker.com/person/laparisa"
+    },
+    {
+      "name": "Neal Mohan",
+      "x": "nealmohan",
+      "about": "YouTube leadership · YouTube",
+      "source": "https://egctracker.com/person/nealmohan"
+    },
+    {
+      "name": "Kevin Allocca",
+      "x": "shockallocca",
+      "about": "YouTube trends and culture · YouTube",
+      "source": "https://egctracker.com/person/shockallocca"
+    },
+    {
+      "name": "Lyor Cohen",
+      "x": "lyorcohen",
+      "about": "YouTube Music · YouTube",
+      "source": "https://egctracker.com/person/lyorcohen"
     }
   ],
   "NVDA": [
@@ -117,14 +309,147 @@
       "x": "larsmoravy",
       "about": "Leads vehicle engineering at Tesla.",
       "source": "https://www.commerce.senate.gov/wp-content/uploads/media/doc/2026.02.02%20Lars%20Moravy%20Written%20Testimony.pdf#page=1"
+    },
+    {
+      "name": "Wes Morrill",
+      "x": "wmorrill3",
+      "about": "Cybertruck engineering · Tesla",
+      "source": "https://egctracker.com/person/wmorrill3"
+    },
+    {
+      "name": "Franz von Holzhausen",
+      "x": "woodhaus2",
+      "about": "Vehicle design · Tesla",
+      "source": "https://egctracker.com/person/woodhaus2"
+    },
+    {
+      "name": "Tom Zhu",
+      "x": "tomzhu_nz",
+      "about": "Automotive operations · Tesla",
+      "source": "https://egctracker.com/person/tomzhu_nz",
+      "aliases": [
+        "LaoZhu"
+      ]
     }
   ],
   "SPCX": [
+    {
+      "name": "Lauren Tan",
+      "x": "poteto",
+      "about": "Works on Grok Bot at SpaceX AI and contributes to the React compiler.",
+      "source": "https://github.com/poteto",
+      "aliases": [
+        "Potato",
+        "Poteto"
+      ]
+    },
     {
       "name": "Michael Nicolls",
       "x": "michaelnicollsx",
       "about": "Leads engineering for the Starlink satellite network.",
       "source": "https://space.commerce.gov/advisory-committee-on-excellence-in-space-aces/aces-membership/michael-nicolls/"
+    },
+    {
+      "name": "Michael Truell",
+      "x": "mntruell",
+      "about": "Co-founded Cursor, the AI coding editor.",
+      "source": "https://cursorcommunity.com/cursor-team"
+    },
+    {
+      "name": "Sualeh Asif",
+      "x": "sualehasif996",
+      "about": "Co-founded Cursor and works on AI developer tools.",
+      "source": "https://cursorcommunity.com/cursor-team"
+    },
+    {
+      "name": "Aman Sanger",
+      "x": "amanrsanger",
+      "about": "Co-founded Cursor and develops coding tools.",
+      "source": "https://cursorcommunity.com/cursor-team"
+    },
+    {
+      "name": "Lee Robinson",
+      "x": "leerob",
+      "about": "Works on machine learning at SpaceX AI.",
+      "source": "https://cursorcommunity.com/cursor-team"
+    },
+    {
+      "name": "Jediah Katz",
+      "x": "jediahkatz",
+      "about": "Works on coding agents and Grok Bot.",
+      "source": "https://cursorcommunity.com/cursor-team"
+    },
+    {
+      "name": "Federico Cassano",
+      "x": "ellev3n11",
+      "about": "Worked on training the Composer coding model.",
+      "source": "https://cursorcommunity.com/cursor-team"
+    },
+    {
+      "name": "Stuart Sul",
+      "x": "stuart_sul",
+      "about": "Works on training Grok.",
+      "source": "https://cursorcommunity.com/cursor-team"
+    },
+    {
+      "name": "Akshith Kandivanam",
+      "x": "akandivanam",
+      "about": "Works on networking for Starlink and Colossus.",
+      "source": "https://cursorcommunity.com/cursor-team"
+    },
+    {
+      "name": "Kiko Dontchev",
+      "x": "TurkeyBeaver",
+      "about": "Launch operations · SpaceX",
+      "source": "https://egctracker.com/person/turkeybeaver"
+    },
+    {
+      "name": "Stephanie Bednarek",
+      "x": "SRBednarek",
+      "about": "Commercial sales · SpaceX",
+      "source": "https://egctracker.com/person/srbednarek"
+    },
+    {
+      "name": "Jon Edwards",
+      "x": "edwards345",
+      "about": "Vehicle engineering · SpaceX",
+      "source": "https://egctracker.com/person/edwards345"
+    },
+    {
+      "name": "Jessica Jensen",
+      "x": "jjfactorykat",
+      "about": "Customer missions · SpaceX",
+      "source": "https://egctracker.com/person/jjfactorykat"
+    },
+    {
+      "name": "Bill Gerstenmaier",
+      "x": "spacegerst",
+      "about": "Flight reliability · SpaceX",
+      "source": "https://egctracker.com/person/spacegerst"
+    },
+    {
+      "name": "David Goldman",
+      "x": "davesgoldman",
+      "about": "Satellite policy · SpaceX",
+      "source": "https://egctracker.com/person/davesgoldman"
+    },
+    {
+      "name": "Stu Keech",
+      "x": "skeech412",
+      "about": "Spacecraft engineering · SpaceX",
+      "source": "https://egctracker.com/person/skeech412"
+    },
+    {
+      "name": "Lauren Dreyer",
+      "x": "LaurenDreyer",
+      "about": "Starlink business operations · SpaceX",
+      "source": "https://egctracker.com/person/laurendreyer"
+    },
+    {
+      "name": "Chad Gibbs",
+      "x": "chadgibbs88",
+      "about": "Starlink operations · SpaceX",
+      "source": "https://egctracker.com/person/chadgibbs88"
     }
   ],
   "META": [
@@ -145,6 +470,24 @@
       "x": "alexandr_wang",
       "about": "Joined Meta as its first chief AI officer.",
       "source": "https://www.meta.com/about/leadership/alexandr-wang/"
+    },
+    {
+      "name": "Andy Stone",
+      "x": "andymstone",
+      "about": "Communications · Meta",
+      "source": "https://egctracker.com/person/andymstone"
+    },
+    {
+      "name": "Shengjia Zhao",
+      "x": "shengjia_zhao",
+      "about": "AI research · Meta",
+      "source": "https://egctracker.com/person/shengjia_zhao"
+    },
+    {
+      "name": "Gabriel Aul",
+      "x": "GabeAul",
+      "about": "Product engineering · Meta",
+      "source": "https://egctracker.com/person/gabeaul"
     }
   ],
   "AMZN": [
@@ -159,6 +502,24 @@
       "x": "jeffbarr",
       "about": "AWS evangelist who spent two decades explaining new services on the AWS News Blog.",
       "source": "https://aws.amazon.com/blogs/aws/author/jbarr/"
+    },
+    {
+      "name": "Panos Panay",
+      "x": "panos_panay",
+      "about": "Devices and services · Amazon",
+      "source": "https://egctracker.com/person/panos_panay"
+    },
+    {
+      "name": "Amit Agarwal",
+      "x": "AmitAgarwal",
+      "about": "International consumer business · Amazon",
+      "source": "https://egctracker.com/person/amitagarwal"
+    },
+    {
+      "name": "Channy Yun",
+      "x": "channyun",
+      "about": "AWS developer community · AWS",
+      "source": "https://egctracker.com/person/channyun"
     }
   ],
   "AAPL": [
@@ -167,6 +528,12 @@
       "x": "gregjoz",
       "about": "Leads worldwide marketing at Apple, helping introduce its products to customers.",
       "source": "https://investor.apple.com/leadership-and-governance/person-details/default.aspx?ItemId=91ee9907-100f-4e58-9229-fe78f73d41b9"
+    },
+    {
+      "name": "Saad Quadri",
+      "x": "saadquadri",
+      "about": "Software engineer and open-source contributor at Apple.",
+      "source": "https://github.com/saadq"
     }
   ],
   "AMD": [
@@ -175,6 +542,18 @@
       "x": "AzorFrank",
       "about": "Works on marketing AMD’s client computing products.",
       "source": "https://www.dell.com/en-us/learn/events/lp/forums-podcast-architecting-for-agentic-ai-with-amd-and-dell-technologies"
+    },
+    {
+      "name": "Jack Huynh",
+      "x": "jackhuynh",
+      "about": "Computing and graphics · AMD",
+      "source": "https://egctracker.com/person/jackhuynh"
+    },
+    {
+      "name": "Anush Elangovan",
+      "x": "AnushElangovan",
+      "about": "AI software · AMD",
+      "source": "https://egctracker.com/person/anushelangovan"
     }
   ],
   "ADBE": [
@@ -183,6 +562,18 @@
       "x": "julieannekost",
       "about": "Teaches photographers and digital artists how to use Photoshop and Lightroom.",
       "source": "https://www.jkost.com/about_jkost.html"
+    },
+    {
+      "name": "Terry White",
+      "x": "terryleewhite",
+      "about": "Creative Cloud education · Adobe",
+      "source": "https://egctracker.com/person/terryleewhite"
+    },
+    {
+      "name": "Howard Pinsky",
+      "x": "Pinsky",
+      "about": "Design education · Adobe",
+      "source": "https://egctracker.com/person/pinsky"
     }
   ],
   "SHOP": [
@@ -191,6 +582,24 @@
       "x": "harleyf",
       "about": "President of Shopify, focused on the merchants who use its commerce platform.",
       "source": "https://www.shopify.com/news/shopify-q2-2026-financial-results"
+    },
+    {
+      "name": "Farhan Thawar",
+      "x": "fnthawar",
+      "about": "Engineering leadership · Shopify",
+      "source": "https://egctracker.com/person/fnthawar"
+    },
+    {
+      "name": "Mikhail Parakhin",
+      "x": "MParakhin",
+      "about": "Commerce technology · Shopify",
+      "source": "https://egctracker.com/person/mparakhin"
+    },
+    {
+      "name": "Ilya Grigorik",
+      "x": "igrigorik",
+      "about": "Web performance · Shopify",
+      "source": "https://egctracker.com/person/igrigorik"
     }
   ],
   "INFY": [
@@ -199,6 +608,333 @@
       "x": "NandanNilekani",
       "about": "Co-founded Infosys and serves as its non-executive chairman.",
       "source": "https://www.infosys.com/investors/reports-filings/annual-report/form20f/documents/form20f-2026.pdf#page=91"
+    }
+  ],
+  "DELL": [
+    {
+      "name": "Michael Dell",
+      "x": "MichaelDell",
+      "about": "Leads Dell Technologies, the computing and infrastructure company.",
+      "source": "https://www.dell.org/employee/michael-dell/"
+    }
+  ],
+  "M&M.NS": [
+    {
+      "name": "Anand Mahindra",
+      "x": "anandmahindra",
+      "about": "Chairs the Mahindra Group, active in vehicles and agricultural machinery.",
+      "source": "https://www.mahindra.com/leadership/anand-mahindra"
+    }
+  ],
+  "STRIPE": [
+    {
+      "name": "Patrick Collison",
+      "x": "patrickc",
+      "about": "Co-founder and company leadership · Stripe",
+      "source": "https://egctracker.com/person/patrickc"
+    },
+    {
+      "name": "John Collison",
+      "x": "collision",
+      "about": "Co-founder and payments · Stripe",
+      "source": "https://egctracker.com/person/collision"
+    },
+    {
+      "name": "Jeff Weinstein",
+      "x": "jeff_weinstein",
+      "about": "Payments product development · Stripe",
+      "source": "https://egctracker.com/person/jeff_weinstein"
+    }
+  ],
+  "DATABRICKS": [
+    {
+      "name": "Matei Zaharia",
+      "x": "matei_zaharia",
+      "about": "Apache Spark and data infrastructure · Databricks",
+      "source": "https://egctracker.com/person/matei_zaharia"
+    },
+    {
+      "name": "Reynold Xin",
+      "x": "rxin",
+      "about": "Distributed data systems · Databricks",
+      "source": "https://egctracker.com/person/rxin"
+    },
+    {
+      "name": "Ali Ghodsi",
+      "x": "alighodsi",
+      "about": "Co-founder and company leadership · Databricks",
+      "source": "https://egctracker.com/person/alighodsi"
+    },
+    {
+      "name": "Patrick Wendell",
+      "x": "pwendell",
+      "about": "Data engineering and machine learning · Databricks",
+      "source": "https://egctracker.com/person/pwendell"
+    }
+  ],
+  "NET": [
+    {
+      "name": "Matthew Prince",
+      "x": "eastdakota",
+      "about": "Co-founder and company leadership · Cloudflare",
+      "source": "https://egctracker.com/person/eastdakota"
+    },
+    {
+      "name": "Michelle Zatlyn",
+      "x": "zatlyn",
+      "about": "Co-founder and internet infrastructure · Cloudflare",
+      "source": "https://egctracker.com/person/zatlyn"
+    }
+  ],
+  "COIN": [
+    {
+      "name": "Brian Armstrong",
+      "x": "brian_armstrong",
+      "about": "Co-founder and company leadership · Coinbase",
+      "source": "https://egctracker.com/person/brian_armstrong"
+    },
+    {
+      "name": "Jesse Pollak",
+      "x": "jessepollak",
+      "about": "Base network · Coinbase",
+      "source": "https://egctracker.com/person/jessepollak",
+      "aliases": [
+        "jesse.base.eth"
+      ]
+    },
+    {
+      "name": "Emilie Choi",
+      "x": "emiliemc",
+      "about": "Business operations · Coinbase",
+      "source": "https://egctracker.com/person/emiliemc"
+    }
+  ],
+  "RAMP": [
+    {
+      "name": "Eric Glyman",
+      "x": "eglyman",
+      "about": "Co-founder and expense management · Ramp",
+      "source": "https://egctracker.com/person/eglyman"
+    },
+    {
+      "name": "Karim Atiyeh",
+      "x": "karimatiyeh",
+      "about": "Co-founder and engineering · Ramp",
+      "source": "https://egctracker.com/person/karimatiyeh"
+    }
+  ],
+  "PERPLEXITY": [
+    {
+      "name": "Aravind Srinivas",
+      "x": "AravSrinivas",
+      "about": "Co-founder and AI search · Perplexity",
+      "source": "https://egctracker.com/person/aravsrinivas"
+    },
+    {
+      "name": "Denis Yarats",
+      "x": "denisyarats",
+      "about": "Co-founder and AI engineering · Perplexity",
+      "source": "https://egctracker.com/person/denisyarats"
+    }
+  ],
+  "DDOG": [
+    {
+      "name": "Felix Geisendörfer",
+      "x": "felixge",
+      "about": "Application profiling · Datadog",
+      "source": "https://egctracker.com/person/felixge"
+    },
+    {
+      "name": "AJ Stuyvenberg",
+      "x": "astuyve",
+      "about": "Serverless monitoring · Datadog",
+      "source": "https://egctracker.com/person/astuyve"
+    }
+  ],
+  "DASH": [
+    {
+      "name": "Tony Xu",
+      "x": "t_xu",
+      "about": "Co-founder and company leadership · DoorDash",
+      "source": "https://egctracker.com/person/t_xu"
+    },
+    {
+      "name": "Andy Fang",
+      "x": "andyfang",
+      "about": "Co-founder and technology · DoorDash",
+      "source": "https://egctracker.com/person/andyfang"
+    },
+    {
+      "name": "Stanley Tang",
+      "x": "stanleytang",
+      "about": "Co-founder and product development · DoorDash",
+      "source": "https://egctracker.com/person/stanleytang"
+    }
+  ],
+  "HOOD": [
+    {
+      "name": "Vlad Tenev",
+      "x": "vladtenev",
+      "about": "Co-founder and investing products · Robinhood",
+      "source": "https://egctracker.com/person/vladtenev"
+    },
+    {
+      "name": "Johann Kerbrat",
+      "x": "JohannKerbrat",
+      "about": "Crypto products · Robinhood",
+      "source": "https://egctracker.com/person/johannkerbrat"
+    }
+  ],
+  "FIG": [
+    {
+      "name": "Dylan Field",
+      "x": "zoink",
+      "about": "Co-founder and product strategy · Figma",
+      "source": "https://egctracker.com/person/zoink"
+    },
+    {
+      "name": "Noah Levin",
+      "x": "nlevin",
+      "about": "Design leadership · Figma",
+      "source": "https://egctracker.com/person/nlevin"
+    },
+    {
+      "name": "Tom Lowry",
+      "x": "negativespaceca",
+      "about": "Designer advocacy · Figma",
+      "source": "https://egctracker.com/person/negativespaceca"
+    }
+  ],
+  "CRM": [
+    {
+      "name": "Parker Harris",
+      "x": "parkerharris",
+      "about": "Co-founder and software architecture · Salesforce",
+      "source": "https://egctracker.com/person/parkerharris"
+    },
+    {
+      "name": "Vala Afshar",
+      "x": "ValaAfshar",
+      "about": "Digital transformation · Salesforce",
+      "source": "https://egctracker.com/person/valaafshar"
+    }
+  ],
+  "ELEVEN": [
+    {
+      "name": "Mati Staniszewski",
+      "x": "mati",
+      "about": "Co-founder and voice AI · ElevenLabs",
+      "source": "https://egctracker.com/person/mati"
+    },
+    {
+      "name": "Piotr Dabkowski",
+      "x": "dabkowski_piotr",
+      "about": "Co-founder and speech synthesis research · ElevenLabs",
+      "source": "https://egctracker.com/person/dabkowski_piotr"
+    }
+  ],
+  "DEEL": [
+    {
+      "name": "Alex Bouaziz",
+      "x": "Bouazizalex",
+      "about": "Co-founder and global payroll · Deel",
+      "source": "https://egctracker.com/person/bouazizalex"
+    },
+    {
+      "name": "Shuo Wang",
+      "x": "shuooo",
+      "about": "Co-founder and operations · Deel",
+      "source": "https://egctracker.com/person/shuooo"
+    }
+  ],
+  "MISTRAL": [
+    {
+      "name": "Arthur Mensch",
+      "x": "arthurmensch",
+      "about": "Co-founder and AI research · Mistral",
+      "source": "https://egctracker.com/person/arthurmensch"
+    },
+    {
+      "name": "Guillaume Lample",
+      "x": "GuillaumeLample",
+      "about": "Co-founder and language model research · Mistral",
+      "source": "https://egctracker.com/person/guillaumelample"
+    }
+  ],
+  "TEAM": [
+    {
+      "name": "Mike Cannon-Brookes",
+      "x": "mcannonbrookes",
+      "about": "Co-founder and collaboration software · Atlassian",
+      "source": "https://egctracker.com/person/mcannonbrookes"
+    }
+  ],
+  "RBLX": [
+    {
+      "name": "David Baszucki",
+      "x": "DavidBaszucki",
+      "about": "Co-founder and gaming platform leadership · Roblox",
+      "source": "https://egctracker.com/person/davidbaszucki"
+    }
+  ],
+  "RIPPLING": [
+    {
+      "name": "Parker Conrad",
+      "x": "parkerconrad",
+      "about": "Co-founder and workforce software · Rippling",
+      "source": "https://egctracker.com/person/parkerconrad"
+    }
+  ],
+  "INTC": [
+    {
+      "name": "Lip-Bu Tan",
+      "x": "LipBuTan1",
+      "about": "Semiconductor company leadership · Intel",
+      "source": "https://egctracker.com/person/lipbutan1"
+    },
+    {
+      "name": "Pushkar Ranade",
+      "x": "magicsilicon",
+      "about": "Semiconductor technology · Intel",
+      "source": "https://egctracker.com/person/magicsilicon"
+    }
+  ],
+  "CANVA": [
+    {
+      "name": "Melanie Perkins",
+      "x": "MelanieCanva",
+      "about": "Co-founder and design platform strategy · Canva",
+      "source": "https://egctracker.com/person/melaniecanva"
+    },
+    {
+      "name": "Cameron Adams",
+      "x": "themaninblue",
+      "about": "Co-founder and product design · Canva",
+      "source": "https://egctracker.com/person/themaninblue"
+    }
+  ],
+  "IBM": [
+    {
+      "name": "Arvind Krishna",
+      "x": "ArvindKrishna",
+      "about": "Enterprise computing and AI · IBM",
+      "source": "https://egctracker.com/person/arvindkrishna"
+    }
+  ],
+  "PLTR": [
+    {
+      "name": "Shyam Sankar",
+      "x": "ssankar",
+      "about": "Technology leadership · Palantir",
+      "source": "https://egctracker.com/person/ssankar"
+    }
+  ],
+  "UBER": [
+    {
+      "name": "Tony West",
+      "x": "tonywest",
+      "about": "Legal affairs · Uber",
+      "source": "https://egctracker.com/person/tonywest"
     }
   ]
 }

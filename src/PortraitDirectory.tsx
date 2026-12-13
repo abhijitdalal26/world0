@@ -12,9 +12,11 @@ export const foldName = (s: string) =>
     .trim();
 export function HostDialog({
   host,
+  next,
   onClose,
 }: {
   host: Person;
+  next?: () => void;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -40,11 +42,13 @@ export function HostDialog({
           <X />
         </button>
         <img alt={host.name} src={figureFor(host)} />
-        <h2>{host.name}</h2>
+        <h2 aria-live="polite">{host.name}</h2>
+        {next && <small>Guest creator · Editorial pick</small>}
         <p>{host.role}</p>
         <a href={host.source} target="_blank" rel="noopener noreferrer">
           Visit channel or show <ExternalLink size={15} />
         </a>
+        {next && <button className="nextGuest" onClick={next}>Next guest <ChevronRight size={15}/></button>}
       </div>
     </dialog>
   );

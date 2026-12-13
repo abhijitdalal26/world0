@@ -33,17 +33,22 @@ export function destinations(
   for (const company of companies) {
     if (q.length >= 2) {
       const addPerson = (
-        p: { name: string; x?: string },
+        p: { name: string; x?: string; aliases?: string[] },
         profile: NonNullable<Destination["profile"]>,
       ) => {
         const name = normalize(p.name);
         const handle = p.x?.toLowerCase();
         const rank =
-          name === q || handle === q || (handle && "@" + handle === q)
+          name === q ||
+          p.aliases?.some((a) => normalize(a) === q) ||
+          handle === q ||
+          (handle && "@" + handle === q)
             ? 96
             : handle && ("@" + handle).startsWith(q)
               ? 80
-              : name.startsWith(q) || name.includes(" " + q)
+              : name.startsWith(q) ||
+                  name.includes(" " + q) ||
+                  p.aliases?.some((a) => normalize(a).startsWith(q))
                 ? 70
                 : 0;
         if (rank)

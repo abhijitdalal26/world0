@@ -1,3 +1,4 @@
+import { siteUnit } from "./layout";
 import * as T from "three";
 import { Model, ground } from "./terrain";
 import { type Island, random } from "./layout";
@@ -198,8 +199,8 @@ export function workplace(i: Island, part: number) {
   }
   const floor = m.mesh();
   g.add(floor);
-  g.position.set(i.x, (ground * i.r) / 5, i.z);
-  g.scale.setScalar(i.r / 5);
+  g.position.set(i.x, ground * siteUnit(i), i.z);
+  g.scale.setScalar(siteUnit(i));
   g.rotation.y = [-0.47, 0.38, -0.23][part];
   return {
     g,

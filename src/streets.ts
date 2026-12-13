@@ -10,7 +10,7 @@ export function buildLot(m: Model, i: Island, k: number, j: number) {
   const [x, z] = lots[k],
     c = i.company,
     id = c.id,
-    s = c.sector;
+    s = c.aliases?.includes(areasFor(c)[j]) ? "Studio" : c.sector;
   const label = areasFor(c)[j],
     kind = facility(id, label);
   const scale = k >= 6 ? 0.73 : 1,
@@ -22,7 +22,7 @@ export function buildLot(m: Model, i: Island, k: number, j: number) {
     red = "#eb4e39";
   const accent =
     id === "ANT"
-      ? ["#d77550", "#425066", "#289e94"][j]
+      ? ["#d77550", "#425066", "#289e94"][j % 3]
       : [glass, gold, "#15988c"][j % 3];
   const b = (
     u: number,

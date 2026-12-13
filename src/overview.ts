@@ -73,6 +73,7 @@ const stories: Record<string, [string, string]> = {
   ],
 };
 
+export const hasStory = (id: string) => id in stories;
 const list = new Intl.ListFormat("en", { type: "conjunction" });
 export function overview(c: Company) {
   const story = stories[c.id];
@@ -81,6 +82,16 @@ export function overview(c: Company) {
     initial.toLowerCase(),
   );
   const examples = c.products?.slice(0, 3) ?? [];
+  if (c.blurb) {
+    // Sourced text first; then what the company is known for and its size.
+    const more = [
+      c.blurb.detail,
+      examples.length && `Known for ${list.format(examples)}.`,
+      c.people &&
+        `About ${c.people.toLocaleString("en-US")} employees.`,
+    ].filter(Boolean);
+    if (more.length) return [c.blurb.intro, more.join(" ")];
+  }
   const areas = c.divisions.filter(
     (d) => !examples.some((p) => p.toLowerCase() === d.toLowerCase()),
   );

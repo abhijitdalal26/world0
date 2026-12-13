@@ -13,45 +13,47 @@ export function pickWorkers(
   held = -1,
 ) {
   const selected = last.map(() => -1);
-  const used = new Set<number>();
-  const slots = last.map((_, i) => i);
-  if (held >= 0) slots.unshift(...slots.splice(held, 1));
-  for (const slot of slots) {
-    let best = -Infinity;
-    for (let k = 0; k < points.length; k++) {
+  // Rank the crowd once. Reserve a free screen region per marker and
+  // keep established targets ahead of unassigned profiles.
+  const rank = (k: number) =>
+    (k % 2 === 0 ? 40 : 0) + (100 * points[k][1]) / bottom;
+  const candidates = points
+    .map((_, k) => k)
+    .filter((k) => {
       const [x, y] = points[k];
-      if (
-        used.has(k) ||
-        x < size / 2 ||
-        x > right - size / 2 ||
-        y < top + size / 2 ||
-        y > bottom - size / 2
-      )
-        continue;
-      if (
-        occupied.some(
+      return (
+        x >= size / 2 &&
+        x <= right - size / 2 &&
+        y >= top + size / 2 &&
+        y <= bottom - size / 2 &&
+        !occupied.some(
           ([cx, cy, w, h]) =>
-            Math.abs(x - cx) < w + size * 0.32 &&
-            Math.abs(y - cy) < h + size * 0.32,
+            Math.abs(x - cx) < w + size * 0.45 &&
+            Math.abs(y - cy) < h + size * 0.45,
         )
-      )
-        continue;
-      if (
-        [...used].some(
-          (j) => Math.hypot(x - points[j][0], y - points[j][1]) < size * 0.85,
-        )
-      )
-        continue;
-      const score =
-        (last[slot] === k ? 10000 : 0) +
-        (k >= points.length - 2 ? 60 : k % 2 === 0 ? 40 : 0) +
-        (100 * y) / bottom;
-      if (score > best) {
-        selected[slot] = k;
-        best = score;
-      }
+      );
+    })
+    .sort((a, b) => rank(b) - rank(a));
+  const free = new Set(candidates);
+  function assign(slot: number, k: number) {
+    if (!free.has(k)) return;
+    selected[slot] = k;
+    const [x, y] = points[k];
+    for (const other of free) {
+      const [a, b] = points[other];
+      if (Math.hypot(x - a, y - b) < size) free.delete(other);
     }
-    if (selected[slot] >= 0) used.add(selected[slot]);
+  }
+  if (held >= 0 && held < last.length) assign(held, last[held]);
+  last.forEach((k, slot) => {
+    if (selected[slot] < 0) assign(slot, k);
+  });
+  const available = free.values();
+  for (let slot = 0; slot < last.length && free.size; slot++) {
+    if (selected[slot] !== -1) continue;
+    const next = available.next();
+    if (next.done) break;
+    assign(slot, next.value);
   }
   return selected;
 }

@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -28,9 +28,38 @@ jobs:
           python-version: "3.12"
       - run: npm ci
       - run: python -m pip install -r requirements.txt
+      - name: Refresh company descriptions from Wikipedia (Mondays and manual runs)
+        if: github.event_name != 'push'
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$(date -u +%u)" = "1" ]; then
+            python scripts/describe.py || echo "Description refresh skipped"
+          fi
       - name: Refresh public financial data
         if: github.event_name != 'push'
         run: python scripts/refresh.py
+      - id: calendar
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: reports
+        with:
+          path: scripts/company-facts.json
+          key: company-reports-v1-${{ hashFiles('scripts/company-facts.json', 'scripts/briefs.py') }}-${{ steps.calendar.outputs.month }}
+          restore-keys: company-reports-v1-${{ hashFiles('scripts/company-facts.json', 'scripts/briefs.py') }}-
+      - name: Refresh annual reports monthly
+        if: github.event_name != 'push' && steps.reports.outputs.cache-hit != 'true'
+        id: collect
+        continue-on-error: true
+        timeout-minutes: 18
+        run: python scripts/briefs.py
+      - uses: actions/cache/save@v4
+        if: steps.collect.outcome == 'success'
+        with:
+          path: scripts/company-facts.json
+          key: ${{ steps.reports.outputs.cache-primary-key }}
+      - name: Check leaders against Wikidata (report only)
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: python scripts/check_leaders.py
       - run: npm test
       - run: python -m unittest discover -s tests
       - run: npm run build

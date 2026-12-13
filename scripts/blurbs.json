@@ -1,0 +1,1976 @@
+{
+ "0001.HK": {
+  "intro": "CK Hutchison Holdings Limited is a Hong Kong–based and Cayman Islands–registered multinational conglomerate corporation.",
+  "detail": "It has four core businesses – ports and related services, retail, infrastructure and telecommunications – which operate in over 50 countries, as well as several other investments around the world.",
+  "title": "CK Hutchison Holdings",
+  "url": "https://en.wikipedia.org/wiki/CK_Hutchison_Holdings",
+  "checked": "2026-12-13"
+ },
+ "000270.KS": {
+  "intro": "Kia Corporation is a South Korean multinational automobile manufacturer headquartered in Seoul, South Korea.",
+  "detail": "It is South Korea's second-largest automobile manufacturer, after its parent company, Hyundai Motor Company, with global sales of over 3.1 million vehicles in 2025.",
+  "title": "Kia",
+  "url": "https://en.wikipedia.org/wiki/Kia",
+  "checked": "2026-12-13"
+ },
+ "000333.SZ": {
+  "intro": "Midea Group is a Chinese electrical appliance manufacturer.",
+  "detail": "Midea produces lighting, water appliances, floor care, small kitchen appliances, laundry, large cooking appliances, and refrigeration appliances.",
+  "title": "Midea Group",
+  "url": "https://en.wikipedia.org/wiki/Midea_Group",
+  "checked": "2026-12-13"
+ },
+ "002594.SZ": {
+  "intro": "BYD Company Limited or BYD is a Chinese multinational manufacturing conglomerate headquartered in Shenzhen, Guangdong, China.",
+  "detail": null,
+  "title": "BYD Company",
+  "url": "https://en.wikipedia.org/wiki/BYD_Company",
+  "checked": "2026-12-13"
+ },
+ "005930.KS": {
+  "intro": "Samsung Electronics Co., Ltd. is a South Korean multinational consumer electronics and semiconductor corporation.",
+  "detail": null,
+  "title": "Samsung Electronics",
+  "url": "https://en.wikipedia.org/wiki/Samsung_Electronics",
+  "checked": "2026-12-13"
+ },
+ "0390.HK": {
+  "intro": "China Railway Group Limited, known as CREC, is a Chinese construction company.",
+  "detail": null,
+  "title": "China Railway Group Limited",
+  "url": "https://en.wikipedia.org/wiki/China_Railway_Group_Limited",
+  "checked": "2026-12-13"
+ },
+ "066570.KS": {
+  "intro": "LG Electronics Inc. is a South Korean multinational major appliance and consumer electronics corporation.",
+  "detail": null,
+  "title": "LG Electronics",
+  "url": "https://en.wikipedia.org/wiki/LG_Electronics",
+  "checked": "2026-12-13"
+ },
+ "0728.HK": {
+  "intro": "China Telecom Corporation Limited, doing business as China Telecom, is a Chinese major telecommunications company.",
+  "detail": "It is the principal landline service provider of China and the second-largest mobile telecommunication provider in China.",
+  "title": "China Telecom",
+  "url": "https://en.wikipedia.org/wiki/China_Telecom",
+  "checked": "2026-12-13"
+ },
+ "0857.HK": {
+  "intro": "PetroChina Company Limited is a Chinese oil and gas company.",
+  "detail": "The company is currently Asia's largest oil and gas producer.",
+  "title": "PetroChina",
+  "url": "https://en.wikipedia.org/wiki/PetroChina",
+  "checked": "2026-12-13"
+ },
+ "1099.HK": {
+  "intro": "China National Pharmaceutical Group Corporation, commonly referred to as Sinopharm, is a Chinese state-owned enterprise.",
+  "detail": "The corporation was the indirect major shareholder of publicly traded companies Sinopharm Group, China Traditional Chinese Medicine, Shanghai Shyndec Pharmaceutical, and Beijing Tiantan Biological Products.",
+  "title": "Sinopharm (company)",
+  "url": "https://en.wikipedia.org/wiki/Sinopharm_(company)",
+  "checked": "2026-12-13"
+ },
+ "300750.SZ": {
+  "intro": "Contemporary Amperex Technology Co., Limited, is a Chinese battery manufacturer and technology company.",
+  "detail": "CATL is the biggest EV and energy storage battery manufacturer in the world, with a global market share of around 37% and 36.8% in 2022 and 2023, respectively.",
+  "title": "CATL",
+  "url": "https://en.wikipedia.org/wiki/CATL",
+  "checked": "2026-12-13"
+ },
+ "3968.HK": {
+  "intro": "China Merchants Bank is a Chinese bank headquartered in Futian District, Shenzhen, Guangdong, China.",
+  "detail": null,
+  "title": "China Merchants Bank",
+  "url": "https://en.wikipedia.org/wiki/China_Merchants_Bank",
+  "checked": "2026-12-13"
+ },
+ "5019.T": {
+  "intro": "Idemitsu Kosan Co., Ltd. is a Japanese petroleum company.",
+  "detail": "It owns and operates oil platforms, refineries, produces and sells petroleum, oils and petrochemical products, and also operates gas stations under the apollostation brand and until 2023, in its own Idemitsu and Shell brands.",
+  "title": "Idemitsu Kosan",
+  "url": "https://en.wikipedia.org/wiki/Idemitsu_Kosan",
+  "checked": "2026-12-13"
+ },
+ "5020.T": {
+  "intro": "ENEOS Holdings, Inc. is a Japanese global petroleum and metals conglomerate headquartered in Tokyo, Japan.",
+  "detail": null,
+  "title": "ENEOS Holdings",
+  "url": "https://en.wikipedia.org/wiki/ENEOS_Holdings",
+  "checked": "2026-12-13"
+ },
+ "5401.T": {
+  "intro": "Nippon Steel Corporation is a Japanese steel manufacturing company, headquartered in Marunouchi, Chiyoda, Tokyo.",
+  "detail": "It is the largest producer of crude steel in Japan and the fourth largest in the world.",
+  "title": "Nippon Steel",
+  "url": "https://en.wikipedia.org/wiki/Nippon_Steel",
+  "checked": "2026-12-13"
+ },
+ "5802.T": {
+  "intro": "Sumitomo Electric Industries, Ltd. is a manufacturer of electric wire and optical fiber cables.",
+  "detail": null,
+  "title": "Sumitomo Electric Industries",
+  "url": "https://en.wikipedia.org/wiki/Sumitomo_Electric_Industries",
+  "checked": "2026-12-13"
+ },
+ "600028.SS": {
+  "intro": "China Petroleum and Chemical Corporation, or Sinopec Group, is a Chinese oil and gas enterprise based in Chaoyang District, Beijing.",
+  "detail": "Sinopec Group operates a publicly traded subsidiary, also called Sinopec, listed in Hong Kong and Shanghai stock exchanges.",
+  "title": "Sinopec",
+  "url": "https://en.wikipedia.org/wiki/Sinopec",
+  "checked": "2026-12-13"
+ },
+ "600104.SS": {
+  "intro": "SAIC Motor Corp., Ltd. is a Chinese state-owned automobile manufacturer headquartered in Anting, Shanghai.",
+  "detail": "Founded in 1955, it is currently the largest of the \"Big Four\" state-owned car manufacturers of China ahead of FAW Group, Dongfeng Motor Corporation, and Changan Automobile, with sales exceeding 4.5 million vehicles in 2025.",
+  "title": "SAIC Motor",
+  "url": "https://en.wikipedia.org/wiki/SAIC_Motor",
+  "checked": "2026-12-13"
+ },
+ "600900.SS": {
+  "intro": "China Yangtze Power Co., Ltd., known as Yangtze Power is a Chinese utilities company, headquartered in Beijing.",
+  "detail": null,
+  "title": "China Yangtze Power",
+  "url": "https://en.wikipedia.org/wiki/China_Yangtze_Power",
+  "checked": "2026-12-13"
+ },
+ "601186.SS": {
+  "intro": "China Railway Construction Corporation Limited is a listed construction enterprise.",
+  "detail": null,
+  "title": "China Railway Construction Corporation",
+  "url": "https://en.wikipedia.org/wiki/China_Railway_Construction_Corporation",
+  "checked": "2026-12-13"
+ },
+ "601288.SS": {
+  "intro": "The Agricultural Bank of China is a Chinese largely state-owned multinational banking and financial services corporation.",
+  "detail": null,
+  "title": "Agricultural Bank of China",
+  "url": "https://en.wikipedia.org/wiki/Agricultural_Bank_of_China",
+  "checked": "2026-12-13"
+ },
+ "601328.SS": {
+  "intro": "Bank of Communications is a Chinese multinational banking and financial services corporation.",
+  "detail": null,
+  "title": "Bank of Communications",
+  "url": "https://en.wikipedia.org/wiki/Bank_of_Communications",
+  "checked": "2026-12-13"
+ },
+ "601601.SS": {
+  "intro": "China Pacific Insurance Co., Ltd. known as Pacific Insurance, is a Chinese insurance company.",
+  "detail": null,
+  "title": "China Pacific Insurance Company",
+  "url": "https://en.wikipedia.org/wiki/China_Pacific_Insurance_Company",
+  "checked": "2026-12-13"
+ },
+ "601658.SS": {
+  "intro": "Postal Savings Bank of China Co., Ltd. also known as PSBC is a Chinese retail bank and financial services corporation.",
+  "detail": "PSBC provides basic financial services, especially to small and medium enterprises, rural and low income customers.",
+  "title": "Postal Savings Bank of China",
+  "url": "https://en.wikipedia.org/wiki/Postal_Savings_Bank_of_China",
+  "checked": "2026-12-13"
+ },
+ "601899.SS": {
+  "intro": "Zijin Mining Group Co., Limited is a publicly-traded partly state-owned mining company headquartered in Longyan, Fujian, China.",
+  "detail": "It is one of the largest producers of gold, copper, and zinc in the country, with operations across Asia, Africa, Europe, and the Americas.",
+  "title": "Zijin Mining",
+  "url": "https://en.wikipedia.org/wiki/Zijin_Mining",
+  "checked": "2026-12-13"
+ },
+ "601939.SS": {
+  "intro": "The China Construction Bank is a Chinese partially state-owned multinational banking and financial services corporation.",
+  "detail": null,
+  "title": "China Construction Bank",
+  "url": "https://en.wikipedia.org/wiki/China_Construction_Bank",
+  "checked": "2026-12-13"
+ },
+ "601988.SS": {
+  "intro": "The Bank of China is a state-owned Chinese multinational banking and financial services corporation headquartered in Beijing, China.",
+  "detail": null,
+  "title": "Bank of China",
+  "url": "https://en.wikipedia.org/wiki/Bank_of_China",
+  "checked": "2026-12-13"
+ },
+ "6098.T": {
+  "intro": "Recruit Holdings Co., Ltd. is an HR Tech holding company headquartered in Tokyo, Japan.",
+  "detail": null,
+  "title": "Recruit (company)",
+  "url": "https://en.wikipedia.org/wiki/Recruit_(company)",
+  "checked": "2026-12-13"
+ },
+ "6178.T": {
+  "intro": "Japan Post Holdings Co., Ltd. } is a Japanese publicly traded conglomerate headquartered in Kasumigaseki, Chiyoda, Tokyo.",
+  "detail": "The company offers letters and goods transportation services, stamp sales, deposits, loans, and insurance products.",
+  "title": "Japan Post Holdings",
+  "url": "https://en.wikipedia.org/wiki/Japan_Post_Holdings",
+  "checked": "2026-12-13"
+ },
+ "6501.T": {
+  "intro": "Hitachi, Ltd. is a Japanese multinational conglomerate founded in 1910 and headquartered in Chiyoda, Tokyo.",
+  "detail": "The company is active in various industries, including digital systems, power and renewable energy, railway systems, healthcare products, and financial systems.",
+  "title": "Hitachi",
+  "url": "https://en.wikipedia.org/wiki/Hitachi",
+  "checked": "2026-12-13"
+ },
+ "6752.T": {
+  "intro": "Panasonic Holdings Corporation, colloquially known as Panasonic, is a Japanese multinational electronics manufacturer.",
+  "detail": "It produces a wide range of products and services, including consumer electronics, rechargeable batteries, automotive and avionic systems, industrial equipment, as well as home renovation and construction.",
+  "title": "Panasonic",
+  "url": "https://en.wikipedia.org/wiki/Panasonic",
+  "checked": "2026-12-13"
+ },
+ "7201.T": {
+  "intro": "Nissan Motor Co., Ltd. is a Japanese multinational automobile manufacturer headquartered in Yokohama, Kanagawa, Japan.",
+  "detail": "The company sells its vehicles under the Nissan and Infiniti brands, and formerly the Datsun brand, with in-house performance tuning products under the Nismo and Autech brands.",
+  "title": "Nissan",
+  "url": "https://en.wikipedia.org/wiki/Nissan",
+  "checked": "2026-12-13"
+ },
+ "7974.T": {
+  "intro": "Nintendo Co., Ltd. is a Japanese multinational video game developer headquartered in Kyoto.",
+  "detail": "It develops, publishes, and manufactures both video games and video game consoles.",
+  "title": "Nintendo",
+  "url": "https://en.wikipedia.org/wiki/Nintendo",
+  "checked": "2026-12-13"
+ },
+ "8001.T": {
+  "intro": "Itochu Corporation is a Japanese corporation based in Umeda, Kita-ku, Osaka and Aoyama, Minato, Tokyo.",
+  "detail": null,
+  "title": "Itochu",
+  "url": "https://en.wikipedia.org/wiki/Itochu",
+  "checked": "2026-12-13"
+ },
+ "8002.T": {
+  "intro": "Marubeni Corporation is a sōgō shōsha headquartered in Otemachi, Chiyoda, Tokyo, Japan.",
+  "detail": null,
+  "title": "Marubeni",
+  "url": "https://en.wikipedia.org/wiki/Marubeni",
+  "checked": "2026-12-13"
+ },
+ "8015.T": {
+  "intro": "Toyota Tsusho Corporation is a sōgō shōsha and a member of the Toyota Group based in Nagoya and Tokyo.",
+  "detail": "Toyota Tsusho has a worldwide presence through its many subsidiaries and operating divisions, including over 150 offices and 900 subsidiaries and affiliates around the world.",
+  "title": "Toyota Tsusho",
+  "url": "https://en.wikipedia.org/wiki/Toyota_Tsusho",
+  "checked": "2026-12-13"
+ },
+ "8031.T": {
+  "intro": "Mitsui Group is a group of autonomous Japanese multinational companies.",
+  "detail": null,
+  "title": "Mitsui",
+  "url": "https://en.wikipedia.org/wiki/Mitsui",
+  "checked": "2026-12-13"
+ },
+ "8035.T": {
+  "intro": "Tokyo Electron Limited , or TEL, is a Japanese electronics and semiconductor company.",
+  "detail": "Its subsidiary, Tokyo Electron Device , or TED, specializes in semiconductor devices, electronic components, and networking devices.",
+  "title": "Tokyo Electron",
+  "url": "https://en.wikipedia.org/wiki/Tokyo_Electron",
+  "checked": "2026-12-13"
+ },
+ "8267.T": {
+  "intro": "Aeon Co., Ltd. , formerly Jusco Co., Ltd. , is a Japanese diversified retail holding company.",
+  "detail": null,
+  "title": "Aeon (company)",
+  "url": "https://en.wikipedia.org/wiki/Aeon_(company)",
+  "checked": "2026-12-13"
+ },
+ "8766.T": {
+  "intro": "Tokio Marine Holdings, Inc., is a multinational insurance holding company headquartered in Tokyo, Japan.",
+  "detail": null,
+  "title": "Tokio Marine",
+  "url": "https://en.wikipedia.org/wiki/Tokio_Marine",
+  "checked": "2026-12-13"
+ },
+ "9432.T": {
+  "intro": "NTT, Inc., is a Japanese telecommunications holding company headquartered in Tokyo, Japan.",
+  "detail": null,
+  "title": "NTT Inc.",
+  "url": "https://en.wikipedia.org/wiki/NTT_Inc.",
+  "checked": "2026-12-13"
+ },
+ "9983.T": {
+  "intro": "Fast Retailing Co., Ltd. is a public Japanese multinational retail holding company.",
+  "detail": null,
+  "title": "Fast Retailing",
+  "url": "https://en.wikipedia.org/wiki/Fast_Retailing",
+  "checked": "2026-12-13"
+ },
+ "9984.T": {
+  "intro": "SoftBank Group Corp. is a Japanese multinational investment holding company.",
+  "detail": "The group primarily invests in companies operating in technology that offer goods and services to customers in a multitude of markets and industries ranging from the internet to automation.",
+  "title": "SoftBank Group",
+  "url": "https://en.wikipedia.org/wiki/SoftBank_Group",
+  "checked": "2026-12-13"
+ },
+ "AAL": {
+  "intro": "American Airlines, Inc. is a major airline in the United States headquartered in Fort Worth, Texas.",
+  "detail": "It is the main operating subsidiary of holding company American Airlines Group and one of the largest airlines in the world in terms of passengers carried and daily flights.",
+  "title": "American Airlines",
+  "url": "https://en.wikipedia.org/wiki/American_Airlines",
+  "checked": "2026-12-13"
+ },
+ "AAPL": {
+  "intro": "Apple Inc. is an American multinational technology company known for consumer electronics, software and online services.",
+  "detail": "Its current name was adopted in 2007 as the company expanded its focus from computers to consumer electronics.",
+  "title": "Apple Inc.",
+  "url": "https://en.wikipedia.org/wiki/Apple_Inc.",
+  "checked": "2026-12-13"
+ },
+ "ABBN.SW": {
+  "intro": "ABB Group is a Swedish-Swiss technology company, that operates in the fields of electrification and automation.",
+  "detail": null,
+  "title": "ABB",
+  "url": "https://en.wikipedia.org/wiki/ABB",
+  "checked": "2026-12-13"
+ },
+ "ABBV": {
+  "intro": "AbbVie Inc., also known as AbbVie, is an American pharmaceutical company headquartered in North Chicago, Illinois.",
+  "detail": "AbbVie produces drugs to treat a wide range of medical issues.",
+  "title": "AbbVie",
+  "url": "https://en.wikipedia.org/wiki/AbbVie",
+  "checked": "2026-12-13"
+ },
+ "ABT": {
+  "intro": "Abbott Laboratories, commonly known as Abbott, is an American multinational medical devices and health care company.",
+  "detail": "The company produces pharmaceuticals for sale outside the United States, diagnostic products, nutritional products, and medical devices.",
+  "title": "Abbott Laboratories",
+  "url": "https://en.wikipedia.org/wiki/Abbott_Laboratories",
+  "checked": "2026-12-13"
+ },
+ "AC.PA": {
+  "intro": "Accor S.A. is a French multinational hospitality company which owns, manages and franchises hotels, resorts and vacation properties.",
+  "detail": null,
+  "title": "Accor",
+  "url": "https://en.wikipedia.org/wiki/Accor",
+  "checked": "2026-12-13"
+ },
+ "ACI": {
+  "intro": "Albertsons Companies, Inc. is an American grocery company founded and headquartered in Boise, Idaho.",
+  "detail": null,
+  "title": "Albertsons",
+  "url": "https://en.wikipedia.org/wiki/Albertsons",
+  "checked": "2026-12-13"
+ },
+ "ACN": {
+  "intro": "Accenture plc is a technology consulting company headquartered in Dublin, Ireland.",
+  "detail": "Founded in 1989 in the United States, Accenture provides information technology and management consulting services across 120 countries globally.",
+  "title": "Accenture",
+  "url": "https://en.wikipedia.org/wiki/Accenture",
+  "checked": "2026-12-13"
+ },
+ "ADBE": {
+  "intro": "Adobe Inc., formerly Adobe Systems Incorporated, is an American multinational computer software company.",
+  "detail": "It offers a wide range of programs from web design tools, photo manipulation, and vector creation to video and audio editing, mobile app development, print layout and animation software.",
+  "title": "Adobe Inc.",
+  "url": "https://en.wikipedia.org/wiki/Adobe_Inc.",
+  "checked": "2026-12-13"
+ },
+ "AI.PA": {
+  "intro": "Air Liquide S.A. is a French multinational company.",
+  "detail": "Founded in 1902, Air Liquide is the second largest global supplier of industrial gases by revenue and operates in over 70 countries.",
+  "title": "Air Liquide",
+  "url": "https://en.wikipedia.org/wiki/Air_Liquide",
+  "checked": "2026-12-13"
+ },
+ "AIR.PA": {
+  "intro": "Airbus SE is a European aerospace corporation.",
+  "detail": "While the company's primary business is the design and manufacture of commercial aircraft, it also operates separate divisions for Defence and Space and Helicopters.",
+  "title": "Airbus",
+  "url": "https://en.wikipedia.org/wiki/Airbus",
+  "checked": "2026-12-13"
+ },
+ "ALL": {
+  "intro": "The Allstate Corporation is an American insurance company, headquartered in Glenview, Illinois since 2022.",
+  "detail": "The company also has personal line insurance operations in Canada.",
+  "title": "Allstate",
+  "url": "https://en.wikipedia.org/wiki/Allstate",
+  "checked": "2026-12-13"
+ },
+ "ALV.DE": {
+  "intro": "Allianz SE is a German multinational financial services company headquartered in Munich, Germany.",
+  "detail": null,
+  "title": "Allianz",
+  "url": "https://en.wikipedia.org/wiki/Allianz",
+  "checked": "2026-12-13"
+ },
+ "AMD": {
+  "intro": "Advanced Micro Devices, Inc. is an American multinational semiconductor company headquartered in Santa Clara, California.",
+  "detail": "It develops central processing units, graphics processing units, field-programmable gate arrays, system-on-chips, and high-performance computer components.",
+  "title": "AMD",
+  "url": "https://en.wikipedia.org/wiki/AMD",
+  "checked": "2026-12-13"
+ },
+ "AMGN": {
+  "intro": "Amgen Inc. is an American multinational biopharmaceutical company headquartered in Thousand Oaks, California.",
+  "detail": null,
+  "title": "Amgen",
+  "url": "https://en.wikipedia.org/wiki/Amgen",
+  "checked": "2026-12-13"
+ },
+ "AMX": {
+  "intro": "América Móvil, S.A.B. de C.V. is a Mexican telecommunications corporation headquartered in Mexico City, Mexico.",
+  "detail": "It is the 7th largest mobile network operator in the world in terms of equity subscribers, as well as one of the largest corporations in the world.",
+  "title": "América Móvil",
+  "url": "https://en.wikipedia.org/wiki/Am%C3%A9rica_M%C3%B3vil",
+  "checked": "2026-12-13"
+ },
+ "ANT": {
+  "intro": "Anthropic, PBC is an American artificial intelligence public benefit corporation headquartered in San Francisco, California.",
+  "detail": "Its flagship product is Claude, a series of proprietary large language models.",
+  "title": "Anthropic",
+  "url": "https://en.wikipedia.org/wiki/Anthropic",
+  "checked": "2026-12-13"
+ },
+ "APP": {
+  "intro": "AppLovin Corporation is an American mobile technology advertising company headquartered in Palo Alto, California.",
+  "detail": "Founded in 2012, the company provides end to end advertising solutions for businesses to reach, monetize and grow their audiences.",
+  "title": "AppLovin",
+  "url": "https://en.wikipedia.org/wiki/AppLovin",
+  "checked": "2026-12-13"
+ },
+ "ARM": {
+  "intro": "Arm Holdings plc is a British semiconductor and software design company.",
+  "detail": "It also designs other chips, provides software development tools under the DS-5, RealView and Keil brands, and provides systems and platforms, system-on-chip infrastructure and software.",
+  "title": "Arm Holdings",
+  "url": "https://en.wikipedia.org/wiki/Arm_Holdings",
+  "checked": "2026-12-13"
+ },
+ "ATD.TO": {
+  "intro": "Alimentation Couche-Tard Inc., or simply Couche-Tard, is a Canadian multinational operator of convenience stores.",
+  "detail": "The company operates approximately 16,700 stores across Canada, the United States, Mexico, Ireland, Norway, Sweden, Denmark, Estonia, Latvia, Lithuania, Poland, Japan, Hong Kong, and Indonesia.",
+  "title": "Couche-Tard",
+  "url": "https://en.wikipedia.org/wiki/Couche-Tard",
+  "checked": "2026-12-13"
+ },
+ "AZN": {
+  "intro": "AstraZeneca plc is a Swedish–British multinational pharmaceutical and biotechnology company.",
+  "detail": "It has a portfolio of products for major diseases in areas including oncology, cardiovascular, gastrointestinal, infection, neuroscience, respiratory, and inflammation.",
+  "title": "AstraZeneca",
+  "url": "https://en.wikipedia.org/wiki/AstraZeneca",
+  "checked": "2026-12-13"
+ },
+ "BAYN.DE": {
+  "intro": "Bayer AG is a German multinational pharmaceutical and biotechnology company.",
+  "detail": "Headquartered in Leverkusen, Bayer's areas of business include pharmaceuticals, consumer healthcare products, agricultural chemicals, seeds and biotechnology products.",
+  "title": "Bayer",
+  "url": "https://en.wikipedia.org/wiki/Bayer",
+  "checked": "2026-12-13"
+ },
+ "BBRI.JK": {
+  "intro": "PT Bank Rakyat Indonesia Tbk, commonly known as Bank BRI or just BRI, is one of the largest banks in Indonesia.",
+  "detail": "It specialises in small scale and microfinance style borrowing from and lending to its approximately 30 million retail clients through its over 8,600 branches, units and rural service posts.",
+  "title": "Bank Rakyat Indonesia",
+  "url": "https://en.wikipedia.org/wiki/Bank_Rakyat_Indonesia",
+  "checked": "2026-12-13"
+ },
+ "BHARTIARTL.NS": {
+  "intro": "Bharti Airtel is an Indian multinational telecommunications company, headquartered in New Delhi.",
+  "detail": "It operates in 18 countries across the Indian subcontinent, Africa, and the Channel Islands.",
+  "title": "Bharti Airtel",
+  "url": "https://en.wikipedia.org/wiki/Bharti_Airtel",
+  "checked": "2026-12-13"
+ },
+ "BHP": {
+  "intro": "BHP Group Limited, founded as the Broken Hill Proprietary Company, is an Australian multinational mining and metals corporation.",
+  "detail": "The company specialises in mining and selling iron ore, copper and coal.",
+  "title": "BHP",
+  "url": "https://en.wikipedia.org/wiki/BHP",
+  "checked": "2026-12-13"
+ },
+ "BIDU": {
+  "intro": "Baidu, Inc. is a Chinese multinational technology company specializing in internet services and artificial intelligence.",
+  "detail": "It holds a leading share of China's search engine market via Baidu Search and provides other internet services, including Baidu App, Baidu Baike, iQIYI, and Baidu Tieba.",
+  "title": "Baidu",
+  "url": "https://en.wikipedia.org/wiki/Baidu",
+  "checked": "2026-12-13"
+ },
+ "BIMBOA.MX": {
+  "intro": "Grupo Bimbo, S.A.B. de C.V. is a Mexican multinational food company.",
+  "detail": null,
+  "title": "Grupo Bimbo",
+  "url": "https://en.wikipedia.org/wiki/Grupo_Bimbo",
+  "checked": "2026-12-13"
+ },
+ "BKNG": {
+  "intro": "Booking Holdings Inc. is an American travel technology company.",
+  "detail": "It operates websites in about 40 languages and 200 countries.",
+  "title": "Booking Holdings",
+  "url": "https://en.wikipedia.org/wiki/Booking_Holdings",
+  "checked": "2026-12-13"
+ },
+ "BLK": {
+  "intro": "BlackRock, Inc. is an American multinational investment company.",
+  "detail": null,
+  "title": "BlackRock",
+  "url": "https://en.wikipedia.org/wiki/BlackRock",
+  "checked": "2026-12-13"
+ },
+ "BLUEORIGIN": {
+  "intro": "Blue Origin Enterprises, L.P. is a private American space technology company headquartered in Kent, Washington.",
+  "detail": "The company operates the suborbital New Shepard rocket and the heavy-lift New Glenn rocket.",
+  "title": "Blue Origin",
+  "url": "https://en.wikipedia.org/wiki/Blue_Origin",
+  "checked": "2026-12-13"
+ },
+ "BMO": {
+  "intro": "The Bank of Montreal, abbreviated as BMO, is a Canadian multinational investment bank and financial services company.",
+  "detail": null,
+  "title": "Bank of Montreal",
+  "url": "https://en.wikipedia.org/wiki/Bank_of_Montreal",
+  "checked": "2026-12-13"
+ },
+ "BMY": {
+  "intro": "Bristol-Myers Squibb Company, doing business as Bristol Myers Squibb, is an American multinational pharmaceutical company.",
+  "detail": "The company's primary products are apixaban for people with atrial fibrillation.",
+  "title": "Bristol Myers Squibb",
+  "url": "https://en.wikipedia.org/wiki/Bristol_Myers_Squibb",
+  "checked": "2026-12-13"
+ },
+ "BNP.PA": {
+  "intro": "BNP Paribas is a French multinational universal bank and financial services holding company headquartered in Paris.",
+  "detail": null,
+  "title": "BNP Paribas",
+  "url": "https://en.wikipedia.org/wiki/BNP_Paribas",
+  "checked": "2026-12-13"
+ },
+ "BP": {
+  "intro": "BP p.l.c. is a British multinational oil and gas company headquartered in London, United Kingdom.",
+  "detail": "It is a vertically integrated company operating in all areas of the oil and gas industry, including exploration and extraction, refining, distribution and marketing, power generation, and trading.",
+  "title": "BP",
+  "url": "https://en.wikipedia.org/wiki/BP",
+  "checked": "2026-12-13"
+ },
+ "BPCL.NS": {
+  "intro": "Bharat Petroleum Corporation Limited is an Indian public sector oil and gas company, headquartered in Mumbai.",
+  "detail": "It is India's second-largest government-owned downstream oil producer, whose operations are overseen by the Ministry of Petroleum and Natural Gas.",
+  "title": "Bharat Petroleum",
+  "url": "https://en.wikipedia.org/wiki/Bharat_Petroleum",
+  "checked": "2026-12-13"
+ },
+ "BRK-B": {
+  "intro": "Berkshire Hathaway Inc. is an American multinational conglomerate holding company headquartered in Omaha, Nebraska.",
+  "detail": "Originally a textile manufacturer, the company transitioned into a conglomerate starting in 1965 under the management of chairman and CEO Warren Buffett and vice chairman Charlie Munger.",
+  "title": "Berkshire Hathaway",
+  "url": "https://en.wikipedia.org/wiki/Berkshire_Hathaway",
+  "checked": "2026-12-13"
+ },
+ "BUD": {
+  "intro": "Anheuser-Busch InBev SA/NV, known as AB InBev, is a Belgian multinational drink and brewing company based in Leuven, Belgium.",
+  "detail": null,
+  "title": "AB InBev",
+  "url": "https://en.wikipedia.org/wiki/AB_InBev",
+  "checked": "2026-12-13"
+ },
+ "BX": {
+  "intro": "Blackstone Inc. is an American alternative investment management company based in New York City.",
+  "detail": null,
+  "title": "Blackstone Inc.",
+  "url": "https://en.wikipedia.org/wiki/Blackstone_Inc.",
+  "checked": "2026-12-13"
+ },
+ "BYTEDANCE": {
+  "intro": "ByteDance is a Chinese internet technology company based in Haidian, Beijing.",
+  "detail": null,
+  "title": "ByteDance",
+  "url": "https://en.wikipedia.org/wiki/ByteDance",
+  "checked": "2026-12-13"
+ },
+ "C": {
+  "intro": "Citigroup Inc. or Citi is an American multinational investment bank and financial services company based in New York City.",
+  "detail": null,
+  "title": "Citigroup",
+  "url": "https://en.wikipedia.org/wiki/Citigroup",
+  "checked": "2026-12-13"
+ },
+ "CA.PA": {
+  "intro": "Carrefour Group, S.A. is a French multinational retail and wholesaling corporation headquartered in Massy, France.",
+  "detail": "It operates a chain of hypermarkets, grocery stores and convenience stores.",
+  "title": "Carrefour",
+  "url": "https://en.wikipedia.org/wiki/Carrefour",
+  "checked": "2026-12-13"
+ },
+ "CANVA": {
+  "intro": "Canva Pty Ltd is an Australian multinational software company launched in 2013.",
+  "detail": "The platform provides a graphic design platform to create visual content for presentations, websites, and other digital products.",
+  "title": "Canva",
+  "url": "https://en.wikipedia.org/wiki/Canva",
+  "checked": "2026-12-13"
+ },
+ "CAP.PA": {
+  "intro": "Capgemini SE is a French multinational information technology services and consulting company.",
+  "detail": null,
+  "title": "Capgemini",
+  "url": "https://en.wikipedia.org/wiki/Capgemini",
+  "checked": "2026-12-13"
+ },
+ "CAT": {
+  "intro": "Caterpillar Inc. is an American manufacturer of construction, mining, and other engineering equipment.",
+  "detail": "The company is the world's largest manufacturer of construction equipment.",
+  "title": "Caterpillar Inc.",
+  "url": "https://en.wikipedia.org/wiki/Caterpillar_Inc.",
+  "checked": "2026-12-13"
+ },
+ "CFR.SW": {
+  "intro": "Compagnie Financière Richemont SA, commonly known as Richemont, is a Switzerland-based luxury goods holding company.",
+  "detail": "Through its various subsidiaries, Richemont produces and sells jewellery, watches, leather goods, pens, firearms, clothing, and accessories.",
+  "title": "Richemont",
+  "url": "https://en.wikipedia.org/wiki/Richemont",
+  "checked": "2026-12-13"
+ },
+ "CHTR": {
+  "intro": "Charter Communications, Inc., is an American telecommunications and mass media company with services branded as Spectrum.",
+  "detail": null,
+  "title": "Charter Communications",
+  "url": "https://en.wikipedia.org/wiki/Charter_Communications",
+  "checked": "2026-12-13"
+ },
+ "CI": {
+  "intro": "The Cigna Group is an American multinational for-profit managed healthcare and insurance company based in Bloomfield, Connecticut.",
+  "detail": "Cigna's insurance subsidiaries are major providers of medical, dental, disability, life and accident insurance and related products and services, the majority of which are offered through employers and other groups.",
+  "title": "The Cigna Group",
+  "url": "https://en.wikipedia.org/wiki/The_Cigna_Group",
+  "checked": "2026-12-13"
+ },
+ "CMCSA": {
+  "intro": "Comcast Corporation is an American multinational mass media, telecommunications, and entertainment conglomerate.",
+  "detail": null,
+  "title": "Comcast",
+  "url": "https://en.wikipedia.org/wiki/Comcast",
+  "checked": "2026-12-13"
+ },
+ "CNXC": {
+  "intro": "Concentrix Corporation is an American business process outsourcing company headquartered in Newark, California, USA.",
+  "detail": "Concentrix is a global technology and services leader with membership in MRPCA and Insights Association.",
+  "title": "Concentrix",
+  "url": "https://en.wikipedia.org/wiki/Concentrix",
+  "checked": "2026-12-13"
+ },
+ "COALINDIA.NS": {
+  "intro": "Coal India Limited is an Indian state-owned coal mining company headquartered in Kolkata.",
+  "detail": "It is the largest coal producer in the world by output and operates under the administrative control of the Ministry of Coal.",
+  "title": "Coal India",
+  "url": "https://en.wikipedia.org/wiki/Coal_India",
+  "checked": "2026-12-13"
+ },
+ "COF": {
+  "intro": "Capital One Financial Corporation is an American bank holding company.",
+  "detail": null,
+  "title": "Capital One",
+  "url": "https://en.wikipedia.org/wiki/Capital_One",
+  "checked": "2026-12-13"
+ },
+ "COIN": {
+  "intro": "Coinbase Global, Inc. is an American cryptocurrency exchange.",
+  "detail": "The company operates in more than 100 countries and holds nearly US$516 billion in assets, including nearly 12 percent of all bitcoin in existence and 11 percent of all staked Ether.",
+  "title": "Coinbase",
+  "url": "https://en.wikipedia.org/wiki/Coinbase",
+  "checked": "2026-12-13"
+ },
+ "COP": {
+  "intro": "ConocoPhillips Company is an American multinational corporation engaged in hydrocarbon exploration and production.",
+  "detail": null,
+  "title": "ConocoPhillips",
+  "url": "https://en.wikipedia.org/wiki/ConocoPhillips",
+  "checked": "2026-12-13"
+ },
+ "CPG.L": {
+  "intro": "Compass Group plc is a British multinational contract foodservice company headquartered in Chertsey, England.",
+  "detail": null,
+  "title": "Compass Group",
+  "url": "https://en.wikipedia.org/wiki/Compass_Group",
+  "checked": "2026-12-13"
+ },
+ "CRM": {
+  "intro": "Salesforce, Inc. is an American software company.",
+  "detail": null,
+  "title": "Salesforce",
+  "url": "https://en.wikipedia.org/wiki/Salesforce",
+  "checked": "2026-12-13"
+ },
+ "CRWD": {
+  "intro": "CrowdStrike Holdings, Inc. is an American cybersecurity technology company based in Austin, Texas.",
+  "detail": "It provides endpoint security, threat intelligence, and cyberattack response services.",
+  "title": "CrowdStrike",
+  "url": "https://en.wikipedia.org/wiki/CrowdStrike",
+  "checked": "2026-12-13"
+ },
+ "CRWV": {
+  "intro": "CoreWeave, Inc. is an American neocloud company based in Livingston, New Jersey.",
+  "detail": "As of 2026, the company operates 51 AI data centers, specialized data centers designed for higher parallel computing performance via heavy use of graphics processing units.",
+  "title": "CoreWeave",
+  "url": "https://en.wikipedia.org/wiki/CoreWeave",
+  "checked": "2026-12-13"
+ },
+ "CS.PA": {
+  "intro": "Axa S.A. is a French multinational insurance company whose registered office is in the 8th arrondissement of Paris.",
+  "detail": "It ranks among the largest insurers in the world by revenue and also sells assistance and related services through its subsidiaries.",
+  "title": "Axa",
+  "url": "https://en.wikipedia.org/wiki/Axa",
+  "checked": "2026-12-13"
+ },
+ "CVS": {
+  "intro": "CVS Health Corporation is an American multinational healthcare company that owns CVS Pharmacy, a retail pharmacy chain.",
+  "detail": null,
+  "title": "CVS Health",
+  "url": "https://en.wikipedia.org/wiki/CVS_Health",
+  "checked": "2026-12-13"
+ },
+ "CVX": {
+  "intro": "Chevron Corporation is an American multinational energy corporation predominantly specializing in oil and gas.",
+  "detail": null,
+  "title": "Chevron Corporation",
+  "url": "https://en.wikipedia.org/wiki/Chevron_Corporation",
+  "checked": "2026-12-13"
+ },
+ "DAL": {
+  "intro": "Delta Air Lines, Inc. is a major airline in the United States headquartered in Atlanta, Georgia.",
+  "detail": "It operates nine hubs, of which Hartsfield–Jackson Atlanta International Airport is its largest in terms of total passengers and number of daily departures.",
+  "title": "Delta Air Lines",
+  "url": "https://en.wikipedia.org/wiki/Delta_Air_Lines",
+  "checked": "2026-12-13"
+ },
+ "DASH": {
+  "intro": "DoorDash, Inc. is an American company operating online food ordering and food delivery.",
+  "detail": null,
+  "title": "DoorDash",
+  "url": "https://en.wikipedia.org/wiki/DoorDash",
+  "checked": "2026-12-13"
+ },
+ "DATABRICKS": {
+  "intro": "Databricks, Inc. is an American data software and artificial intelligence company headquartered in San Francisco, California.",
+  "detail": "It offers cloud computing-based data analytics services.",
+  "title": "Databricks",
+  "url": "https://en.wikipedia.org/wiki/Databricks",
+  "checked": "2026-12-13"
+ },
+ "DEEL": {
+  "intro": "Deel, Inc. is an American payroll and human resources company, incorporated in Delaware that operates remotely.",
+  "detail": null,
+  "title": "Deel, Inc.",
+  "url": "https://en.wikipedia.org/wiki/Deel%2C_Inc.",
+  "checked": "2026-12-13"
+ },
+ "DG.PA": {
+  "intro": "Vinci is a French concessions and construction company founded in 1899 as Société Générale d'Entreprises.",
+  "detail": null,
+  "title": "Vinci SA",
+  "url": "https://en.wikipedia.org/wiki/Vinci_SA",
+  "checked": "2026-12-13"
+ },
+ "DHL.DE": {
+  "intro": "DHL AG, trading as DHL Group, is a German multinational package delivery and supply chain management company.",
+  "detail": null,
+  "title": "DHL Group",
+  "url": "https://en.wikipedia.org/wiki/DHL_Group",
+  "checked": "2026-12-13"
+ },
+ "DHR": {
+  "intro": "Danaher Corporation is an American healthcare company headquartered in Washington, D.C.",
+  "detail": "It develops products used for advances in biotechnology, life sciences, and diagnostics.",
+  "title": "Danaher Corporation",
+  "url": "https://en.wikipedia.org/wiki/Danaher_Corporation",
+  "checked": "2026-12-13"
+ },
+ "DRI": {
+  "intro": "Darden Restaurants, Inc. is an American multi-brand restaurant operator headquartered in Orlando, Florida.",
+  "detail": "Darden has more than 2,100 restaurant locations and more than 200,000 employees, making it the world's largest full-service restaurant company.",
+  "title": "Darden Restaurants",
+  "url": "https://en.wikipedia.org/wiki/Darden_Restaurants",
+  "checked": "2026-12-13"
+ },
+ "DTE.DE": {
+  "intro": "Deutsche Telekom AG is a partially state-owned German telecommunications company headquartered in Bonn.",
+  "detail": "It operates several subsidiaries worldwide, including the mobile communications brand T-Mobile.",
+  "title": "Deutsche Telekom",
+  "url": "https://en.wikipedia.org/wiki/Deutsche_Telekom",
+  "checked": "2026-12-13"
+ },
+ "EC": {
+  "intro": "Ecopetrol, formerly known as Empresa Colombiana de Petróleo S.A., is the largest and primary petroleum company in Colombia.",
+  "detail": null,
+  "title": "Ecopetrol",
+  "url": "https://en.wikipedia.org/wiki/Ecopetrol",
+  "checked": "2026-12-13"
+ },
+ "ELEVEN": {
+  "intro": "ElevenLabs Inc. is a software company that specializes in developing natural-sounding speech synthesis software using deep learning.",
+  "detail": null,
+  "title": "ElevenLabs",
+  "url": "https://en.wikipedia.org/wiki/ElevenLabs",
+  "checked": "2026-12-13"
+ },
+ "ELV": {
+  "intro": "Elevance Health, Inc. is an American health insurance company.",
+  "detail": null,
+  "title": "Elevance Health",
+  "url": "https://en.wikipedia.org/wiki/Elevance_Health",
+  "checked": "2026-12-13"
+ },
+ "EN.PA": {
+  "intro": "Bouygues S.A. is a French engineering group headquartered in the 8th arrondissement of Paris, France.",
+  "detail": "The group specialises in construction, real estate development, media, and telecommunications.",
+  "title": "Bouygues",
+  "url": "https://en.wikipedia.org/wiki/Bouygues",
+  "checked": "2026-12-13"
+ },
+ "ENB": {
+  "intro": "Enbridge Inc. is a Canadian pipeline and energy company headquartered in Calgary, Alberta, Canada.",
+  "detail": "Enbridge owns and operates pipelines throughout Canada and the United States, transporting crude oil, natural gas, and natural gas liquids, and also generates renewable energy.",
+  "title": "Enbridge",
+  "url": "https://en.wikipedia.org/wiki/Enbridge",
+  "checked": "2026-12-13"
+ },
+ "ENEL.MI": {
+  "intro": "Enel S.p.A. is an Italian multinational producer and distributor of electricity and gas.",
+  "detail": null,
+  "title": "Enel",
+  "url": "https://en.wikipedia.org/wiki/Enel",
+  "checked": "2026-12-13"
+ },
+ "ENGI.PA": {
+  "intro": "Engie SA is a French multinational electric utility company, headquartered in La Défense, Courbevoie.",
+  "detail": null,
+  "title": "Engie",
+  "url": "https://en.wikipedia.org/wiki/Engie",
+  "checked": "2026-12-13"
+ },
+ "EOAN.DE": {
+  "intro": "E.ON SE is a German multinational electric utility company based in Essen, Germany.",
+  "detail": "It operates as one of the world's largest investor-owned electric utility service providers.",
+  "title": "E.ON",
+  "url": "https://en.wikipedia.org/wiki/E.ON",
+  "checked": "2026-12-13"
+ },
+ "EQNR": {
+  "intro": "Equinor ASA is a Norwegian multinational energy company headquartered in Stavanger, Norway.",
+  "detail": "It is primarily a petroleum company operating in 36 countries with additional investments in renewable energy and lithium mining.",
+  "title": "Equinor",
+  "url": "https://en.wikipedia.org/wiki/Equinor",
+  "checked": "2026-12-13"
+ },
+ "EXO.AS": {
+  "intro": "Exor NV is the listed holding company of the Italian Agnelli family.",
+  "detail": null,
+  "title": "Exor (company)",
+  "url": "https://en.wikipedia.org/wiki/Exor_(company)",
+  "checked": "2026-12-13"
+ },
+ "F": {
+  "intro": "The Ford Motor Company is an American multinational automobile manufacturer headquartered in Dearborn, Michigan, United States.",
+  "detail": "The company sells automobiles and commercial vehicles under the Ford brand, and luxury cars under its Lincoln brand.",
+  "title": "Ford Motor Company",
+  "url": "https://en.wikipedia.org/wiki/Ford_Motor_Company",
+  "checked": "2026-12-13"
+ },
+ "F34.SI": {
+  "intro": "Wilmar International Limited is a Singaporean food processing and investment holding company.",
+  "detail": null,
+  "title": "Wilmar International",
+  "url": "https://en.wikipedia.org/wiki/Wilmar_International",
+  "checked": "2026-12-13"
+ },
+ "FDX": {
+  "intro": "FedEx Corporation is an American multinational transportation, e-commerce, and business-services company.",
+  "detail": "Smith as Federal Express Corporation, it began operations in 1973 as an express delivery company centered on an air-and-ground network based at Memphis International Airport.",
+  "title": "FedEx",
+  "url": "https://en.wikipedia.org/wiki/FedEx",
+  "checked": "2026-12-13"
+ },
+ "FIG": {
+  "intro": "Figma is a collaborative web-based application for user interface design.",
+  "detail": "It supports the design of mobile apps, websites, and illustrations, with 13 million users as of 2025.",
+  "title": "Figma",
+  "url": "https://en.wikipedia.org/wiki/Figma",
+  "checked": "2026-12-13"
+ },
+ "FMX": {
+  "intro": "Fomento Económico Mexicano, S.A.B. de C.V., doing business as FEMSA, is a Mexican multinational beverage and retail company.",
+  "detail": "It operates the largest independent Coca-Cola bottling group in the world and the largest convenience store chain in Mexico.",
+  "title": "FEMSA",
+  "url": "https://en.wikipedia.org/wiki/FEMSA",
+  "checked": "2026-12-13"
+ },
+ "FTNT": {
+  "intro": "Fortinet, Inc. is an American cybersecurity company headquartered in Sunnyvale, California.",
+  "detail": "It develops and sells security products including firewalls, endpoint security and intrusion detection systems.",
+  "title": "Fortinet",
+  "url": "https://en.wikipedia.org/wiki/Fortinet",
+  "checked": "2026-12-13"
+ },
+ "G.MI": {
+  "intro": "Assicurazioni Generali S.p.A. or commonly known as Generali Group is an Italian insurance company based in Trieste.",
+  "detail": null,
+  "title": "Assicurazioni Generali",
+  "url": "https://en.wikipedia.org/wiki/Assicurazioni_Generali",
+  "checked": "2026-12-13"
+ },
+ "GAZP.ME": {
+  "intro": "PJSC Gazprom is a Russian state-owned multinational energy corporation headquartered in the Lakhta Center in Saint Petersburg.",
+  "detail": null,
+  "title": "Gazprom",
+  "url": "https://en.wikipedia.org/wiki/Gazprom",
+  "checked": "2026-12-13"
+ },
+ "GD": {
+  "intro": "General Dynamics Corporation is an American industrial and technology company based in Reston, Virginia.",
+  "detail": "It is primarily a developer and producer of advanced military equipment of a wide variety, such as nuclear submarines, main battle tanks, and armoured fighting vehicles.",
+  "title": "General Dynamics",
+  "url": "https://en.wikipedia.org/wiki/General_Dynamics",
+  "checked": "2026-12-13"
+ },
+ "GE": {
+  "intro": "General Electric Company is an American aircraft engine supplier that is headquartered in Evendale, Ohio, outside Cincinnati.",
+  "detail": null,
+  "title": "GE Aerospace",
+  "url": "https://en.wikipedia.org/wiki/GE_Aerospace",
+  "checked": "2026-12-13"
+ },
+ "GEV": {
+  "intro": "GE Vernova, Inc. is an American energy equipment manufacturing and services company headquartered in Cambridge, Massachusetts.",
+  "detail": "The company operates through three main segments: Power.",
+  "title": "GE Vernova",
+  "url": "https://en.wikipedia.org/wiki/GE_Vernova",
+  "checked": "2026-12-13"
+ },
+ "GILD": {
+  "intro": "Gilead Sciences, Inc. is an American biopharmaceutical company.",
+  "detail": "It also develops medicines in therapeutic areas such as oncology and inflammation and cell therapy.",
+  "title": "Gilead Sciences",
+  "url": "https://en.wikipedia.org/wiki/Gilead_Sciences",
+  "checked": "2026-12-13"
+ },
+ "GLCNF": {
+  "intro": "Glencore plc is an Anglo-Swiss multinational commodity trading and mining company with headquarters in Baar, Switzerland.",
+  "detail": null,
+  "title": "Glencore",
+  "url": "https://en.wikipedia.org/wiki/Glencore",
+  "checked": "2026-12-13"
+ },
+ "GM": {
+  "intro": "General Motors Company is an American multinational automotive manufacturing company.",
+  "detail": "The company is most known for owning and manufacturing four automobile brands: Chevrolet, Buick, GMC, and Cadillac, each a separate division of GM.",
+  "title": "General Motors",
+  "url": "https://en.wikipedia.org/wiki/General_Motors",
+  "checked": "2026-12-13"
+ },
+ "GOOG": {
+  "intro": "Alphabet Inc. is an American multinational technology conglomerate holding company headquartered in Mountain View, California.",
+  "detail": null,
+  "title": "Alphabet Inc.",
+  "url": "https://en.wikipedia.org/wiki/Alphabet_Inc.",
+  "checked": "2026-12-13"
+ },
+ "GS": {
+  "intro": "The Goldman Sachs Group, Inc. is an American multinational investment bank and financial services company.",
+  "detail": null,
+  "title": "Goldman Sachs",
+  "url": "https://en.wikipedia.org/wiki/Goldman_Sachs",
+  "checked": "2026-12-13"
+ },
+ "GSK": {
+  "intro": "GSK plc is a British multinational pharmaceutical and biotechnology company.",
+  "detail": null,
+  "title": "GSK plc",
+  "url": "https://en.wikipedia.org/wiki/GSK_plc",
+  "checked": "2026-12-13"
+ },
+ "H": {
+  "intro": "Hyatt Hotels Corporation, commonly known as Hyatt Hotels & Resorts, is an American multinational hospitality company.",
+  "detail": null,
+  "title": "Hyatt",
+  "url": "https://en.wikipedia.org/wiki/Hyatt",
+  "checked": "2026-12-13"
+ },
+ "HCA": {
+  "intro": "HCA Healthcare, Inc. is an American global for-profit operator of health care facilities that was founded in 1968.",
+  "detail": null,
+  "title": "HCA Healthcare",
+  "url": "https://en.wikipedia.org/wiki/HCA_Healthcare",
+  "checked": "2026-12-13"
+ },
+ "HD": {
+  "intro": "The Home Depot, Inc. is an American multinational home improvement retail corporation.",
+  "detail": null,
+  "title": "Home Depot",
+  "url": "https://en.wikipedia.org/wiki/Home_Depot",
+  "checked": "2026-12-13"
+ },
+ "HDB": {
+  "intro": "HDFC Bank Limited is an Indian banking and financial services company headquartered in Mumbai.",
+  "detail": "Incorporated in August 1994, it officially commenced operations in January 1995 upon receiving its banking license from Reserve Bank of India.",
+  "title": "HDFC Bank",
+  "url": "https://en.wikipedia.org/wiki/HDFC_Bank",
+  "checked": "2026-12-13"
+ },
+ "HOOD": {
+  "intro": "Robinhood Markets, Inc., is an American financial services company based in Menlo Park, California.",
+  "detail": "It provides an electronic trading platform that facilitates trades of stocks, exchange-traded funds, options, index options, futures contracts, event contracts on prediction markets, and cryptocurrency.",
+  "title": "Robinhood (company)",
+  "url": "https://en.wikipedia.org/wiki/Robinhood_(company)",
+  "checked": "2026-12-13"
+ },
+ "HPQ": {
+  "intro": "HP Inc. is an American multinational information technology company.",
+  "detail": null,
+  "title": "HP Inc.",
+  "url": "https://en.wikipedia.org/wiki/HP_Inc.",
+  "checked": "2026-12-13"
+ },
+ "HSBC": {
+  "intro": "HSBC Holdings plc is a British universal bank and financial services group.",
+  "detail": null,
+  "title": "HSBC",
+  "url": "https://en.wikipedia.org/wiki/HSBC",
+  "checked": "2026-12-13"
+ },
+ "HUM": {
+  "intro": "Humana Inc. is an American for-profit health insurance company based in Louisville, Kentucky.",
+  "detail": "It is the fourth largest health insurance provider in the U.S.",
+  "title": "Humana",
+  "url": "https://en.wikipedia.org/wiki/Humana",
+  "checked": "2026-12-13"
+ },
+ "IBE.MC": {
+  "intro": "Iberdrola, S.A. is a Spanish multinational electric utility company based in Bilbao, Spain.",
+  "detail": null,
+  "title": "Iberdrola",
+  "url": "https://en.wikipedia.org/wiki/Iberdrola",
+  "checked": "2026-12-13"
+ },
+ "IBKR": {
+  "intro": "Interactive Brokers Group, Inc. is an American multinational brokerage and financial services company.",
+  "detail": "Through its subsidiaries, it provides automated trade execution and custody services for stocks, options, futures, foreign exchange, bonds, funds and other products on electronic markets worldwide.",
+  "title": "Interactive Brokers",
+  "url": "https://en.wikipedia.org/wiki/Interactive_Brokers",
+  "checked": "2026-12-13"
+ },
+ "IBM": {
+  "intro": "International Business Machines Corporation is an American multinational technology company.",
+  "detail": null,
+  "title": "IBM",
+  "url": "https://en.wikipedia.org/wiki/IBM",
+  "checked": "2026-12-13"
+ },
+ "IBN": {
+  "intro": "ICICI Bank is an Indian multinational private bank and financial services company headquartered in Mumbai.",
+  "detail": "It offers services to corporate and retail customers, and has subsidiaries for investment banking, life and non-life insurance, venture capital, and asset management.",
+  "title": "ICICI Bank",
+  "url": "https://en.wikipedia.org/wiki/ICICI_Bank",
+  "checked": "2026-12-13"
+ },
+ "IFX.DE": {
+  "intro": "Infineon Technologies AG is a German company which designs and manufactures semiconductor devices.",
+  "detail": "It provides parts for automotive, power and security systems.",
+  "title": "Infineon Technologies",
+  "url": "https://en.wikipedia.org/wiki/Infineon_Technologies",
+  "checked": "2026-12-13"
+ },
+ "INTC": {
+  "intro": "Intel Corporation is an American multinational technology company headquartered in Santa Clara, California.",
+  "detail": "It designs, manufactures, and sells computer components such as central processing units and related products for business and consumer markets.",
+  "title": "Intel",
+  "url": "https://en.wikipedia.org/wiki/Intel",
+  "checked": "2026-12-13"
+ },
+ "INVE-B.ST": {
+  "intro": "Investor AB is a Swedish investment and holding company, often considered a de facto conglomerate.",
+  "detail": null,
+  "title": "Investor AB",
+  "url": "https://en.wikipedia.org/wiki/Investor_AB",
+  "checked": "2026-12-13"
+ },
+ "ISP.MI": {
+  "intro": "Intesa Sanpaolo S.p.A. is an Italian international banking group.",
+  "detail": null,
+  "title": "Intesa Sanpaolo",
+  "url": "https://en.wikipedia.org/wiki/Intesa_Sanpaolo",
+  "checked": "2026-12-13"
+ },
+ "ISS.CO": {
+  "intro": "ISS A/S is a facility management services company founded in Copenhagen, Denmark in 1901.",
+  "detail": "ISS's core services include: security, cleaning, technical, food and workplace.",
+  "title": "ISS A/S",
+  "url": "https://en.wikipedia.org/wiki/ISS_A%2FS",
+  "checked": "2026-12-13"
+ },
+ "ITUB": {
+  "intro": "Banco Itaú Unibanco S.A. is a Brazilian financial services company headquartered in São Paulo, Brazil.",
+  "detail": null,
+  "title": "Itaú Unibanco",
+  "url": "https://en.wikipedia.org/wiki/Ita%C3%BA_Unibanco",
+  "checked": "2026-12-13"
+ },
+ "ITX.MC": {
+  "intro": "Industria de Diseño Textil, S.A. is a Spanish multinational clothing company headquartered in Arteixo, Galicia, Spain.",
+  "detail": "The largest fast fashion group in the world, it operates over 7,200 stores in 93 markets worldwide.",
+  "title": "Inditex",
+  "url": "https://en.wikipedia.org/wiki/Inditex",
+  "checked": "2026-12-13"
+ },
+ "JNJ": {
+  "intro": "Johnson & Johnson is an American multinational pharmaceutical, biotechnology, and medical technologies corporation.",
+  "detail": null,
+  "title": "Johnson & Johnson",
+  "url": "https://en.wikipedia.org/wiki/Johnson_%26_Johnson",
+  "checked": "2026-12-13"
+ },
+ "JPM": {
+  "intro": "JPMorgan Chase & Co. is an American multinational banking institution headquartered in New York City and incorporated in Delaware.",
+  "detail": "Its size and scale have often led to enhanced regulatory oversight as well as the development of an internal \"Fortress Balance Sheet\".",
+  "title": "JPMorgan Chase",
+  "url": "https://en.wikipedia.org/wiki/JPMorgan_Chase",
+  "checked": "2026-12-13"
+ },
+ "KCHOL.IS": {
+  "intro": "Koç Holding A.Ş. is a Turkish multinational industrial conglomerate headquartered in Istanbul, Turkey.",
+  "detail": "It operates as the country's largest company, and is listed on Fortune Global 500 as of 2024.",
+  "title": "Koç Holding",
+  "url": "https://en.wikipedia.org/wiki/Ko%C3%A7_Holding",
+  "checked": "2026-12-13"
+ },
+ "KLAC": {
+  "intro": "KLA Corporation is a company based in Milpitas, California that makes wafer fab equipment.",
+  "detail": "The company's products and services are intended for all phases of wafer, reticle, integrated circuit and packaging production, from research and development to final volume manufacturing.",
+  "title": "KLA Corporation",
+  "url": "https://en.wikipedia.org/wiki/KLA_Corporation",
+  "checked": "2026-12-13"
+ },
+ "KLAR": {
+  "intro": "Klarna Group plc is a Swedish financial technology company and digital bank.",
+  "detail": "Founded in 2005 in Stockholm, Sweden, Klarna provides digital payments, short-term consumer credit, cards, banking services and merchant tools for online and in-store commerce.",
+  "title": "Klarna",
+  "url": "https://en.wikipedia.org/wiki/Klarna",
+  "checked": "2026-12-13"
+ },
+ "KO": {
+  "intro": "Coca-Cola, or Coke, is a cola soft drink manufactured by the Coca-Cola Company.",
+  "detail": "In 2013, Coke products were sold in over 200 countries and territories worldwide, with consumers drinking more than 1.8 billion company beverage servings each day.",
+  "title": "Coca-Cola",
+  "url": "https://en.wikipedia.org/wiki/Coca-Cola",
+  "checked": "2026-12-13"
+ },
+ "KR": {
+  "intro": "The Kroger Company is an American grocery company headquartered in Cincinnati, Ohio.",
+  "detail": "It operates supermarkets and multi-department stores throughout the United States.",
+  "title": "Kroger",
+  "url": "https://en.wikipedia.org/wiki/Kroger",
+  "checked": "2026-12-13"
+ },
+ "LIN": {
+  "intro": "Linde is a global multinational chemical company and the world's largest industrial gas supplier by market share and revenue.",
+  "detail": "Linde plc was formed in 2018 through the merger of Linde AG and Praxair, which was founded in 1907 in the United States as Linde Air Products Company.",
+  "title": "Linde plc",
+  "url": "https://en.wikipedia.org/wiki/Linde_plc",
+  "checked": "2026-12-13"
+ },
+ "LLY": {
+  "intro": "Eli Lilly was an American Union Army officer, pharmacist, chemist, and businessman who founded Eli Lilly and Company.",
+  "detail": null,
+  "title": "Eli Lilly",
+  "url": "https://en.wikipedia.org/wiki/Eli_Lilly",
+  "checked": "2026-12-13"
+ },
+ "LMT": {
+  "intro": "The Lockheed Martin Corporation is an American defense and aerospace manufacturer.",
+  "detail": null,
+  "title": "Lockheed Martin",
+  "url": "https://en.wikipedia.org/wiki/Lockheed_Martin",
+  "checked": "2026-12-13"
+ },
+ "LOW": {
+  "intro": "Lowe's Companies, Inc. is an American retail company specializing in home improvement.",
+  "detail": "Headquartered in Mooresville, North Carolina, the company operates a chain of retail stores in the United States.",
+  "title": "Lowe's",
+  "url": "https://en.wikipedia.org/wiki/Lowe's",
+  "checked": "2026-12-13"
+ },
+ "LRCX": {
+  "intro": "Lam Research Corporation is an American supplier of wafer-fabrication equipment and related services to the semiconductor industry.",
+  "detail": "Its products are used primarily in front-end wafer processing, which involves the steps that create the active components of semiconductor devices and their wiring.",
+  "title": "Lam Research",
+  "url": "https://en.wikipedia.org/wiki/Lam_Research",
+  "checked": "2026-12-13"
+ },
+ "LTM": {
+  "intro": "LATAM Airlines is a Chilean-Brazilian multinational airline headquartered in Santiago, Chile.",
+  "detail": null,
+  "title": "LATAM Airlines",
+  "url": "https://en.wikipedia.org/wiki/LATAM_Airlines",
+  "checked": "2026-12-13"
+ },
+ "M&M.NS": {
+  "intro": "Mahindra Group is an Indian multinational conglomerate, headquartered in Mumbai.",
+  "detail": null,
+  "title": "Mahindra Group",
+  "url": "https://en.wikipedia.org/wiki/Mahindra_Group",
+  "checked": "2026-12-13"
+ },
+ "MA": {
+  "intro": "Mastercard Inc. is an American multinational payment card services corporation headquartered in Purchase, New York.",
+  "detail": "It provides payment transaction processing and other related-payment services, including travel-related payments and bookings.",
+  "title": "Mastercard",
+  "url": "https://en.wikipedia.org/wiki/Mastercard",
+  "checked": "2026-12-13"
+ },
+ "MAERSK-B.CO": {
+  "intro": "A.P.",
+  "detail": null,
+  "title": "Maersk",
+  "url": "https://en.wikipedia.org/wiki/Maersk",
+  "checked": "2026-12-13"
+ },
+ "MBG.DE": {
+  "intro": "Mercedes-Benz, commonly referred to simply as Mercedes and occasionally as Benz, is a German luxury automotive brand that was.",
+  "detail": "Mercedes-Benz AG manufactures luxury vehicles and light commercial vehicles, all branded under the Mercedes-Benz name.",
+  "title": "Mercedes-Benz",
+  "url": "https://en.wikipedia.org/wiki/Mercedes-Benz",
+  "checked": "2026-12-13"
+ },
+ "MC.PA": {
+  "intro": "LVMH Moët Hennessy Louis Vuitton SE is a French multinational holding company and conglomerate that specializes in luxury goods.",
+  "detail": "The company was formed in 1987 through the merger of fashion house Louis Vuitton with Moët Hennessy, which had been established by the 1971 merger between the champagne producer Moët & Chandon and the cognac producer Hennessy.",
+  "title": "LVMH",
+  "url": "https://en.wikipedia.org/wiki/LVMH",
+  "checked": "2026-12-13"
+ },
+ "MCD": {
+  "intro": "McDonald's Corporation is an American multinational fast food restaurant chain.",
+  "detail": "Founded in 1940 as a restaurant operated by brothers Richard and Maurice McDonald in San Bernardino, California, the company has grown into one of the world's largest restaurant chains.",
+  "title": "McDonald's",
+  "url": "https://en.wikipedia.org/wiki/McDonald's",
+  "checked": "2026-12-13"
+ },
+ "MDT": {
+  "intro": "Medtronic plc is an international medical device company.",
+  "detail": "The company's legal and executive headquarters are in Ireland, while its operational headquarters are in Minneapolis, Minnesota.",
+  "title": "Medtronic",
+  "url": "https://en.wikipedia.org/wiki/Medtronic",
+  "checked": "2026-12-13"
+ },
+ "MET": {
+  "intro": "MetLife, Inc., is the holding corporation for the Metropolitan Life Insurance Company, better known as MetLife, and its affiliates.",
+  "detail": "MetLife is among the largest global providers of insurance, annuities, and employee benefit programs, with around 90 million customers in over 60 countries.",
+  "title": "MetLife",
+  "url": "https://en.wikipedia.org/wiki/MetLife",
+  "checked": "2026-12-13"
+ },
+ "META": {
+  "intro": "Meta Platforms, Inc., headquartered in Menlo Park, California, is an American multinational technology company.",
+  "detail": "Meta owns and operates several prominent social media platforms and communication services, including Facebook, Instagram, WhatsApp, Messenger, and Threads.",
+  "title": "Meta Platforms",
+  "url": "https://en.wikipedia.org/wiki/Meta_Platforms",
+  "checked": "2026-12-13"
+ },
+ "MISTRAL": {
+  "intro": "Mistral AI SAS is a French artificial intelligence company headquartered in Paris.",
+  "detail": "Founded in 2023, it develops large language models.",
+  "title": "Mistral AI",
+  "url": "https://en.wikipedia.org/wiki/Mistral_AI",
+  "checked": "2026-12-13"
+ },
+ "MO": {
+  "intro": "Altria Group, Inc. is an American corporation and one of the world's largest producers and marketers of tobacco and cigarettes.",
+  "detail": "It operates worldwide and is headquartered in the city of Richmond, Virginia.",
+  "title": "Altria",
+  "url": "https://en.wikipedia.org/wiki/Altria",
+  "checked": "2026-12-13"
+ },
+ "MPC": {
+  "intro": "Marathon Petroleum Corporation is an American petroleum refining, marketing, and transportation company.",
+  "detail": null,
+  "title": "Marathon Petroleum",
+  "url": "https://en.wikipedia.org/wiki/Marathon_Petroleum",
+  "checked": "2026-12-13"
+ },
+ "MRK": {
+  "intro": "The Merck Group, branded and commonly known as Merck, is a German multinational science and technology company.",
+  "detail": "Merck was founded in 1668 and is the world's oldest operating chemical and pharmaceutical company, as well as one of the largest pharmaceutical companies globally.",
+  "title": "Merck Group",
+  "url": "https://en.wikipedia.org/wiki/Merck_Group",
+  "checked": "2026-12-13"
+ },
+ "MRSH": {
+  "intro": "Marsh & McLennan Companies, Inc., trading as Marsh McLennan and Marsh, is an American professional services firm.",
+  "detail": "Its four main operating companies are Marsh.",
+  "title": "Marsh McLennan",
+  "url": "https://en.wikipedia.org/wiki/Marsh_McLennan",
+  "checked": "2026-12-13"
+ },
+ "MRVL": {
+  "intro": "Marvell Technology, Inc. is an American company.",
+  "detail": null,
+  "title": "Marvell Technology",
+  "url": "https://en.wikipedia.org/wiki/Marvell_Technology",
+  "checked": "2026-12-13"
+ },
+ "MS": {
+  "intro": "Morgan Stanley is an American multinational banking institution headquartered in New York City.",
+  "detail": null,
+  "title": "Morgan Stanley",
+  "url": "https://en.wikipedia.org/wiki/Morgan_Stanley",
+  "checked": "2026-12-13"
+ },
+ "MSFT": {
+  "intro": "Microsoft Corporation is an American multinational technology conglomerate headquartered in Redmond, Washington.",
+  "detail": "The company became influential in the rise of personal computers through software like Windows and has since expanded into areas such as Internet services, cloud computing, artificial intelligence, and video gaming, among others.",
+  "title": "Microsoft",
+  "url": "https://en.wikipedia.org/wiki/Microsoft",
+  "checked": "2026-12-13"
+ },
+ "MTN.JO": {
+  "intro": "MTN Group Limited is a South African multinational corporation and mobile telecommunications provider.",
+  "detail": "MTN is among the largest mobile network operators in the world, and the largest in Africa.",
+  "title": "MTN Group",
+  "url": "https://en.wikipedia.org/wiki/MTN_Group",
+  "checked": "2026-12-13"
+ },
+ "MUFG": {
+  "intro": "Mitsubishi UFJ Financial Group, Inc. is a Japanese bank holding and financial services company.",
+  "detail": null,
+  "title": "MUFG",
+  "url": "https://en.wikipedia.org/wiki/MUFG",
+  "checked": "2026-12-13"
+ },
+ "MUV2.DE": {
+  "intro": "Munich Re Group or Munich Reinsurance Company is a German multinational insurance company based in Munich, Germany.",
+  "detail": null,
+  "title": "Munich Re",
+  "url": "https://en.wikipedia.org/wiki/Munich_Re",
+  "checked": "2026-12-13"
+ },
+ "NEE": {
+  "intro": "Nextera is an independent Czech record label, founded in Prague in 1989, specializing in dance, ambient and electronic music.",
+  "detail": null,
+  "title": "Nextera",
+  "url": "https://en.wikipedia.org/wiki/Nextera",
+  "checked": "2026-12-13"
+ },
+ "NEM": {
+  "intro": "Newmont Corporation is an American gold mining company based in Denver, Colorado.",
+  "detail": "Newmont is also a partial owner of Nevada Gold Mines in Nevada with Barrick Mining being the majority owner and operator.",
+  "title": "Newmont",
+  "url": "https://en.wikipedia.org/wiki/Newmont",
+  "checked": "2026-12-13"
+ },
+ "NESN.SW": {
+  "intro": "Nestlé S.A. is a Swiss multinational food and drink processing conglomerate corporation headquartered in Vevey, Switzerland.",
+  "detail": null,
+  "title": "Nestlé",
+  "url": "https://en.wikipedia.org/wiki/Nestl%C3%A9",
+  "checked": "2026-12-13"
+ },
+ "NET": {
+  "intro": "Cloudflare, Inc., is an American technology company.",
+  "detail": "The company's services act primarily as a reverse proxy between website visitors and a customer's hosting provider, improving performance and protecting against malicious traffic.",
+  "title": "Cloudflare",
+  "url": "https://en.wikipedia.org/wiki/Cloudflare",
+  "checked": "2026-12-13"
+ },
+ "NFLX": {
+  "intro": "Netflix is an American subscription video on-demand over-the-top streaming media service.",
+  "detail": "The service primarily distributes original and acquired films and television shows from various genres.",
+  "title": "Netflix",
+  "url": "https://en.wikipedia.org/wiki/Netflix",
+  "checked": "2026-12-13"
+ },
+ "NKE": {
+  "intro": "Nike, Inc. is an American athletic footwear and apparel corporation headquartered near Beaverton, Oregon.",
+  "detail": "It is the world's largest supplier of athletic shoes and apparel and a major manufacturer of sports equipment, with revenue in excess of US$46 billion in its fiscal year 2022.",
+  "title": "Nike, Inc.",
+  "url": "https://en.wikipedia.org/wiki/Nike%2C_Inc.",
+  "checked": "2026-12-13"
+ },
+ "NU": {
+  "intro": "Nubank, doing business outside of Brazil as Nu, is a Brazilian neobank headquartered in São Paulo, Brazil.",
+  "detail": "Although it is not formally part of Brazil’s National Financial System, Nubank operates as a financial and payment institution regulated and supervised by the Central Bank of Brazil.",
+  "title": "Nubank",
+  "url": "https://en.wikipedia.org/wiki/Nubank",
+  "checked": "2026-12-13"
+ },
+ "NVDA": {
+  "intro": "Nvidia Corporation is an American multinational technology company headquartered in Santa Clara, California.",
+  "detail": null,
+  "title": "Nvidia",
+  "url": "https://en.wikipedia.org/wiki/Nvidia",
+  "checked": "2026-12-13"
+ },
+ "NVO": {
+  "intro": "Novo Nordisk A/S, doing business as Novo, is a Danish multinational pharmaceutical company.",
+  "detail": "Novo manufactures and markets pharmaceutical products and services, primarily obesity and diabetes medications and devices.",
+  "title": "Novo (company)",
+  "url": "https://en.wikipedia.org/wiki/Novo_(company)",
+  "checked": "2026-12-13"
+ },
+ "NVS": {
+  "intro": "Novartis AG is a Swiss multinational pharmaceutical corporation based in Basel, Switzerland.",
+  "detail": null,
+  "title": "Novartis",
+  "url": "https://en.wikipedia.org/wiki/Novartis",
+  "checked": "2026-12-13"
+ },
+ "OMU.JO": {
+  "intro": "Old Mutual is a South African investment, savings, insurance, and banking group, operating across Africa.",
+  "detail": null,
+  "title": "Old Mutual",
+  "url": "https://en.wikipedia.org/wiki/Old_Mutual",
+  "checked": "2026-12-13"
+ },
+ "OPENAI": {
+  "intro": "OpenAI Group PBC is an American artificial intelligence public benefit corporation headquartered in San Francisco, California.",
+  "detail": "It develops generative AI models, particularly its generative pre-trained transformer series of large language models.",
+  "title": "OpenAI",
+  "url": "https://en.wikipedia.org/wiki/OpenAI",
+  "checked": "2026-12-13"
+ },
+ "OR.PA": {
+  "intro": "L'Oréal S.A. is a French multinational personal care corporation registered in Paris and headquartered in Clichy, Hauts-de-Seine.",
+  "detail": null,
+  "title": "L'Oréal",
+  "url": "https://en.wikipedia.org/wiki/L'Or%C3%A9al",
+  "checked": "2026-12-13"
+ },
+ "PANW": {
+  "intro": "Palo Alto Networks, Inc. is an American multinational cybersecurity company with headquarters in Santa Clara, California.",
+  "detail": "The core product is a platform that includes advanced firewalls and cloud-based offerings that extend those firewalls to cover other aspects of security.",
+  "title": "Palo Alto Networks",
+  "url": "https://en.wikipedia.org/wiki/Palo_Alto_Networks",
+  "checked": "2026-12-13"
+ },
+ "PEP": {
+  "intro": "PepsiCo, Inc. is an American multinational food and beverage corporation.",
+  "detail": "It oversees the manufacturing, distribution, and marketing of its products.",
+  "title": "PepsiCo",
+  "url": "https://en.wikipedia.org/wiki/PepsiCo",
+  "checked": "2026-12-13"
+ },
+ "PFGC": {
+  "intro": "Performance Food Group Company is an American food service distributor.",
+  "detail": "It is the third-largest food service distributor in the U.S., after Sysco and US Foods.",
+  "title": "Performance Food Group",
+  "url": "https://en.wikipedia.org/wiki/Performance_Food_Group",
+  "checked": "2026-12-13"
+ },
+ "PGR": {
+  "intro": "The Progressive Corporation is an American insurance company headquartered in Mayfield, Ohio.",
+  "detail": null,
+  "title": "Progressive Corporation",
+  "url": "https://en.wikipedia.org/wiki/Progressive_Corporation",
+  "checked": "2026-12-13"
+ },
+ "PINS": {
+  "intro": "Pinterest is an American social media service for publishing and discovery of information in the form of digital pinboards.",
+  "detail": null,
+  "title": "Pinterest",
+  "url": "https://en.wikipedia.org/wiki/Pinterest",
+  "checked": "2026-12-13"
+ },
+ "PLD": {
+  "intro": "Prologis is a real estate investment trust headquartered in San Francisco that invests in logistics facilities.",
+  "detail": "As of September 2026, the company operates more about 1.3 billion square feet in 20 countries across North America, Latin America, Europe, and Asia for 6,500 customers and representing $238b of assets under management.",
+  "title": "Prologis",
+  "url": "https://en.wikipedia.org/wiki/Prologis",
+  "checked": "2026-12-13"
+ },
+ "PLTR": {
+  "intro": "Palantir Technologies Inc. is an American publicly traded company that develops data integration and analytics software.",
+  "detail": null,
+  "title": "Palantir",
+  "url": "https://en.wikipedia.org/wiki/Palantir",
+  "checked": "2026-12-13"
+ },
+ "PM": {
+  "intro": "Philip Morris International Inc. is an American publicly traded tobacco company, with products sold in over 180 countries.",
+  "detail": null,
+  "title": "Philip Morris International",
+  "url": "https://en.wikipedia.org/wiki/Philip_Morris_International",
+  "checked": "2026-12-13"
+ },
+ "PRX.AS": {
+  "intro": "Prosus N.V. is a Dutch investment group that invests and operates across sectors and markets with long-term growth potential.",
+  "detail": null,
+  "title": "Prosus",
+  "url": "https://en.wikipedia.org/wiki/Prosus",
+  "checked": "2026-12-13"
+ },
+ "PSX": {
+  "intro": "The Phillips 66 Company is an American multinational energy company headquartered in Westchase, Houston, Texas.",
+  "detail": "The merged company spun off its refining, chemical, and retail assets – known in the oil industry as downstream operations – into a new company bearing the Phillips 66 name.",
+  "title": "Phillips 66",
+  "url": "https://en.wikipedia.org/wiki/Phillips_66",
+  "checked": "2026-12-13"
+ },
+ "QCOM": {
+  "intro": "Qualcomm Incorporated is an American multinational technology corporation headquartered in San Diego, California.",
+  "detail": "The company develops and designs technologies for global communications and computing, including next-generation mobile networks, smart devices, and semiconductors — such as mobile processors and artificial intelligence chips.",
+  "title": "Qualcomm",
+  "url": "https://en.wikipedia.org/wiki/Qualcomm",
+  "checked": "2026-12-13"
+ },
+ "QNBK.QA": {
+  "intro": "Qatar National Bank Q.P.S.C. is a Qatari multinational commercial bank headquartered in Doha, Qatar.",
+  "detail": null,
+  "title": "QNB Group",
+  "url": "https://en.wikipedia.org/wiki/QNB_Group",
+  "checked": "2026-12-13"
+ },
+ "RACE": {
+  "intro": "Ferrari S.p.A. is an Italian luxury sports car manufacturer based in Maranello, Italy.",
+  "detail": "Founded in 1939 by Enzo Ferrari, the company built its first car in 1940, adopted its current name in 1945, and began to produce its current line of road cars in 1947.",
+  "title": "Ferrari",
+  "url": "https://en.wikipedia.org/wiki/Ferrari",
+  "checked": "2026-12-13"
+ },
+ "RDDT": {
+  "intro": "Reddit is an American social news website, news aggregator, forum and social media platform.",
+  "detail": null,
+  "title": "Reddit",
+  "url": "https://en.wikipedia.org/wiki/Reddit",
+  "checked": "2026-12-13"
+ },
+ "REGN": {
+  "intro": "Regeneron Pharmaceuticals, Inc. is an American biotechnology company headquartered in Westchester County, New York.",
+  "detail": "Originally focused on neurotrophic factors and their regenerative capabilities, giving rise to its present name; the company has since expanded operations into the study of both cytokine and tyrosine kinase receptors.",
+  "title": "Regeneron Pharmaceuticals",
+  "url": "https://en.wikipedia.org/wiki/Regeneron_Pharmaceuticals",
+  "checked": "2026-12-13"
+ },
+ "RELIANCE.NS": {
+  "intro": "Reliance Industries Limited is an Indian multinational conglomerate headquartered in Mumbai.",
+  "detail": null,
+  "title": "Reliance Industries",
+  "url": "https://en.wikipedia.org/wiki/Reliance_Industries",
+  "checked": "2026-12-13"
+ },
+ "REP.MC": {
+  "intro": "Repsol S.A. is a Spanish multinational energy and petrochemical company based in Madrid.",
+  "detail": null,
+  "title": "Repsol",
+  "url": "https://en.wikipedia.org/wiki/Repsol",
+  "checked": "2026-12-13"
+ },
+ "RIO": {
+  "intro": "Rio Tinto Group is a British–Australian multinational mining company headquartered in London, England, and Melbourne, Australia.",
+  "detail": "It has grown through a long series of mergers and acquisitions and is today a major producer of commodities such as copper, iron ore, aluminium and lithium.",
+  "title": "Rio Tinto Group",
+  "url": "https://en.wikipedia.org/wiki/Rio_Tinto_Group",
+  "checked": "2026-12-13"
+ },
+ "RMS.PA": {
+  "intro": "Hermès International S.C.A., using the trade name Hermès Paris or simply Hermès, is a French luxury goods company that was.",
+  "detail": "At that time, it specialized in the saddlery and harness making trade, producing equipment for horse riders and their horses.",
+  "title": "Hermès",
+  "url": "https://en.wikipedia.org/wiki/Herm%C3%A8s",
+  "checked": "2026-12-13"
+ },
+ "RO.SW": {
+  "intro": "F.",
+  "detail": "Hoffmann-La Roche AG, commonly known as Roche, is a Swiss multinational holding healthcare company that operates worldwide under two divisions: Pharmaceuticals and Diagnostics.",
+  "title": "Roche",
+  "url": "https://en.wikipedia.org/wiki/Roche",
+  "checked": "2026-12-13"
+ },
+ "ROSN.ME": {
+  "intro": "Rosneft Oil is a Russian public joint-stock company integrated energy company based in Moscow.",
+  "detail": "Rosneft specializes in the exploration, extraction, production, refining, transport, sale of petroleum, natural gas, and petroleum products.",
+  "title": "Rosneft",
+  "url": "https://en.wikipedia.org/wiki/Rosneft",
+  "checked": "2026-12-13"
+ },
+ "RR.L": {
+  "intro": "Rolls-Royce may refer to:Rolls-Royce Limited, a British manufacturer of cars and later aircraft engines.",
+  "detail": null,
+  "title": "Rolls-Royce",
+  "url": "https://en.wikipedia.org/wiki/Rolls-Royce",
+  "checked": "2026-12-13"
+ },
+ "RTX": {
+  "intro": "RTX Corporation, formerly Raytheon Technologies Corporation, is an American multinational aerospace and defense conglomerate.",
+  "detail": "It is one of the largest aerospace and defense manufacturers in the world by revenue and market capitalization, as well as one of the largest providers of intelligence services.",
+  "title": "RTX Corporation",
+  "url": "https://en.wikipedia.org/wiki/RTX_Corporation",
+  "checked": "2026-12-13"
+ },
+ "SAF.PA": {
+  "intro": "Safran S.A. is a French multinational aerospace, defence and security corporation headquartered in Paris.",
+  "detail": "It designs, develops and manufactures both commercial and military aircraft engines; launch vehicle, spacecraft and missile propulsion systems; as well as various other aerospace and military equipment and devices.",
+  "title": "Safran",
+  "url": "https://en.wikipedia.org/wiki/Safran",
+  "checked": "2026-12-13"
+ },
+ "SAN": {
+  "intro": "Banco Santander S.A., trading as Santander Group, is a Spanish multinational financial services company based in Santander.",
+  "detail": "Although known for its European banking operations, it has extended operations across North America and South America, and more recently in continental Asia, and it maintains a presence in most global financial centres.",
+  "title": "Banco Santander",
+  "url": "https://en.wikipedia.org/wiki/Banco_Santander",
+  "checked": "2026-12-13"
+ },
+ "SAP": {
+  "intro": "SAP SE is a German multinational software company.",
+  "detail": null,
+  "title": "SAP",
+  "url": "https://en.wikipedia.org/wiki/SAP",
+  "checked": "2026-12-13"
+ },
+ "SBUX": {
+  "intro": "Starbucks Corporation is an American multinational chain of coffeehouses and roastery reserves headquartered in Seattle, Washington.",
+  "detail": null,
+  "title": "Starbucks",
+  "url": "https://en.wikipedia.org/wiki/Starbucks",
+  "checked": "2026-12-13"
+ },
+ "SCHW": {
+  "intro": "The Charles Schwab Corporation is an American multinational financial services company.",
+  "detail": "It offers banking, commercial banking, investing, and related services including consulting, and wealth management advisory services to both retail and institutional clients.",
+  "title": "Charles Schwab Corporation",
+  "url": "https://en.wikipedia.org/wiki/Charles_Schwab_Corporation",
+  "checked": "2026-12-13"
+ },
+ "SE": {
+  "intro": "Sea Limited is a tech conglomerate headquartered in Singapore.",
+  "detail": null,
+  "title": "Sea Ltd",
+  "url": "https://en.wikipedia.org/wiki/Sea_Ltd",
+  "checked": "2026-12-13"
+ },
+ "SGO.PA": {
+  "intro": "Compagnie de Saint-Gobain S.A. is a French multinational corporation.",
+  "detail": "Originally a mirror manufacturer, it also produces a variety of construction, high-performance, moderate-performance, lower-performance and other materials.",
+  "title": "Saint-Gobain",
+  "url": "https://en.wikipedia.org/wiki/Saint-Gobain",
+  "checked": "2026-12-13"
+ },
+ "SHEL": {
+  "intro": "Shell plc is a British multinational oil and gas company, headquartered in London, England.",
+  "detail": "Measured by both its own emissions, and the emissions of all the fossil fuels it sells, Shell was the ninth-largest corporate producer of greenhouse gas emissions in the period 1988–2015.",
+  "title": "Shell plc",
+  "url": "https://en.wikipedia.org/wiki/Shell_plc",
+  "checked": "2026-12-13"
+ },
+ "SHOP": {
+  "intro": "Shopify Inc. is a Canadian multinational e-commerce company.",
+  "detail": null,
+  "title": "Shopify",
+  "url": "https://en.wikipedia.org/wiki/Shopify",
+  "checked": "2026-12-13"
+ },
+ "SIE.DE": {
+  "intro": "Siemens AG is a German multinational company.",
+  "detail": "It is focused on industrial automation, building automation, rail transport and health technology.",
+  "title": "Siemens",
+  "url": "https://en.wikipedia.org/wiki/Siemens",
+  "checked": "2026-12-13"
+ },
+ "SMCI": {
+  "intro": "Super Micro Computer, Inc., doing business as Supermicro, is an American information technology company.",
+  "detail": "Supermicro was founded in 1993, and has manufacturing operations in Silicon Valley, the Netherlands, and in Taiwan at its Science and Technology Park.",
+  "title": "Supermicro",
+  "url": "https://en.wikipedia.org/wiki/Supermicro",
+  "checked": "2026-12-13"
+ },
+ "SNAP": {
+  "intro": "Snap Inc. is an American technology company, founded in September 2011, by Evan Spiegel, Bobby Murphy, and Reggie Brown.",
+  "detail": "The company developed and maintains technological products and services, namely Snapchat, Spectacles, and Bitmoji.",
+  "title": "Snap Inc.",
+  "url": "https://en.wikipedia.org/wiki/Snap_Inc.",
+  "checked": "2026-12-13"
+ },
+ "SNEX": {
+  "intro": "StoneX Group Inc. is an American financial services company.",
+  "detail": "The company operates in six areas: commercial hedging, global payments, securities, physical commodities, foreign exchange and clearing and execution services.",
+  "title": "StoneX Group Inc.",
+  "url": "https://en.wikipedia.org/wiki/StoneX_Group_Inc.",
+  "checked": "2026-12-13"
+ },
+ "SNX": {
+  "intro": "TD Synnex Corporation is an American IT distributor for 1,500 technology vendors.",
+  "detail": null,
+  "title": "TD Synnex",
+  "url": "https://en.wikipedia.org/wiki/TD_Synnex",
+  "checked": "2026-12-13"
+ },
+ "SNY": {
+  "intro": "Sanofi S.A. is a French multinational pharmaceutical and healthcare company headquartered in Paris.",
+  "detail": "In 2004, Sanofi-Synthélabo merged with Aventis and renamed to Sanofi-Aventis, which were each the product of several previous mergers.",
+  "title": "Sanofi",
+  "url": "https://en.wikipedia.org/wiki/Sanofi",
+  "checked": "2026-12-13"
+ },
+ "SO": {
+  "intro": "Southern Company is an American gas and electric utility holding company based in the Southern United States.",
+  "detail": null,
+  "title": "Southern Company",
+  "url": "https://en.wikipedia.org/wiki/Southern_Company",
+  "checked": "2026-12-13"
+ },
+ "SONY": {
+  "intro": "Sony Group Corporation is a Japanese multinational conglomerate headquartered at the Sony City building in Minato, Tokyo.",
+  "detail": "The Sony Group is a highly diversified global conglomerate with businesses spanning video games, music, film and television, consumer electronics, technology, semiconductors, financial services and others.",
+  "title": "Sony",
+  "url": "https://en.wikipedia.org/wiki/Sony",
+  "checked": "2026-12-13"
+ },
+ "SPCX": {
+  "intro": "Space Exploration Technologies Corp., doing business as SpaceX, is an American conglomerate.",
+  "detail": "The company operates three primary segments: Space.",
+  "title": "SpaceX",
+  "url": "https://en.wikipedia.org/wiki/SpaceX",
+  "checked": "2026-12-13"
+ },
+ "SPGI": {
+  "intro": "S&P Global Inc. is an American publicly traded corporation headquartered in Manhattan, New York.",
+  "detail": null,
+  "title": "S&P Global",
+  "url": "https://en.wikipedia.org/wiki/S%26P_Global",
+  "checked": "2026-12-13"
+ },
+ "SPOT": {
+  "intro": "Spotify is a Swedish freemium music streaming service provider founded in April 2006 by Daniel Ek and Martin Lorentzon.",
+  "detail": "As of March 2026, it is one of the largest providers of music streaming services, with over 788 million monthly active users comprising 306 million paying subscribers.",
+  "title": "Spotify",
+  "url": "https://en.wikipedia.org/wiki/Spotify",
+  "checked": "2026-12-13"
+ },
+ "STX": {
+  "intro": "Seagate Technology Holdings plc is an multinational data storage company with its headquarters in the United States.",
+  "detail": "Since 2010, the company has been incorporated in Dublin, Ireland, with operational headquarters in Fremont, California, United States.",
+  "title": "Seagate Technology",
+  "url": "https://en.wikipedia.org/wiki/Seagate_Technology",
+  "checked": "2026-12-13"
+ },
+ "SW.PA": {
+  "intro": "Sodexo is a French food services and facilities management company headquartered in the Paris suburb of Issy-les-Moulineaux.",
+  "detail": "It has 443,536 employees as of August 2026, operates in 43 countries and serves 80 million customers on a daily basis on 27,000 sites.",
+  "title": "Sodexo",
+  "url": "https://en.wikipedia.org/wiki/Sodexo",
+  "checked": "2026-12-13"
+ },
+ "SYK": {
+  "intro": "Stryker Corporation is an American multinational medical technologies corporation based in Portage, Michigan, United States.",
+  "detail": "The company's products are used for medical surgery and neurotechnology.",
+  "title": "Stryker Corporation",
+  "url": "https://en.wikipedia.org/wiki/Stryker_Corporation",
+  "checked": "2026-12-13"
+ },
+ "TCEHY": {
+  "intro": "Tencent is a Chinese multinational technology conglomerate and holding company headquartered in Shenzhen.",
+  "detail": null,
+  "title": "Tencent",
+  "url": "https://en.wikipedia.org/wiki/Tencent",
+  "checked": "2026-12-13"
+ },
+ "TEAM": {
+  "intro": "Atlassian is a multinational proprietary software company.",
+  "detail": null,
+  "title": "Atlassian",
+  "url": "https://en.wikipedia.org/wiki/Atlassian",
+  "checked": "2026-12-13"
+ },
+ "TEP.PA": {
+  "intro": "TP, formerly Teleperformance, is a French multinational business process outsourcing company.",
+  "detail": "It provides services for debt collection, telemarketing, customer relationship management, content moderation, and communication.",
+  "title": "Teleperformance",
+  "url": "https://en.wikipedia.org/wiki/Teleperformance",
+  "checked": "2026-12-13"
+ },
+ "TGT": {
+  "intro": "Target Corporation is an American retail corporation and discount department store chain.",
+  "detail": "Target operates small-format and large-format retail stores and hypermarkets.",
+  "title": "Target Corporation",
+  "url": "https://en.wikipedia.org/wiki/Target_Corporation",
+  "checked": "2026-12-13"
+ },
+ "TJX": {
+  "intro": "The TJX Companies, Inc. is an American multinational off-price department store corporation.",
+  "detail": null,
+  "title": "TJX",
+  "url": "https://en.wikipedia.org/wiki/TJX",
+  "checked": "2026-12-13"
+ },
+ "TLX.DE": {
+  "intro": "Talanx is a German multinational financial services company headquartered in Hanover, Germany.",
+  "detail": "The group operates in more than 150 countries.",
+  "title": "Talanx",
+  "url": "https://en.wikipedia.org/wiki/Talanx",
+  "checked": "2026-12-13"
+ },
+ "TM": {
+  "intro": "Toyota Motor Corporation is a Japanese multinational automotive manufacturer headquartered in Toyota City, Aichi, Japan.",
+  "detail": "Founded in 1937 by Kiichiro Toyoda, Toyota is the largest automobile manufacturer in the world, producing about 10 million vehicles per year.",
+  "title": "Toyota",
+  "url": "https://en.wikipedia.org/wiki/Toyota",
+  "checked": "2026-12-13"
+ },
+ "TMO": {
+  "intro": "Thermo Fisher Scientific Inc. is an American life science and clinical research company.",
+  "detail": "It is a global supplier of analytical instruments, clinical development solutions, specialty diagnostics, laboratory, pharmaceutical and biotechnology services.",
+  "title": "Thermo Fisher Scientific",
+  "url": "https://en.wikipedia.org/wiki/Thermo_Fisher_Scientific",
+  "checked": "2026-12-13"
+ },
+ "TSCO.L": {
+  "intro": "Tesco PLC is a British multinational groceries and general merchandise retailer.",
+  "detail": null,
+  "title": "Tesco",
+  "url": "https://en.wikipedia.org/wiki/Tesco",
+  "checked": "2026-12-13"
+ },
+ "TSLA": {
+  "intro": "Tesla, Inc. is an American multinational automotive and clean energy company.",
+  "detail": "Headquartered in Austin, Texas, it designs, manufactures, and sells battery electric vehicles, stationary battery energy storage devices from home to grid-scale, solar panels, and related products and services.",
+  "title": "Tesla, Inc.",
+  "url": "https://en.wikipedia.org/wiki/Tesla%2C_Inc.",
+  "checked": "2026-12-13"
+ },
+ "TSN": {
+  "intro": "Tyson Foods, Inc. is an American multinational corporation based in Springdale, Arkansas that operates in the food industry.",
+  "detail": null,
+  "title": "Tyson Foods",
+  "url": "https://en.wikipedia.org/wiki/Tyson_Foods",
+  "checked": "2026-12-13"
+ },
+ "TTE": {
+  "intro": "TotalEnergies SE is a French multinational integrated energy and petroleum company.",
+  "detail": "TotalEnergies is also a large-scale chemicals manufacturer.",
+  "title": "TotalEnergies",
+  "url": "https://en.wikipedia.org/wiki/TotalEnergies",
+  "checked": "2026-12-13"
+ },
+ "TTWO": {
+  "intro": "Take-Two Interactive Software, Inc. is an American video game holding company.",
+  "detail": null,
+  "title": "Take-Two Interactive",
+  "url": "https://en.wikipedia.org/wiki/Take-Two_Interactive",
+  "checked": "2026-12-13"
+ },
+ "TXN": {
+  "intro": "Texas Instruments Incorporated is an American multinational semiconductor company headquartered in Dallas, Texas, United States.",
+  "detail": "The company's focus is on developing analog chips and embedded processors, which account for more than 80% of its revenue.",
+  "title": "Texas Instruments",
+  "url": "https://en.wikipedia.org/wiki/Texas_Instruments",
+  "checked": "2026-12-13"
+ },
+ "UAL": {
+  "intro": "United Airlines, Inc. is a major airline in the United States headquartered in Chicago, Illinois.",
+  "detail": "It operates an extensive domestic and international route network across the United States and to destinations on six continents.",
+  "title": "United Airlines",
+  "url": "https://en.wikipedia.org/wiki/United_Airlines",
+  "checked": "2026-12-13"
+ },
+ "UCG.MI": {
+  "intro": "UniCredit S.p.A. is an Italian multinational banking group headquartered in Milan.",
+  "detail": null,
+  "title": "UniCredit",
+  "url": "https://en.wikipedia.org/wiki/UniCredit",
+  "checked": "2026-12-13"
+ },
+ "UL": {
+  "intro": "Unilever PLC is a British multinational consumer packaged goods company headquartered in London, England.",
+  "detail": "It was founded in 1930 following the merger of Dutch margarine producer Margarine Unie with British soap maker Lever Brothers.",
+  "title": "Unilever",
+  "url": "https://en.wikipedia.org/wiki/Unilever",
+  "checked": "2026-12-13"
+ },
+ "UN0.DE": {
+  "intro": "Uniper SE is a German multinational energy company.",
+  "detail": "Uniper was formed by the separation of E.ON's fossil fuel assets into a separate company that began operating on 1 January 2016.",
+  "title": "Uniper",
+  "url": "https://en.wikipedia.org/wiki/Uniper",
+  "checked": "2026-12-13"
+ },
+ "UNH": {
+  "intro": "UnitedHealth Group Incorporated is an American multinational company.",
+  "detail": "Selling insurance products under UnitedHealthcare, and health care services under the Optum brand, it is the world's fourth-largest company by revenue and the largest health care company by revenue.",
+  "title": "UnitedHealth Group",
+  "url": "https://en.wikipedia.org/wiki/UnitedHealth_Group",
+  "checked": "2026-12-13"
+ },
+ "V": {
+  "intro": "Visa Inc. is an American multinational payment card services corporation headquartered in San Francisco, California, United States.",
+  "detail": null,
+  "title": "Visa Inc.",
+  "url": "https://en.wikipedia.org/wiki/Visa_Inc.",
+  "checked": "2026-12-13"
+ },
+ "VOW3.DE": {
+  "intro": "Volkswagen, commonly abbreviated to VW, is a German automobile brand based in Wolfsburg, Lower Saxony, Germany.",
+  "detail": null,
+  "title": "Volkswagen",
+  "url": "https://en.wikipedia.org/wiki/Volkswagen",
+  "checked": "2026-12-13"
+ },
+ "VRTX": {
+  "intro": "Vertex Pharmaceuticals Incorporated is an American biopharmaceutical company based in Boston, Massachusetts.",
+  "detail": "It was one of the first biotech firms to use an explicit strategy of rational drug design rather than combinatorial chemistry.",
+  "title": "Vertex Pharmaceuticals",
+  "url": "https://en.wikipedia.org/wiki/Vertex_Pharmaceuticals",
+  "checked": "2026-12-13"
+ },
+ "VZ": {
+  "intro": "Verizon Communications Inc. is an American telecommunications company headquartered in New York City.",
+  "detail": null,
+  "title": "Verizon",
+  "url": "https://en.wikipedia.org/wiki/Verizon",
+  "checked": "2026-12-13"
+ },
+ "WDC": {
+  "intro": "Western Digital Corporation, doing business as WD, is an American data storage company headquartered in San Jose, California.",
+  "detail": "Established in 1970, the company is one of the world's largest manufacturers of hard disk drives.",
+  "title": "Western Digital",
+  "url": "https://en.wikipedia.org/wiki/Western_Digital",
+  "checked": "2026-12-13"
+ },
+ "WFC": {
+  "intro": "Wells Fargo & Company is an American multinational financial services company.",
+  "detail": "The company operates in 35 countries and serves more than 70 million customers worldwide.",
+  "title": "Wells Fargo",
+  "url": "https://en.wikipedia.org/wiki/Wells_Fargo",
+  "checked": "2026-12-13"
+ },
+ "WIT": {
+  "intro": "Wipro Limited is an Indian multinational technology company based in Bengaluru.",
+  "detail": "It provides information technology, consulting and business process services, and is one of India's Big Six IT services companies.",
+  "title": "Wipro",
+  "url": "https://en.wikipedia.org/wiki/Wipro",
+  "checked": "2026-12-13"
+ },
+ "WOW.AX": {
+  "intro": "Woolworths Group Limited is an Australian multinational retail and financial services company, currently.",
+  "detail": null,
+  "title": "Woolworths Group",
+  "url": "https://en.wikipedia.org/wiki/Woolworths_Group",
+  "checked": "2026-12-13"
+ },
+ "XIACF": {
+  "intro": "Xiaomi Corporation is a Chinese multinational corporation and technology company headquartered in Beijing, China.",
+  "detail": "It is the third-largest smartphone seller in the world as of 2025, behind Apple and Samsung, most of which run on the Xiaomi HyperOS operating system.",
+  "title": "Xiaomi",
+  "url": "https://en.wikipedia.org/wiki/Xiaomi",
+  "checked": "2026-12-13"
+ },
+ "XOM": {
+  "intro": "ExxonMobil Holdings Corporation is an American multinational oil and gas corporation.",
+  "detail": "It is vertically integrated across the entire oil and gas industry, as well as within its chemicals division, which produces plastic, synthetic rubber, and other chemical products.",
+  "title": "ExxonMobil",
+  "url": "https://en.wikipedia.org/wiki/ExxonMobil",
+  "checked": "2026-12-13"
+ },
+ "YUMC": {
+  "intro": "Yum China Holdings, Inc. is a Chinese Fortune 500 fast-food restaurant company based in Shanghai, China.",
+  "detail": null,
+  "title": "Yum China",
+  "url": "https://en.wikipedia.org/wiki/Yum_China",
+  "checked": "2026-12-13"
+ },
+ "ZM": {
+  "intro": "Zoom Corporation is a Japan-based audio company whose main business is the design and development of electronic devices for music.",
+  "detail": "The company’s products are sold worldwide.",
+  "title": "Zoom Corporation",
+  "url": "https://en.wikipedia.org/wiki/Zoom_Corporation",
+  "checked": "2026-12-13"
+ },
+ "ZURN.SW": {
+  "intro": "Zurich Insurance Group Ltd. is a Swiss insurance company, headquartered in Zürich, and the country's largest insurer.",
+  "detail": null,
+  "title": "Zurich Insurance Group",
+  "url": "https://en.wikipedia.org/wiki/Zurich_Insurance_Group",
+  "checked": "2026-12-13"
+ }
+}

@@ -72,6 +72,12 @@ def build(cached=False):
         c['products']=list(dict.fromkeys(items))
         if c['id'] in product_sources:
             c['productSource']=product_sources[c['id']]
+    blurbs={}
+    for name in ('blurbs.json','blurbs-manual.json'):  # written by scripts/describe.py; manual entries win
+        file=base/'scripts'/name
+        if file.exists(): blurbs.update(json.loads(file.read_text(encoding='utf8')))
+    for c in companies:
+        if c['id'] in blurbs: c['blurb']=blurbs[c['id']]
     routes=json.loads((base/'scripts/routes.json').read_text(encoding='utf8'))
     ids={c['id'] for c in companies}
     assert len(ids)==len(companies)>380 and all(r['from'] in ids and r['to'] in ids for r in routes)

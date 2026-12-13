@@ -1,21 +1,25 @@
-import { lots } from "./plots";
+import { campusPlan } from "./plots";
 import { teamFor } from "./team";
-import { overview } from "./overview";
+import { CompanyBrief } from "./CompanyBrief";
 import { people, hosts, guestFor, type Person } from "./people";
 import { HostDialog, PortraitDirectory, foldName } from "./PortraitDirectory";
-import { GuidePortrait } from "./GuidePortrait";
-import { facilities, facilitySource } from "./facilities";
+import { facilitySource } from "./facilities";
 import { windSite } from "./wind";
 import { solarDistrict, solarSites } from "./solar";
 import { highlights } from "./featured";
-import { stations } from "./crew";
 import { Soundtrack } from "./soundtrack";
 import type { Lighting } from "./lighting";
 import { Sun, Sunset, Moon, Clock3 } from "lucide-react";
 import { category } from "./exhibit";
 import { destinations, type Destination } from "./search";
+import { MissionPanel } from "./MissionPanel";
 import { isSpace } from "./industry";
-import { groupNames, areasFor, siteFor, describe, intensity } from "./campus";
+import {
+  groupNames,
+  areasFor,
+  siteFor,
+  describe,
+} from "./campus";
 import React, {
   useState as state,
   useRef,
@@ -35,7 +39,6 @@ import {
   LayoutGrid,
   Search,
   Route,
-  ArrowLeftRight,
   CircleHelp,
   ChevronDown,
   ChevronRight,
@@ -45,8 +48,6 @@ import {
   Scan,
   Globe2,
   Users,
-  ChartNoAxesCombined,
-  Coins,
   Layers,
   ExternalLink,
   ArrowRight,
@@ -54,7 +55,6 @@ import {
   MapPin,
   MoveUpRight,
   Check,
-  Building2,
   Maximize2,
   Minimize2,
   RotateCw,
@@ -79,9 +79,8 @@ import { figureFor } from "./people";
 import { readVisit, visitLink } from "./visitLink";
 import { createView } from "./scene";
 
-const metrics = Object.keys(metricNames) as Metric[];
-const icons = { revenue: Coins, people: Users, value: ChartNoAxesCombined };
-type Panel = "directory" | "chains" | "compare" | "help" | "profile" | "";
+const metric = "value" as const;
+type Panel = "directory" | "chains" | "help" | "profile" | "";
 const logo = (c: Company) => (
   <img
     loading="lazy"
@@ -136,47 +135,18 @@ function XProfile({ handle }: { handle: string }) {
     </a>
   );
 }
-function CompanyOverview({ company }: { company: Company }) {
-  const [expanded, setExpanded] = state(false);
-  const [intro, details] = overview(company);
-  return (
-    <div className="companyOverview">
-      <p>
-        {intro}{" "}
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-controls="business-details"
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? "Less" : "More"} <ChevronDown aria-hidden="true" />
-        </button>
-      </p>
-      <div id="business-details" hidden={!expanded}>
-        <p>{details}</p>
-        {company.productSource && (
-          <a href={company.productSource} target="_blank" rel="noreferrer">
-            Business reference <ExternalLink />
-          </a>
-        )}
-      </div>
-    </div>
-  );
-}
 function App({ world }: { world: World }) {
   const employee = useRef<HTMLDialogElement>(null);
   const portrait = useRef<HTMLDialogElement>(null);
   const { companies, routes } = world;
   const lookup = (id: string) => companies.find((c) => c.id === id)!;
-  const [lighting, setLighting] = state<Lighting>("Day");
+  const [lighting, setLighting] = state<Lighting>("Auto");
   const LightIcon = { Day: Sun, Sunset, Night: Moon, Auto: Clock3 }[lighting];
   const [flight, setFlight] = state("");
   const [initial] = state(() => readVisit(new URL(location.href), companies));
-  const [metric, setMetric] = state<Metric>("value"),
-    [sector, setSector] = state(initial.company?.sector ?? "Technology"),
+  const [sector, setSector] = state(initial.company?.sector ?? "Technology"),
     [panel, setPanel] = state<Panel>(initial.company ? "profile" : "");
   const [sel, setSel] = state(initial.company?.id ?? ""),
-    [pair, setPair] = state<string[]>(["NVDA", "INFY"]),
     [route, setRoute] = state<Supply>(),
     [reset, setReset] = state(0);
   const [q, setQ] = state(""),
@@ -186,7 +156,6 @@ function App({ world }: { world: World }) {
     [failed, setFailed] = state(false);
   const [filter, setFilter] = state("World"),
     [term, setTerm] = state(""),
-    [slot, setSlot] = state(-1),
     [full, setFull] = state(false);
   const [immersive, setImmersive] = state(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -201,10 +170,14 @@ function App({ world }: { world: World }) {
   const map = useRef<HTMLDivElement>(null),
     view = useRef<ReturnType<typeof createView> | null>(null),
     search = useRef<HTMLInputElement>(null);
-  const [campus, setCampus] = state(true);
-  const islands = useMemo(
-    () => layout(companies, metric, campus),
-    [companies, metric, campus],
+  const islands = useMemo(() => layout(companies, "value", true), [companies]);
+  const hintCount = useMemo(
+    () =>
+      islands.reduce(
+        (count, i) => Math.max(count, campusPlan(i).coords.length),
+        0,
+      ),
+    [islands],
   );
   const available = useMemo(
     () => new Set(islands.map((i) => i.company.id)),
@@ -247,11 +220,10 @@ function App({ world }: { world: World }) {
   }
   const [browse, setBrowse] = state(false),
     [productQuery, setProductQuery] = state("");
-  const products = company
-    ? areasFor(company)
-        .map((name, index) => ({ name, index }))
-        .filter((p) => p.index !== 3)
+  const locations = company
+    ? areasFor(company).map((name, index) => ({ name, index }))
     : [];
+  const products = locations.filter((p) => p.index !== 3);
   const reference =
     company &&
     district >= 0 &&
@@ -282,20 +254,17 @@ function App({ world }: { world: World }) {
     setQ("");
     setTerm("");
     setFilter("World");
-    setSlot(-1);
   }
   const [guestVisits, setGuestVisits] = state<Record<string, number>>({});
   const guest = guestFor(sel, guestVisits[sel] ?? 1);
   function visit(id: string) {
     setGuestVisits((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
-    if (!lookup(id)[metric]) setMetric("value");
     clear();
     // Keep the origin sector and map camera for the return trip.
     setPanel("profile");
     setSel(id);
   }
   function go(name: string) {
-    if (["Startups", "AI labs"].includes(name)) setMetric("value");
     clear();
     setSector(name);
     setReset((n) => n + 1);
@@ -310,35 +279,12 @@ function App({ world }: { world: World }) {
     if (panel !== p) setPanel(p);
   }
   function trace(r: Supply) {
-    if (!available.has(r.from) || !available.has(r.to)) setMetric("value");
     clear();
     setPanel("chains");
     setRoute(r);
   }
-  function chooseMetric(k: Metric) {
-    if (
-      (route && (!lookup(route.from)[k] || !lookup(route.to)[k])) ||
-      (company && !company[k])
-    )
-      return;
-    if (
-      sector !== "World" &&
-      !companies.some((c) => c.sector === sector && c[k])
-    )
-      setSector("World");
-    setCampus(false);
-    setMetric(k);
-  }
   function toggle(s: string) {
     setMenu(menu === s ? "" : s);
-  }
-  function compare(index: number, id: string) {
-    const next = [...pair];
-    if (next[1 - index] === id) next.reverse();
-    else next[index] = id;
-    setPair(next);
-    setSlot(-1);
-    setTerm("");
   }
   useLayoutEffect(() => {
     const v = createView(
@@ -367,6 +313,8 @@ function App({ world }: { world: World }) {
       air,
       district,
       reset,
+      guest: !!guest,
+      guestSlug: guest?.photo.split("/").pop(),
       panel: !immersive && (chain || !!sel),
     });
   }, [
@@ -380,6 +328,7 @@ function App({ world }: { world: World }) {
     district,
     reset,
     immersive,
+    guest?.photo,
   ]);
   effect(() => {
     function key(e: KeyboardEvent) {
@@ -393,8 +342,7 @@ function App({ world }: { world: World }) {
         if (menu) {
           setMenu("");
           search.current?.blur();
-        } else if (slot >= 0) setSlot(-1);
-        else if (district >= 0) setDistrict(-1);
+        } else if (district >= 0) setDistrict(-1);
         else if (route) setRoute(undefined);
         else clear();
       }
@@ -416,10 +364,10 @@ function App({ world }: { world: World }) {
       document.removeEventListener("pointerdown", away);
       document.removeEventListener("fullscreenchange", size);
     };
-  }, [menu, district, route, slot, immersive]);
+  }, [menu, district, route, immersive]);
   effect(() => {
     document.querySelector(".scroll")?.scrollTo(0, 0);
-  }, [panel, sel, route, slot, district]);
+  }, [panel, sel, route, district]);
   const [cursor, setCursor] = state(-1);
   const results = useMemo(() => {
     const hits = destinations(companies, q, metric);
@@ -429,7 +377,7 @@ function App({ world }: { world: World }) {
       .filter((p) => foldName(p.name).includes(name))
       .map((host) => ({ host, rank: foldName(host.name) === name ? 96 : 68 }));
     return [...hits, ...matches].sort((a, b) => b.rank - a.rank).slice(0, 7);
-  }, [companies, q, metric]);
+  }, [companies, q]);
   const current = results[cursor] ? cursor : -1;
   effect(() => {
     if (menu !== "search") setCursor(-1);
@@ -532,16 +480,11 @@ function App({ world }: { world: World }) {
         </select>
         <span>{list.length} companies</span>
       </div>
-      {list.map((c) =>
-        row(c, () => (slot < 0 ? visit(c.id) : compare(slot, c.id))),
-      )}
+      {list.map((c) => row(c, () => visit(c.id)))}
       {!list.length && <p>No matches. Try a company, country or product.</p>}
     </>
   );
   const stale = Date.now() - new Date(world.fetched).getTime() > 86400000;
-  const peers = company
-    ? companies.filter((c) => c.sector === company.sector && c[metric])
-    : [];
   const modeName = metricNames[metric];
   return (
     <>
@@ -562,8 +505,6 @@ function App({ world }: { world: World }) {
           aria-label="World0 home"
           onClick={() => {
             go("Technology");
-            setCampus(true);
-            setMetric("value");
             setFlat(failed);
           }}
         >
@@ -751,8 +692,7 @@ function App({ world }: { world: World }) {
             [
               ["", Compass, "Explore"],
               ["directory", LayoutGrid, "Companies"],
-              ["chains", Route, "Supply chains"],
-              ["compare", ArrowLeftRight, "Compare"],
+              ["chains", Route, "Business connections"],
             ] as const
           ).map(([id, Icon, label]) => (
             <button
@@ -938,13 +878,11 @@ function App({ world }: { world: World }) {
                 </span>
                 <em>
                   {format(c, metric)}{" "}
-                  {metric === "value" && c.private
-                    ? "private"
-                    : modeName.toLowerCase()}
+                  {c.private ? "private" : modeName.toLowerCase()}
                 </em>
               </button>
             ))}
-          {Array.from({ length: lots.length }, (_, lot) => (
+          {Array.from({ length: hintCount }, (_, lot) => (
             <button
               key={"plot-" + lot}
               hidden
@@ -1003,8 +941,11 @@ function App({ world }: { world: World }) {
               </button>
               {colleague && (
                 <>
-                  <span>{teamName} · People to follow</span>
+                  <span>{teamName} · Team profile</span>
                   <h2 id="employee-name">{colleague.name}</h2>
+                  {colleague.aliases?.length && (
+                    <small>Also known as {colleague.aliases.join(", ")}</small>
+                  )}
                   <p>{colleague.about}</p>
                   <XProfile handle={colleague.x} />
                   <a
@@ -1020,22 +961,45 @@ function App({ world }: { world: World }) {
             </div>
           </dialog>
         )}
+        <div className="leaderLayer">
+          {lineup.map((entry, index) => (
+            <button
+              key={entry.name}
+              className="founderPin"
+              hidden
+              aria-label={"View " + entry.name}
+              onClick={() => showPerson(index)}
+            >
+              <span>{entry.name}</span>
+              <img alt="" src={figureFor(entry)} />
+            </button>
+          ))}
+        </div>
         <button
-          className="founderPin"
+          className="guestPin"
           hidden
-          aria-label={"View " + lineup[0]?.name}
-          onClick={() => showPerson(0)}
+          aria-label={"Guest profile: " + guest?.name}
+          onClick={() => setActiveHost(guest)}
         >
-          {lineup.length > 0 && (
+          {guest && (
             <>
-              <span>{lineup[0].name}</span>
-              <img alt="" src={figureFor(lineup[0])} />
+              <span>{guest.name}</span>
+              <img src={figureFor(guest)} alt="" />
             </>
           )}
         </button>
         {activeHost && (
           <HostDialog
             host={activeHost}
+            next={
+              activeHost === guest
+                ? () => {
+                    const next = (guestVisits[sel] ?? 1) + 1;
+                    setGuestVisits((prev) => ({ ...prev, [sel]: next }));
+                    setActiveHost(guestFor(sel, next));
+                  }
+                : undefined
+            }
             onClose={() => setActiveHost(undefined)}
           />
         )}
@@ -1116,60 +1080,6 @@ function App({ world }: { world: World }) {
                 <ChevronDown />
               </button>
             )}
-            {!sel && (
-              <div className="measure">
-                <button
-                  className="surface tool"
-                  aria-label={
-                    "Size islands by " + (campus ? "Campus" : modeName)
-                  }
-                  aria-expanded={menu === "size"}
-                  onClick={() => toggle("size")}
-                >
-                  <Layers />
-                  {campus ? "Campus" : modeName}
-                  <ChevronDown />
-                </button>
-                {menu === "size" && (
-                  <div className="pop choices">
-                    <small>Size islands by</small>
-                    <button
-                      className={campus ? "selected" : ""}
-                      aria-pressed={campus}
-                      onClick={() => {
-                        setCampus(true);
-                        setMetric("value");
-                        setMenu("");
-                      }}
-                    >
-                      <Building2 />
-                      Campus
-                    </button>
-                    {metrics.map((k) => {
-                      const Icon = icons[k];
-                      return (
-                        <button
-                          key={k}
-                          disabled={
-                            !!route &&
-                            (!lookup(route.from)[k] || !lookup(route.to)[k])
-                          }
-                          onClick={() => {
-                            chooseMetric(k);
-                            setMenu("");
-                          }}
-                          aria-pressed={!campus && metric === k}
-                          className={!campus && metric === k ? "selected" : ""}
-                        >
-                          <Icon />
-                          {metricNames[k]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
             {menu === "sectors" && (
               <div className="pop sectors">
                 <small>
@@ -1209,7 +1119,11 @@ function App({ world }: { world: World }) {
               <button
                 className="surface lightButton"
                 aria-label={"Lighting · " + lighting}
-                title="Lighting"
+                title={
+                  lighting === "Auto"
+                    ? "Automatic lighting · 20 minute cycle"
+                    : "Lighting · " + lighting
+                }
                 aria-expanded={menu === "lighting"}
                 onClick={() => toggle("lighting")}
               >
@@ -1218,7 +1132,7 @@ function App({ world }: { world: World }) {
               {menu === "lighting" && (
                 <div className="pop choices lightChoices">
                   <small>Lighting</small>
-                  {(["Day", "Sunset", "Night", "Auto"] as const).map((v) => {
+                  {(["Auto", "Day", "Sunset", "Night"] as const).map((v) => {
                     const Icon = {
                       Day: Sun,
                       Sunset,
@@ -1346,7 +1260,15 @@ function App({ world }: { world: World }) {
             </span>
           </button>
         )}
-        {company && (
+        {company?.id === "SPCX" && district === 2 && !failed && (
+          <MissionPanel
+            view={view}
+            flight={flight}
+            report={setFlight}
+            show3D={() => setFlat(false)}
+          />
+        )}
+        {company && !(company.id === "SPCX" && district === 2 && !failed) && (
           <aside className="surface profile" key={sel}>
             <div className="title">
               <span className="eyebrow">
@@ -1360,7 +1282,7 @@ function App({ world }: { world: World }) {
                 <X />
               </button>
             </div>
-            <div className="scroll">
+            <div className="scroll" key={district}>
               <div className="identity">
                 {logo(company)}
                 <div>
@@ -1381,38 +1303,12 @@ function App({ world }: { world: World }) {
                 </div>
               </div>
               {district < 0 ? (
-                <CompanyOverview key={company.id} company={company} />
+                <CompanyBrief company={company} pick={pickProduct} fetched={world.fetched} />
               ) : (
                 <p>{company.about}</p>
               )}
-              {district < 0 && company.id === "TSLA" && <GuidePortrait />}
-              {district < 0 && lineup.length > 0 && (
-                <div className="leadStrip">
-                  {lineup.map((entry, index) => (
-                    <button key={entry.name} onClick={() => showPerson(index)}>
-                      <img alt="" src={figureFor(entry)} />
-                      <span>
-                        {entry.name}
-                        <small>{entry.role}</small>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {district < 0 && guest && (
-                <button
-                  className="guestPick"
-                  onClick={() => setActiveHost(guest)}
-                >
-                  <img src={figureFor(guest)} alt="" />
-                  <span>
-                    <small>Guest creator</small>
-                    {guest.name}
-                  </span>
-                  <ChevronRight size={16} />
-                </button>
-              )}
               {isSpace(company.id) &&
+                !(company.id === "SPCX" && district === 2) &&
                 !failed &&
                 (district === 2 || district === -1) && (
                   <button
@@ -1455,9 +1351,11 @@ function App({ world }: { world: World }) {
                     <div>
                       <strong>{areasFor(company)[district]}</strong>
                       <small>
-                        {district >= 4 || solarDistrict(company.id, district)
-                          ? category(company, areasFor(company)[district])
-                          : "On the island"}{" "}
+                        {company.aliases?.includes(areasFor(company)[district])
+                          ? "Group & brands"
+                          : district >= 4 || solarDistrict(company.id, district)
+                            ? category(company, areasFor(company)[district])
+                            : "On the island"}{" "}
                         · {productIndex + 1} / {products.length}
                       </small>
                     </div>
@@ -1479,7 +1377,7 @@ function App({ world }: { world: World }) {
                   onClick={() => setBrowse(!browse)}
                 >
                   <Layers />
-                  Products & activities · {products.length}
+                  Explore the island · {locations.length}
                   <ChevronDown />
                 </button>
                 {browse && (
@@ -1491,7 +1389,7 @@ function App({ world }: { world: World }) {
                       onChange={(e) => setProductQuery(e.target.value)}
                     />
                     <div>
-                      {products
+                      {locations
                         .filter((p) =>
                           p.name
                             .toLowerCase()
@@ -1506,7 +1404,7 @@ function App({ world }: { world: World }) {
                             {name}
                           </button>
                         ))}
-                      {!products.some((p) =>
+                      {!locations.some((p) =>
                         p.name
                           .toLowerCase()
                           .includes(productQuery.toLowerCase().trim()),
@@ -1528,23 +1426,6 @@ function App({ world }: { world: World }) {
                   </div>
                 )}
               </div>
-              {company.aliases && district < 0 && !browse && (
-                <div
-                  className="groupLinks"
-                  aria-label="Group companies, brands and products"
-                >
-                  {company.aliases.map((name) => {
-                    const index = areasFor(company).findIndex(
-                      (a) => a.toLowerCase() === name.toLowerCase(),
-                    );
-                    return index < 0 ? null : (
-                      <button key={name} onClick={() => pickProduct(index)}>
-                        {name}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
               {district >= 0 && (
                 <button className="back" onClick={() => setDistrict(-1)}>
                   <ArrowLeft />
@@ -1607,161 +1488,16 @@ function App({ world }: { world: World }) {
                       Read about this site <ExternalLink />
                     </a>
                   )}
-                  {(company.id === "ANT" || company.id === "OPENAI") && (
-                    <button className="back" onClick={() => visit("AMZN")}>
-                      Visit Amazon for AWS <ArrowRight />
-                    </button>
-                  )}
                 </div>
               )}
-              {campus && (
-                <p className="note">
-                  Campus model · {intensity(company)}× land factor. Estimated
-                  from valuation, staff and sales. No measured acreage.
-                </p>
-              )}
-              <div className="facts">
-                {metrics.map((m) => (
-                  <button
-                    key={m}
-                    disabled={!company[m]}
-                    onClick={() => chooseMetric(m)}
-                    className={!campus && m === metric ? "current" : ""}
-                  >
-                    <small>
-                      {m === "revenue"
-                        ? "Revenue · TTM"
-                        : m === "value"
-                          ? company.private
-                            ? "Private value"
-                            : "Market cap"
-                          : metricNames[m]}
-                    </small>
-                    <b>{format(company, m)}</b>
-                  </button>
-                ))}
-                <div>
-                  <small>Pretax · TTM</small>
-                  <b>{fmt(company.earnings)}</b>
-                </div>
-              </div>
-              <div className="insight">
-                <strong>
-                  #
-                  {1 +
-                    peers.filter(
-                      (c) => Number(c[metric]) > Number(company[metric]),
-                    ).length}{" "}
-                  of {peers.length} in {company.sector}
-                </strong>
-                <small>
-                  By {modeName.toLowerCase()} among mapped companies with data
-                </small>
-                {company.people && company.revenue ? (
-                  <div>
-                    Revenue per employee{" "}
-                    <b>
-                      {"$" +
-                        Math.round(
-                          company.revenue / company.people,
-                        ).toLocaleString("en-US")}
-                    </b>
-                  </div>
-                ) : null}
-                {company.revenue && company.earnings != null && (
-                  <div>
-                    Pretax margin{" "}
-                    <b>
-                      {((company.earnings * 100) / company.revenue).toFixed(1)}%
-                    </b>
-                  </div>
-                )}
-              </div>
-              {company.note && (
-                <a
-                  className="note"
-                  href={company.filing}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {company.note} <ExternalLink />
-                </a>
-              )}
-              {company.private ? (
-                <p className="note">
-                  Private valuation · {company.date}. A dash means no comparable
-                  figure is available.
-                </p>
-              ) : (
-                <div className="between">
-                  <span>Share price · delayed</span>
-                  <strong>
-                    $
-                    {company.price?.toLocaleString("en-US", {
-                      maximumFractionDigits: 3,
-                    })}
-                  </strong>
-                </div>
-              )}
-              <h3>Explore the island</h3>
-              {stations[company.id] && (
-                <p className="note">
-                  Look for {stations[company.id].name}, the little robot that{" "}
-                  {stations[company.id].job} near the waterfront.
-                </p>
-              )}
-              {areasFor(company)
-                .slice(0, 4 + facilities(company.id).length)
-                .map((v, j) => (
-                  <button
-                    className={"division " + (j === district ? "on" : "")}
-                    key={v}
-                    onClick={() => setDistrict(j === district ? -1 : j)}
-                  >
-                    <Building2 />
-                    {v}
-                    <MoveUpRight />
-                  </button>
-                ))}
-              <p className="note">
-                Districts represent subsidiaries, brands or business activities.
-                Workers and their locations are illustrative.
-              </p>
-              <h3>Supply connections · {links.length}</h3>
-              {links.length ? (
-                links.map(edge)
-              ) : (
-                <p>No documented routes in this selection yet.</p>
-              )}
-              <a href={company.source} target="_blank" rel="noreferrer">
-                {company.private ? "Valuation source" : "Financial source"}{" "}
-                <ExternalLink />
-              </a>
-              <button className="source" onClick={() => open("help")}>
-                {company.private
-                  ? "Data guide"
-                  : "Public feed · " + time(world.fetched)}
-              </button>
             </div>
-            <button
-              className="primary"
-              onClick={() => {
-                clear();
-                setPair([company.id, company.id === "NVDA" ? "INFY" : "NVDA"]);
-                setPanel("compare");
-                setSlot(1);
-              }}
-            >
-              <ArrowLeftRight />
-              Compare {company.name}
-            </button>
           </aside>
         )}
         {(chain || panel === "directory") && (
           <aside className="surface side">
             {header(
               chain ? <Route /> : <LayoutGrid />,
-              chain ? "Supply chains" : "Companies",
+              chain ? "Business connections" : "Companies",
               clear,
             )}
             <div className="scroll">
@@ -1892,212 +1628,107 @@ function App({ world }: { world: World }) {
             </div>
           </aside>
         )}
-        {(panel === "compare" || panel === "help") && (
+        {panel === "help" && (
           <div
             className="shade"
             onClick={(e) => e.target === e.currentTarget && clear()}
           >
             <section className="surface modal" role="dialog" aria-modal>
-              {panel === "compare" ? (
-                <>
-                  {header(
-                    <ArrowLeftRight />,
-                    slot < 0 ? "Compare companies" : "Choose a company",
-                    clear,
-                  )}
-                  <div className="scroll">
-                    {slot >= 0 ? (
-                      <>
-                        <button
-                          className="back"
-                          onClick={() => {
-                            setSlot(-1);
-                            setTerm("");
-                            setFilter("World");
-                          }}
-                        >
-                          <ArrowLeft />
-                          Back to comparison
-                        </button>
-                        {chooseList}
-                      </>
-                    ) : (
-                      <>
-                        <div className="pair">
-                          {pair.map((id, j) => (
-                            <button key={id} onClick={() => setSlot(j)}>
-                              {logo(lookup(id))}
-                              {lookup(id).name}
-                              <ChevronDown />
-                            </button>
-                          ))}
-                        </div>
-                        {([...metrics, "earnings"] as const).map((m) => {
-                          const max = Math.max(
-                            ...pair.map((id) =>
-                              Math.abs(Number(lookup(id)[m])),
-                            ),
-                          );
-                          return (
-                            <div className="compare" key={m}>
-                              <h3>
-                                {m === "earnings"
-                                  ? "Pretax earnings · TTM"
-                                  : metricNames[m] +
-                                    (m === "revenue" ? " · TTM" : "")}
-                              </h3>
-                              {pair.map((id) => (
-                                <div key={id}>
-                                  <span>{id}</span>
-                                  <em>
-                                    <i
-                                      style={{
-                                        width:
-                                          (Math.abs(Number(lookup(id)[m])) /
-                                            (max || 1)) *
-                                            100 +
-                                          "%",
-                                        background:
-                                          Number(lookup(id)[m]) < 0
-                                            ? "#ec644e"
-                                            : undefined,
-                                      }}
-                                    />
-                                  </em>
-                                  <b>{fmt(lookup(id)[m], m === "people")}</b>
-                                </div>
-                              ))}
-                            </div>
-                          );
-                        })}
-                        <p className="note">
-                          Bars show magnitude. Red indicates loss. A dash means
-                          unavailable. Valuation uses market caps for listed
-                          companies and dated estimates for private companies.
-                          Headcount definitions and reporting dates can differ.
-                        </p>
-                        <div className="pair">
-                          {pair.map((id) => (
-                            <button key={id} onClick={() => visit(id)}>
-                              Visit {lookup(id).name}
-                              <ArrowRight />
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <>
-                  {header(<CircleHelp />, "Map guide", clear)}
-                  <div className="scroll guide">
-                    <h3>
-                      {companies.length} companies · {sectors.length}{" "}
-                      archipelagos
-                    </h3>
-                    <p>
-                      Campus mode models land demand. It raises each ratio to
-                      the power 0.8 before blending valuation (50%), employees
-                      (25%) and sales (25%) relative to $1T, 180,000 staff and
-                      $300B. Missing inputs use the valuation score. Land
-                      factors range from 1× for offices to 2.5× for launch
-                      sites. These are illustrative estimates. Rankings in this
-                      mode use valuation.
-                    </p>
-                    <p>
-                      In the three financial and workforce views, island area is
-                      proportional to the selected metric across the entire
-                      world. Water, skyline heights, people and ships are
-                      decorative. There are {islands.length} islands on this
-                      layer. Missing data never becomes a zero-sized company.
-                    </p>
-                    <h3>Background music</h3>
-                    <p>
-                      <a
-                        href="https://opengameart.org/content/exploration-theme"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Exploration Theme <ExternalLink />
-                      </a>{" "}
-                      by Cleyton Kauffman · CC0. Music begins with your first
-                      interaction. Use the speaker to mute or resume.
-                    </p>
-                    <h3>Products and lighting</h3>
-                    <p>
-                      Open Products &amp; activities on any island or search for
-                      a product by name. Use the arrows to browse its
-                      collection. Exhibits are stylized category models.
-                      Catalogs are curated and can include past products and
-                      announced projects.
-                    </p>
-                    <p>
-                      The sun button switches between Day, Sunset, Night and a
-                      20-minute automatic cycle. The orbiting satellite appears
-                      at high altitude in tilted map views.
-                    </p>
-                    <h3>Who qualifies?</h3>
-                    <p>
-                      We screen listed companies for $100B in market value, $50B
-                      in trailing sales or 200,000 workers. The selection
-                      includes additional regional and industry leaders. We
-                      review duplicates and financial anomalies before adding
-                      companies. It is not an exhaustive ranking.
-                    </p>
-                    <p>
-                      Startups have a documented private valuation of at least
-                      $10B. Choose Valuation for private firms and listed
-                      companies together. Each private estimate is dated and
-                      reviewed separately. Private estimates and market prices
-                      are not interchangeable.
-                    </p>
-                    <p>
-                      Drag to pan. Scroll or pinch to zoom. Shift-drag to
-                      rotate. Select a company to explore its districts. Open
-                      Companies for a searchable list, or press / to find a
-                      product.
-                    </p>
-                    <p>
-                      Supply chains show documented business relationships.
-                      Choose a route for the original announcement. The
-                      animation does not represent actual shipments, value or
-                      timing.
-                    </p>
-                    <h3>Data and timing</h3>
-                    <p>
-                      Last downloaded {time(world.fetched)}. GitHub Pages checks
-                      daily. The local server checks hourly. Prices can lag by
-                      minutes or hours. Figures stay cached when a source is
-                      unavailable.
-                    </p>
-                    <p>
-                      TTM means trailing 12 months. Sales and pretax earnings,
-                      workforce counts and market values have different
-                      reporting dates. Company reporting scopes vary,
-                      particularly in finance. All monetary values are in US
-                      dollars.
-                    </p>
-                    {Object.entries(world.sources).map(([k, url]) => (
-                      <a key={k} href={url} target="_blank" rel="noreferrer">
-                        CompaniesMarketCap · {k}
-                        <ExternalLink />
-                      </a>
-                    ))}
-                    <p className="note">
-                      Company marks from CompaniesLogo via CompaniesMarketCap
-                      and company favicons belong to their respective owners.
-                      Districts are illustrative, not a legal ownership
-                      registry.
-                    </p>
-                    {failed && (
-                      <p>
-                        WebGL is unavailable here. You’re using the flat map.
-                      </p>
-                    )}
-                  </div>
-                </>
-              )}
+              {header(<CircleHelp />, "Map guide", clear)}
+              <div className="scroll guide">
+                <h3>
+                  {companies.length} companies · {sectors.length} archipelagos
+                </h3>
+                <p>
+                  Island area combines valuation (60%), workforce (25%) and
+                  revenue (15%). We divide each figure by a reference amount ($1
+                  trillion, 180,000 employees or $300 billion) and raise the
+                  result to the power of 0.8. The valuation score fills in
+                  missing employee or revenue data.
+                </p>
+                <p>
+                  Operations need different amounts of space, from 1× for
+                  offices to 2.5× for launch sites. A wider range of products,
+                  divisions and facilities adds land, with each additional entry
+                  making a smaller difference. Select a company to explore its
+                  workplaces, people and products.
+                </p>
+                <h3>Background music</h3>
+                <p>
+                  <a
+                    href="https://opengameart.org/content/exploration-theme"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Exploration Theme <ExternalLink />
+                  </a>{" "}
+                  by Cleyton Kauffman · CC0. Music begins with your first
+                  interaction. Use the speaker to mute or resume.
+                </p>
+                <h3>Products and lighting</h3>
+                <p>
+                  Open Products &amp; activities on any island or search for a
+                  product by name. Use the arrows to browse its collection.
+                  Exhibits are stylized category models. Catalogs are curated
+                  and can include past products and announced projects.
+                </p>
+                <p>
+                  Lighting starts in daylight and cycles through sunset, night
+                  and dawn every 20 minutes. Use the clock to hold Day, Sunset
+                  or Night, or choose Auto to restart the cycle. The orbiting
+                  satellite appears at high altitude in tilted map views.
+                </p>
+                <h3>Who qualifies?</h3>
+                <p>
+                  We screen listed companies for $100B in market value, $50B in
+                  trailing sales or 200,000 workers. The selection includes
+                  additional regional and industry leaders. We review duplicates
+                  and financial anomalies before adding companies. It is not an
+                  exhaustive ranking.
+                </p>
+                <p>
+                  Startups have a documented private valuation of at least $10B.
+                  Each private estimate is dated and reviewed separately.
+                  Private estimates and market prices are not interchangeable.
+                </p>
+                <p>
+                  Drag to pan. Scroll or pinch to zoom. Shift-drag to rotate.
+                  Select a company to explore its districts. Open Companies for
+                  a searchable list, or press / to find a product.
+                </p>
+                <p>
+                  Business connections show documented business relationships. Choose a
+                  route for the original announcement. The animation does not
+                  represent actual shipments, value or timing.
+                </p>
+                <h3>Data and timing</h3>
+                <p>
+                  Last downloaded {time(world.fetched)}. GitHub Pages checks
+                  daily. The local server checks hourly. Prices can lag by
+                  minutes or hours. Figures stay cached when a source is
+                  unavailable.
+                </p>
+                <p>
+                  TTM means trailing 12 months. Sales and pretax earnings,
+                  workforce counts and market values have different reporting
+                  dates. Company reporting scopes vary, particularly in finance.
+                  All monetary values are in US dollars.
+                </p>
+                {Object.entries(world.sources).map(([k, url]) => (
+                  <a key={k} href={url} target="_blank" rel="noreferrer">
+                    CompaniesMarketCap · {k}
+                    <ExternalLink />
+                  </a>
+                ))}
+                <p className="note">
+                  Company marks from CompaniesLogo via CompaniesMarketCap and
+                  company favicons belong to their respective owners. Districts
+                  are illustrative, not a legal ownership registry.
+                </p>
+                {failed && (
+                  <p>WebGL is unavailable here. You’re using the flat map.</p>
+                )}
+              </div>
             </section>
           </div>
         )}

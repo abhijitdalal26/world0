@@ -9,7 +9,7 @@ export function illumination(
   sun: T.DirectionalLight,
   ambient: T.HemisphereLight,
 ) {
-  let mode: Lighting = "Day",
+  let mode: Lighting = "Auto",
     start = 0,
     level = 0;
   const glow = { value: 0 },
