@@ -9,14 +9,10 @@ export type Person = {
 };
 export const people: Record<string, Person[]> = roster.people;
 export const hosts: Person[] = roster.hosts;
-export const pilotEnabled =
-  typeof window !== "undefined" &&
-  new URLSearchParams(window.location.search).get("studio") === "5";
 const studioPhotos = new Set(studioPeople.map((slug) => "portraits/" + slug));
 export function figureFor(person: Person) {
   const folder =
-    studioPhotos.has(person.photo) &&
-    !(pilotEnabled && person.photo === "portraits/elon-musk")
+    studioPhotos.has(person.photo) && person.photo !== "portraits/elon-musk"
       ? "figures/studio/"
       : "figures/";
   return "./" + person.photo.replace("portraits/", folder) + ".png";

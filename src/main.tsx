@@ -721,7 +721,7 @@ function App({ world }: { world: World }) {
         className={sel ? "visit" : ""}
       >
         <canvas
-          aria-label="Company world. Drag to pan, scroll to zoom or use arrow keys."
+          aria-label="Company world. Drag or use arrow keys to pan. Pinch or wheel to zoom. Page Up and Page Down tilt the view."
           tabIndex={0}
         />
         <svg className="flatMap" aria-hidden>
@@ -1462,7 +1462,7 @@ function App({ world }: { world: World }) {
                   Private estimates and market prices are not interchangeable.
                 </p>
                 <p>
-                  Drag to pan. Scroll or pinch to zoom. Shift-drag to rotate.
+                  Drag or swipe with two fingers to pan. Pinch or use the mouse wheel to zoom. Shift-drag or right-drag to rotate and tilt.
                   Select a company to explore its districts. Open Companies for
                   a searchable list, or press / to find a product.
                 </p>

@@ -34,6 +34,12 @@ masters.mkdir(parents=True, exist_ok=True)
 models.mkdir(parents=True, exist_ok=True)
 b.context.preferences.filepaths.save_version = 0
 for slug in (pilot if "--pilot" in sys.argv else names):
+    if (
+        "--missing" in sys.argv
+        and (models / (slug + ".glb")).exists()
+        and (slug == "elon-musk" or (here / (slug + ".png")).exists())
+    ):
+        continue
     b.ops.wm.open_mainfile(
         filepath=str(base / "output" / "World0-figures" / (slug + ".blend"))
     )
@@ -42,7 +48,7 @@ for slug in (pilot if "--pilot" in sys.argv else names):
     face = b.data.objects["Face"]
     # Elon uses the original studio composition, pose and proportions.
     if slug != "elon-musk":
-        f, tilt, turn = poses[slug]
+        f, tilt, turn = poses.get(slug, (0.88, 0.025, 0.075))
         face.scale *= f
         face.location.z -= 0.77 * (1 - f)
         face.rotation_euler.y = tilt
@@ -89,21 +95,20 @@ for slug in (pilot if "--pilot" in sys.argv else names):
         s.cycles.max_bounces = 3
     folder = base / "public/figures" if slug == "elon-musk" else here
     s.render.filepath = str(folder / (slug + ".png"))
-    if slug in pilot:
-        b.context.view_layer.update()
-        b.ops.wm.save_as_mainfile(
-            filepath=str(masters / (slug + ".blend")), compress=True
-        )
-        b.ops.export_scene.gltf(
-            filepath=str(models / (slug + ".glb")),
-            export_format="GLB",
-            export_apply=True,
-            export_animations=False,
-            export_cameras=False,
-            export_lights=False,
-            export_image_format="NONE",
-            export_texcoords=False,
-        )
-    if "--models-only" not in sys.argv:
+    b.context.view_layer.update()
+    b.ops.wm.save_as_mainfile(filepath=str(masters / (slug + ".blend")), compress=True)
+    b.ops.export_scene.gltf(
+        filepath=str(models / (slug + ".glb")),
+        export_format="GLB",
+        export_apply=True,
+        export_animations=False,
+        export_cameras=False,
+        export_lights=False,
+        export_image_format="NONE",
+        export_texcoords=False,
+    )
+    if "--models-only" not in sys.argv and not (
+        "--missing" in sys.argv and Path(s.render.filepath).exists()
+    ):
         b.ops.render.render(write_still=True)
     print("FINISHED", slug, flush=True)

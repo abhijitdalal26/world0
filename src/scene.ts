@@ -1,3 +1,4 @@
+import { mapBounds, limitStep, wheelGesture } from "./navigation";
 import { siteUnit } from "./layout";
 import { spaceView } from "./spaceView";
 import { preferredPeriod, showTime, clockTime, mission } from "./mission";
@@ -6,9 +7,7 @@ import { lots, plan, campusPlan, plotName } from "./plots";
 import { openBlock } from "./blocks";
 import { shelves } from "./regions";
 import { staff } from "./staff";
-import { standingFigures, isStanding } from "./standing";
-import { cast } from "./cast";
-import { people } from "./people";
+import { standingFigures } from "./standing";
 import { teamFor } from "./team";
 import {
   closeCampuses,
@@ -146,6 +145,8 @@ export function createView(
     raf = 0,
     dirty = true,
     shadowDirty = true;
+  const limits = mapBounds(islands);
+  const wheel = wheelGesture();
   const base = { x: 0, z: 0, span: 36, yaw: 0, angle: 0.79 };
   let aim = { ...base },
     cam = { ...base };
@@ -370,6 +371,8 @@ export function createView(
       ],
       yaw,
     );
+    yaw =
+      cam.yaw + Math.atan2(Math.sin(yaw - cam.yaw), Math.cos(yaw - cam.yaw));
     aim = { x: x + shiftX, z: z + shiftZ, span, yaw, angle };
     if (m.district >= 0) inspectionSpan = span;
     if (
@@ -402,12 +405,14 @@ export function createView(
   let previousIsland: typeof aim | undefined;
   let previousMap: typeof aim | undefined;
   let inspectionSpan = 0;
-  let returningUntil = 0;
+  let scrollExit = false;
   function set(m: Options) {
     if (!mode.selected && m.selected && !mode.chain && !first)
       previousMap = { ...cam };
-    if (mode.selected !== m.selected) previousIsland = undefined;
-    else if (m.selected && mode.district < 0 && m.district >= 0)
+    if (mode.selected !== m.selected) {
+      previousIsland = undefined;
+      scrollExit = false;
+    } else if (m.selected && mode.district < 0 && m.district >= 0)
       previousIsland = { ...aim };
     const backToIsland =
       m.selected &&
@@ -469,7 +474,10 @@ export function createView(
       mode.selected !== m.selected ||
       mode.chain !== m.chain;
     mode = m;
-    if (backToIsland && previousIsland) aim = { ...previousIsland };
+    if (backToIsland && scrollExit) {
+      scrollExit = false;
+      previousIsland = undefined;
+    } else if (backToIsland && previousIsland) aim = { ...previousIsland };
     else if (backToMap && previousMap) aim = { ...previousMap };
     else if (change || first) aimAt(m, first);
     if (!m.selected) previousMap = undefined;
@@ -502,43 +510,52 @@ export function createView(
       state.z - u * Math.sin(state.yaw) + v * Math.cos(state.yaw),
     ];
   };
+  function moveTo(x: number, z: number) {
+    const margin = Math.max(6, Math.min(32, aim.span * 0.25));
+    aim.x = limitStep(x, aim.x, limits.minX - margin, limits.maxX + margin);
+    aim.z = limitStep(z, aim.z, limits.minZ - margin, limits.maxZ + margin);
+  }
   function pan(dx: number, dy: number) {
-    const [a, b] = onPlane(w / 2 - dx, h / 2 - dy);
-    aim.x = clip(a, -150, 150);
-    aim.z = clip(b, -135, 135);
+    moveTo(...onPlane(w / 2 - dx, h / 2 - dy));
+  }
+  function tilt(delta: number) {
+    if (renderer && !mode.flat) aim.angle = clip(aim.angle + delta, 0.38, 1.49);
   }
   function zoom(f: number, x = w / 2, y = h / 2) {
-    // Absorb the tail of the same trackpad/pinch gesture after restoring the island.
     hover(-1);
-    const now = performance.now();
-    if (f > 1 && now < returningUntil) {
-      returningUntil = now + 180;
-      return;
-    }
-    returningUntil = 0;
+    if (!Number.isFinite(f) || f <= 0) return;
+    const [a, b] = onPlane(x, y);
+    const maxSpan = Math.max(
+      270,
+      (limits.maxX - limits.minX) * 1.18,
+      ((limits.maxZ - limits.minZ) * w) / Math.max(160, h - 100),
+    );
+    aim.span = limitStep(aim.span * f, aim.span, 0.36, maxSpan);
+    const [u, v] = onPlane(x, y);
+    moveTo(aim.x + a - u, aim.z + b - v);
     if (
       mode.district >= 0 &&
       launchStart === null &&
       f > 1 &&
-      aim.span * f >= inspectionSpan * 1.65
+      !scrollExit &&
+      aim.span >= inspectionSpan * 1.65
     ) {
-      returningUntil = now + 280;
+      // Scrolling back out closes detail without restoring a distant saved camera.
+      scrollExit = true;
       exitDistrict();
-      return;
     }
-    const [a, b] = onPlane(x, y);
-    aim.span = clip(aim.span * f, 0.36, Math.max(270, aim.span));
-    const [u, v] = onPlane(x, y);
-    aim.x += a - u;
-    aim.z += b - v;
   }
   function pick(x: number, y: number) {
     const [u, v] = onPlane(x, y, cam);
     return islands.find((i) =>
       inside(
         i.points,
-        u - i.x,
-        v - i.z + (ground * siteUnit(i)) / Math.tan(cam.angle),
+        u -
+          i.x +
+          (Math.sin(cam.yaw) * (ground * siteUnit(i))) / Math.tan(cam.angle),
+        v -
+          i.z +
+          (Math.cos(cam.yaw) * (ground * siteUnit(i))) / Math.tan(cam.angle),
       ),
     );
   }
@@ -609,6 +626,7 @@ export function createView(
   canvas.addEventListener(
     "pointerdown",
     (e) => {
+      if (!touches.size) aim = { ...cam };
       canvas.setPointerCapture(e.pointerId);
       touches.set(e.pointerId, [e.clientX, e.clientY]);
       click = [e.clientX, e.clientY];
@@ -636,14 +654,18 @@ export function createView(
         const pair = [...touches.entries()].find(
           ([id]) => id !== e.pointerId,
         )![1];
-        zoom(
-          Math.hypot(prev[0] - pair[0], prev[1] - pair[1]) /
-            Math.max(1, Math.hypot(e.clientX - pair[0], e.clientY - pair[1])),
-          (e.clientX + pair[0]) / 2 - r.left,
-          (e.clientY + pair[1]) / 2 - r.top,
-        );
+        const before = Math.hypot(prev[0] - pair[0], prev[1] - pair[1]);
+        const after = Math.hypot(e.clientX - pair[0], e.clientY - pair[1]);
+        pan(dx / 2, dy / 2);
+        if (Math.min(before, after) > 8)
+          zoom(
+            clip(before / after, 0.84, 1.19),
+            (e.clientX + pair[0]) / 2 - r.left,
+            (e.clientY + pair[1]) / 2 - r.top,
+          );
       } else if (e.shiftKey || e.buttons === 2) {
         aim.yaw -= dx * 0.008;
+        tilt(-dy * 0.005);
       } else pan(dx, dy);
       touches.set(e.pointerId, [e.clientX, e.clientY]);
       if (Math.hypot(click[0] - e.clientX, click[1] - e.clientY) > 4)
@@ -654,7 +676,7 @@ export function createView(
   canvas.addEventListener(
     "pointerup",
     (e) => {
-      touches.delete(e.pointerId);
+      if (!touches.delete(e.pointerId)) return;
       canvas.style.cursor = "grab";
       if (!moved && e.button === 0) {
         const r = canvas.getBoundingClientRect(),
@@ -670,7 +692,25 @@ export function createView(
   );
   canvas.addEventListener(
     "pointercancel",
-    (e) => touches.delete(e.pointerId),
+    (e) => {
+      touches.delete(e.pointerId);
+      moved = true;
+    },
+    options,
+  );
+  canvas.addEventListener(
+    "lostpointercapture",
+    (e) => {
+      if (touches.delete(e.pointerId)) moved = true;
+    },
+    options,
+  );
+  window.addEventListener(
+    "blur",
+    () => {
+      touches.clear();
+      moved = true;
+    },
     options,
   );
   canvas.addEventListener("contextmenu", (e) => e.preventDefault(), options);
@@ -687,11 +727,24 @@ export function createView(
         return;
       e.preventDefault();
       const r = canvas.getBoundingClientRect();
-      zoom(
-        Math.exp(clip(e.deltaY * (e.ctrlKey ? 0.008 : 0.00145), -0.55, 0.55)),
-        e.clientX - r.left,
-        e.clientY - r.top,
-      );
+      if (
+        aim.span > cam.span * 1.42 ||
+        aim.span < cam.span * 0.7 ||
+        Math.hypot(aim.x - cam.x, aim.z - cam.z) > cam.span * 0.4
+      )
+        aim = { ...cam };
+      const { kind, dx, dy, factor } = wheel(e);
+      if (kind === "pan") pan(-dx, -dy);
+      else if (kind === "tilt") tilt(-dy * 0.003);
+      else {
+        // Bound accumulated input before a slow frame can send the camera far away.
+        const limited = clip(
+          aim.span * factor,
+          cam.span * 0.7,
+          cam.span * 1.42,
+        );
+        zoom(limited / aim.span, e.clientX - r.left, e.clientY - r.top);
+      }
     },
     { ...options, passive: false },
   );
@@ -704,6 +757,10 @@ export function createView(
         ArrowUp: [0, 75],
         ArrowDown: [0, -75],
       };
+      if (e.key === "PageUp" || e.key === "PageDown") {
+        tilt(e.key === "PageUp" ? 0.1 : -0.1);
+        e.preventDefault();
+      }
       if (dirs[e.key]) {
         pan(...dirs[e.key]);
         e.preventDefault();
@@ -757,65 +814,10 @@ export function createView(
     dirty = true;
   });
   teamObserver.observe(employeeLayer, { childList: true });
-  // Named leaders stand on their shore markers; the guest sits at a studio desk.
+  // Each visible waterfront owns its figures, including visiting hosts.
   const standing = standingFigures(scene, () => {
     dirty = true;
   });
-  let crew: ReturnType<typeof cast> | undefined,
-    crewKey = "",
-    crewShow = 0,
-    crewArmed = false,
-    crewLast = 0;
-  function updateCast(t: number) {
-    const id = mode.selected;
-    const slugs = id
-      ? [
-          ...(people[id] ?? []).map((p) => ({
-            slug: p.photo.split("/").pop()!,
-            guest: false,
-          })),
-          ...(mode.guestSlug ? [{ slug: mode.guestSlug, guest: true }] : []),
-        ].filter((person) => !isStanding(person.slug))
-      : [];
-    const key = id + ":" + slugs.map((s) => s.slug).join(",");
-    if (key !== crewKey) {
-      crew?.dispose();
-      crew = undefined;
-      crewKey = key;
-      crewShow = 0;
-      crewArmed = false;
-      if (renderer && slugs.length) {
-        crew = cast(byId(id), slugs, reduced, w < 720, () => {
-          dirty = true;
-        });
-        crew.g.scale.setScalar(siteUnit(byId(id)));
-        scene.add(crew.g);
-      }
-    }
-    if (!crew) {
-      if (root.dataset.cast) delete root.dataset.cast;
-      return;
-    }
-    const rad = byId(id).r * px;
-    const hidden =
-      launchStart !== null ||
-      mode.district >= 0 ||
-      !!mode.route ||
-      mode.chain ||
-      mode.flat;
-    const target = hidden ? 0 : T.MathUtils.smoothstep(rad, 52, 92);
-    const dt = Math.min(0.1, t - crewLast);
-    crewLast = t;
-    crewShow += (target - crewShow) * Math.min(1, Math.max(0, dt) * 5);
-    if (Math.abs(target - crewShow) < 0.01) crewShow = target;
-    if (crewShow > 0.6 && !crewArmed && crew.ready()) {
-      crewArmed = true;
-      crew.greet(t);
-    } else if (crewShow < 0.2) crewArmed = false;
-    crew.update(t, cam.yaw, crewShow);
-    const state = crew.ready() + ":" + crewShow.toFixed(1);
-    if (root.dataset.cast !== state) root.dataset.cast = state;
-  }
   const occupied: number[][] = [];
   let shortcuts: number[] = [];
   const localPoint = new T.Vector3();
@@ -1208,110 +1210,33 @@ export function createView(
       for (const [x, y, width, height] of boxes)
         occupied.push([x, y - height / 2, width / 2, height / 2]);
     standing.clear();
-    const showLeaders =
-      mode.selected && !mode.chain && mode.district < 0 && launchStart === null;
-    const leaderPins = Array.from(leaders.children) as HTMLButtonElement[];
-    const leaderSlugs = (people[mode.selected] ?? []).map((p) =>
-      p.photo.split("/").pop()!,
-    );
-    leaderPins.forEach((portrait, index) => {
-      portrait.hidden = true;
-      crew?.place(leaderSlugs[index], null);
-      portrait.classList.remove("live", "standingPin");
-      if (!showLeaders) return;
+    const pins = Array.from(leaders.children) as HTMLButtonElement[];
+    for (const pin of [...pins, guestPin]) {
+      pin.hidden = true;
+      pin.classList.remove("standingPin");
+    }
+    // Geometry follows the visible island, not the panel or label layout.
+    for (const { i, group } of sorted) {
+      const selected = i.company.id === mode.selected;
       if (
-        renderer &&
-        !mode.flat &&
-        standing.place(
-          leaderSlugs[index],
-          byId(mode.selected),
-          portrait,
-          camera,
-          w,
-          h,
-          occupied,
-        )
+        renderer
+          ? !group.visible || (!selected && siteUnit(i) * px < 8)
+          : !selected
       )
-        return;
-      const i = byId(mode.selected),
-        unit = siteUnit(i);
-      const compact = w < 720,
-        half = compact ? 45 : 58,
-        tall = compact ? 66 : 92;
-      const edge = !mode.panel || compact ? w : w - Math.min(408, w * 0.39);
-      const bottom = mode.panel && compact ? h * 0.5 : h;
-      const step = (2 * half + 6) / (unit * px);
-      const across = Math.max(1, Math.floor(5.3 / step) + 1);
-      const row = Math.floor(index / across);
-      const length = Math.min(across, leaderPins.length - row * across);
-      const shift = ((index % across) - (length - 1) / 2) * step;
-      const standAt: Pt =
-        renderer &&
-        !mode.flat &&
-        !isStanding(leaderSlugs[index]) &&
-        leaderSlugs.some(isStanding)
-          ? [1.07, 3.46]
-          : [shift + Math.min(1.85, 2.6 - ((length - 1) * step) / 2), 3.12];
-      const [u, v] = turn(standAt, facing(i));
-      const [x, base] = project(i.x + u * unit, ground * unit, i.z + v * unit);
-      const y = base - row * (tall + 6);
-      if (
-        y > bottom ||
-        !fitsName(x, y - tall / 2, half, edge, 48 + tall / 2, occupied)
-      )
-        return;
-      portrait.hidden = false;
-      // The 3D leader stands on this marker; the flat picture steps aside.
-      if (crew?.has(leaderSlugs[index])) {
-        crew.place(leaderSlugs[index], [standAt[0], standAt[1] - row * 1.0]);
-        portrait.classList.add("live");
-      }
-      portrait.style.transform =
-        "translate(" +
-        Math.round(x) +
-        "px," +
-        Math.round(y) +
-        "px) translate(-50%,-100%)";
-      occupied.push([x, y - tall / 2, half, tall / 2]);
-    });
-    guestPin.hidden = true;
-    guestPin.classList.remove("live", "standingPin");
-    if (mode.guestSlug) crew?.place(mode.guestSlug, null);
-    if (
-      mode.guest &&
-      mode.selected &&
-      mode.district < 0 &&
-      launchStart === null &&
-      !mode.chain
-    ) {
-      const i = byId(mode.selected),
-        unit = siteUnit(i);
-      const [u, v] = turn([-2.65, 2.82], facing(i));
-      const [x, y] = project(i.x + u * unit, ground * unit, i.z + v * unit);
-      const placed =
-        renderer &&
-        !mode.flat &&
-        mode.guestSlug &&
-        standing.place(mode.guestSlug, i, guestPin, camera, w, h, occupied);
-      if (
-        !placed &&
-        i.r * px > 110 &&
-        fitsName(x, y - 29, 53, w, 78, occupied) &&
-        y < h
-      ) {
-        guestPin.hidden = false;
-        if (mode.guestSlug && crew?.has(mode.guestSlug)) {
-          crew.place(mode.guestSlug, [-2.65, 2.82]);
-          guestPin.classList.add("live");
-        }
-        guestPin.style.transform =
-          "translate(" +
-          Math.round(x) +
-          "px," +
-          Math.round(y) +
-          "px) translate(-50%,-100%)";
-        occupied.push([x, y - 29, 53, 31]);
-      }
+        continue;
+      const labels =
+        selected && !mode.chain && launchStart === null && mode.district < 0;
+      standing.show(
+        i,
+        camera,
+        w,
+        h,
+        occupied,
+        labels ? pins : undefined,
+        labels && mode.guest ? guestPin : undefined,
+        selected ? mode.guestSlug : undefined,
+        !!renderer,
+      );
     }
     // Prioritize brands and departments, then reveal more names as space permits.
     const campusId = campusInView();
@@ -1549,7 +1474,8 @@ export function createView(
       else
         report?.(
           elapsed < 2
-            ? "T ÃƒÂ¢Ã‹â€ Ã¢â‚¬â„¢ " + Math.ceil(2 - elapsed)
+            ? "T ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¹ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ " +
+                Math.ceil(2 - elapsed)
             : elapsed < 5.5
               ? "Liftoff"
               : "Resetting pad",
@@ -1578,7 +1504,6 @@ export function createView(
       }
     }
     updateWorkers(t);
-    updateCast(t);
     room?.update(t);
     if (shadowDirty) {
       renderer.shadowMap.enabled = cam.span < 80;
@@ -1652,12 +1577,16 @@ export function createView(
         backgroundStart = launchStart;
       }
       notify = onTick;
-      cb(mode.selected === "SPCX" ? mission(0).label : "T ÃƒÂ¢Ã‹â€ Ã¢â‚¬â„¢ 2");
+      cb(
+        mode.selected === "SPCX"
+          ? mission(0).label
+          : "T ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¹ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ 2",
+      );
       dirty = true;
     },
     zoom: (f: number) => zoom(f),
     north: () => {
-      aim.yaw = 0;
+      aim.yaw = cam.yaw - Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw));
     },
     recenter: () => aimAt(mode),
     rotate: (r: number) => {
@@ -1670,7 +1599,6 @@ export function createView(
       resizeObserver.disconnect();
       canvas.removeEventListener("webglcontextlost", fallback);
       standing.dispose();
-      crew?.dispose();
       for (const crowd of pool.values()) if (!crowd.g.parent) remove(crowd.g);
       teamObserver.disconnect();
       pool.clear();
