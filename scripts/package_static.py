@@ -18,6 +18,8 @@ for line in [*roster["people"].values(),roster["hosts"]]:
 files.update("models/figures/" + p.name for p in (dist / "models/figures").glob("*.glb"))
 studio = json.loads((base / "src/studioPeople.json").read_text(encoding="utf8"))
 files.update(f"figures/studio/{slug}.png" for slug in studio)
+pilot = json.loads((base / "src/islandPilot.json").read_text(encoding="utf8"))
+files.update(f"models/standing/{slug}.glb" for slug in pilot)
 files.add("elon-marker.png")
 files.update(["models/ApplePark.glb","models/NvidiaCampus.glb"])
 files.update(name+".png" for name in "satya jensen sam mark sundar jeff bill dario tim john".split())

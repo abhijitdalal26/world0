@@ -20,5 +20,13 @@ The Blender portrait has fixed framing and soft studio light. The island camera 
 ## Repeat and verify
 
 1. The source files are local under `output/World0-figures/<slug>.blend`. If missing, generate the required base figures with `scripts/figures.py` in Blender 4.5 using a scratch checkout because that script also writes original PNGs.
-2. Run `blender -b -P scripts/studio_portraits.py` from the repo root. The script adjusts proportions, hair and selected materials in memory, then renders 320 × 480 transparent PNGs with 12 Cycles samples. It leaves the source Blender files untouched. Each manifest entry needs a pose in the script.
+2. Run `blender -b -P scripts/studio_portraits.py` from the repo root. The script adjusts proportions, hair and selected materials in memory, then renders 320 Ã— 480 transparent PNGs with 12 Cycles samples. It leaves the source Blender files untouched. Each manifest entry needs a pose in the script.
 3. Run `npm test`, `npm run build` and `python scripts/package_static.py`. Check the studio files in the ZIP. Open a leader and guest card to inspect both images separately from the island characters.
+
+## Five-person island pilot
+
+Add `?studio=5&company=SPCX` to the map URL. The default map retains its normal cast. In the pilot, `src/islandPilot.json` selects five static models. SpaceX has Elon Musk and visiting host Lex Fridman on a fresh visit. OpenAI has Sam Altman, NVIDIA has Jensen Huang and Apple has Tim Cook. Elon uses the original `public/figures/elon-musk.png` and original Blender scene. The other four use studio variants.
+
+Run Blender 4.5 with `-b -P scripts/studio_portraits.py -- --pilot` to rebuild the local masters, matching PNGs and static GLBs. Add `--models-only` after `--pilot` to keep the existing approved PNGs byte-for-byte. The master files are in `output/IslandMasters`. Keep them local. The exported standing models live under `public/models/standing`. The original rigged assets stay in `public/models/figures`.
+
+The pilot uses the main map. `src/standing.ts` places a fixed model and shadow together on waterfront grass. Model bounds determine the nameplate and clickable area. With WebGL unavailable, the portrait remains the fallback. Verify the label and profile on mobile and desktop before changing the pilot list.

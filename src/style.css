@@ -2016,7 +2016,7 @@ main[data-immersive=true] .lines * {pointer-events:none;}
   display: none;
 }
 .sizing summary::before {
-  content: "ⓘ ";
+  content: "â“˜ ";
 }
 .sizing p {
   margin: 4px 0 0;
@@ -2034,3 +2034,9 @@ main[data-immersive=true] .lines * {pointer-events:none;}
 .guestPin.live img {
   opacity: 0;
 }
+
+.founderPin.standingPin img, .guestPin.standingPin img {display:none}
+.standingPin:not([hidden]){display:flex;align-items:center;flex-direction:column;gap:0;padding:0}
+.standingPin::after{content:"";height:var(--hit);width:100%}
+.standingPin span{transform:translate(var(--tag-shift),var(--tag-rise))}
+@media(max-width:719px){.standingPin span{font-size:9px;padding:3px 5px}}

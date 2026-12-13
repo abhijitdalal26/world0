@@ -6,6 +6,7 @@ import { lots, plan, campusPlan, plotName } from "./plots";
 import { openBlock } from "./blocks";
 import { shelves } from "./regions";
 import { staff } from "./staff";
+import { standingFigures, isStanding } from "./standing";
 import { cast } from "./cast";
 import { people } from "./people";
 import { teamFor } from "./team";
@@ -757,6 +758,9 @@ export function createView(
   });
   teamObserver.observe(employeeLayer, { childList: true });
   // Named leaders stand on their shore markers; the guest sits at a studio desk.
+  const standing = standingFigures(scene, () => {
+    dirty = true;
+  });
   let crew: ReturnType<typeof cast> | undefined,
     crewKey = "",
     crewShow = 0,
@@ -771,7 +775,7 @@ export function createView(
             guest: false,
           })),
           ...(mode.guestSlug ? [{ slug: mode.guestSlug, guest: true }] : []),
-        ]
+        ].filter((person) => !isStanding(person.slug))
       : [];
     const key = id + ":" + slugs.map((s) => s.slug).join(",");
     if (key !== crewKey) {
@@ -1203,6 +1207,7 @@ export function createView(
     if (!mode.selected)
       for (const [x, y, width, height] of boxes)
         occupied.push([x, y - height / 2, width / 2, height / 2]);
+    standing.clear();
     const showLeaders =
       mode.selected && !mode.chain && mode.district < 0 && launchStart === null;
     const leaderPins = Array.from(leaders.children) as HTMLButtonElement[];
@@ -1212,8 +1217,22 @@ export function createView(
     leaderPins.forEach((portrait, index) => {
       portrait.hidden = true;
       crew?.place(leaderSlugs[index], null);
-      portrait.classList.remove("live");
+      portrait.classList.remove("live", "standingPin");
       if (!showLeaders) return;
+      if (
+        renderer &&
+        !mode.flat &&
+        standing.place(
+          leaderSlugs[index],
+          byId(mode.selected),
+          portrait,
+          camera,
+          w,
+          h,
+          occupied,
+        )
+      )
+        return;
       const i = byId(mode.selected),
         unit = siteUnit(i);
       const compact = w < 720,
@@ -1226,10 +1245,13 @@ export function createView(
       const row = Math.floor(index / across);
       const length = Math.min(across, leaderPins.length - row * across);
       const shift = ((index % across) - (length - 1) / 2) * step;
-      const standAt: Pt = [
-        shift + Math.min(1.85, 2.6 - ((length - 1) * step) / 2),
-        3.12,
-      ];
+      const standAt: Pt =
+        renderer &&
+        !mode.flat &&
+        !isStanding(leaderSlugs[index]) &&
+        leaderSlugs.some(isStanding)
+          ? [1.07, 3.46]
+          : [shift + Math.min(1.85, 2.6 - ((length - 1) * step) / 2), 3.12];
       const [u, v] = turn(standAt, facing(i));
       const [x, base] = project(i.x + u * unit, ground * unit, i.z + v * unit);
       const y = base - row * (tall + 6);
@@ -1253,7 +1275,7 @@ export function createView(
       occupied.push([x, y - tall / 2, half, tall / 2]);
     });
     guestPin.hidden = true;
-    guestPin.classList.remove("live");
+    guestPin.classList.remove("live", "standingPin");
     if (mode.guestSlug) crew?.place(mode.guestSlug, null);
     if (
       mode.guest &&
@@ -1266,7 +1288,17 @@ export function createView(
         unit = siteUnit(i);
       const [u, v] = turn([-2.65, 2.82], facing(i));
       const [x, y] = project(i.x + u * unit, ground * unit, i.z + v * unit);
-      if (i.r * px > 110 && fitsName(x, y - 29, 53, w, 78, occupied) && y < h) {
+      const placed =
+        renderer &&
+        !mode.flat &&
+        mode.guestSlug &&
+        standing.place(mode.guestSlug, i, guestPin, camera, w, h, occupied);
+      if (
+        !placed &&
+        i.r * px > 110 &&
+        fitsName(x, y - 29, 53, w, 78, occupied) &&
+        y < h
+      ) {
         guestPin.hidden = false;
         if (mode.guestSlug && crew?.has(mode.guestSlug)) {
           crew.place(mode.guestSlug, [-2.65, 2.82]);
@@ -1517,7 +1549,7 @@ export function createView(
       else
         report?.(
           elapsed < 2
-            ? "T − " + Math.ceil(2 - elapsed)
+            ? "T ÃƒÂ¢Ã‹â€ Ã¢â‚¬â„¢ " + Math.ceil(2 - elapsed)
             : elapsed < 5.5
               ? "Liftoff"
               : "Resetting pad",
@@ -1620,7 +1652,7 @@ export function createView(
         backgroundStart = launchStart;
       }
       notify = onTick;
-      cb(mode.selected === "SPCX" ? mission(0).label : "T − 2");
+      cb(mode.selected === "SPCX" ? mission(0).label : "T ÃƒÂ¢Ã‹â€ Ã¢â‚¬â„¢ 2");
       dirty = true;
     },
     zoom: (f: number) => zoom(f),
@@ -1637,6 +1669,7 @@ export function createView(
       controller.abort();
       resizeObserver.disconnect();
       canvas.removeEventListener("webglcontextlost", fallback);
+      standing.dispose();
       crew?.dispose();
       for (const crowd of pool.values()) if (!crowd.g.parent) remove(crowd.g);
       teamObserver.disconnect();
