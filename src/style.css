@@ -2046,3 +2046,28 @@ main[data-immersive=true] .lines * {pointer-events:none;}
 .standingPin::after{content:"";height:var(--hit);width:100%}
 .standingPin span{transform:translate(var(--tag-shift),var(--tag-rise))}
 @media(max-width:719px){.standingPin span{font-size:9px;padding:3px 5px}}
+
+/* First view: keep the introduction clear of interactive map controls. */
+.mapIntro {
+  position:absolute;
+  bottom:max(18px,env(safe-area-inset-bottom));
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  align-items:center;
+  gap:10px;
+  pointer-events:none;
+  z-index:5;
+  background:rgb(255 255 255 / 94%);
+  box-shadow:0 4px 18px #062f4829;
+  border-radius:16px;
+  padding:11px 16px;
+  line-height:1.45;
+}
+.mapIntro img {width:32px;}
+.mapIntro span {display:block;font-size:12px;color:#405e70;}
+button.restoreMap {width:auto;gap:6px;padding:0 13px;font-size:13px;}
+@media(max-width:719px) {
+  .mapIntro {top:var(--float-top);left:10px;bottom:auto;transform:none;max-width:calc(100vw - 134px);padding:9px 12px;font-size:13px;}
+  .mapIntro img {display:none;}
+}

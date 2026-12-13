@@ -293,7 +293,7 @@ export function createView(
     ) {
       x = 0;
       z = -0.96;
-      span = Math.min(28, Math.max(17, (31 * w) / h));
+      span = Math.min(span, 35);
     }
     let yaw = selected && !m.route ? cam.yaw : 0;
     if (selected && !m.route) {
@@ -1189,7 +1189,7 @@ export function createView(
           height = expanded ? 56 : small ? 35 : 44;
         if (
           ty < height + 5 ||
-          (immersive && tx + width / 2 > w - 68 && ty - height < 68) ||
+          (immersive && tx + width / 2 > w - 128 && ty - height < 68) ||
           tx < width * 0.37 ||
           tx > w - width * 0.37 ||
           boxes.some(
