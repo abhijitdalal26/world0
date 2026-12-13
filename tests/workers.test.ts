@@ -11,9 +11,7 @@ const { companies }: World = JSON.parse(
   readFileSync("public/world.json", "utf8"),
 );
 test("Researchers, technicians and couriers move individually while seated workers type", () => {
-  for (const island of layout(companies, "value", true).filter(
-    (i) => i.company.sector === "AI labs" || i.company.id === "TSLA",
-  )) {
+  for (const island of layout(companies, "value", true)) {
     const group = staff(island);
     function matrix(name: string) {
       return Array.from(
@@ -23,7 +21,7 @@ test("Researchers, technicians and couriers move individually while seated worke
     group.update(0);
     const start = matrix("Laptop garden"),
       typing = matrix("Typing");
-    const role = island.company.id === "TSLA" ? "Technicians" : "Researchers";
+    const role = island.company.sector === "AI labs" ? "Researchers" : "Technicians";
     const body = group.g.getObjectByName(role) as InstancedMesh;
     const geom = body.geometry;
     geom.computeBoundingBox();

@@ -34,11 +34,8 @@ import {
   EyeOff,
   Compass,
   Menu,
-  Ship,
-  Plane,
   LayoutGrid,
   Search,
-  Route,
   CircleHelp,
   ChevronDown,
   ChevronRight,
@@ -73,14 +70,13 @@ import {
   type World,
   type Metric,
   type Company,
-  type Supply,
 } from "./layout";
 import { figureFor } from "./people";
 import { readVisit, visitLink } from "./visitLink";
 import { createView } from "./scene";
 
 const metric = "value" as const;
-type Panel = "directory" | "chains" | "help" | "profile" | "";
+type Panel = "directory" | "help" | "profile" | "";
 const logo = (c: Company) => (
   <img
     loading="lazy"
@@ -100,7 +96,6 @@ const header = (icon: ReactNode, text: string, close: () => void) => (
     </button>
   </div>
 );
-const keyOf = (r: Supply) => r.from + "-" + r.to;
 const time = (s: string) =>
   new Date(s).toLocaleString("en-GB", {
     month: "short",
@@ -138,7 +133,7 @@ function XProfile({ handle }: { handle: string }) {
 function App({ world }: { world: World }) {
   const employee = useRef<HTMLDialogElement>(null);
   const portrait = useRef<HTMLDialogElement>(null);
-  const { companies, routes } = world;
+  const { companies } = world;
   const lookup = (id: string) => companies.find((c) => c.id === id)!;
   const [lighting, setLighting] = state<Lighting>("Auto");
   const LightIcon = { Day: Sun, Sunset, Night: Moon, Auto: Clock3 }[lighting];
@@ -147,7 +142,6 @@ function App({ world }: { world: World }) {
   const [sector, setSector] = state(initial.company?.sector ?? "Technology"),
     [panel, setPanel] = state<Panel>(initial.company ? "profile" : "");
   const [sel, setSel] = state(initial.company?.id ?? ""),
-    [route, setRoute] = state<Supply>(),
     [reset, setReset] = state(0);
   const [q, setQ] = state(""),
     [menu, setMenu] = state(""),
@@ -157,16 +151,18 @@ function App({ world }: { world: World }) {
   const [filter, setFilter] = state("World"),
     [term, setTerm] = state(""),
     [full, setFull] = state(false);
-  const [immersive, setImmersive] = state(false);
+  const [immersive, setImmersive] = state(!initial.company);
   const menuButton = useRef<HTMLButtonElement>(null);
   const restore = useRef<HTMLButtonElement>(null);
   const previousMode = useRef(false);
   useLayoutEffect(() => {
-    if (immersive) restore.current?.focus({ preventScroll: true });
-    else if (previousMode.current)
+    if (immersive && !previousMode.current)
+      restore.current?.focus({ preventScroll: true });
+    else if (menu === "search") search.current?.focus();
+    else if (!immersive && previousMode.current)
       menuButton.current?.focus({ preventScroll: true });
     previousMode.current = immersive;
-  }, [immersive]);
+  }, [immersive, menu]);
   const map = useRef<HTMLDivElement>(null),
     view = useRef<ReturnType<typeof createView> | null>(null),
     search = useRef<HTMLInputElement>(null);
@@ -220,6 +216,10 @@ function App({ world }: { world: World }) {
   }
   const [browse, setBrowse] = state(false),
     [productQuery, setProductQuery] = state("");
+  const catalogButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (browse) catalogButton.current?.scrollIntoView({ block: "start" });
+  }, [browse]);
   const locations = company
     ? areasFor(company).map((name, index) => ({ name, index }))
     : [];
@@ -239,8 +239,6 @@ function App({ world }: { world: World }) {
     setProductQuery("");
   }
 
-  const [air, setAir] = state(false);
-  const chain = panel === "chains";
   function clear() {
     setBrowse(false);
     setProductQuery("");
@@ -249,7 +247,6 @@ function App({ world }: { world: World }) {
     setPersonIndex(0);
     setSel("");
     setDistrict(-1);
-    setRoute(undefined);
     setMenu("");
     setQ("");
     setTerm("");
@@ -258,6 +255,7 @@ function App({ world }: { world: World }) {
   const [guestVisits, setGuestVisits] = state<Record<string, number>>({});
   const guest = guestFor(sel, guestVisits[sel] ?? 1);
   function visit(id: string) {
+    setImmersive(false);
     setGuestVisits((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
     clear();
     // Keep the origin sector and map camera for the return trip.
@@ -270,18 +268,8 @@ function App({ world }: { world: World }) {
     setReset((n) => n + 1);
   }
   function open(p: Panel) {
-    if (p === "chains" && company && links.length) {
-      trace(links[0]);
-      return;
-    }
-    if (p === "chains" && panel !== "chains") setSector("Technology");
     clear();
     if (panel !== p) setPanel(p);
-  }
-  function trace(r: Supply) {
-    clear();
-    setPanel("chains");
-    setRoute(r);
   }
   function toggle(s: string) {
     setMenu(menu === s ? "" : s);
@@ -297,7 +285,10 @@ function App({ world }: { world: World }) {
       },
       () => pickProduct(-1),
       setNearbyTeam,
-      pickProduct,
+      (part) => {
+        setImmersive(false);
+        pickProduct(part);
+      },
     );
     view.current = v;
     return () => v.dispose();
@@ -308,23 +299,19 @@ function App({ world }: { world: World }) {
       selected: sel,
       sector,
       flat,
-      route,
-      chain,
-      air,
+      chain: false,
+      air: false,
       district,
       reset,
       guest: !!guest,
       guestSlug: guest?.photo.split("/").pop(),
-      panel: !immersive && (chain || !!sel),
+      panel: !immersive && !!sel,
     });
   }, [
     islands,
     sel,
     sector,
     flat,
-    route,
-    chain,
-    air,
     district,
     reset,
     immersive,
@@ -333,23 +320,19 @@ function App({ world }: { world: World }) {
   effect(() => {
     function key(e: KeyboardEvent) {
       if (document.querySelector("dialog[open]")) return;
-      if (immersive) {
-        if (e.key === "Escape") setImmersive(false);
-        return;
-      }
       if (e.key === "Escape") {
         if (menu === "navigation") menuButton.current?.focus();
         if (menu) {
           setMenu("");
           search.current?.blur();
-        } else if (district >= 0) setDistrict(-1);
-        else if (route) setRoute(undefined);
+        } else if (immersive) setImmersive(false);
+        else if (district >= 0) setDistrict(-1);
         else clear();
       }
       if (e.key === "/" && !(e.target instanceof HTMLInputElement)) {
         e.preventDefault();
+        setImmersive(false);
         setMenu("search");
-        search.current?.focus();
       }
     }
     function away(e: PointerEvent) {
@@ -364,10 +347,10 @@ function App({ world }: { world: World }) {
       document.removeEventListener("pointerdown", away);
       document.removeEventListener("fullscreenchange", size);
     };
-  }, [menu, district, route, immersive]);
+  }, [menu, district, immersive]);
   effect(() => {
     document.querySelector(".scroll")?.scrollTo(0, 0);
-  }, [panel, sel, route, district]);
+  }, [panel, sel, district]);
   const [cursor, setCursor] = state(-1);
   const results = useMemo(() => {
     const hits = destinations(companies, q, metric);
@@ -415,9 +398,6 @@ function App({ world }: { world: World }) {
       (c) => match(c, term) && (filter === "World" || filter === c.sector),
     )
     .sort((a, b) => Number(b[metric]) - Number(a[metric]));
-  const links = company
-    ? routes.filter((r) => r.to === sel || r.from === sel)
-    : routes;
   function row(c: Company, action: () => void) {
     return (
       <button key={c.id} className="row" onClick={action}>
@@ -437,22 +417,6 @@ function App({ world }: { world: World }) {
               : "Unavailable"}
         </span>
         <ChevronRight size={15} />
-      </button>
-    );
-  }
-  function edge(r: Supply) {
-    const a = lookup(r.from),
-      b = lookup(r.to);
-    return (
-      <button className="edge" onClick={() => trace(r)} key={keyOf(r)}>
-        <div>
-          {logo(a)}
-          {a.name}
-          <ArrowRight size={15} />
-          {logo(b)}
-          {b.name}
-        </div>
-        <small>{r.label}</small>
       </button>
     );
   }
@@ -494,7 +458,10 @@ function App({ world }: { world: World }) {
           ref={restore}
           title="Show controls (Esc)"
           aria-label="Show controls"
-          onClick={() => setImmersive(false)}
+          onClick={() => {
+            setMenu("");
+            setImmersive(false);
+          }}
         >
           <Eye />
         </button>
@@ -670,7 +637,7 @@ function App({ world }: { world: World }) {
             </div>
           )}
         </div>
-        <Soundtrack />
+        {!immersive && <Soundtrack />}
         <button
           data-pop
           className="menuToggle"
@@ -692,7 +659,6 @@ function App({ world }: { world: World }) {
             [
               ["", Compass, "Explore"],
               ["directory", LayoutGrid, "Companies"],
-              ["chains", Route, "Business connections"],
             ] as const
           ).map(([id, Icon, label]) => (
             <button
@@ -715,7 +681,8 @@ function App({ world }: { world: World }) {
           </button>
           <button
             onClick={() => {
-              setMenu("");
+              if (!sel) clear();
+              else setMenu("");
               setImmersive(true);
             }}
           >
@@ -751,11 +718,7 @@ function App({ world }: { world: World }) {
       <main
         data-immersive={immersive}
         ref={map}
-        className={
-          (chain ? "chain " : "") +
-          (sel ? "visit " : "") +
-          (route ? "traced " : "")
-        }
+        className={sel ? "visit" : ""}
       >
         <canvas
           aria-label="Company world. Drag to pan, scroll to zoom or use arrow keys."
@@ -763,91 +726,6 @@ function App({ world }: { world: World }) {
         />
         <svg className="flatMap" aria-hidden>
           <path fill="#8eca74" stroke="#ffe4a2" strokeWidth={3} />
-        </svg>
-        <svg className="lines" aria-hidden>
-          {routes.map((r, j) => (
-            <g
-              key={keyOf(r)}
-              data-link={keyOf(r)}
-              data-from={r.from}
-              data-to={r.to}
-              onClick={() => trace(r)}
-            >
-              <path className="touch">
-                <title>{r.label}</title>
-              </path>
-              <path className="trail" />
-              <g className="pulse">
-                {air ? (
-                  <g stroke="#225078" strokeWidth=".9">
-                    <polygon
-                      fill="#fff"
-                      points="-17,-8 -13,-8 -9,-3 -4,-3 -9,-18 -5,-18 6,-3 14,-3 19,-1 19,1 14,3 6,3 -5,18 -9,18 -4,3 -9,3 -13,8 -17,8 -15,0"
-                    />
-                    <rect
-                      x="-16"
-                      y="-2"
-                      width="9"
-                      height="4"
-                      fill="#ed6942"
-                      rx="2"
-                    />
-                    <rect
-                      x="12"
-                      y="-2"
-                      width="2"
-                      height="4"
-                      fill="#20547b"
-                      rx="1"
-                    />
-                  </g>
-                ) : (
-                  <g>
-                    <polygon
-                      points="-12,-5 -36,-10 -24,-3 -39,0 -24,3 -36,10 -12,5"
-                      fill="#ffffff99"
-                    />
-                    <polygon
-                      points="-16,-6 10,-6 18,-2 19,0 18,2 10,6 -16,6"
-                      fill="#203b55"
-                      stroke="#fff"
-                      strokeWidth="1.3"
-                    />
-                    <rect
-                      x="-13"
-                      y="-5"
-                      width="5"
-                      height="10"
-                      fill="white"
-                      rx="1"
-                    />
-                    {[
-                      "#ff7353",
-                      "#ffcc61",
-                      "#56c7c3",
-                      "#ffcc61",
-                      "#ff7353",
-                      "#f67746",
-                    ].map((fill, i) => (
-                      <rect
-                        key={i}
-                        x={-6 + (i % 3) * 6}
-                        y={i < 3 ? -4.5 : 0.5}
-                        width="5"
-                        height="4"
-                        fill={fill}
-                      />
-                    ))}
-                  </g>
-                )}
-                <animateMotion
-                  dur={(air ? 12 : 19) + (j % 4) + "s"}
-                  rotate="auto"
-                  repeatCount="indefinite"
-                />
-              </g>
-            </g>
-          ))}
         </svg>
         <div className="pins">
           {sectors.map((v) => (
@@ -1055,7 +933,7 @@ function App({ world }: { world: World }) {
             </div>
           </dialog>
         )}
-        {!chain && panel !== "directory" && (
+        {panel !== "directory" && (
           <div className="sectorZone" data-pop>
             {company ? (
               <button
@@ -1225,7 +1103,7 @@ function App({ world }: { world: World }) {
             </button>
           </div>
         </div>
-        {!sel && !chain && panel !== "directory" && (
+        {!sel && panel !== "directory" && (
           <button
             className={
               "surface miniworld " + (sector === "World" ? "overview" : "")
@@ -1373,6 +1251,7 @@ function App({ world }: { world: World }) {
                 )}
                 <button
                   className="browseProducts"
+                  ref={catalogButton}
                   aria-expanded={browse}
                   onClick={() => setBrowse(!browse)}
                 >
@@ -1493,137 +1372,28 @@ function App({ world }: { world: World }) {
             </div>
           </aside>
         )}
-        {(chain || panel === "directory") && (
+        {panel === "directory" && (
           <aside className="surface side">
-            {header(
-              chain ? <Route /> : <LayoutGrid />,
-              chain ? "Business connections" : "Companies",
-              clear,
-            )}
+            {header(<LayoutGrid />, "Companies", clear)}
             <div className="scroll">
-              {chain && (
-                <div className="transit">
-                  <button aria-pressed={!air} onClick={() => setAir(false)}>
-                    <Ship />
-                    Sea
-                  </button>
-                  <button aria-pressed={air} onClick={() => setAir(true)}>
-                    <Plane />
-                    Air
-                  </button>
-                </div>
-              )}
-              {!chain ? (
-                <>
-                  <div className="transit directorySwitch">
-                    <button
-                      aria-pressed={!directoryPeople}
-                      onClick={() => setDirectoryPeople(false)}
-                    >
-                      Companies
-                    </button>
-                    <button
-                      aria-pressed={directoryPeople}
-                      onClick={() => setDirectoryPeople(true)}
-                    >
-                      People
-                    </button>
-                  </div>
-                  {directoryPeople ? (
-                    <PortraitDirectory companies={companies} travel={travel} />
-                  ) : (
-                    chooseList
-                  )}
-                </>
-              ) : route ? (
-                <>
-                  <button className="back" onClick={() => setRoute(undefined)}>
-                    <ArrowLeft />
-                    All connections
-                  </button>
-                  <div className="connection">
-                    {[route.from, route.to].map((id, j) => (
-                      <React.Fragment key={id}>
-                        {j === 1 && (
-                          <div className="cargo">
-                            <ArrowRight />
-                            {route.label}
-                          </div>
-                        )}
-                        <button className="stop" onClick={() => visit(id)}>
-                          {logo(lookup(id))}
-                          <div>
-                            <b>{lookup(id).name}</b>
-                            <small>
-                              {lookup(id).sector} · {lookup(id).country}
-                            </small>
-                          </div>
-                          <ChevronRight />
-                        </button>
-                      </React.Fragment>
-                    ))}
-                  </div>
-                  <p>
-                    Vehicles illustrate supply direction, not actual shipments
-                    or transport methods. Partnerships can include joint
-                    development.
-                  </p>
-                  <a href={route.url} target="_blank" rel="noreferrer">
-                    Read the announcement <ExternalLink />
-                  </a>
-                  <h3>Connected routes</h3>
-                  {routes
-                    .filter(
-                      (r) =>
-                        r !== route &&
-                        [r.from, r.to].some((v) =>
-                          [route.from, route.to].includes(v),
-                        ),
-                    )
-                    .map(edge)}
-                </>
+              <div className="transit directorySwitch">
+                <button
+                  aria-pressed={!directoryPeople}
+                  onClick={() => setDirectoryPeople(false)}
+                >
+                  Companies
+                </button>
+                <button
+                  aria-pressed={directoryPeople}
+                  onClick={() => setDirectoryPeople(true)}
+                >
+                  People
+                </button>
+              </div>
+              {directoryPeople ? (
+                <PortraitDirectory companies={companies} travel={travel} />
               ) : (
-                <>
-                  <p>
-                    Follow {routes.length} documented supply and technology
-                    relationships across industries. Select one route to follow
-                    it. Movement illustrates direction, not live deliveries.
-                  </p>
-                  <div className="query">
-                    <Search />
-                    <input
-                      value={term}
-                      onChange={(e) => setTerm(e.target.value)}
-                      placeholder="Find a connection"
-                    />
-                  </div>
-                  {routes
-                    .filter((r) =>
-                      [
-                        r.label,
-                        lookup(r.from).name,
-                        lookup(r.to).name,
-                        r.from,
-                        r.to,
-                      ]
-                        .join(" ")
-                        .toLowerCase()
-                        .includes(term.toLowerCase()),
-                    )
-                    .map(edge)}
-                  {!routes.some((r) =>
-                    [
-                      r.label,
-                      lookup(r.from).name,
-                      lookup(r.to).name,
-                      r.from,
-                      r.to,
-                    ]
-                      .join(" ")
-                      .toLowerCase()
-                      .includes(term.toLowerCase()),
-                  ) && <p>No matching routes.</p>}
-                </>
+                chooseList
               )}
             </div>
           </aside>
@@ -1662,12 +1432,12 @@ function App({ world }: { world: World }) {
                   >
                     Exploration Theme <ExternalLink />
                   </a>{" "}
-                  by Cleyton Kauffman · CC0. Music begins with your first
-                  interaction. Use the speaker to mute or resume.
+                  by Cleyton Kauffman · CC0. Music plays when you interact
+                  with the full controls visible. Use the speaker to mute or resume.
                 </p>
                 <h3>Products and lighting</h3>
                 <p>
-                  Open Products &amp; activities on any island or search for a
+                  Open Explore the island on any company or search for a
                   product by name. Use the arrows to browse its collection.
                   Exhibits are stylized category models. Catalogs are curated
                   and can include past products and announced projects.
@@ -1695,11 +1465,6 @@ function App({ world }: { world: World }) {
                   Drag to pan. Scroll or pinch to zoom. Shift-drag to rotate.
                   Select a company to explore its districts. Open Companies for
                   a searchable list, or press / to find a product.
-                </p>
-                <p>
-                  Business connections show documented business relationships. Choose a
-                  route for the original announcement. The animation does not
-                  represent actual shipments, value or timing.
                 </p>
                 <h3>Data and timing</h3>
                 <p>

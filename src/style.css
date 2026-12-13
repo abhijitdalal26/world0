@@ -1916,7 +1916,9 @@ header .lookup {width:clamp(258px,25vw,340px)}
 #world-menu button svg {color:#087a71;}
 #world-menu button:focus-visible {outline-offset:-3px;}
 .restoreMap {position:absolute;top:var(--float-top);right:16px;z-index:10;}
-main[data-immersive=true] > :not(canvas, .flatMap, .lines) {display:none !important;}
+main[data-immersive=true] > :not(canvas, .flatMap, .lines, .miniworld, .sectorZone, .maptools),
+main[data-immersive=true] .lighting {display:none !important;}
+main[data-immersive=true] .sectorZone {top:var(--float-top);left:16px;}
 main[data-immersive=true] .lines * {pointer-events:none;}
 @media(max-width:1099px){
   .sectorZone {left:16px;top:calc(var(--float-top) + 55px);}
@@ -1925,6 +1927,8 @@ main[data-immersive=true] .lines * {pointer-events:none;}
 }
 @media(max-width:719px){
   :root {--float-top:max(10px,env(safe-area-inset-top));}
+  main[data-immersive=true] .sectorZone {left:10px;}
+  .restoreMap {right:10px;width:42px;height:42px;}
   header:not([hidden]) {inset-inline:10px;gap:6px;}
   .home {font-size:17px;padding:0 9px 0 7px;letter-spacing:-.8px;}
   .home img {width:25px;height:25px;margin-right:4px;}

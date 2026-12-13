@@ -4,16 +4,15 @@
 
 [Explore World0](https://abhijitdalal26.github.io/world0/) · [How the map works](#how-the-map-works) · [Run locally](#run-locally)
 
-World0 (pronounced *World Zero*) turns more than 400 companies into a 3D archipelago. Visit Apple's ring-shaped campus, watch a launch at SpaceX or follow a chip from a manufacturer to a customer. Switch the map from valuation to workforce and see which islands grow.
+World0 (pronounced *World Zero*) turns more than 400 companies into a 3D archipelago. Visit Apple's ring-shaped campus, watch a launch at SpaceX or explore the products and people on each island.
 
 [![World0's technology islands, including Apple, NVIDIA, Samsung, Alphabet and Microsoft](docs/world0.png)](https://abhijitdalal26.github.io/world0/)
 
 ## Try a first trip
 
 1. Press `/` and search for **ASML**. Open **Explore the island** and choose **YieldStar 500** to see how chipmakers check wafer alignment.
-2. Search for **Powerwall** to visit Tesla's energy business. Use **More** on the company overview to read about its other work.
-3. Open **Business connections** and choose a route. The source link explains the relationship behind it.
-4. Select a company to discover its divisions, products and people. Use the minimap to return to the world view.
+2. Search for **Powerwall** to visit Tesla's energy business.
+3. Select a company to discover its divisions, products and people. Use the minimap to return to the world view.
 
 ## How the map works
 
@@ -23,7 +22,7 @@ The app uses React, TypeScript, Three.js and Vite. Python prepares a static snap
 
 ## Run locally
 
-After building the project, open [Islescope](http://localhost:4173). Use Ctrl+C in the server terminal to stop. The production server binds only to the local machine. It attempts a data refresh on startup and every hour while running. The page checks for a changed snapshot every minute.
+After building the project, open [World0](http://localhost:4173). Use Ctrl+C in the server terminal to stop. The production server binds only to the local machine. It attempts a data refresh on startup and every hour while running. The page checks for a changed snapshot every minute.
 
 To install on a new computer, use Node.js 22.12+ and Python 3.11+ and run these commands.
 
@@ -40,12 +39,11 @@ Use `npm run dev` for frontend editing. This Vite-only mode reads the saved snap
 
 Zoom in to reveal campus workers without opening an island. At close range, the nearest campus shows up to three employee names on desktop or two on phones. Select a name or a ring beneath a worker to read the profile. These are generic figures with profile shortcuts. The map does not track anyone’s location or activity.
 
-Open the floating menu for Companies, Business connections, the map guide and the data date. Choose **Immersive mode** to hide labels and panels while you pan and zoom. Use the eye button or press Escape to restore controls.
+The map opens in **Immersive mode** with the sector selector, compass and minimap. Tap an island to visit it, use the eye or Escape to reveal all controls, or press `/` to search. Shared company and department links open their details immediately. The menu includes Companies, the map guide, the data date and a way back to immersive mode.
 
 - Start in Technology. Choose a sector or World view to travel. Search with / and select a company, brand or product. Arrow keys pan the focused map. Shift-drag rotates it.
 - Every island uses the same sizing model. Its area score blends ratios raised to 0.8 for valuation relative to $1T (60%), employee count relative to 180,000 (25%) and revenue relative to $300B (15%). The valuation term substitutes for each missing input. Apply a land factor of 1, 1.3, 1.8 or 2.5 according to activity in `src/campus.ts`. Multiply by 1 + 0.12 × log₂(1 + N), where N counts distinct product, division and facility names, excluding search aliases. The result illustrates space needs. Ranking, search and hover use valuation. View financial figures in company profiles.
 - Open a country, then choose a campus landmark or workplace. Select the compass for zoom and rotation controls. The minimap tracks the camera. Cities, staff, routes and workplaces are illustrative. Department names can represent products, subsidiaries or typical business functions. None of these illustrations discloses real work locations or departmental headcounts.
-- Business connections shows one connection at a time. Sea paths route around islands. Air paths arc directly between companies. Either vehicle is an illustration of direction. Select a relationship to follow it and read the source. Lines represent documented supply, service and technology partnerships. They are not live freight positions or contractual volumes.
 
 ## Product catalog and atmosphere
 
@@ -91,4 +89,4 @@ The selected universe includes listed groups screened for $100B market cap, $50B
 Only the built files and the public snapshot are served. No other project, credentials, cloud database or API key are needed.
 
 ### Exploration music
-The first click or key press starts the looping track. The speaker button saves the playback preference locally. Playback pauses while the document is hidden. The static package includes Exploration Theme by Cleyton Kauffman, CC0, converted to MP3. See [credits](public/CREDITS.txt) and the [original recording](https://opengameart.org/content/exploration-theme).
+Immersive mode is silent. With controls visible, a click or key press starts the looping track. The speaker button saves the playback preference locally. Playback pauses while the document is hidden. The static package includes Exploration Theme by Cleyton Kauffman, CC0, converted to MP3. See [credits](public/CREDITS.txt) and the [original recording](https://opengameart.org/content/exploration-theme).

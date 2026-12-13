@@ -550,13 +550,7 @@ export function createView(
   }
   function lotAt(x: number, y: number) {
     const id = campusInView();
-    if (
-      !id ||
-      mode.chain ||
-      launchStart !== null ||
-      root.dataset.immersive === "true"
-    )
-      return -1;
+    if (!id || mode.chain || launchStart !== null) return -1;
     const i = byId(id),
       unit = siteUnit(i);
     if (unit * px < 14) return -1;
@@ -661,7 +655,7 @@ export function createView(
     (e) => {
       touches.delete(e.pointerId);
       canvas.style.cursor = "grab";
-      if (!moved && e.button === 0 && root.dataset.immersive !== "true") {
+      if (!moved && e.button === 0) {
         const r = canvas.getBoundingClientRect(),
           i = pick(e.clientX - r.left, e.clientY - r.top);
         const j = lotAt(e.clientX - r.left, e.clientY - r.top);
@@ -804,8 +798,7 @@ export function createView(
       mode.district >= 0 ||
       !!mode.route ||
       mode.chain ||
-      mode.flat ||
-      root.dataset.immersive === "true";
+      mode.flat;
     const target = hidden ? 0 : T.MathUtils.smoothstep(rad, 52, 92);
     const dt = Math.min(0.1, t - crewLast);
     crewLast = t;
