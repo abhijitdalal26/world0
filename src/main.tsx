@@ -154,19 +154,6 @@ function App({ world }: { world: World }) {
   const [immersive, setImmersive] = state(!initial.company);
   const menuButton = useRef<HTMLButtonElement>(null);
   const restore = useRef<HTMLButtonElement>(null);
-  const [introduce, setIntroduce] = state(!initial.company);
-  effect(() => {
-    if (!introduce) return;
-    const dismiss = () => setIntroduce(false);
-    const events = ["pointerdown", "keydown", "wheel"] as const;
-    const timeout = window.setTimeout(dismiss, 12000);
-    for (const event of events)
-      window.addEventListener(event, dismiss, { passive: true });
-    return () => {
-      window.clearTimeout(timeout);
-      for (const event of events) window.removeEventListener(event, dismiss);
-    };
-  }, [introduce]);
   const previousMode = useRef(immersive);
   useLayoutEffect(() => {
     if (immersive && !previousMode.current)
@@ -465,15 +452,6 @@ function App({ world }: { world: World }) {
   const modeName = metricNames[metric];
   return (
     <>
-      {introduce && immersive && (
-        <div className="mapIntro">
-          <img src="./atlas.svg" alt="" />
-          <div>
-            <strong>World0 · {companies.length} companies</strong>
-            <span>Each island is a company. Select one to explore.</span>
-          </div>
-        </div>
-      )}
       {immersive && (
         <button
           className="restoreMap"
@@ -485,7 +463,7 @@ function App({ world }: { world: World }) {
             setImmersive(false);
           }}
         >
-          <Eye size={17} /> Controls
+          <Eye />
         </button>
       )}
       <header hidden={immersive}>

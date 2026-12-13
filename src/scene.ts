@@ -1189,7 +1189,7 @@ export function createView(
           height = expanded ? 56 : small ? 35 : 44;
         if (
           ty < height + 5 ||
-          (immersive && tx + width / 2 > w - 128 && ty - height < 68) ||
+          (immersive && tx + width / 2 > w - 68 && ty - height < 68) ||
           tx < width * 0.37 ||
           tx > w - width * 0.37 ||
           boxes.some(
