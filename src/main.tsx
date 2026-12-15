@@ -47,11 +47,9 @@ import {
   Globe2,
   Users,
   Layers,
-  ExternalLink,
   ArrowRight,
   ArrowLeft,
   MapPin,
-  MoveUpRight,
   Check,
   Maximize2,
   Minimize2,
@@ -217,6 +215,7 @@ function App({ world }: { world: World }) {
     portrait.current?.showModal();
   }
   const [browse, setBrowse] = state(false),
+    [expanded, setExpanded] = state(false),
     [productQuery, setProductQuery] = state("");
   const catalogButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -242,6 +241,7 @@ function App({ world }: { world: World }) {
   }
 
   function clear() {
+    setExpanded(false);
     setBrowse(false);
     setProductQuery("");
     setPanel("");
@@ -919,7 +919,7 @@ function App({ world }: { world: World }) {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Role source <ExternalLink size={15} />
+                  Role source
                 </a>
               )}
               {lineup.length > 1 && (
@@ -1150,11 +1150,16 @@ function App({ world }: { world: World }) {
           />
         )}
         {company && !(company.id === "SPCX" && district === 2 && !failed) && (
-          <aside className="surface profile" key={sel}>
+          <aside className={"surface profile"+(district<0?" companyCard":"")} key={sel}>
             <div className="title">
               <span className="eyebrow">
-                {company.sector} / {company.id}
+                {company.sector} / {company.private ? "Private" : company.id}
               </span>
+              {district < 0 && (
+                <button className="openCompany" aria-haspopup="dialog" onClick={()=>setExpanded(true)}>
+                  Full profile
+                </button>
+              )}
               <button
                 aria-label="Close company"
                 className="icon"
@@ -1171,20 +1176,21 @@ function App({ world }: { world: World }) {
                   <small>
                     <MapPin />
                     {company.country}
-                    <a
+                    {district >= 0 && <a
                       className="officialSite"
                       href={"https://" + company.domain}
                       target="_blank"
                       rel="noopener noreferrer"
                       title={company.domain}
                     >
-                      Website <ExternalLink />
-                    </a>
+                      Website
+                    </a>}
                   </small>
                 </div>
               </div>
               {district < 0 ? (
-                <CompanyBrief company={company} pick={pickProduct} />
+                <CompanyBrief company={company} world={world} expanded={expanded}
+                  close={()=>setExpanded(false)} visit={visit} />
               ) : (
                 <p>{company.about}</p>
               )}
@@ -1209,8 +1215,7 @@ function App({ world }: { world: World }) {
                     {flight ||
                       (district === 2
                         ? "Start launch"
-                        : "Visit launch pad")}{" "}
-                    <MoveUpRight />
+                        : "Visit launch pad")}
                   </button>
                 )}
               <div className="showcase">
@@ -1259,11 +1264,25 @@ function App({ world }: { world: World }) {
                   onClick={() => setBrowse(!browse)}
                 >
                   <Layers />
-                  Explore the island · {locations.length}
+                  Explore the island
                   <ChevronDown />
                 </button>
                 {browse && (
                   <div className="inventory">
+                    {district < 0 && (lineup.length > 0 || team.length > 0 || guest) && (
+                      <>
+                        <strong>People</strong>
+                        <div>
+                          {lineup.map((p,i)=><button key={p.name} onClick={()=>showPerson(i)}>{p.name} · {p.role}</button>)}
+                          {team.map(p=><button key={p.x} onClick={()=>{
+                            setHandle(p.x);
+                            employee.current?.showModal();
+                          }}>{p.name} · Team</button>)}
+                          {guest&&<button onClick={()=>setActiveHost(guest)}>{guest.name} · Guest</button>}
+                        </div>
+                      </>
+                    )}
+                    <strong>Places · {locations.length}</strong>
                     <input
                       aria-label="Filter products"
                       placeholder="Filter products and activities"
@@ -1302,7 +1321,7 @@ function App({ world }: { world: World }) {
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Company reference <ExternalLink />
+                        Company reference
                       </a>
                     )}
                   </div>
@@ -1320,7 +1339,7 @@ function App({ world }: { world: World }) {
                   <p>{describe(company, district)}</p>
                   {reference && (
                     <a target="_blank" rel="noreferrer" href={reference}>
-                      Facility source <ExternalLink />
+                      Facility source
                     </a>
                   )}
                   {solarDistrict(company.id, district) && (
@@ -1329,7 +1348,7 @@ function App({ world }: { world: World }) {
                       rel="noreferrer"
                       href={solarSites[company.id].url}
                     >
-                      Project source <ExternalLink />
+                      Project source
                     </a>
                   )}
                   {windProject && (
@@ -1340,7 +1359,7 @@ function App({ world }: { world: World }) {
                         rel="noreferrer"
                         href={windProject.url}
                       >
-                        Wind project source <ExternalLink />
+                        Wind project source
                       </a>
                     </>
                   )}
@@ -1358,7 +1377,7 @@ function App({ world }: { world: World }) {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Product details <ExternalLink />
+                      Product details
                     </a>
                   )}
                   {district === 3 && siteFor(company).url && (
@@ -1367,7 +1386,7 @@ function App({ world }: { world: World }) {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Read about this site <ExternalLink />
+                      Read about this site
                     </a>
                   )}
                 </div>
@@ -1433,15 +1452,16 @@ function App({ world }: { world: World }) {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Exploration Theme <ExternalLink />
+                    Exploration Theme
                   </a>{" "}
                   by Cleyton Kauffman · CC0. Music plays when you interact
                   with the full controls visible. Use the speaker to mute or resume.
                 </p>
                 <h3>Products and lighting</h3>
                 <p>
-                  Open Explore the island on any company or search for a
-                  product by name. Use the arrows to browse its collection.
+                  Open Full profile for company history and financial data.
+                  Explore the island lists places and available people. Select
+                  a building or search for a product by name.
                   Exhibits are stylized category models. Catalogs are curated
                   and can include past products and announced projects.
                 </p>
@@ -1472,7 +1492,7 @@ function App({ world }: { world: World }) {
                 <h3>Data and timing</h3>
                 <p>
                   Last downloaded {time(world.fetched)}. GitHub Pages checks
-                  daily. The local server checks hourly. Prices can lag by
+                  every six hours. The local server checks hourly. Prices can lag by
                   minutes or hours. Figures stay cached when a source is
                   unavailable.
                 </p>
@@ -1487,12 +1507,11 @@ function App({ world }: { world: World }) {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Explore company data on Earth Economy <ExternalLink size={14} />
+                  Explore company data on Earth Economy
                 </a>
                 {Object.entries(world.sources).map(([k, url]) => (
                   <a key={k} href={url} target="_blank" rel="noreferrer">
                     CompaniesMarketCap · {k}
-                    <ExternalLink />
                   </a>
                 ))}
                 <p className="note">

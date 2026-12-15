@@ -1,121 +1,141 @@
-import { useEffect, useState } from "react";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
-import { type Company } from "./layout";
-import { areasFor } from "./campus";
-import { overview, hasStory } from "./overview";
+import { useState, useEffect } from "react";
+import type { Company, World } from "./layout";
+import {
+  features,
+  summary,
+  stamp,
+  change,
+  money,
+  type History,
+  type Facts,
+} from "./profile";
+import { Reference } from "./Financials";
+import { CompanyProfile } from "./CompanyProfile";
 import "./brief.css";
 
-type Facts = {
-  founders?: string;
-  year?: string;
-  wiki?: string;
-  history?: string;
-  origin?: string;
-};
-type Catalog = Record<string, Facts>;
-let cache: Catalog | undefined;
-function useFacts(id: string) {
-  const [data, setData] = useState(cache);
+type Catalog<T> = Record<string, T>;
+let annual: Promise<Catalog<History>> | undefined;
+let edition = "";
+function loadAnnual(date: string) {
+  if (edition !== date) {
+    annual = undefined;
+    edition = date;
+  }
+  return (annual ??= fetch("./history.json", { cache: "no-cache" })
+    .then((r) => {
+      if (!r.ok) throw Error("Annual data unavailable");
+      return r.json();
+    })
+    .catch(() => {
+      annual = undefined;
+      return {};
+    }));
+}
+
+function useData(id: string, date: string) {
+  const [facts, setFacts] = useState<Catalog<Facts>>({});
+  const [history, setHistory] = useState<Catalog<History>>();
   useEffect(() => {
-    if (data) return;
     let current = true;
     import("../scripts/company-facts.json")
-      .then(({ default: json }) => {
-        cache = json as unknown as Catalog;
-        if (current) setData(cache);
+      .then(({ default: data }) => {
+        if (current) setFacts(data);
       })
-      .catch(() => {
-        /* The base catalog is always available offline. */
-      });
+      .catch(() => {});
+    loadAnnual(date).then((data) => {
+      if (current) setHistory(data);
+    });
     return () => {
       current = false;
     };
-  }, [data, id]);
-  return data?.[id];
+  }, [date]);
+  return {
+    facts: facts[id],
+    history: history?.[id],
+    loading: history === undefined,
+  };
+}
+
+function insight(c: Company, h?: History) {
+  const feature = features[c.id];
+  if (feature) return feature;
+  if (h) {
+    const last = h.rows.at(-1)!,
+      prior = h.rows.at(-2)!;
+    const growth = change(prior[0], last[0], prior[1], last[1]);
+    if (growth)
+      return {
+        question: "How did revenue change?",
+        answer: `In FY ${last[0]}, revenue reached ${money(last[1])}, compared with ${money(prior[1])} a year earlier (${growth} in USD).`,
+        link: "CompaniesMarketCap.com",
+        source: h.url,
+      };
+  }
+  if (c.private && c.date)
+    return {
+      question: "How is it valued?",
+      answer: `The ${c.date} estimate put the company’s value at ${money(c.value)}. Private valuations can change between funding rounds.`,
+      source: c.source,
+      link: "Valuation source",
+    };
+  return null;
 }
 export function CompanyBrief({
   company: c,
-  pick,
+  world,
+  expanded,
+  close,
+  visit,
 }: {
   company: Company;
-  pick: (j: number) => void;
+  world: World;
+  expanded: boolean;
+  close: () => void;
+  visit: (id: string) => void;
 }) {
-  const data = useFacts(c.id);
-  const [intro] = overview(c);
-  const year = data?.year;
-  const founders = data?.founders;
-  const labels = areasFor(c);
-  const examples = Array.from(new Set([...c.divisions, ...(c.products ?? [])]))
-    .map((name) => ({ name, index: labels.indexOf(name) }))
-    .filter(
-      ({ index, name }) =>
-        index >= 0 &&
-        index !== 3 &&
-        ![
-          "Operations",
-          "Network",
-          "Service",
-          "Research",
-          "Headquarters",
-        ].includes(name),
-    )
-    .slice(0, 3);
-  const sentence = hasStory(c.id)
-    ? intro
-    : c.name +
-      " focuses on " +
-      c.about
-        .replace(/^[A-Z](?=[a-z])/, (a) => a.toLowerCase())
-        .replace(/\.$/, "") +
-      ".";
+  const { facts, history, loading } = useData(c.id, world.fetched);
+  const story = insight(c, history);
   return (
-    <section className="brief" aria-label="Company overview">
-      <p>{sentence}</p>
-      {(year || founders || data?.origin) && (
-        <div className="origin">
-          <small>
-            {year
-              ? (founders ? "Founded in " : "Origins · ") + year
-              : "Founded by"}
-          </small>
-          {data?.origin && <span>{data.origin}</span>}
-          {founders &&
-            (founders.length > 85 && founders.split(", ").length > 2 ? (
-              <details>
-                <summary>
-                  {founders.split(", ").slice(0, 2).join(", ")} & others{" "}
-                  <ChevronDown size={14} />
-                </summary>
-                {founders.split(", ").slice(2).join(", ")}
-              </details>
-            ) : (
-              <span>{founders}</span>
-            ))}
-        </div>
-      )}
-      {examples.length > 0 && (
-        <div className="known">
-          <h3>Known for</h3>
-          <div>
-            {examples.map(({ name, index }) => (
-              <button type="button" key={index} onClick={() => pick(index)}>
-                {name}
-              </button>
-            ))}
+    <>
+      <section className="brief" aria-label="Company overview">
+        <p>{summary(c)}</p>
+        {(facts?.year || c.people != null) && (
+          <div className="quickFacts">
+            {facts?.year && (
+              <div>
+                <small>
+                  {facts.origin || !facts.founders ? "Origins" : "Founded"}
+                </small>
+                <b>{facts.year}</b>
+              </div>
+            )}
+            {c.people != null && (
+              <div>
+                <small>Employees · {stamp(world.fetched)}</small>
+                <b>≈ {c.people.toLocaleString("en-US")}</b>
+              </div>
+            )}
           </div>
-        </div>
-      )}
-      <div className="briefLinks">
-        {(data?.history || data?.wiki) && (
-          <a href={data.history || data.wiki} target="_blank" rel="noreferrer">
-            History <ArrowUpRight size={14} />
-          </a>
         )}
-        <a href={c.source} target="_blank" rel="noreferrer">
-          {c.private ? "Funding source" : "Financials"}{" "}
-          <ArrowUpRight size={14} />
-        </a>
-      </div>
-    </section>
+        {story && (
+          <>
+            <h3>{story.question}</h3>
+            <p>{story.answer}</p>
+            <Reference url={story.source}>{story.link}</Reference>
+          </>
+        )}
+      </section>
+      {expanded && (
+        <CompanyProfile
+          company={c}
+          facts={facts}
+          history={history}
+          world={world}
+          loading={loading}
+          close={close}
+          visit={visit}
+        />
+      )}
+    </>
   );
 }

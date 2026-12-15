@@ -63,6 +63,12 @@ def build(cached=False):
         companies.append(dict(**company,country=html.unescape(row['country']),source=sources.get(symbol,site),
             revenue=r,value=m,people=int(p) or None,earnings=e,price=float(row['price (USD)'])))
     companies.extend(read('private.json'))
+    reports = cache / 'filings.json'
+    if reports.exists():
+        filings = json.loads(reports.read_text(encoding="utf8"))
+        for company in companies:
+            if not company.get('private') and company['id'] in filings:
+                company['report'] = filings[company['id']]
     products=read('products.json')
     product_sources=read('product-sources.json')
     for c in companies:

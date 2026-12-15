@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Search, ChevronRight, X, ExternalLink } from "lucide-react";
+import { Search, ChevronRight, X } from "lucide-react";
 import { people, hosts, figureFor, type Person } from "./people";
 import type { Company } from "./layout";
 import type { Destination } from "./search";
@@ -46,7 +46,7 @@ export function HostDialog({
         {next && <small>Guest creator · Editorial pick</small>}
         <p>{host.role}</p>
         <a href={host.source} target="_blank" rel="noopener noreferrer">
-          Visit channel or show <ExternalLink size={15} />
+          Visit channel or show
         </a>
         {next && <button className="nextGuest" onClick={next}>Next guest <ChevronRight size={15}/></button>}
       </div>

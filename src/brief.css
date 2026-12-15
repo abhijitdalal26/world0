@@ -1,97 +1,560 @@
-.profile .brief {
-  margin: 14px 0 4px;
-  color: #19374a;
+.profile.companyCard {
+  height: fit-content;
+  max-height: calc(100% - var(--float-top) - 76px);
 }
-.profile .brief p {
-  font-size: 14px;
-  line-height: 1.55;
-  margin: 0 0 14px;
-  color: #405a6d;
+.companyCard .title {
+  padding: 10px 12px 10px 19px;
+  gap: 8px;
 }
-.brief .origin {
-  border-left: 3px solid #15998d;
-  padding-left: 11px;
-  display: grid;
-  gap: 3px;
-  font-size: 13px;
-  font-weight: 620;
-  line-height: 1.45;
+.companyCard .title .icon {
+  margin: 0;
 }
-.brief .origin small,
-.brief .known h3 {
-  color: #536d7d;
-  font-weight: 600;
-  line-height: 1.35;
+.companyCard .eyebrow {
   font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.brief .known h3 {
-  margin: 16px 0 6px;
-  font-family: inherit;
-  font-weight: 650;
-}
-.brief .known > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.brief .known button {
-  background: #e9f6f3;
-  border-radius: 8px;
-  color: #086859;
-  font-size: 12px;
-  text-align: left;
-  padding: 6px 9px;
-  line-height: 1.3;
-  max-width: 100%;
   overflow-wrap: anywhere;
-  height: auto;
 }
-.brief .known button:hover {
-  background: #d3ede8;
+.companyCard .identity h2,
+.profileIntro h2 {
+  overflow-wrap: anywhere;
 }
-.brief summary {
+.openCompany,
+.quote button,
+.profileNav button {
+  font-size: 13px;
+  font-weight: 670;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e8f6f3;
+  color: #04695e;
+}
+.openCompany {
+  margin-left: auto;
+  flex: none;
+}
+.openCompany:hover,
+.profileNav button:hover,
+.quote button:hover {
+  background: #d6eeea;
+}
+.profile .brief {
+  margin: 12px 0 17px;
+}
+.profile .brief p,
+.companyPage p {
+  font-size: 14px;
+  color: #344f62;
+  line-height: 1.58;
+  margin: 0;
+}
+.profile .brief h3 {
+  margin: 14px 0 5px;
+}
+.profile .brief a {
+  margin-top: 6px;
+  display: inline-flex;
+  gap: 3px;
+}
+.quickFacts {
   display: flex;
   align-items: center;
-  cursor: pointer;
-  list-style: none;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 650;
+  border-block: 1px solid var(--line);
+  margin-top: 15px;
+  padding: 13px 0;
+  gap: 12%;
 }
-.brief summary::-webkit-details-marker {
-  display: none;
+.quickFacts > div + div {
+  padding-left: 7%;
+  border-left: 1px solid var(--line);
 }
-.brief details[open] > summary svg {
-  transform: rotate(180deg);
+.quickFacts b {
+  display: block;
+  font-size: 18px;
+  letter-spacing: -0.03em;
 }
-
-.briefLinks {
+.companyCard .showcase {
+  margin-top: 0;
+}
+.inventory strong {
+  display: block;
+  margin: 6px 0 8px;
+  font-size: 12px;
+  color: var(--teal);
+}
+.profileSr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+dialog.companyPage {
+  border: none;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  overflow: auto;
+  background: #fff;
+  --green: #098477;
+  --blue: #526db5;
+}
+.companyPage::backdrop {
+  background: #142e3b75;
+}
+.profileNav {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding-top: env(safe-area-inset-top);
+}
+.profileNav > div,
+.profileWrap {
+  max-width: 1100px;
+  margin: auto;
+  padding-inline: 36px;
+}
+.profileNav > div,
+.profileIntro,
+.statLine,
+.chartTop,
+.related,
+.related button,
+.chartReadout,
+.chartFoot,
+.mixKey {
   display: flex;
-  gap: 18px;
-  border-top: 1px solid #dce7ed;
-  margin-top: 16px;
-  padding: 12px 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
-.profile .briefLinks a {
+.profileNav > div {
+  min-height: 62px;
+}
+.profileNav button {
+  background: white;
+  margin-left: -10px;
+  flex: none;
+}
+.profileNav span {
+  font-size: 12px;
+  color: var(--teal);
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.profileIntro {
+  justify-content: flex-start;
+  gap: 20px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+.profileIntro img {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+}
+.profileIntro h2 {
+  font-size: 34px;
+  letter-spacing: -1px;
+}
+.profileIntro small {
+  font-size: 14px;
+}
+.companyPage a {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  margin: 0;
+  font-weight: 640;
+  font-size: 13px;
+  color: #006f65;
+}
+.companyPage a,
+.profile .scroll a,
+.guide a {
+  text-decoration: underline;
+  text-decoration-color: #067d7159;
+  text-underline-offset: 3px;
+}
+.companyPage a:hover,
+.profile .scroll a:hover,
+.guide a:hover {
+  text-decoration-color: currentColor;
+}
+.profileIntro a {
+  margin-left: auto;
+  flex: none;
+}
+.profileGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+  gap: 48px;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+}
+.profileSide {
+  padding-left: 32px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.companyPage section + section {
+  border-top: 1px solid var(--line);
+  margin-top: 21px;
+  padding-top: 21px;
+}
+.companyPage h3 {
+  font-size: 20px;
+  line-height: 1.3;
+  margin: 0 0 9px;
+}
+.companyPage section > p + p,
+.companyPage section > a,
+.companyPage section > small,
+.quote small {
+  margin-top: 10px;
+}
+.companyPage section > small,
+.quote small {
+  display: block;
+}
+.profileSide h3 {
+  font-size: 18px;
+}
+.statLine {
+  font-size: 13px;
+  margin-top: 14px;
+  color: #53697a;
+}
+.statLine strong {
+  font-size: 15px;
+  color: var(--ink);
+  text-align: right;
+}
+.quote {
+  margin-top: 12px;
+}
+.quote iframe {
+  display: block;
+  width: 100%;
+  border: none;
+  height: 133px;
+  margin-top: 8px;
+}
+.related {
+  border-radius: 12px;
+  background: #edf8f6;
+  padding: 0 14px;
+  margin-top: 9px;
+}
+.related button {
+  flex: 1;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 12px 0;
+}
+.related small {
+  display: block;
+  font-weight: 450;
+}
+.related img {
+  width: 35px;
+  height: 35px;
+  object-fit: contain;
+}
+.mixBar {
+  display: flex;
+  height: 10px;
+  gap: 2px;
+  overflow: hidden;
+  margin: 16px 0 9px;
+  border-radius: 5px;
+}
+.mixKey {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px 15px;
   font-size: 13px;
 }
-.profile .showcase {
-  margin-top: 0;
+.mixKey span:before,
+.chartReadout i {
+  display: inline-block;
+  content: "";
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+}
+.mixBar i,
+.mixKey span:before,
+.chartReadout i,
+.yearGroups i {
+  background: var(--green);
+}
+.mixBar i:nth-child(2),
+.mixKey span:nth-child(2):before,
+.chartReadout div + div i,
+.yearGroups i + i {
+  background: var(--blue);
+}
+.mixBar i:nth-child(3),
+.mixKey span:nth-child(3):before {
+  background: #9aabb7;
+}
+.performance .chartTop h3 {
+  margin: 0;
+}
+.chartTop {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chartTop select,
+.exchangeRate select {
+  background: #f3f7f8;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 560;
+  padding: 7px;
+}
+.companyPage .profileSide section > a {
+  display: flex;
+  width: fit-content;
+}
+.companyPage .performance > small {
+  margin-top: 4px;
+}
+.chartReadout {
+  justify-content: flex-start;
+  margin: 15px 0 21px;
+  align-items: start;
+  font-variant-numeric: tabular-nums;
+}
+.chartReadout > div {
+  width: 47%;
+}
+.chartReadout b {
+  font-size: 20px;
+  letter-spacing: -0.5px;
+  display: inline-block;
+  margin-right: 6px;
+}
+.chartReadout small {
+  display: block;
+}
+.chartReadout span {
+  font-size: 12px;
+  color: #465f72;
+  white-space: nowrap;
+}
+.chartPlot {
+  display: flex;
+  height: 154px;
+  margin: 12px 0 38px;
+}
+.chartAxis {
+  width: 69px;
+  position: relative;
+  flex: none;
+}
+.chartAxis small {
+  position: absolute;
+  right: 8px;
+  transform: translateY(50%);
+  font-size: 11px;
+}
+.yearGroups {
+  display: flex;
+  flex: 1;
+  position: relative;
+  border-top: 1px dashed #d8e4e6;
+}
+.chartZero {
+  position: absolute;
+  width: 100%;
+  height: 1px;
+  background: #b6c9d1;
+}
+.yearGroups button {
+  flex: 1;
+  position: relative;
+  height: 100%;
+  gap: 3px;
+  border-radius: 5px;
+}
+.yearGroups button:hover,
+.yearGroups button[aria-pressed="true"] {
+  background: #0b857a0e;
+}
+.yearGroups i {
+  position: relative;
+  width: 30%;
+  max-width: 23px;
+  border-radius: 3px;
+  align-self: flex-end;
+  opacity: 0.64;
+}
+.yearGroups button[aria-pressed="true"] i,
+.yearGroups button:hover i {
+  opacity: 1;
+}
+.yearGroups small {
+  position: absolute;
+  top: calc(100% + 6px);
+  font-weight: 500;
+}
+.yearGroups button[aria-pressed="true"] small {
+  font-weight: 760;
+  color: var(--teal);
+}
+.chartFoot {
+  align-items: start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chartFoot summary {
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--teal);
+  cursor: pointer;
+}
+.chartFoot details[open] {
+  width: 100%;
+}
+.chartFoot table {
+  width: 100%;
+  text-align: right;
+  font-size: 12px;
+  border-collapse: collapse;
+  margin: 12px 0;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.chartFoot th:first-child {
+  text-align: left;
+  width: 16%;
+}
+.chartFoot td,
+.chartFoot th {
+  padding: 7px 1px;
+  border-bottom: 1px solid var(--line);
+}
+.chartFoot caption {
+  text-align: left;
+  color: var(--dim);
+  margin-bottom: 5px;
+}
+@media (max-width: 900px) {
+  .profileGrid {
+    display: block;
+  }
+  .profileSide {
+    padding: 22px 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin-top: 22px;
+  }
+  .quote iframe {
+    max-width: 390px;
+  }
 }
 @media (max-width: 719px) {
-  .profile .brief p {
-    margin-bottom: 10px;
+  .profile.companyCard {
+    max-height: 50%;
+  }
+  .companyCard .title {
+    padding: 5px 9px 5px 14px;
+    gap: 6px;
+  }
+  .openCompany {
+    font-size: 12px;
+    padding: 9px;
+    gap: 5px;
+  }
+  .companyCard .eyebrow {
+    font-size: 10px;
   }
   .profile .brief {
-    margin-top: 9px;
+    margin: 8px 0 10px;
   }
-  .brief .known h3 {
-    margin-top: 12px;
+  .profile .brief p {
+    line-height: 1.43;
+    font-size: 13.5px;
+  }
+  .quickFacts {
+    margin-top: 10px;
+    padding: 7px 0;
+    gap: 9%;
+  }
+  .quickFacts small {
+    font-size: 11px;
+  }
+  .quickFacts b {
+    font-size: 16px;
+  }
+  .profile .brief h3 {
+    font-size: 15px;
+    margin: 9px 0 4px;
+  }
+  .profile .brief a {
+    font-size: 12px;
+    margin-top: 4px;
+  }
+  .profileNav > div,
+  .profileWrap {
+    padding-inline: 18px;
+  }
+  .profileNav > div {
+    min-height: 54px;
+  }
+  .profileIntro {
+    padding: 16px 0;
+    gap: 9px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .profileIntro img {
+    width: 43px;
+    height: 43px;
+  }
+  .profileIntro a {
+    margin-left: 52px;
+    flex-basis: calc(100% - 52px);
+  }
+  .profileIntro h2 {
+    font-size: 25px;
+  }
+  .profileIntro small {
+    font-size: 12px;
+  }
+  .companyPage h3 {
+    font-size: 18px;
+  }
+  .chartAxis {
+    width: 54px;
+  }
+  .chartAxis small,
+  .yearGroups small {
+    font-size: 10px;
+  }
+  .chartReadout {
+    height: 64px;
+  }
+  .chartReadout b {
+    font-size: 17px;
+  }
+  .chartReadout small {
+    font-size: 11px;
+  }
+  .chartFoot table {
+    font-size: 11px;
+  }
+  .chartPlot {
+    height: 128px;
   }
 }

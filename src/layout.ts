@@ -28,6 +28,7 @@ export interface Company {
   date?: string;
   note?: string;
   filing?: string;
+  report?: { form: string; date: string; url: string };
 }
 export type Supply = { from: string; to: string; label: string; url: string };
 export type World = {

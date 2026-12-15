@@ -53,7 +53,13 @@ New sessions start in daylight and cycle through sunset, night and dawn every 20
 
 ## Company overview
 
-Select an island for a short introduction, founding history where available, and recognizable products. The Financials link opens the external company data page. Private companies link to their funding source.
+Select an island for a short introduction and a sourced insight where available. **Explore the island** reveals named people and places. **Full profile** opens the story, origins, financial performance and documented connections. Press Escape or use **Back to island** to resume exploring.
+
+Select a fiscal year in the chart to compare revenue with net income or free cash flow. Annual figures use USD and exclude rolling periods. Net margin uses the most recent fiscal year in the chart. The separately dated market snapshot includes trailing revenue and delayed USD share prices. Private estimates link to their sources. The six editorial examples in `src/profile.ts` have additional research. Other islands use their existing catalog, attributed background and financial data.
+
+Run `python scripts/history.py` to update the last six available annual observations from public [CompaniesMarketCap.com](https://companiesmarketcap.com/) charts for editorial use. Check [their terms](https://companiesmarketcap.com/terms-of-service/) before reuse. Missing series stay absent. The optional `python scripts/filings.py` task looks up US annual or quarterly reports using [SEC submissions](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). Run it before `python scripts/refresh.py` to include results. Set SEC_USER_AGENT to a descriptive contact string for the operator. If this task fails, US listings retain a link to SEC search.
+
+The exchange mapping in `src/quoteExchanges.json` uses [Nasdaq’s symbol directories](https://www.nasdaqtrader.com/trader.aspx?id=symboldirdefs) dated 15 December 2026. Review mappings after listing changes. Loading a quote contacts TradingView on request. Availability and delay depend on the market. Selecting a currency other than USD requests the latest [Frankfurter reference rates](https://frankfurter.dev/) for market cap and share price only. No ticker is sent for conversion. The chart always remains in USD.
 
 Run python scripts/briefs.py to refresh founding history. Add --cached to rebuild from the local cache.
 
@@ -73,7 +79,7 @@ The Blender source generator is `scripts/starbase.py`. It writes the editable sc
 
 ## Publishing
 
-[GitHub Actions](https://github.com/abhijitdalal26/world0/actions/workflows/pages.yml) tests and publishes `dist/` to GitHub Pages on pushes to `main`. Push builds use the committed snapshot. A daily run scheduled for 05:23 UTC and manual workflow runs fetch fresh public metrics before building. If a refresh or test fails, the prior deployment stays online. Check the map's data date for snapshot freshness. Product descriptions and private estimates are curated separately.
+[GitHub Actions](https://github.com/abhijitdalal26/world0/actions/workflows/pages.yml) tests and publishes `dist/` to GitHub Pages on pushes to `main`. Push builds use the committed snapshot. Scheduled runs request fresh metrics every six hours, SEC links daily and annual charts and Wikipedia descriptions weekly. Manual runs refresh all sources. A failed market snapshot or test preserves the previous deployment. Optional sources can fall back to the checked-in data or direct links. Check the displayed dates for freshness. Product descriptions and private estimates are curated separately.
 
 For a static copy, run `npm run build` followed by `python scripts/package_static.py`. Serve the contents of `output/World0-static.zip` over HTTP. Relative asset paths support deployment under a project URL.
 

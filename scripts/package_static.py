@@ -10,7 +10,7 @@ out = base / "output" / "World0-static.zip"
 out.parent.mkdir(exist_ok=True)
 world = json.loads((dist / "world.json").read_text(encoding="utf8"))
 html = (dist / "index.html").read_text(encoding="utf8")
-files = {"index.html", "atlas.svg", "world.json","exploration.mp3","CREDITS.txt"}
+files = {"index.html", "atlas.svg", "world.json", "history.json","exploration.mp3","CREDITS.txt"}
 files.update("models/"+name+".glb" for name in ["Satellite","Starbase","Volt","AmazonSpheres","GigaTexas","BayView","SalesforceTower"])
 roster=json.loads((base/"src/leadership.json").read_text(encoding="utf8"))
 for line in [*roster["people"].values(),roster["hosts"]]:
