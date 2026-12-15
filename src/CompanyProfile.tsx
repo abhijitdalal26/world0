@@ -1,5 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { CompanyNews } from "./CompanyNews";
+import { RevenueBreakdown } from "./RevenueBreakdown";
+import type { Disclosure } from "./revenue";
 import { People } from "./CompanyPeople";
 import { ArrowLeft } from "lucide-react";
 import type { Company, World } from "./layout";
@@ -17,6 +20,7 @@ import { Performance, Reference, Snapshot } from "./Financials";
 type Props = {
   company: Company;
   world: World;
+  report?: Disclosure;
   facts?: Facts;
   history?: History;
   loading: boolean;
@@ -26,6 +30,7 @@ export function CompanyProfile({
   company: c,
   world,
   facts,
+  report,
   history,
   loading,
   close,
@@ -106,7 +111,10 @@ export function CompanyProfile({
                   )}
                 </section>
               ))}
-            {feature && (
+            {report && (
+              <RevenueBreakdown key={c.id + report.url} report={report} />
+            )}
+            {feature && (!feature.mix || !report) && (
               <section>
                 <h3>{feature.question}</h3>
                 <p>{feature.answer}</p>
@@ -130,6 +138,7 @@ export function CompanyProfile({
               </section>
             )}
             <People key={c.id} id={c.id} facts={facts} />
+            <CompanyNews company={c} />
           </div>
           <div className="profileSide">
             <Snapshot c={c} date={world.fetched} history={history} />

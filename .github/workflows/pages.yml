@@ -28,6 +28,12 @@ jobs:
           python-version: "3.12"
       - run: npm ci
       - run: python -m pip install -r requirements.txt
+      - uses: actions/cache/restore@v4
+        if: github.event_name != 'push'
+        with:
+          path: public/segments.json
+          key: revenue-${{ github.run_id }}
+          restore-keys: revenue-
       - name: Set public data refresh windows
         id: period
         if: github.event_name != 'push'
@@ -94,6 +100,7 @@ jobs:
           path: scripts/blurbs.json
           key: descriptions-${{ hashFiles('scripts/describe.py', 'scripts/blurbs.json') }}-${{ steps.period.outputs.week }}
       - name: Refresh company descriptions from Wikipedia
+        timeout-minutes: 8
         if: github.event_name != 'push' && steps.descriptions.outputs.cache-hit != 'true'
         continue-on-error: true
         run: python scripts/describe.py
@@ -101,6 +108,7 @@ jobs:
         if: github.event_name != 'push'
         run: python scripts/refresh.py
       - name: Check leaders against Wikidata (report only)
+        timeout-minutes: 3
         if: github.event_name != 'push' && steps.descriptions.outputs.cache-hit != 'true'
         continue-on-error: true
         run: python scripts/check_leaders.py

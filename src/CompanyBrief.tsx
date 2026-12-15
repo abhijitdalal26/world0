@@ -11,6 +11,7 @@ import {
 } from "./profile";
 import { Reference } from "./Financials";
 import { CompanyProfile } from "./CompanyProfile";
+import { loadRevenue, revenueInsight, type RevenueArchive } from "./revenue";
 import "./brief.css";
 
 type Catalog<T> = Record<string, T>;
@@ -33,6 +34,7 @@ function loadAnnual(date: string) {
 }
 
 function useData(id: string, date: string) {
+  const [archive, setArchive] = useState<RevenueArchive>();
   const [facts, setFacts] = useState<Catalog<Facts>>({});
   const [history, setHistory] = useState<Catalog<History>>();
   useEffect(() => {
@@ -42,6 +44,9 @@ function useData(id: string, date: string) {
         if (current) setFacts(data);
       })
       .catch(() => {});
+    loadRevenue(date).then((data) => {
+      if (current) setArchive(data);
+    });
     loadAnnual(date).then((data) => {
       if (current) setHistory(data);
     });
@@ -50,6 +55,7 @@ function useData(id: string, date: string) {
     };
   }, [date]);
   return {
+    report: archive?.companies[id],
     facts: facts[id],
     history: history?.[id],
     loading: history === undefined,
@@ -91,8 +97,8 @@ export function CompanyBrief({
   expanded: boolean;
   close: () => void;
 }) {
-  const { facts, history, loading } = useData(c.id, world.fetched);
-  const story = insight(c, history);
+  const { facts, history, loading, report } = useData(c.id, world.fetched);
+  const story = revenueInsight(report) ?? insight(c, history);
   return (
     <>
       <section className="brief" aria-label="Company overview">
@@ -132,6 +138,7 @@ export function CompanyBrief({
       {expanded && (
         <CompanyProfile
           company={c}
+          report={report}
           facts={facts}
           history={history}
           world={world}
