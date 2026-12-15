@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  combineReports,
   periods,
   revenueInsight,
   share,
@@ -11,6 +12,43 @@ import {
 const data: RevenueArchive = JSON.parse(
   readFileSync("public/segments.json", "utf8"),
 );
+const international: RevenueArchive = JSON.parse(
+  readFileSync("public/international.json", "utf8"),
+);
+test("International reports have verifiable sources, dates and totals", () => {
+  const combined = combineReports(data, international);
+  for (const [id, report] of Object.entries(international.companies)) {
+    const host = new URL(report.url).hostname;
+    assert.ok(
+      [
+        "filings.xbrl.org",
+        "disclosure2dl.edinet-fsa.go.jp",
+        "dart.fss.or.kr",
+      ].includes(host),
+    );
+    assert.ok(periods(combined.companies[id])[0] >= periods(report)[0]);
+    for (const [end, year] of Object.entries(report.years)) {
+      assert.ok(Number.isFinite(Date.parse(end)));
+      assert.ok(year.business || year.regions);
+      for (const rows of [year.business, year.regions]) {
+        if (!rows) continue;
+        assert.ok(
+          rows.length >= 2 &&
+            rows.every(
+              ([n, v]) => n && !/weeks ended|million[s]? d/i.test(n) && v > 0,
+            ),
+          id,
+        );
+        assert.ok(
+          Math.abs(rows.reduce((a, b) => a + b[1], 0) / year.total - 1) <=
+            0.001001,
+          id,
+        );
+      }
+    }
+  }
+  assert.ok(combineReports(undefined, international).companies["AIR.PA"]);
+});
 test("Revenue archive contains balanced independent annual views", () => {
   for (const [ticker, report] of Object.entries(data.companies)) {
     assert.match(

@@ -86,15 +86,22 @@ export function RevenueBreakdown({ report }: { report: Disclosure }) {
         )}
       </div>
       <small>
-        <Reference url={report.url}>Annual report</Reference> · Calculated from{" "}
-        <Reference url="https://huggingface.co/datasets/robosystems/sec-xbrl-knowledge-graphs">
-          RoboSystems SEC data
-        </Reference>{" "}
-        (
-        <Reference url="https://creativecommons.org/licenses/by/4.0/">
-          CC BY 4.0
-        </Reference>
-        )
+        <Reference url={report.url}>Annual report</Reference> ·{" "}
+        {report.provider ? (
+          "Calculated from " + report.provider + " disclosures"
+        ) : (
+          <>
+            Calculated from{" "}
+            <Reference url="https://huggingface.co/datasets/robosystems/sec-xbrl-knowledge-graphs">
+              RoboSystems SEC data
+            </Reference>{" "}
+            (
+            <Reference url="https://creativecommons.org/licenses/by/4.0/">
+              CC BY 4.0
+            </Reference>
+            )
+          </>
+        )}
       </small>
     </section>
   );

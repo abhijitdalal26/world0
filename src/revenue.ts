@@ -7,9 +7,13 @@ export type RevenueYear = {
   business?: Split;
   regions?: Split;
 };
-export type Disclosure = { url: string; years: Record<string, RevenueYear> };
+export type Disclosure = {
+  provider?: "ESEF" | "EDINET" | "OPENDART";
+  url: string;
+  years: Record<string, RevenueYear>;
+};
 export type RevenueArchive = {
-  revision: string;
+  revision?: string;
   companies: Record<string, Disclosure>;
 };
 let archive: Promise<RevenueArchive | undefined> | undefined;
@@ -19,15 +23,39 @@ export function loadRevenue(date: string) {
     version = date;
     archive = undefined;
   }
-  return (archive ??= fetch("./segments.json", { cache: "no-cache" })
-    .then((response) => {
-      if (!response.ok) throw Error("Missing breakdowns");
-      return response.json();
-    })
-    .catch(() => {
-      archive = undefined;
-      return undefined;
-    }));
+  const read = async (file: string): Promise<RevenueArchive | undefined> => {
+    try {
+      const response = await fetch("./" + file, { cache: "no-cache" });
+      if (response.ok) return await response.json();
+    } catch {
+      /* Other regulatory sources can still render independently. */
+    }
+  };
+  return (archive ??= Promise.all([
+    read("segments.json"),
+    read("international.json"),
+  ]).then(([sec, local]) => {
+    if (!sec || !local) archive = undefined;
+    return combineReports(sec, local);
+  }));
+}
+
+export function combineReports(sec?: RevenueArchive, local?: RevenueArchive) {
+  const companies = { ...sec?.companies };
+  for (const [id, candidate] of Object.entries(local?.companies ?? {})) {
+    const old = companies[id];
+    const end = periods(candidate)[0];
+    if (
+      !old ||
+      end > periods(old)[0] ||
+      (end === periods(old)[0] &&
+        candidate.years[end].business &&
+        !old.years[end].business)
+    ) {
+      companies[id] = candidate;
+    }
+  }
+  return { companies, revision: sec?.revision };
 }
 export function periods(report: Disclosure) {
   return Object.keys(report.years).sort().reverse();

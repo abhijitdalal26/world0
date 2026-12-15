@@ -54,6 +54,36 @@ def categories(members, total):
     return values
 
 
+def partitions(values, kind, total):
+    """Test explicit reporting levels, never arbitrary combinations summing to 100%."""
+    if not values or sum(values.values()) <= total:
+        return
+    if kind == "regions":
+        # Country and continental views frequently appear on the same axis.
+        levels = [
+            {"NorthAmerica", "LatinAmerica", "EMEA", "AsiaPacific"},
+            {"UnitedStatesAndCanada", "Europe", "RestOfWorld"},
+            {"USCanada", "Europe", "AsiaPacific", "RestOfWorld"},
+            {"EuropeMiddleEastAndAfrica", "Americas", "AsiaPacific"},
+            {"US", "NonUs"}, {"US", "AllOtherCountries"},
+            {"NorthAmerica", "International"}, {"NorthAmerica", "TotalInternational"},
+        ]
+        country = {m for m in values if re.fullmatch("[A-Z]{2}", m)}
+        for other in ("AllOtherCountriesMember", "OtherCountriesMember"):
+            if other in values:
+                yield {m: values[m] for m in country | {other}}
+        for aggregate in ("NonUsMember", "OutsideNorthAmericaMember", "TotalInternationalMember"):
+            if aggregate in values:
+                yield {m: v for m, v in values.items() if m != aggregate}
+    else:
+        levels = [{"Product", "Service"}, {"Product", "ServiceAndOther"},
+                  {"Product", "CollaborationandOtherRevenue"}]
+    for level in levels:
+        chosen = {m: v for m, v in values.items() if m.removesuffix("Member") in level}
+        if len(chosen) == len(level):
+            yield chosen
+
+
 def reconcile(records, annual=()):
     totals, groups = defaultdict(set), defaultdict(lambda: defaultdict(set))
     for start, end, axis, member, unit, tag, value in records:
@@ -78,8 +108,15 @@ def reconcile(records, annual=()):
                 if y == year or (int(end[5:7]) <= 2 and y == year - 1)):
             continue
         values = categories(members, total)
+        kind = dimension(axis)
+        if not kind:
+            continue
+        if sum(values.values()) > total * 1.001:
+            choices = [p for p in partitions(values, kind, total)
+                       if abs(sum(p.values()) - total) <= total * .001]
+            values = max(choices, key=len, default={})
         items = sorted([[label(m), v] for m, v in values.items()],
-                       key=lambda p: -p[1])
+                       key=lambda p: (-p[1], p[0]))
         if total <= 0 or len(items) < 2 or len(items) > 40 or any(
                 not name or value < 0 or len(name) > 100 for name, value in items):
             continue

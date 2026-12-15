@@ -62,11 +62,39 @@
   font-weight: 600;
   margin-bottom: 15px;
 }
-.companyNews iframe {
-  width: 100%;
-  height: 320px;
+.companyNews ul {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.companyNews li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.companyPage .companyNews li a {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 620;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.companyPage .companyNews li a:hover {
+  text-decoration: underline;
+}
+.companyNews li small {
   display: block;
-  border: none;
+  margin-top: 4px;
+  font-size: 12px;
+}
+.companyNews summary {
+  cursor: pointer;
+  color: #456172;
+  font-size: 12px;
+  margin: 12px 0;
+}
+.companyPage .companyNews details p {
+  font-size: 13px;
 }
 .companyNews div {
   display: flex;

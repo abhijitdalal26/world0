@@ -34,6 +34,33 @@ jobs:
           path: public/segments.json
           key: revenue-${{ github.run_id }}
           restore-keys: revenue-
+      - uses: actions/cache/restore@v4
+        if: github.event_name != 'push'
+        with:
+          path: public/international.json
+          key: international-${{ github.run_id }}
+          restore-keys: international-
+      - uses: actions/cache/restore@v4
+        if: github.event_name != 'push'
+        with:
+          path: |
+            .cache/news-v2
+            public/news.json
+          key: gkg-${{ hashFiles('scripts/news.py') }}-${{ github.run_id }}
+          restore-keys: gkg-${{ hashFiles('scripts/news.py') }}-
+      - name: Rank GDELT stories from hourly samples
+        id: news
+        timeout-minutes: 8
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: python scripts/news.py
+      - uses: actions/cache/save@v4
+        if: steps.news.outcome == 'success'
+        with:
+          path: |
+            .cache/news-v2
+            public/news.json
+          key: gkg-${{ hashFiles('scripts/news.py') }}-${{ github.run_id }}
       - name: Set public data refresh windows
         id: period
         if: github.event_name != 'push'
