@@ -33,6 +33,7 @@ jobs:
         if: github.event_name != 'push'
         run: |
           echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          echo "close=$(date -u -d '3 hours' +%F)" >> "$GITHUB_OUTPUT"
           echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         id: annual
@@ -44,6 +45,36 @@ jobs:
         if: github.event_name != 'push' && steps.annual.outputs.cache-hit != 'true'
         continue-on-error: true
         run: python scripts/history.py
+      - uses: actions/cache@v4
+        id: prices
+        if: github.event_name == 'schedule'
+        with:
+          path: public/prices.json
+          key: prices-${{ hashFiles('scripts/prices.py', 'public/prices.json') }}-${{ steps.period.outputs.week }}
+      - name: Refresh monthly share price observations
+        if: github.event_name != 'push' && steps.prices.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: python scripts/prices.py
+      - uses: actions/cache@v4
+        id: officers
+        if: github.event_name == 'schedule'
+        with:
+          path: scripts/officers.json
+          key: officers-${{ hashFiles('scripts/directory.py', 'scripts/officers.json') }}-${{ steps.period.outputs.week }}
+      - name: Update executive names and roles
+        if: github.event_name != 'push' && steps.officers.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: python scripts/directory.py
+      - uses: actions/cache@v4
+        id: closes
+        if: github.event_name == 'schedule'
+        with:
+          path: public/closes.json
+          key: closes-${{ hashFiles('scripts/directory.py', 'public/closes.json') }}-${{ steps.period.outputs.close }}
+      - name: Refresh recent US closing prices
+        if: github.event_name != 'push' && steps.closes.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: python scripts/directory.py --daily
       - uses: actions/cache@v4
         id: disclosures
         if: github.event_name == 'schedule'

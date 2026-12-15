@@ -1190,7 +1190,7 @@ function App({ world }: { world: World }) {
               </div>
               {district < 0 ? (
                 <CompanyBrief company={company} world={world} expanded={expanded}
-                  close={()=>setExpanded(false)} visit={visit} />
+                  close={()=>setExpanded(false)} />
               ) : (
                 <p>{company.about}</p>
               )}

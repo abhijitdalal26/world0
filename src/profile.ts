@@ -9,6 +9,8 @@ export type Row = [
 ];
 export type History = { url: string; checked: string; rows: Row[] };
 export type Facts = {
+  hq?: string;
+  hqSource?: string;
   year?: string;
   founders?: string;
   origin?: string;
@@ -23,8 +25,6 @@ type Feature = {
   source: string;
   heading: string;
   detail: string;
-  more?: string;
-  moreLabel?: string;
   mix?: [string, number][];
 };
 // Editorial examples reviewed 16 Dec 2026. Keep reported periods explicit.
@@ -46,8 +46,6 @@ export const features: Record<string, Feature> = {
     heading: "From games to AI",
     detail:
       "In 2006 NVIDIA introduced CUDA so scientists could use GPUs for other kinds of calculations. Six years later, GPUs helped train AlexNet to recognize images. Today NVIDIA sells processors and the networking equipment that lets them work together in data centers.",
-    more: "https://www.nvidia.com/en-us/about-nvidia/corporate-timeline/",
-    moreLabel: "Follow NVIDIA’s timeline",
   },
   ASML: {
     intro:
@@ -60,8 +58,6 @@ export const features: Record<string, Feature> = {
     heading: "Printing with light",
     detail:
       "A pattern starts on a template called a mask. Lenses or mirrors shrink the image and project it onto a light-sensitive coating. Chipmakers buy scanners to print those patterns and inspection tools to catch defects.",
-    more: "https://www.asml.com/en/technology/lithography-principles",
-    moreLabel: "Explore lithography",
   },
   AMZN: {
     intro:
@@ -75,8 +71,6 @@ export const features: Record<string, Feature> = {
     heading: "Two kinds of capacity",
     detail:
       "Retailers can use Amazon’s warehouses to store goods and ship orders. Software teams can rent capacity in its data centers. For example, an online store can use extra servers during a holiday rush and release them afterward.",
-    more: "https://aws.amazon.com/ec2/",
-    moreLabel: "How rented computing works",
   },
   KEP: {
     intro:
@@ -101,8 +95,6 @@ export const features: Record<string, Feature> = {
     heading: "Following a payment",
     detail:
       "When a buyer pays by card, a request goes to the issuing bank for approval. Moving the funds to the merchant comes later. The total value processed for merchants is different from Stripe’s own fee revenue.",
-    more: "https://stripe.com/guides/introduction-to-online-payments",
-    moreLabel: "Follow a card payment",
   },
   "BAS.DE": {
     intro:
@@ -161,6 +153,21 @@ export function change(
 export function bounds(values: (number | null)[]) {
   const valid = values.filter((v): v is number => v !== null);
   return [Math.min(0, ...valid), Math.max(1, ...valid)];
+}
+export function marginStory(h?: History) {
+  const a = h?.rows.at(-2),
+    b = h?.rows.at(-1);
+  if (!a || !b || a[0] + 1 !== b[0] || a[2] == null || b[2] == null)
+    return null;
+  if (a[2] < 0 && b[2] > 0)
+    return `A ${money(-a[2])} loss in FY ${a[0]} became a ${money(b[2])} profit in FY ${b[0]}.`;
+  if (a[2] > 0 && b[2] < 0)
+    return `A ${money(a[2])} profit in FY ${a[0]} became a ${money(-b[2])} loss in FY ${b[0]}.`;
+  const before = ((100 * a[2]) / a[1]).toFixed(1),
+    after = ((100 * b[2]) / b[1]).toFixed(1);
+  return before === after
+    ? null
+    : `Net margin moved from ${before}% in FY ${a[0]} to ${after}% in FY ${b[0]}.`;
 }
 export const money = (n: number | null) =>
   n === null

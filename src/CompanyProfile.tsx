@@ -1,9 +1,17 @@
 import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { People } from "./CompanyPeople";
+import { ArrowLeft } from "lucide-react";
 import type { Company, World } from "./layout";
-import { siteFor } from "./campus";
-import { features, summary, money, type Facts, type History } from "./profile";
+import { Headquarters } from "./Headquarters";
+import {
+  features,
+  summary,
+  marginStory,
+  money,
+  type Facts,
+  type History,
+} from "./profile";
 import { Performance, Reference, Snapshot } from "./Financials";
 
 type Props = {
@@ -13,7 +21,6 @@ type Props = {
   history?: History;
   loading: boolean;
   close: () => void;
-  visit: (id: string) => void;
 };
 export function CompanyProfile({
   company: c,
@@ -22,7 +29,6 @@ export function CompanyProfile({
   history,
   loading,
   close,
-  visit,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -35,12 +41,8 @@ export function CompanyProfile({
     };
   }, []);
   const feature = features[c.id];
-  const site = siteFor(c);
-  const links = world.routes
-    .filter((r) => r.from === c.id || r.to === c.id)
-    .slice(0, 2);
-  const originLink = facts?.history || facts?.wiki;
   const intro = summary(c);
+  const trend = marginStory(history);
   return createPortal(
     <dialog
       ref={dialog}
@@ -76,17 +78,9 @@ export function CompanyProfile({
             <section>
               <h3>{feature ? feature.heading : "What " + c.name + " does"}</h3>
               <p>{feature?.detail ?? intro}</p>
-              {feature?.more && (
-                <Reference url={feature.more}>{feature.moreLabel}</Reference>
-              )}
+              {!feature && trend && <p>{trend}</p>}
               {!feature && c.blurb?.intro && !intro.includes(c.blurb.intro) && (
                 <p>{c.blurb.intro}</p>
-              )}
-              {!feature && c.blurb?.url && (
-                <Reference url={c.blurb.url}>Company background</Reference>
-              )}
-              {!feature && !c.blurb && c.productSource && (
-                <Reference url={c.productSource}>Business overview</Reference>
               )}
             </section>
             {!c.private &&
@@ -135,55 +129,11 @@ export function CompanyProfile({
                 <Reference url={feature.source}>{feature.link}</Reference>
               </section>
             )}
-            {links.length > 0 && (
-              <section>
-                <h3>Connected islands</h3>
-                {links.map((r) => {
-                  const other = world.companies.find(
-                    (x) => x.id === (r.from === c.id ? r.to : r.from),
-                  );
-                  if (!other) return null;
-                  return (
-                    <div key={other.id} className="related">
-                      <button
-                        onClick={() => {
-                          close();
-                          visit(other.id);
-                        }}
-                      >
-                        <img src={"./marks/" + other.id + ".png"} alt="" />
-                        <span>
-                          Visit {other.name}
-                          <small>{r.label}</small>
-                        </span>
-                        <ArrowRight />
-                      </button>
-                      <Reference url={r.url}>Source</Reference>
-                    </div>
-                  );
-                })}
-              </section>
-            )}
+            <People key={c.id} id={c.id} facts={facts} />
           </div>
           <div className="profileSide">
             <Snapshot c={c} date={world.fetched} history={history} />
-            {facts && (facts.year || facts.founders || facts.origin) && (
-              <section>
-                <h3>Origins{facts.year ? " · " + facts.year : ""}</h3>
-                {facts.origin && <p>{facts.origin}</p>}
-                {facts.founders && <p>Founded by {facts.founders}</p>}
-                {originLink && (
-                  <Reference url={originLink}>Company history</Reference>
-                )}
-              </section>
-            )}
-            {site.url && (
-              <section>
-                <h3>{site.name}</h3>
-                <p>{site.summary}</p>
-                <Reference url={site.url}>Explore the real location</Reference>
-              </section>
-            )}
+            <Headquarters c={c} address={facts?.hq} />
           </div>
         </div>
       </div>

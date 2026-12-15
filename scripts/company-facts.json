@@ -2,22 +2,27 @@
   "NVDA": {
     "wiki": "https://en.wikipedia.org/wiki/Nvidia",
     "year": "1993",
-    "founders": "Jensen Huang, Chris Malachowsky, Curtis Priem"
+    "founders": "Jensen Huang, Chris Malachowsky, Curtis Priem",
+    "hq": "2788 San Tomas Expressway, Santa Clara, CA 95051, USA",
+    "hqSource": "https://www.nvidia.com/en-us/contact/"
   },
   "MSFT": {
     "wiki": "https://en.wikipedia.org/wiki/Microsoft",
     "year": "1975",
-    "founders": "Bill Gates, Paul Allen"
+    "founders": "Bill Gates, Paul Allen",
+    "hq": "Microsoft campus, Redmond, Washington, U.S."
   },
   "GOOG": {
     "wiki": "https://en.wikipedia.org/wiki/Alphabet_Inc.",
     "year": "2015",
-    "founders": "Larry Page, Sergey Brin"
+    "founders": "Larry Page, Sergey Brin",
+    "hq": "Googleplex, Mountain View, California, U.S."
   },
   "AAPL": {
     "wiki": "https://en.wikipedia.org/wiki/Apple_Inc.",
     "year": "1976",
-    "founders": "Steve Jobs, Steve Wozniak, Ronald Wayne"
+    "founders": "Steve Jobs, Steve Wozniak, Ronald Wayne",
+    "hq": "Apple Park, Cupertino, California, U.S."
   },
   "META": {
     "wiki": "https://en.wikipedia.org/wiki/Meta_Platforms",
@@ -31,7 +36,8 @@
   },
   "005930.KS": {
     "wiki": "https://en.wikipedia.org/wiki/Samsung_Electronics",
-    "year": "1969"
+    "year": "1969",
+    "hq": "Samsung Digital City, Samsung-ro 129, Maetan-dong, Yeongtong District, Suwon, South Korea"
   },
   "ORCL": {
     "wiki": "https://en.wikipedia.org/wiki/Oracle_Corporation",
@@ -61,12 +67,14 @@
   "COST": {
     "wiki": "https://en.wikipedia.org/wiki/Costco",
     "year": "1983",
-    "founders": "James Sinegal, Jeffrey Brotman"
+    "founders": "James Sinegal, Jeffrey Brotman",
+    "hq": "Issaquah, Washington, United States"
   },
   "HD": {
     "wiki": "https://en.wikipedia.org/wiki/Home_Depot",
     "year": "1978",
-    "founders": "Bernard Marcus, Arthur Blank, Ron Brill, Pat Farrah, Ken Langone"
+    "founders": "Bernard Marcus, Arthur Blank, Ron Brill, Pat Farrah, Ken Langone",
+    "hq": "Atlanta, Georgia, mailing address, U.S."
   },
   "BABA": {
     "wiki": "https://en.wikipedia.org/wiki/Alibaba_Group",
@@ -76,22 +84,26 @@
   "JD": {
     "wiki": "https://en.wikipedia.org/wiki/JD.com",
     "year": "1998",
-    "founders": "Liu Qiangdong"
+    "founders": "Liu Qiangdong",
+    "hq": "Beijing, China"
   },
   "TGT": {
     "wiki": "https://en.wikipedia.org/wiki/Target_Corporation",
     "year": "1902",
-    "founders": "George Dayton (corporation), Douglas Dayton and John Geisse (store)"
+    "founders": "George Dayton (corporation), Douglas Dayton and John Geisse (store)",
+    "hq": "Target Plaza, Minneapolis, Minnesota, U.S."
   },
   "TSCO.L": {
     "wiki": "https://en.wikipedia.org/wiki/Tesco",
     "year": "1919",
-    "founders": "Sir Jack Cohen"
+    "founders": "Sir Jack Cohen",
+    "hq": "Tesco House, Shire Park, Kestrel Way, Welwyn Garden City, Hertfordshire, England, UK"
   },
   "MELI": {
     "wiki": "https://en.wikipedia.org/wiki/MercadoLibre",
     "year": "1999",
-    "founders": "Marcos Galperin"
+    "founders": "Marcos Galperin",
+    "hq": "Montevideo, Uruguay"
   },
   "WOW.AX": {
     "wiki": "https://en.wikipedia.org/wiki/Woolworths_Group",
@@ -100,44 +112,53 @@
   },
   "2222.SR": {
     "wiki": "https://en.wikipedia.org/wiki/Saudi_Aramco",
-    "year": "1933"
+    "year": "1933",
+    "hq": "Dhahran, Saudi Arabia"
   },
   "0857.HK": {
     "wiki": "https://en.wikipedia.org/wiki/PetroChina",
-    "year": "1999"
+    "year": "1999",
+    "hq": "Dongcheng District, Beijing, China"
   },
   "XOM": {
     "wiki": "https://en.wikipedia.org/wiki/ExxonMobil",
     "year": "1999",
-    "origin": "Merger of Exxon and Mobil"
+    "origin": "Merger of Exxon and Mobil",
+    "hq": "Spring, Texas, U.S."
   },
   "SHEL": {
     "wiki": "https://en.wikipedia.org/wiki/Shell_plc",
     "year": "1907",
-    "founders": "Henri Deterding, August Kessler, Marcus Samuel, Samuel Samuel"
+    "founders": "Henri Deterding, August Kessler, Marcus Samuel, Samuel Samuel",
+    "hq": "Shell Centre, London, England"
   },
   "BP": {
     "wiki": "https://en.wikipedia.org/wiki/BP",
     "year": "1909",
-    "founders": "William Knox D'Arcy, Charles Greenway"
+    "founders": "William Knox D'Arcy, Charles Greenway",
+    "hq": "London, England"
   },
   "CVX": {
     "wiki": "https://en.wikipedia.org/wiki/Chevron_Corporation",
-    "year": "1879"
+    "year": "1879",
+    "hq": "Houston, Texas, U.S."
   },
   "TTE": {
     "wiki": "https://en.wikipedia.org/wiki/TotalEnergies",
     "year": "1924",
-    "founders": "Ernest Mercier"
+    "founders": "Ernest Mercier",
+    "hq": "Tour Total, Courbevoie, France"
   },
   "PBR": {
     "wiki": "https://en.wikipedia.org/wiki/Petrobras",
     "year": "1953",
-    "founders": "Government of Brazil"
+    "founders": "Government of Brazil",
+    "hq": "Rio de Janeiro, Brazil"
   },
   "EQNR": {
     "wiki": "https://en.wikipedia.org/wiki/Equinor",
-    "year": "1972"
+    "year": "1972",
+    "hq": "Stavanger, Norway"
   },
   "IOC.NS": {
     "wiki": "https://en.wikipedia.org/wiki/Indian_Oil_Corporation",
@@ -146,27 +167,32 @@
   "VOW3.DE": {
     "wiki": "https://en.wikipedia.org/wiki/Volkswagen",
     "year": "1937",
-    "founders": "German Labour Front"
+    "founders": "German Labour Front",
+    "hq": "Wolfsburg, Germany"
   },
   "TM": {
     "wiki": "https://en.wikipedia.org/wiki/Toyota",
     "year": "1937",
-    "founders": "Kiichiro Toyoda"
+    "founders": "Kiichiro Toyoda",
+    "hq": "Toyota City, Japan"
   },
   "F": {
     "wiki": "https://en.wikipedia.org/wiki/Ford_Motor_Company",
     "year": "1903",
-    "founders": "Henry Ford"
+    "founders": "Henry Ford",
+    "hq": "Ford World Headquarters, Dearborn, Michigan, US"
   },
   "GM": {
     "wiki": "https://en.wikipedia.org/wiki/General_Motors",
     "year": "1908",
-    "founders": "William C. Durant"
+    "founders": "William C. Durant",
+    "hq": "Hudson's Detroit, Detroit, Michigan, U.S."
   },
   "BMW.DE": {
     "wiki": "https://en.wikipedia.org/wiki/BMW",
     "year": "1916",
-    "founders": "Camillo Castiglioni, Franz Josef Popp"
+    "founders": "Camillo Castiglioni, Franz Josef Popp",
+    "hq": "Munich, Germany"
   },
   "MBG.DE": {
     "year": "1886"
@@ -174,31 +200,37 @@
   "005380.KS": {
     "wiki": "https://en.wikipedia.org/wiki/Hyundai_Motor_Company",
     "year": "1967",
-    "founders": "Chung Ju-yung"
+    "founders": "Chung Ju-yung",
+    "hq": "Washington, D.C."
   },
   "002594.SZ": {
     "wiki": "https://en.wikipedia.org/wiki/BYD_Company",
     "year": "1995",
-    "founders": "Wang Chuanfu, Lu Xiangyang"
+    "founders": "Wang Chuanfu, Lu Xiangyang",
+    "hq": "Shenzhen, Guangdong, China"
   },
   "TSLA": {
     "wiki": "https://en.wikipedia.org/wiki/Tesla%2C_Inc.",
     "year": "2003",
-    "founders": "Martin Eberhard, Marc Tarpenning"
+    "founders": "Martin Eberhard, Marc Tarpenning",
+    "hq": "Gigafactory Texas, Austin, Texas, US"
   },
   "HMC": {
     "wiki": "https://en.wikipedia.org/wiki/Honda",
     "year": "1946",
-    "founders": "Soichiro Honda"
+    "founders": "Soichiro Honda",
+    "hq": "Toranomon, Minato, Tokyo, Japan"
   },
   "BA": {
     "wiki": "https://en.wikipedia.org/wiki/Boeing",
     "year": "1916",
-    "founders": "William E. Boeing"
+    "founders": "William E. Boeing",
+    "hq": "Crystal City, Virginia, U.S."
   },
   "GE": {
     "wiki": "https://en.wikipedia.org/wiki/GE_Aerospace",
-    "year": "1917"
+    "year": "1917",
+    "hq": "Evendale, Ohio, U.S."
   },
   "AIR.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Airbus",
@@ -207,22 +239,26 @@
   "SIE.DE": {
     "wiki": "https://en.wikipedia.org/wiki/Siemens",
     "year": "1847",
-    "founders": "Werner von Siemens"
+    "founders": "Werner von Siemens",
+    "hq": "Munich, Germany"
   },
   "CAT": {
     "wiki": "https://en.wikipedia.org/wiki/Caterpillar_Inc.",
     "year": "1925",
-    "founders": "C.L. Best, Benjamin Holt"
+    "founders": "C.L. Best, Benjamin Holt",
+    "hq": "Irving, Texas, U.S."
   },
   "FDX": {
     "wiki": "https://en.wikipedia.org/wiki/FedEx",
     "year": "1971",
-    "founders": "Frederick W. Smith"
+    "founders": "Frederick W. Smith",
+    "hq": "Memphis, Tennessee, United States"
   },
   "UPS": {
     "wiki": "https://en.wikipedia.org/wiki/United_Parcel_Service",
     "year": "1907",
-    "founders": "James E. Casey"
+    "founders": "James E. Casey",
+    "hq": "Sandy Springs, Georgia, U.S."
   },
   "DHL.DE": {
     "wiki": "https://en.wikipedia.org/wiki/DHL_Group",
@@ -231,7 +267,8 @@
   "2317.TW": {
     "wiki": "https://en.wikipedia.org/wiki/Foxconn",
     "year": "1974",
-    "founders": "Terry Gou"
+    "founders": "Terry Gou",
+    "hq": "Tucheng District, New Taipei City, Taiwan"
   },
   "MAERSK-B.CO": {
     "wiki": "https://en.wikipedia.org/wiki/Maersk",
@@ -241,21 +278,25 @@
   "UNH": {
     "wiki": "https://en.wikipedia.org/wiki/UnitedHealth_Group",
     "year": "1974",
-    "founders": "Richard T. Burke"
+    "founders": "Richard T. Burke",
+    "hq": "Eden Prairie, Minnesota, United States"
   },
   "CVS": {
     "wiki": "https://en.wikipedia.org/wiki/CVS_Health",
     "year": "1963",
-    "founders": "Stanley P. Goldstein, Sidney Goldstein, Ralph P. Hoagland III"
+    "founders": "Stanley P. Goldstein, Sidney Goldstein, Ralph P. Hoagland III",
+    "hq": "Woonsocket, Rhode Island, U.S."
   },
   "MCK": {
     "wiki": "https://en.wikipedia.org/wiki/McKesson",
     "year": "1833",
-    "founders": "John McKesson, Charles M. Olcott"
+    "founders": "John McKesson, Charles M. Olcott",
+    "hq": "Irving, Texas, U.S."
   },
   "CI": {
     "wiki": "https://en.wikipedia.org/wiki/The_Cigna_Group",
-    "year": "1977"
+    "year": "1977",
+    "hq": "Wilmington, Delaware, US"
   },
   "JNJ": {
     "wiki": "https://en.wikipedia.org/wiki/Johnson_%26_Johnson",
@@ -275,13 +316,15 @@
   "RO.SW": {
     "wiki": "https://en.wikipedia.org/wiki/Roche",
     "year": "1896",
-    "founders": "Fritz Hoffmann-La Roche"
+    "founders": "Fritz Hoffmann-La Roche",
+    "hq": "Basel, Switzerland"
   },
   "AZN": {
     "wiki": "https://en.wikipedia.org/wiki/AstraZeneca",
     "year": "1999",
     "origin": "Merger of Astra and Zeneca",
-    "history": "https://en.wikipedia.org/wiki/AstraZeneca"
+    "history": "https://en.wikipedia.org/wiki/AstraZeneca",
+    "hq": "Cambridge Biomedical Campus, Cambridge, England, UK"
   },
   "NVS": {
     "wiki": "https://en.wikipedia.org/wiki/Novartis",
@@ -292,27 +335,32 @@
     "wiki": "https://en.wikipedia.org/wiki/JPMorgan_Chase",
     "year": "2000",
     "origin": "Merger of J.P. Morgan & Co. and Chase Manhattan",
-    "history": "https://en.wikipedia.org/wiki/JPMorgan_Chase"
+    "history": "https://en.wikipedia.org/wiki/JPMorgan_Chase",
+    "hq": "270 Park Avenue, New York City, United States"
   },
   "BAC": {
     "wiki": "https://en.wikipedia.org/wiki/Bank_of_America",
     "year": "1998",
     "origin": "Merger of BankAmerica and NationsBank",
-    "history": "https://en.wikipedia.org/wiki/Bank_of_America"
+    "history": "https://en.wikipedia.org/wiki/Bank_of_America",
+    "hq": "New York City, US"
   },
   "1398.HK": {
     "wiki": "https://en.wikipedia.org/wiki/Industrial_and_Commercial_Bank_of_China",
-    "year": "1984"
+    "year": "1984",
+    "hq": "Beijing, China"
   },
   "HSBC": {
     "wiki": "https://en.wikipedia.org/wiki/HSBC",
     "year": "1865",
-    "founders": "Sir Thomas Sutherland"
+    "founders": "Sir Thomas Sutherland",
+    "hq": "8 Canada Square, London, England"
   },
   "ALV.DE": {
     "wiki": "https://en.wikipedia.org/wiki/Allianz",
     "year": "1890",
-    "founders": "Carl von Thieme, Wilhelm von Finck"
+    "founders": "Carl von Thieme, Wilhelm von Finck",
+    "hq": "Munich, Germany"
   },
   "BNP.PA": {
     "wiki": "https://en.wikipedia.org/wiki/BNP_Paribas",
@@ -322,31 +370,37 @@
     "wiki": "https://en.wikipedia.org/wiki/Ita%C3%BA_Unibanco",
     "year": "2008",
     "origin": "Merger of Banco Itaú and Unibanco",
-    "history": "https://en.wikipedia.org/wiki/Ita%C3%BA_Unibanco"
+    "history": "https://en.wikipedia.org/wiki/Ita%C3%BA_Unibanco",
+    "hq": "São Paulo, São Paulo, Brazil"
   },
   "HDB": {
     "wiki": "https://en.wikipedia.org/wiki/HDFC_Bank",
     "year": "1995",
-    "founders": "HDFC Ltd, (under the leadership of Deepak Parekh)"
+    "founders": "HDFC Ltd, (under the leadership of Deepak Parekh)",
+    "hq": "Mumbai, Maharashtra, India"
   },
   "SBK.JO": {
     "wiki": "https://en.wikipedia.org/wiki/Standard_Bank",
-    "year": "1862"
+    "year": "1862",
+    "hq": "5 Simmonds Street, Selby South, Johannesburg, South Africa"
   },
   "OMU.JO": {
     "wiki": "https://en.wikipedia.org/wiki/Old_Mutual",
     "year": "1845",
-    "founders": "John Fairbairn, Saul Solomon"
+    "founders": "John Fairbairn, Saul Solomon",
+    "hq": "Cape Town, South Africa"
   },
   "NESN.SW": {
     "wiki": "https://en.wikipedia.org/wiki/Nestl%C3%A9",
     "year": "1866",
-    "founders": "Henri Nestlé (Farine Lactée Henri Nestlé branch)"
+    "founders": "Henri Nestlé (Farine Lactée Henri Nestlé branch)",
+    "hq": "Vevey, Vaud, Switzerland"
   },
   "PEP": {
     "wiki": "https://en.wikipedia.org/wiki/PepsiCo",
     "year": "1965",
-    "origin": "Merger of Pepsi-Cola and Frito-Lay"
+    "origin": "Merger of Pepsi-Cola and Frito-Lay",
+    "hq": "Harrison, New York, U.S."
   },
   "KO": {
     "year": "1892",
@@ -356,82 +410,98 @@
   "PG": {
     "wiki": "https://en.wikipedia.org/wiki/Procter_%26_Gamble",
     "year": "1837",
-    "founders": "William Procter, James Gamble"
+    "founders": "William Procter, James Gamble",
+    "hq": "Cincinnati, Ohio, U.S."
   },
   "UL": {
     "wiki": "https://en.wikipedia.org/wiki/Unilever",
     "year": "1930",
-    "founders": "Anton Jurgens, William Hulme Lever, Samuel van den Bergh"
+    "founders": "Anton Jurgens, William Hulme Lever, Samuel van den Bergh",
+    "hq": "Unilever House, London, England, United Kingdom"
   },
   "MC.PA": {
     "wiki": "https://en.wikipedia.org/wiki/LVMH",
     "year": "1987",
-    "founders": "Alain Chevalier, Henry Racamier"
+    "founders": "Alain Chevalier, Henry Racamier",
+    "hq": "22 Avenue Montaigne, Paris, France"
   },
   "NKE": {
     "wiki": "https://en.wikipedia.org/wiki/Nike%2C_Inc.",
     "year": "1964",
-    "founders": "Bill Bowerman, Phil Knight"
+    "founders": "Bill Bowerman, Phil Knight",
+    "hq": "Nike World Headquarters, Washington County, Oregon, U.S."
   },
   "SBUX": {
     "wiki": "https://en.wikipedia.org/wiki/Starbucks",
     "year": "1971",
-    "founders": "Jerry Baldwin, Zev Siegl, Gordon Bowker"
+    "founders": "Jerry Baldwin, Zev Siegl, Gordon Bowker",
+    "hq": "Starbucks Center, Seattle, U.S."
   },
   "BIMBOA.MX": {
     "wiki": "https://en.wikipedia.org/wiki/Grupo_Bimbo",
     "year": "1945",
-    "founders": "Lorenzo Servitje, Jaime Jorba, Jaime Sendra, Alfonso Velasco, José T. Mata"
+    "founders": "Lorenzo Servitje, Jaime Jorba, Jaime Sendra, Alfonso Velasco, José T. Mata",
+    "hq": "Mexico City, Mexico"
   },
   "OR.PA": {
     "wiki": "https://en.wikipedia.org/wiki/L'Or%C3%A9al",
     "year": "1909",
-    "founders": "Eugène Schueller"
+    "founders": "Eugène Schueller",
+    "hq": "Clichy, France"
   },
   "DIS": {
     "wiki": "https://en.wikipedia.org/wiki/The_Walt_Disney_Company",
     "year": "1923",
-    "founders": "Walt Disney, Roy O. Disney"
+    "founders": "Walt Disney, Roy O. Disney",
+    "hq": "The Walt Disney Studios, Burbank, California, U.S."
   },
   "NFLX": {
     "wiki": "https://en.wikipedia.org/wiki/Netflix",
     "year": "1997",
     "founders": "Reed Hastings, Marc Randolph",
-    "history": "https://en.wikipedia.org/wiki/Netflix%2C_Inc."
+    "history": "https://en.wikipedia.org/wiki/Netflix%2C_Inc.",
+    "hq": "Los Gatos, California, US"
   },
   "SONY": {
     "wiki": "https://en.wikipedia.org/wiki/Sony",
     "year": "1946",
-    "founders": "Masaru Ibuka, Akio Morita"
+    "founders": "Masaru Ibuka, Akio Morita",
+    "hq": "Sony City, Kōnan, Minato, Tokyo, Japan"
   },
   "TCEHY": {
     "wiki": "https://en.wikipedia.org/wiki/Tencent",
     "year": "1998",
-    "founders": "Pony Ma, Tony Zhang, Xu Chenye, Charles Chen, Zeng Liqing"
+    "founders": "Pony Ma, Tony Zhang, Xu Chenye, Charles Chen, Zeng Liqing",
+    "hq": "Tencent Binhai Mansion, Nanshan District, Shenzhen, Guangdong, China"
   },
   "CMCSA": {
     "wiki": "https://en.wikipedia.org/wiki/Comcast",
     "year": "1963",
-    "founders": "Ralph J. Roberts, Julian A. Brodsky, Daniel Aaron"
+    "founders": "Ralph J. Roberts, Julian A. Brodsky, Daniel Aaron",
+    "hq": "Comcast Center, Philadelphia, Pennsylvania, United States"
   },
   "DTE.DE": {
     "wiki": "https://en.wikipedia.org/wiki/Deutsche_Telekom",
     "year": "1995",
-    "founders": "Federal Ministry of Post and Telecommunications"
+    "founders": "Federal Ministry of Post and Telecommunications",
+    "hq": "Bonn, Germany"
   },
   "BHARTIARTL.NS": {
     "wiki": "https://en.wikipedia.org/wiki/Bharti_Airtel",
     "year": "1995",
-    "founders": "Sunil Mittal"
+    "founders": "Sunil Mittal",
+    "hq": "New Delhi, India"
   },
   "AMX": {
     "wiki": "https://en.wikipedia.org/wiki/Am%C3%A9rica_M%C3%B3vil",
-    "year": "2000"
+    "year": "2000",
+    "hq": "Plaza Carso, Mexico City, Mexico."
   },
   "0941.HK": {
     "wiki": "https://en.wikipedia.org/wiki/China_Mobile",
     "year": "1997",
-    "founders": "China Telecommunications Corporation"
+    "founders": "China Telecommunications Corporation",
+    "hq": "Beijing, China, Shanghai, China"
   },
   "VZ": {
     "wiki": "https://en.wikipedia.org/wiki/Verizon",
@@ -441,70 +511,84 @@
   "INFY": {
     "wiki": "https://en.wikipedia.org/wiki/Infosys",
     "year": "1981",
-    "founders": "N. R. Narayana Murthy, Nandan Nilekani, Kris Gopalakrishnan, S. D. Shibulal, K. Dinesh, N. S. Raghavan, Ashok Arora"
+    "founders": "N. R. Narayana Murthy, Nandan Nilekani, Kris Gopalakrishnan, S. D. Shibulal, K. Dinesh, N. S. Raghavan, Ashok Arora",
+    "hq": "Bengaluru, Karnataka, India"
   },
   "TCS.NS": {
     "wiki": "https://en.wikipedia.org/wiki/Tata_Consultancy_Services",
     "year": "1968",
-    "founders": "J. R. D. Tata"
+    "founders": "J. R. D. Tata",
+    "hq": "Mumbai, Maharashtra, India"
   },
   "IBM": {
     "wiki": "https://en.wikipedia.org/wiki/IBM",
     "year": "1911",
-    "founders": "George Winthrop Fairchild, Charles Ranlett Flint, Herman Hollerith"
+    "founders": "George Winthrop Fairchild, Charles Ranlett Flint, Herman Hollerith",
+    "hq": "1 Orchard Road, Armonk, New York, U.S."
   },
   "SAP": {
     "wiki": "https://en.wikipedia.org/wiki/SAP",
     "year": "1972",
-    "founders": "Dietmar Hopp, Hans-Werner Hector, Hasso Plattner, Klaus Tschira, Claus Wellenreuther"
+    "founders": "Dietmar Hopp, Hans-Werner Hector, Hasso Plattner, Klaus Tschira, Claus Wellenreuther",
+    "hq": "Walldorf, Baden-Württemberg, Germany"
   },
   "CRM": {
     "wiki": "https://en.wikipedia.org/wiki/Salesforce",
     "year": "1999",
-    "founders": "Marc Benioff, Parker Harris, Dave Moellenhoff, Frank Dominguez"
+    "founders": "Marc Benioff, Parker Harris, Dave Moellenhoff, Frank Dominguez",
+    "hq": "Salesforce Tower, San Francisco, California, U.S."
   },
   "QCOM": {
     "wiki": "https://en.wikipedia.org/wiki/Qualcomm",
     "year": "1985",
-    "founders": "Irwin Jacobs, Andrew Viterbi, Franklin Antonio"
+    "founders": "Irwin Jacobs, Andrew Viterbi, Franklin Antonio",
+    "hq": "San Diego, California, U.S."
   },
   "IFX.DE": {
     "wiki": "https://en.wikipedia.org/wiki/Infineon_Technologies",
     "year": "1999",
     "origin": "Separated from Siemens",
-    "history": "https://en.wikipedia.org/wiki/Infineon_Technologies"
+    "history": "https://en.wikipedia.org/wiki/Infineon_Technologies",
+    "hq": "Neubiberg, Germany"
   },
   "AVGO": {
     "wiki": "https://en.wikipedia.org/wiki/Broadcom_Inc.",
-    "year": "1961"
+    "year": "1961",
+    "hq": "Stanford Research Park, Palo Alto, California, U.S."
   },
   "AMD": {
     "wiki": "https://en.wikipedia.org/wiki/AMD",
     "year": "1969",
-    "founders": "Team led by Jerry Sanders"
+    "founders": "Team led by Jerry Sanders",
+    "hq": "Santa Clara, California, U.S."
   },
   "DELL": {
     "wiki": "https://en.wikipedia.org/wiki/Dell",
     "year": "1984",
-    "founders": "Michael Dell"
+    "founders": "Michael Dell",
+    "hq": "Round Rock, Texas, U.S."
   },
   "7974.T": {
     "wiki": "https://en.wikipedia.org/wiki/Nintendo",
     "year": "1889",
-    "founders": "Fusajiro Yamauchi"
+    "founders": "Fusajiro Yamauchi",
+    "hq": "11–1 Kamitoba Hokodatecho, Minami-ku, Kyoto, Japan"
   },
   "BIDU": {
     "wiki": "https://en.wikipedia.org/wiki/Baidu",
     "year": "2000",
-    "founders": "Robin Li, Eric Xu"
+    "founders": "Robin Li, Eric Xu",
+    "hq": "Beijing, China"
   },
   "MTN.JO": {
     "wiki": "https://en.wikipedia.org/wiki/MTN_Group",
-    "year": "1994"
+    "year": "1994",
+    "hq": "Johannesburg, South Africa"
   },
   "SHP.JO": {
     "wiki": "https://en.wikipedia.org/wiki/Shoprite_Holdings_Ltd",
-    "year": "1979"
+    "year": "1979",
+    "hq": "Brackenfell, City of Cape Town, Western Cape, South Africa"
   },
   "SE": {
     "wiki": "https://en.wikipedia.org/wiki/Sea_Ltd",
@@ -513,58 +597,69 @@
   },
   "EC": {
     "wiki": "https://en.wikipedia.org/wiki/Ecopetrol",
-    "year": "1921"
+    "year": "1921",
+    "hq": "Bogotá, Colombia"
   },
   "VIC.VN": {
     "wiki": "https://en.wikipedia.org/wiki/Vingroup",
     "year": "1993",
-    "founders": "Phạm Nhật Vượng"
+    "founders": "Phạm Nhật Vượng",
+    "hq": "Vinhomes Riverside, Long Bien District, Hanoi, Vietnam"
   },
   "SVTMF": {
     "wiki": "https://en.wikipedia.org/wiki/SM_Investments_Corporation",
     "year": "1958",
-    "founders": "Henry Sy"
+    "founders": "Henry Sy",
+    "hq": "10th Floor, One E-Com Center, Harbor Drive Mall of Asia Complex, CBP-IA, Pasay, Philippines"
   },
   "BBRI.JK": {
     "wiki": "https://en.wikipedia.org/wiki/Bank_Rakyat_Indonesia",
     "year": "1895",
-    "founders": "Raden Bei Aria Wirjaatmadja"
+    "founders": "Raden Bei Aria Wirjaatmadja",
+    "hq": "Jakarta, Indonesia"
   },
   "QNBK.QA": {
     "wiki": "https://en.wikipedia.org/wiki/QNB_Group",
-    "year": "1964"
+    "year": "1964",
+    "hq": "Doha, Qatar"
   },
   "NU": {
     "wiki": "https://en.wikipedia.org/wiki/Nubank",
     "year": "2013",
-    "founders": "David Vélez, Edward Wible, Cristina Junqueira"
+    "founders": "David Vélez, Edward Wible, Cristina Junqueira",
+    "hq": "São Paulo, Brazil"
   },
   "PYPL": {
     "wiki": "https://en.wikipedia.org/wiki/PayPal",
     "year": "2000",
-    "founders": "Peter Thiel, Elon Musk, Max Levchin, Yu Pan, Luke Nosek, Ken Howery, Harris Fricker, Christopher Payne, Ed Ho"
+    "founders": "Peter Thiel, Elon Musk, Max Levchin, Yu Pan, Luke Nosek, Ken Howery, Harris Fricker, Christopher Payne, Ed Ho",
+    "hq": "San Jose, California, U.S."
   },
   "VALE": {
     "wiki": "https://en.wikipedia.org/wiki/Vale_S.A.",
     "year": "1942",
     "founders": "Brazilian federal government",
-    "history": "https://en.wikipedia.org/wiki/Vale_S.A."
+    "history": "https://en.wikipedia.org/wiki/Vale_S.A.",
+    "hq": "Rio de Janeiro, Brazil"
   },
   "ADBE": {
     "wiki": "https://en.wikipedia.org/wiki/Adobe_Inc.",
     "year": "1982",
-    "founders": "John Warnock, Charles Geschke"
+    "founders": "John Warnock, Charles Geschke",
+    "hq": "Adobe World Headquarters, San Jose, California, U.S."
   },
   "TEAM": {
     "wiki": "https://en.wikipedia.org/wiki/Atlassian",
     "year": "2002",
-    "founders": "Mike Cannon-Brookes, Scott Farquhar"
+    "founders": "Mike Cannon-Brookes, Scott Farquhar",
+    "hq": "Sydney, New South Wales, Australia"
   },
   "LTM": {
     "wiki": "https://en.wikipedia.org/wiki/LATAM_Airlines",
     "year": "2012",
     "origin": "Combination of LAN Airlines and TAM",
-    "history": "https://en.wikipedia.org/wiki/LATAM_Airlines"
+    "history": "https://en.wikipedia.org/wiki/LATAM_Airlines",
+    "hq": "Santiago, Chile"
   },
   "RACE": {
     "wiki": "https://en.wikipedia.org/wiki/Ferrari",
@@ -574,43 +669,51 @@
   "SNOW": {
     "wiki": "https://en.wikipedia.org/wiki/Snowflake_Inc.",
     "year": "2012",
-    "founders": "Benoît Dageville, Thierry Cruanes, Marcin Żukowski"
+    "founders": "Benoît Dageville, Thierry Cruanes, Marcin Żukowski",
+    "hq": "Menlo Park, California, U.S."
   },
   "NOW": {
     "wiki": "https://en.wikipedia.org/wiki/ServiceNow",
     "year": "2003",
-    "founders": "Fred Luddy, David Loo, Don Goodliffe, Bow Ruggeri, Patrick Casey"
+    "founders": "Fred Luddy, David Loo, Don Goodliffe, Bow Ruggeri, Patrick Casey",
+    "hq": "Santa Clara, California, U.S."
   },
   "ZM": {
     "wiki": "https://en.wikipedia.org/wiki/Zoom_Corporation",
     "year": "2011",
     "founders": "Eric Yuan",
-    "history": "https://www.zoom.com/en/about/"
+    "history": "https://www.zoom.com/en/about/",
+    "hq": "Kanda-Surugadai, Chiyoda, Tokyo, Japan"
   },
   "RDDT": {
     "wiki": "https://en.wikipedia.org/wiki/Reddit",
     "year": "2005",
-    "founders": "Steve Huffman, Alexis Ohanian, Aaron Swartz"
+    "founders": "Steve Huffman, Alexis Ohanian, Aaron Swartz",
+    "hq": "San Francisco, California, U.S."
   },
   "PINS": {
     "wiki": "https://en.wikipedia.org/wiki/Pinterest",
     "year": "2009",
-    "founders": "Ben Silbermann, Paul Sciarra, Evan Sharp"
+    "founders": "Ben Silbermann, Paul Sciarra, Evan Sharp",
+    "hq": "San Francisco, California, U.S."
   },
   "SNAP": {
     "wiki": "https://en.wikipedia.org/wiki/Snap_Inc.",
     "year": "2011",
-    "founders": "Evan Spiegel, Bobby Murphy, Reggie Brown"
+    "founders": "Evan Spiegel, Bobby Murphy, Reggie Brown",
+    "hq": "Santa Monica, California, U.S."
   },
   "RBLX": {
     "wiki": "https://en.wikipedia.org/wiki/Roblox_Corporation",
     "year": "2004",
-    "founders": "David Baszucki, Erik Cassel"
+    "founders": "David Baszucki, Erik Cassel",
+    "hq": "San Mateo, California, United States"
   },
   "TTWO": {
     "wiki": "https://en.wikipedia.org/wiki/Take-Two_Interactive",
     "year": "1993",
-    "founders": "Ryan Brant, Mark E. Seremet"
+    "founders": "Ryan Brant, Mark E. Seremet",
+    "hq": "New York City, US"
   },
   "COIN": {
     "wiki": "https://en.wikipedia.org/wiki/Coinbase",
@@ -620,7 +723,8 @@
   "HOOD": {
     "wiki": "https://en.wikipedia.org/wiki/Robinhood_(company)",
     "year": "2013",
-    "founders": "Vladimir Tenev, Baiju Bhatt"
+    "founders": "Vladimir Tenev, Baiju Bhatt",
+    "hq": "Menlo Park, California, U.S."
   },
   "DASH": {
     "wiki": "https://en.wikipedia.org/wiki/DoorDash",
@@ -630,127 +734,153 @@
   "CRWV": {
     "wiki": "https://en.wikipedia.org/wiki/CoreWeave",
     "year": "2017",
-    "founders": "Michael Intrator, Brian Venturo, Brannin McBee, Peter Salanki"
+    "founders": "Michael Intrator, Brian Venturo, Brannin McBee, Peter Salanki",
+    "hq": "Livingston, New Jersey, United States"
   },
   "DDOG": {
     "wiki": "https://en.wikipedia.org/wiki/Datadog",
     "year": "2010",
-    "founders": "Olivier Pomel, Alexis Lê-Quôc"
+    "founders": "Olivier Pomel, Alexis Lê-Quôc",
+    "hq": "New York City, U.S."
   },
   "FIG": {
     "wiki": "https://en.wikipedia.org/wiki/Figma",
     "year": "2012",
-    "founders": "Dylan Field, Evan Wallace"
+    "founders": "Dylan Field, Evan Wallace",
+    "hq": "Phelan Building, San Francisco, California, United States"
   },
   "KLAR": {
     "wiki": "https://en.wikipedia.org/wiki/Klarna",
     "year": "2005",
-    "founders": "Sebastian Siemiatkowski, Niklas Adalberth, Victor Jacobsson"
+    "founders": "Sebastian Siemiatkowski, Niklas Adalberth, Victor Jacobsson",
+    "hq": "Stockholm, Sweden"
   },
   "SPCX": {
     "wiki": "https://en.wikipedia.org/wiki/SpaceX",
     "year": "2002",
-    "founders": "Elon Musk"
+    "founders": "Elon Musk",
+    "hq": "SpaceX Starbase, Starbase, Texas, U.S."
   },
   "ANT": {
     "wiki": "https://en.wikipedia.org/wiki/Anthropic",
     "year": "2021",
-    "founders": "Dario Amodei, Daniela Amodei, Jared Kaplan, Jack Clark, Chris Olah, Ben Mann, Sam McCandlish, Tom Brown"
+    "founders": "Dario Amodei, Daniela Amodei, Jared Kaplan, Jack Clark, Chris Olah, Ben Mann, Sam McCandlish, Tom Brown",
+    "hq": "San Francisco, California, U.S."
   },
   "BRK-B": {
     "wiki": "https://en.wikipedia.org/wiki/Berkshire_Hathaway",
     "year": "1955",
-    "origin": "Merger of Berkshire Fine Spinning Associates and Hathaway Manufacturing"
+    "origin": "Merger of Berkshire Fine Spinning Associates and Hathaway Manufacturing",
+    "hq": "Blackstone Plaza, Omaha, Nebraska, US"
   },
   "IHC.AE": {
     "wiki": "https://en.wikipedia.org/wiki/International_Holding_Company",
-    "year": "1998"
+    "year": "1998",
+    "hq": "Abu Dhabi, United Arab Emirates"
   },
   "PRX.AS": {
     "wiki": "https://en.wikipedia.org/wiki/Prosus",
     "year": "1997",
-    "founders": "Naspers"
+    "founders": "Naspers",
+    "hq": "Amsterdam, Netherlands"
   },
   "INVE-B.ST": {
     "wiki": "https://en.wikipedia.org/wiki/Investor_AB",
-    "year": "1916"
+    "year": "1916",
+    "hq": "Stockholm, Sweden"
   },
   "9984.T": {
     "wiki": "https://en.wikipedia.org/wiki/SoftBank_Group",
     "year": "1981",
-    "founders": "Masayoshi Son"
+    "founders": "Masayoshi Son",
+    "hq": "Tokyo PortCity Takeshiba, Minato, Tokyo, Japan"
   },
   "BN": {
     "wiki": "https://en.wikipedia.org/wiki/Brookfield_Corporation",
-    "year": "1997"
+    "year": "1997",
+    "hq": "Brookfield Place, Toronto, Ontario, Canada"
   },
   "0267.HK": {
     "wiki": "https://en.wikipedia.org/wiki/CITIC_Limited",
-    "year": "1990"
+    "year": "1990",
+    "hq": "CITIC Tower, Hong Kong Island, Hong Kong"
   },
   "J36.SI": {
     "wiki": "https://en.wikipedia.org/wiki/Jardine_Matheson",
     "year": "1832",
-    "founders": "William Jardine, James Matheson"
+    "founders": "William Jardine, James Matheson",
+    "hq": "48/F Jardine House, Hong Kong"
   },
   "0001.HK": {
     "wiki": "https://en.wikipedia.org/wiki/CK_Hutchison_Holdings",
-    "year": "1950"
+    "year": "1950",
+    "hq": "Cheung Kong Center, Hong Kong Island, Hong Kong"
   },
   "EXO.AS": {
     "wiki": "https://en.wikipedia.org/wiki/Exor_(company)",
     "year": "1927",
-    "founders": "Giovanni Agnelli"
+    "founders": "Giovanni Agnelli",
+    "hq": "Amsterdam, Netherlands"
   },
   "KCHOL.IS": {
     "wiki": "https://en.wikipedia.org/wiki/Ko%C3%A7_Holding",
     "year": "1926",
-    "founders": "Vehbi Koç"
+    "founders": "Vehbi Koç",
+    "hq": "Kuzguncuk, Üsküdar, Istanbul"
   },
   "000880.KS": {
     "wiki": "https://en.wikipedia.org/wiki/Hanwha_Group",
     "year": "1952",
-    "founders": "Kim Chong-hee"
+    "founders": "Kim Chong-hee",
+    "hq": "86, Cheonggyecheon-ro, Jung-gu, Seoul, South Korea"
   },
   "MU": {
     "wiki": "https://en.wikipedia.org/wiki/Micron_Technology",
     "year": "1978",
-    "founders": "Ward Parkinson, Joe Parkinson, Dennis Wilson, Doug Pitman"
+    "founders": "Ward Parkinson, Joe Parkinson, Dennis Wilson, Doug Pitman",
+    "hq": "Boise, Idaho, U.S."
   },
   "000660.KS": {
     "wiki": "https://en.wikipedia.org/wiki/SK_Hynix",
     "year": "1983",
-    "origin": "Began as Hyundai Electronics"
+    "origin": "Began as Hyundai Electronics",
+    "hq": "Icheon, South Korea"
   },
   "688825.SS": {
     "wiki": "https://en.wikipedia.org/wiki/ChangXin_Memory_Technologies",
     "year": "2016",
-    "founders": "Zhu Yiming"
+    "founders": "Zhu Yiming",
+    "hq": "Hefei, Anhui, China"
   },
   "TXN": {
     "wiki": "https://en.wikipedia.org/wiki/Texas_Instruments",
     "year": "1930",
-    "founders": "Cecil H. Green, J. Erik Jonsson, Eugene McDermott, Patrick E. Haggerty"
+    "founders": "Cecil H. Green, J. Erik Jonsson, Eugene McDermott, Patrick E. Haggerty",
+    "hq": "Dallas, Texas, U.S."
   },
   "2454.TW": {
     "wiki": "https://en.wikipedia.org/wiki/MediaTek",
-    "year": "1997"
+    "year": "1997",
+    "hq": "Hsinchu, Taiwan"
   },
   "ARM": {
     "wiki": "https://en.wikipedia.org/wiki/Arm_Holdings",
     "year": "1990",
     "origin": "Joint venture of Acorn Computers, Apple and VLSI Technology",
-    "history": "https://support.arm.com/documentation/den0013/latest/Introduction/History"
+    "history": "https://support.arm.com/documentation/den0013/latest/Introduction/History",
+    "hq": "Cambridge, England, UK"
   },
   "ADI": {
     "wiki": "https://en.wikipedia.org/wiki/Analog_Devices",
     "year": "1965",
-    "founders": "Ray Stata, Matthew Lorber"
+    "founders": "Ray Stata, Matthew Lorber",
+    "hq": "Wilmington, Massachusetts, U.S."
   },
   "MRVL": {
     "wiki": "https://en.wikipedia.org/wiki/Marvell_Technology",
     "year": "1995",
-    "founders": "Sehat Sutardja, Weili Dai, Pantas Sutardja"
+    "founders": "Sehat Sutardja, Weili Dai, Pantas Sutardja",
+    "hq": "Santa Clara, California, U.S."
   },
   "STX": {
     "wiki": "https://en.wikipedia.org/wiki/Seagate_Technology",
@@ -760,37 +890,44 @@
   "WDC": {
     "wiki": "https://en.wikipedia.org/wiki/Western_Digital",
     "year": "1970",
-    "founders": "Alvin B. Phillips"
+    "founders": "Alvin B. Phillips",
+    "hq": "San Jose, California, U.S."
   },
   "AMAT": {
     "wiki": "https://en.wikipedia.org/wiki/Applied_Materials",
     "year": "1967",
-    "founders": "Michael A. McNeilly"
+    "founders": "Michael A. McNeilly",
+    "hq": "Santa Clara, California, U.S."
   },
   "LRCX": {
     "wiki": "https://en.wikipedia.org/wiki/Lam_Research",
     "year": "1980",
-    "founders": "David K. Lam"
+    "founders": "David K. Lam",
+    "hq": "Fremont, California, U.S."
   },
   "KLAC": {
     "wiki": "https://en.wikipedia.org/wiki/KLA_Corporation",
     "year": "1997",
     "origin": "Merger of KLA Instruments and Tencor Instruments",
-    "history": "https://en.wikipedia.org/wiki/KLA_Corporation"
+    "history": "https://en.wikipedia.org/wiki/KLA_Corporation",
+    "hq": "Milpitas, California, United States"
   },
   "6857.T": {
     "wiki": "https://en.wikipedia.org/wiki/Advantest",
-    "year": "1954"
+    "year": "1954",
+    "hq": "Chiyoda, Tokyo, Japan"
   },
   "8035.T": {
     "wiki": "https://en.wikipedia.org/wiki/Tokyo_Electron",
     "year": "1963",
-    "founders": "Tokuo Kub, Toshio Kodaka"
+    "founders": "Tokuo Kub, Toshio Kodaka",
+    "hq": "Akasaka Biz Tower, Minato-ku, Tokyo, Japan"
   },
   "V": {
     "wiki": "https://en.wikipedia.org/wiki/Visa_Inc.",
     "year": "1958",
-    "founders": "Bank of America"
+    "founders": "Bank of America",
+    "hq": "San Francisco, California, U.S."
   },
   "MA": {
     "wiki": "https://en.wikipedia.org/wiki/Mastercard",
@@ -800,48 +937,57 @@
     "wiki": "https://en.wikipedia.org/wiki/American_Express",
     "year": "1850",
     "founders": "Henry Wells, William G. Fargo, John Warren Butterfield",
-    "history": "https://en.wikipedia.org/wiki/American_Express"
+    "history": "https://en.wikipedia.org/wiki/American_Express",
+    "hq": "200 Vesey Street, New York City, U.S."
   },
   "COF": {
     "wiki": "https://en.wikipedia.org/wiki/Capital_One",
     "year": "1994",
-    "founders": "Richard Fairbank, Nigel Morris"
+    "founders": "Richard Fairbank, Nigel Morris",
+    "hq": "Capital One Tower, Tysons, Virginia, U.S."
   },
   "ABBV": {
     "wiki": "https://en.wikipedia.org/wiki/AbbVie",
     "year": "2013",
     "origin": "Separated from Abbott Laboratories",
-    "history": "https://en.wikipedia.org/wiki/AbbVie"
+    "history": "https://en.wikipedia.org/wiki/AbbVie",
+    "hq": "North Chicago, Illinois, United States"
   },
   "MRK": {
     "wiki": "https://en.wikipedia.org/wiki/Merck_%26_Co.",
     "year": "1891",
-    "origin": "Established as the US subsidiary of Merck in Germany"
+    "origin": "Established as the US subsidiary of Merck in Germany",
+    "hq": "Darmstadt, Germany"
   },
   "AMGN": {
     "wiki": "https://en.wikipedia.org/wiki/Amgen",
-    "year": "1980"
+    "year": "1980",
+    "hq": "Thousand Oaks, California, U.S."
   },
   "GILD": {
     "wiki": "https://en.wikipedia.org/wiki/Gilead_Sciences",
     "year": "1987",
-    "founders": "Michael L. Riordan"
+    "founders": "Michael L. Riordan",
+    "hq": "Foster City, California, United States"
   },
   "NVO": {
     "wiki": "https://en.wikipedia.org/wiki/Novo_(company)",
     "year": "1989",
     "origin": "Merger of Novo Industri and Nordisk Gentofte",
-    "history": "https://en.wikipedia.org/wiki/Novo_(company)"
+    "history": "https://en.wikipedia.org/wiki/Novo_(company)",
+    "hq": "Bagsværd, Greater Copenhagen, Denmark"
   },
   "VRTX": {
     "wiki": "https://en.wikipedia.org/wiki/Vertex_Pharmaceuticals",
     "year": "1989",
     "founders": "Joshua Boger, Kevin J. Kinsella",
-    "history": "https://en.wikipedia.org/wiki/Vertex_Pharmaceuticals"
+    "history": "https://en.wikipedia.org/wiki/Vertex_Pharmaceuticals",
+    "hq": "Boston, Massachusetts, U.S."
   },
   "SNY": {
     "wiki": "https://en.wikipedia.org/wiki/Sanofi",
-    "year": "1973"
+    "year": "1973",
+    "hq": "Paris, France"
   },
   "BMY": {
     "wiki": "https://en.wikipedia.org/wiki/Bristol_Myers_Squibb",
@@ -851,35 +997,42 @@
   "REGN": {
     "wiki": "https://en.wikipedia.org/wiki/Regeneron_Pharmaceuticals",
     "year": "1988",
-    "founders": "Leonard Schleifer, George Yancopoulos"
+    "founders": "Leonard Schleifer, George Yancopoulos",
+    "hq": "Tarrytown, New York, U.S."
   },
   "GSK": {
     "wiki": "https://en.wikipedia.org/wiki/GSK_plc",
     "year": "2000",
     "origin": "Merger of Glaxo Wellcome and SmithKline Beecham",
-    "history": "https://en.wikipedia.org/wiki/GSK_plc"
+    "history": "https://en.wikipedia.org/wiki/GSK_plc",
+    "hq": "London, England, UK"
   },
   "BAYN.DE": {
     "wiki": "https://en.wikipedia.org/wiki/Bayer",
     "year": "1863",
-    "founders": "Friedrich Bayer"
+    "founders": "Friedrich Bayer",
+    "hq": "Leverkusen, North Rhine-Westphalia, Germany"
   },
   "601939.SS": {
     "wiki": "https://en.wikipedia.org/wiki/China_Construction_Bank",
-    "year": "1954"
+    "year": "1954",
+    "hq": "Beijing, China"
   },
   "601288.SS": {
     "wiki": "https://en.wikipedia.org/wiki/Agricultural_Bank_of_China",
-    "year": "1951"
+    "year": "1951",
+    "hq": "Beijing, China"
   },
   "601988.SS": {
     "wiki": "https://en.wikipedia.org/wiki/Bank_of_China",
     "year": "1912",
-    "origin": "Formed from the former Da-Qing Bank"
+    "origin": "Formed from the former Da-Qing Bank",
+    "hq": "50 Minthorn Boulevard, Markham, Ontario, Canada"
   },
   "RY": {
     "wiki": "https://en.wikipedia.org/wiki/Royal_Bank_Of_Canada",
-    "year": "1864"
+    "year": "1864",
+    "hq": "Montreal, Quebec, Canada, Toronto, Ontario, Canada"
   },
   "WFC": {
     "wiki": "https://en.wikipedia.org/wiki/Wells_Fargo",
@@ -890,30 +1043,35 @@
     "wiki": "https://en.wikipedia.org/wiki/MUFG",
     "year": "2005",
     "origin": "Merger of Mitsubishi Tokyo Financial Group and UFJ Holdings",
-    "history": "https://en.wikipedia.org/wiki/MUFG"
+    "history": "https://en.wikipedia.org/wiki/MUFG",
+    "hq": "2-7-1 Marunouchi, Chiyoda, Tokyo, Japan"
   },
   "CBA.AX": {
     "wiki": "https://en.wikipedia.org/wiki/Commonwealth_Bank",
     "year": "1911",
     "founders": "Australian government",
-    "history": "https://en.wikipedia.org/wiki/Commonwealth_Bank"
+    "history": "https://en.wikipedia.org/wiki/Commonwealth_Bank",
+    "hq": "Commonwealth Bank Place South, 11 Harbour Street, Sydney, New South Wales, Australia"
   },
   "C": {
     "wiki": "https://en.wikipedia.org/wiki/Citigroup",
     "year": "1998",
     "origin": "Merger of Citicorp and Travelers Group",
-    "history": "https://en.wikipedia.org/wiki/Citigroup"
+    "history": "https://en.wikipedia.org/wiki/Citigroup",
+    "hq": "388 Greenwich Street, New York City, U.S."
   },
   "TD": {
     "wiki": "https://en.wikipedia.org/wiki/Toronto-Dominion_Bank",
     "year": "1955",
     "origin": "Merger of the Bank of Toronto and the Dominion Bank",
-    "history": "https://en.wikipedia.org/wiki/Toronto-Dominion_Bank"
+    "history": "https://en.wikipedia.org/wiki/Toronto-Dominion_Bank",
+    "hq": "Toronto-Dominion Centre, Toronto, Ontario, Canada"
   },
   "3968.HK": {
     "wiki": "https://en.wikipedia.org/wiki/China_Merchants_Bank",
     "year": "1987",
-    "founders": "Yuan Geng"
+    "founders": "Yuan Geng",
+    "hq": "China Merchants Bank Tower, Futian District, Shenzhen, Guangdong, China"
   },
   "SAN": {
     "wiki": "https://en.wikipedia.org/wiki/Banco_Santander",
@@ -921,17 +1079,20 @@
   },
   "SMFG": {
     "wiki": "https://en.wikipedia.org/wiki/Sumitomo_Mitsui_Financial_Group",
-    "year": "2002"
+    "year": "2002",
+    "hq": "1-2, Marunouchi 1-chome, Kanda, Chiyoda, Tokyo, Japan"
   },
   "D05.SI": {
     "wiki": "https://en.wikipedia.org/wiki/DBS_Bank",
     "year": "1968",
     "founders": "Government of Singapore",
-    "history": "https://en.wikipedia.org/wiki/DBS_Bank"
+    "history": "https://en.wikipedia.org/wiki/DBS_Bank",
+    "hq": "Marina Bay Financial Centre, Singapore"
   },
   "IBN": {
     "wiki": "https://en.wikipedia.org/wiki/ICICI_Bank",
-    "year": "2003"
+    "year": "2003",
+    "hq": "One Thomas More Square, London E1W 1YN"
   },
   "UBS": {
     "wiki": "https://en.wikipedia.org/wiki/UBS",
@@ -941,7 +1102,8 @@
   },
   "UCG.MI": {
     "wiki": "https://en.wikipedia.org/wiki/UniCredit",
-    "year": "1998"
+    "year": "1998",
+    "hq": "Unicredit Tower, Milan, Italy"
   },
   "BBVA": {
     "wiki": "https://en.wikipedia.org/wiki/Banco_Bilbao_Vizcaya_Argentaria",
@@ -949,21 +1111,25 @@
   },
   "601328.SS": {
     "wiki": "https://en.wikipedia.org/wiki/Bank_of_Communications",
-    "year": "1908"
+    "year": "1908",
+    "hq": "Shanghai, China"
   },
   "SBIN.NS": {
     "wiki": "https://en.wikipedia.org/wiki/State_Bank_of_India",
-    "year": "1955"
+    "year": "1955",
+    "hq": "State Bank Bhavan, M. C. Road, Nariman Point, Mumbai, India"
   },
   "MFG": {
     "wiki": "https://en.wikipedia.org/wiki/Mizuho_Financial_Group",
-    "year": "2000"
+    "year": "2000",
+    "hq": "Otemachi Tower, Marunouchi, Chiyoda, Tokyo, Japan"
   },
   "ISP.MI": {
     "wiki": "https://en.wikipedia.org/wiki/Intesa_Sanpaolo",
     "year": "2007",
     "origin": "Merger of Banca Intesa and Sanpaolo IMI",
-    "history": "https://en.wikipedia.org/wiki/Intesa_Sanpaolo"
+    "history": "https://en.wikipedia.org/wiki/Intesa_Sanpaolo",
+    "hq": "Grattacielo Intesa Sanpaolo, Turin, Italy, Ca' de Sass, Milan, Italy"
   },
   "BMO": {
     "wiki": "https://en.wikipedia.org/wiki/Bank_of_Montreal",
@@ -971,7 +1137,8 @@
   },
   "601658.SS": {
     "wiki": "https://en.wikipedia.org/wiki/Postal_Savings_Bank_of_China",
-    "year": "2007"
+    "year": "2007",
+    "hq": "No. 3 Financial Street, Xicheng District, Beijing, PRC"
   },
   "GLE.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Soci%C3%A9t%C3%A9_G%C3%A9n%C3%A9rale",
@@ -980,56 +1147,67 @@
   "CSCO": {
     "wiki": "https://en.wikipedia.org/wiki/Cisco",
     "year": "1984",
-    "founders": "Leonard Bosack, Sandy Lerner"
+    "founders": "Leonard Bosack, Sandy Lerner",
+    "hq": "San Jose, California, U.S."
   },
   "PANW": {
     "wiki": "https://en.wikipedia.org/wiki/Palo_Alto_Networks",
     "year": "2005",
-    "founders": "Nir Zuk, Rajiv Batra"
+    "founders": "Nir Zuk, Rajiv Batra",
+    "hq": "Santa Clara, California, U.S."
   },
   "ANET": {
     "wiki": "https://en.wikipedia.org/wiki/Arista_Networks",
     "year": "2008",
-    "founders": "Andy Bechtolsheim, Kenneth Duda, David Cheriton"
+    "founders": "Andy Bechtolsheim, Kenneth Duda, David Cheriton",
+    "hq": "Santa Clara, California, U.S."
   },
   "CRWD": {
     "wiki": "https://en.wikipedia.org/wiki/CrowdStrike",
     "year": "2011",
-    "founders": "George Kurtz, Dmitri Alperovitch, Gregg Marston"
+    "founders": "George Kurtz, Dmitri Alperovitch, Gregg Marston",
+    "hq": "Austin, Texas, United States"
   },
   "FTNT": {
     "wiki": "https://en.wikipedia.org/wiki/Fortinet",
     "year": "2000",
-    "founders": "Ken Xie, Michael Xie"
+    "founders": "Ken Xie, Michael Xie",
+    "hq": "Sunnyvale, California, U.S."
   },
   "NET": {
     "wiki": "https://en.wikipedia.org/wiki/Cloudflare",
     "year": "2009",
-    "founders": "Matthew Prince, Lee Holloway, Michelle Zatlyn"
+    "founders": "Matthew Prince, Lee Holloway, Michelle Zatlyn",
+    "hq": "San Francisco, California, U.S."
   },
   "PLTR": {
     "wiki": "https://en.wikipedia.org/wiki/Palantir",
     "year": "2003",
-    "founders": "Peter Thiel, Stephen Cohen, Alex Karp, Joe Lonsdale, Nathan Gettings"
+    "founders": "Peter Thiel, Stephen Cohen, Alex Karp, Joe Lonsdale, Nathan Gettings",
+    "hq": "Miami, Florida, U.S."
   },
   "SHOP": {
     "wiki": "https://en.wikipedia.org/wiki/Shopify",
     "year": "2006",
-    "founders": "Tobias Lütke, Daniel Weinand, Scott Lake"
+    "founders": "Tobias Lütke, Daniel Weinand, Scott Lake",
+    "hq": "Ottawa, Ontario, Canada"
   },
   "APP": {
     "wiki": "https://en.wikipedia.org/wiki/AppLovin",
     "year": "2012",
-    "founders": "Adam Foroughi, Andrew Karam, John Krystynak"
+    "founders": "Adam Foroughi, Andrew Karam, John Krystynak",
+    "hq": "Stanford Research Park, Palo Alto, California, U.S."
   },
   "ADP": {
     "wiki": "https://en.wikipedia.org/wiki/ADP,_Inc.",
     "year": "1949",
-    "founders": "Henry Taub"
+    "founders": "Henry Taub",
+    "hq": "Roseland, New Jersey, U.S."
   },
   "600519.SS": {
     "wiki": "https://en.wikipedia.org/wiki/Kweichow_Moutai",
-    "year": "1951"
+    "year": "1951",
+    "hq": "Maotai, Renhuai, Guizhou, China"
   },
   "PM": {
     "wiki": "https://en.wikipedia.org/wiki/Philip_Morris_International",
@@ -1038,87 +1216,104 @@
   },
   "BUD": {
     "wiki": "https://en.wikipedia.org/wiki/AB_InBev",
-    "year": "2004"
+    "year": "2004",
+    "hq": "Leuven, Belgium"
   },
   "MO": {
     "wiki": "https://en.wikipedia.org/wiki/Altria",
-    "year": "1985"
+    "year": "1985",
+    "hq": "Reynolds Metals Company International Headquarters, Henrico County, Virginia, U.S."
   },
   "BTI": {
     "wiki": "https://en.wikipedia.org/wiki/British_American_Tobacco",
     "year": "1902",
-    "founders": "James Buchanan Duke"
+    "founders": "James Buchanan Duke",
+    "hq": "London, England, UK"
   },
   "FMX": {
     "wiki": "https://en.wikipedia.org/wiki/FEMSA",
-    "year": "1974"
+    "year": "1974",
+    "hq": "Monterrey, Nuevo León, Mexico"
   },
   "RTX": {
     "wiki": "https://en.wikipedia.org/wiki/RTX_Corporation",
     "year": "2020",
-    "origin": "Merger of Raytheon and United Technologies’ aerospace businesses"
+    "origin": "Merger of Raytheon and United Technologies’ aerospace businesses",
+    "hq": "Arlington, Virginia, U.S."
   },
   "RR.L": {
     "year": "1884"
   },
   "SAF.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Safran",
-    "year": "2005"
+    "year": "2005",
+    "hq": "Paris, France"
   },
   "LMT": {
     "wiki": "https://en.wikipedia.org/wiki/Lockheed_Martin",
     "year": "1995",
     "origin": "Merger of Lockheed and Martin Marietta",
-    "history": "https://en.wikipedia.org/wiki/Lockheed_Martin"
+    "history": "https://en.wikipedia.org/wiki/Lockheed_Martin",
+    "hq": "Bethesda, Maryland, United States"
   },
   "GD": {
     "wiki": "https://en.wikipedia.org/wiki/General_Dynamics",
     "year": "1952",
-    "founders": "John Jay Hopkins"
+    "founders": "John Jay Hopkins",
+    "hq": "Reston, Virginia, United States"
   },
   "MS": {
     "wiki": "https://en.wikipedia.org/wiki/Morgan_Stanley",
     "year": "1935",
-    "founders": "Henry Sturgis Morgan, Harold Stanley"
+    "founders": "Henry Sturgis Morgan, Harold Stanley",
+    "hq": "Morgan Stanley Building, New York City, U.S."
   },
   "GS": {
     "wiki": "https://en.wikipedia.org/wiki/Goldman_Sachs",
     "year": "1869",
-    "founders": "Marcus Goldman"
+    "founders": "Marcus Goldman",
+    "hq": "200 West Street, New York City, U.S."
   },
   "BLK": {
     "wiki": "https://en.wikipedia.org/wiki/BlackRock",
     "year": "1988",
-    "founders": "Robert S. Kapito, Larry Fink, Susan Wagner"
+    "founders": "Robert S. Kapito, Larry Fink, Susan Wagner",
+    "hq": "50 Hudson Yards, New York City, U.S."
   },
   "SCHW": {
     "wiki": "https://en.wikipedia.org/wiki/Charles_Schwab_Corporation",
     "year": "1971",
-    "founders": "Charles R. Schwab"
+    "founders": "Charles R. Schwab",
+    "hq": "Westlake, Texas, U.S."
   },
   "BX": {
     "wiki": "https://en.wikipedia.org/wiki/Blackstone_Inc.",
     "year": "1985",
-    "founders": "Peter Peterson, Stephen Schwarzman"
+    "founders": "Peter Peterson, Stephen Schwarzman",
+    "hq": "345 Park Avenue, New York City, U.S."
   },
   "SPGI": {
     "wiki": "https://en.wikipedia.org/wiki/S%26P_Global",
     "year": "1917",
-    "founders": "James H. McGraw, John A. Hill"
+    "founders": "James H. McGraw, John A. Hill",
+    "hq": "55 Water Street, New York City, New York, U.S."
   },
   "IBKR": {
     "wiki": "https://en.wikipedia.org/wiki/Interactive_Brokers",
     "year": "1978",
-    "founders": "Thomas Peterffy"
+    "founders": "Thomas Peterffy",
+    "hq": "Greenwich, Connecticut, U.S."
   },
   "CME": {
     "wiki": "https://en.wikipedia.org/wiki/CME_Group",
-    "year": "1848"
+    "year": "1848",
+    "hq": "Chicago, Illinois, U.S."
   },
   "ICE": {
     "wiki": "https://en.wikipedia.org/wiki/Intercontinental_Exchange",
     "year": "2000",
-    "founders": "Jeffrey Sprecher"
+    "founders": "Jeffrey Sprecher",
+    "hq": "Atlanta, Georgia, U.S."
   },
   "SNEX": {
     "wiki": "https://en.wikipedia.org/wiki/StoneX_Group_Inc.",
@@ -1128,28 +1323,33 @@
     "wiki": "https://en.wikipedia.org/wiki/Thermo_Fisher_Scientific",
     "year": "2006",
     "origin": "Merger of Thermo Electron and Fisher Scientific",
-    "history": "https://en.wikipedia.org/wiki/Thermo_Fisher_Scientific"
+    "history": "https://en.wikipedia.org/wiki/Thermo_Fisher_Scientific",
+    "hq": "Waltham, Massachusetts, U.S."
   },
   "ABT": {
     "wiki": "https://en.wikipedia.org/wiki/Abbott_Laboratories",
     "year": "1888",
-    "founders": "Wallace Calvin Abbott"
+    "founders": "Wallace Calvin Abbott",
+    "hq": "Abbott Park, Illinois, U.S."
   },
   "DHR": {
     "wiki": "https://en.wikipedia.org/wiki/Danaher_Corporation",
     "year": "1969",
-    "founders": "Steven Rales, Mitchell Rales"
+    "founders": "Steven Rales, Mitchell Rales",
+    "hq": "Washington, D.C., US"
   },
   "ISRG": {
     "wiki": "https://en.wikipedia.org/wiki/Intuitive_Surgical",
     "year": "1995",
     "founders": "Frederic Moll, John Freund, Robert Younge",
-    "history": "https://en.wikipedia.org/wiki/Intuitive_Surgical"
+    "history": "https://en.wikipedia.org/wiki/Intuitive_Surgical",
+    "hq": "Sunnyvale, California, U.S."
   },
   "SYK": {
     "wiki": "https://en.wikipedia.org/wiki/Stryker_Corporation",
     "year": "1941",
-    "founders": "Homer Stryker"
+    "founders": "Homer Stryker",
+    "hq": "Portage, Michigan, US, Newbury, Berkshire, UK"
   },
   "MDT": {
     "wiki": "https://en.wikipedia.org/wiki/Medtronic",
@@ -1171,52 +1371,62 @@
   "AI.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Air_Liquide",
     "year": "1902",
-    "founders": "Paul Delorme"
+    "founders": "Paul Delorme",
+    "hq": "Quai d'Orsay, 7th arrondissement, Paris, France"
   },
   "BAS.DE": {
     "wiki": "https://en.wikipedia.org/wiki/BASF",
     "year": "1865",
-    "founders": "Friedrich Engelhorn"
+    "founders": "Friedrich Engelhorn",
+    "hq": "Ludwigshafen, Germany"
   },
   "MCD": {
     "wiki": "https://en.wikipedia.org/wiki/McDonald's",
     "year": "1940",
-    "founders": "Richard and Maurice McDonald (original restaurant), Ray Kroc (McDonald's Corporation)"
+    "founders": "Richard and Maurice McDonald (original restaurant), Ray Kroc (McDonald's Corporation)",
+    "hq": "Chicago, Illinois, U.S."
   },
   "CPG.L": {
     "wiki": "https://en.wikipedia.org/wiki/Compass_Group",
     "year": "1941",
     "founders": "Jack Bateman",
-    "history": "https://en.wikipedia.org/wiki/Compass_Group"
+    "history": "https://en.wikipedia.org/wiki/Compass_Group",
+    "hq": "Chertsey, England, UK"
   },
   "DRI": {
     "wiki": "https://en.wikipedia.org/wiki/Darden_Restaurants",
     "year": "1995",
-    "founders": "William Darden"
+    "founders": "William Darden",
+    "hq": "Orlando, Florida, U.S."
   },
   "YUMC": {
     "wiki": "https://en.wikipedia.org/wiki/Yum_China",
-    "year": "2016"
+    "year": "2016",
+    "hq": "Shanghai, China"
   },
   "ARMK": {
     "wiki": "https://en.wikipedia.org/wiki/Aramark",
     "year": "1936",
-    "founders": "Davre Davidson, Henry Davidson"
+    "founders": "Davre Davidson, Henry Davidson",
+    "hq": "Philadelphia, Pennsylvania, United States"
   },
   "SW.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Sodexo",
     "year": "1966",
-    "founders": "Pierre Bellon"
+    "founders": "Pierre Bellon",
+    "hq": "Issy-les-Moulineaux, France"
   },
   "ITX.MC": {
     "wiki": "https://en.wikipedia.org/wiki/Inditex",
     "year": "1985",
-    "founders": "Amancio Ortega, Rosalía Mera"
+    "founders": "Amancio Ortega, Rosalía Mera",
+    "hq": "Arteixo, Galicia, Spain"
   },
   "9983.T": {
     "wiki": "https://en.wikipedia.org/wiki/Fast_Retailing",
     "year": "1949",
-    "founders": "Hitoshi Yanai, Tadashi Yanai"
+    "founders": "Hitoshi Yanai, Tadashi Yanai",
+    "hq": "Yamaguchi, Yamaguchi Prefecture, Japan"
   },
   "RMS.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Herm%C3%A8s",
@@ -1226,37 +1436,45 @@
   "CFR.SW": {
     "wiki": "https://en.wikipedia.org/wiki/Richemont",
     "year": "1988",
-    "founders": "Johann Rupert"
+    "founders": "Johann Rupert",
+    "hq": "Bellevue, Switzerland"
   },
   "RELIANCE.NS": {
     "wiki": "https://en.wikipedia.org/wiki/Reliance_Industries",
     "year": "1958",
-    "founders": "Dhirubhai Ambani"
+    "founders": "Dhirubhai Ambani",
+    "hq": "Mumbai, Maharashtra, India"
   },
   "BHP": {
     "wiki": "https://en.wikipedia.org/wiki/BHP",
-    "year": "1885"
+    "year": "1885",
+    "hq": "Melbourne, Victoria, Australia"
   },
   "601088.SS": {
     "wiki": "https://en.wikipedia.org/wiki/China_Shenhua_Energy",
-    "year": "1995"
+    "year": "1995",
+    "hq": "Beijing, China"
   },
   "RIO": {
     "wiki": "https://en.wikipedia.org/wiki/Rio_Tinto_Group",
-    "year": "1873"
+    "year": "1873",
+    "hq": "London, England, Melbourne, Australia"
   },
   "SCCO": {
     "wiki": "https://en.wikipedia.org/wiki/Southern_Copper_Corporation",
-    "year": "1952"
+    "year": "1952",
+    "hq": "Phoenix, Arizona"
   },
   "NEM": {
     "wiki": "https://en.wikipedia.org/wiki/Newmont",
     "year": "1921",
-    "founders": "William Boyce Thompson"
+    "founders": "William Boyce Thompson",
+    "hq": "Denver, Colorado, U.S."
   },
   "601899.SS": {
     "wiki": "https://en.wikipedia.org/wiki/Zijin_Mining",
-    "year": "1986"
+    "year": "1986",
+    "hq": "Shanghang, Longyan, Fujian, People's Republic of China"
   },
   "GLCNF": {
     "wiki": "https://en.wikipedia.org/wiki/Glencore",
@@ -1265,96 +1483,115 @@
   },
   "COALINDIA.NS": {
     "wiki": "https://en.wikipedia.org/wiki/Coal_India",
-    "year": "1975"
+    "year": "1975",
+    "hq": "Kolkata, West Bengal, India"
   },
   "600362.SS": {
     "wiki": "https://en.wikipedia.org/wiki/Jiangxi_Copper",
-    "year": "1979"
+    "year": "1979",
+    "hq": "Nanchang, Jiangxi, China"
   },
   "WELL": {
     "wiki": "https://en.wikipedia.org/wiki/Welltower",
     "year": "1970",
     "founders": "Frederic D. Wolfe, Bruce Thompson",
-    "history": "https://en.wikipedia.org/wiki/Welltower"
+    "history": "https://en.wikipedia.org/wiki/Welltower",
+    "hq": "Toledo, Ohio, U.S."
   },
   "PLD": {
     "wiki": "https://en.wikipedia.org/wiki/Prologis",
     "year": "1983",
-    "founders": "Hamid Moghadam, Doug Abbey, T. Robert Burke"
+    "founders": "Hamid Moghadam, Doug Abbey, T. Robert Burke",
+    "hq": "Pier 1, San Francisco, California, United States"
   },
   "APH": {
     "wiki": "https://en.wikipedia.org/wiki/Amphenol",
     "year": "1932",
-    "founders": "Arthur J Schmitt"
+    "founders": "Arthur J Schmitt",
+    "hq": "Wallingford, Connecticut, United States"
   },
   "002475.SZ": {
     "wiki": "https://en.wikipedia.org/wiki/Luxshare",
     "year": "2004",
-    "founders": "Wang Laichun"
+    "founders": "Wang Laichun",
+    "hq": "Bao'an, Shenzhen, Guangdong, China"
   },
   "5802.T": {
     "wiki": "https://en.wikipedia.org/wiki/Sumitomo_Electric_Industries",
-    "year": "1897"
+    "year": "1897",
+    "hq": "Kitahama, Chūō-ku, Osaka, Japan"
   },
   "GEV": {
     "wiki": "https://en.wikipedia.org/wiki/GE_Vernova",
     "year": "2024",
-    "origin": "Separated from General Electric"
+    "origin": "Separated from General Electric",
+    "hq": "Cambridge, Massachusetts, U.S."
   },
   "DE": {
     "wiki": "https://en.wikipedia.org/wiki/John_Deere",
     "year": "1837",
-    "founders": "John Deere"
+    "founders": "John Deere",
+    "hq": "One John Deere Place, Moline, Illinois, U.S."
   },
   "6501.T": {
     "wiki": "https://en.wikipedia.org/wiki/Hitachi",
     "year": "1910",
-    "founders": "Namihei Odaira"
+    "founders": "Namihei Odaira",
+    "hq": "Marunouchi, Chiyoda-ku, Tokyo, Japan"
   },
   "SU.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Schneider_Electric",
     "year": "1836",
-    "founders": "Eugène Schneider, Adolphe Schneider"
+    "founders": "Eugène Schneider, Adolphe Schneider",
+    "hq": "Rueil-Malmaison, France"
   },
   "ABBN.SW": {
     "wiki": "https://en.wikipedia.org/wiki/ABB",
     "year": "1988",
     "origin": "Merger of ASEA and Brown, Boveri & Cie",
-    "history": "https://en.wikipedia.org/wiki/ABB"
+    "history": "https://en.wikipedia.org/wiki/ABB",
+    "hq": "Zurich, Switzerland"
   },
   "ETN": {
     "wiki": "https://en.wikipedia.org/wiki/Eaton_Corporation",
     "year": "1911",
-    "founders": "Joseph Oriel Eaton II, Viggo Torbensen"
+    "founders": "Joseph Oriel Eaton II, Viggo Torbensen",
+    "hq": "Dublin, Ireland"
   },
   "PH": {
     "wiki": "https://en.wikipedia.org/wiki/Parker_Hannifin",
     "year": "1917",
-    "founders": "Arthur L. Parker"
+    "founders": "Arthur L. Parker",
+    "hq": "Mayfield Heights, Ohio, United States"
   },
   "ENR.F": {
     "wiki": "https://en.wikipedia.org/wiki/Siemens_Energy",
     "year": "2020",
     "origin": "Separated from Siemens",
-    "history": "https://en.wikipedia.org/wiki/Siemens_Energy"
+    "history": "https://en.wikipedia.org/wiki/Siemens_Energy",
+    "hq": "Munich, Germany"
   },
   "6861.T": {
     "wiki": "https://en.wikipedia.org/wiki/Keyence",
     "year": "1974",
     "founders": "Takemitsu Takizaki",
-    "history": "https://en.wikipedia.org/wiki/Keyence"
+    "history": "https://en.wikipedia.org/wiki/Keyence",
+    "hq": "Osaka, Japan"
   },
   "267250.KS": {
     "wiki": "https://en.wikipedia.org/wiki/HD_Hyundai",
-    "year": "1972"
+    "year": "1972",
+    "hq": "477 Bundangsuseo-ro, Bundang-gu, Seongnam-si, Gyeonggi-do, South Korea"
   },
   "UNP": {
     "wiki": "https://en.wikipedia.org/wiki/Union_Pacific_Corporation",
-    "year": "1969"
+    "year": "1969",
+    "hq": "Union Pacific Center, Omaha, Nebraska, United States"
   },
   "6178.T": {
     "wiki": "https://en.wikipedia.org/wiki/Japan_Post_Holdings",
-    "year": "2006"
+    "year": "2006",
+    "hq": "Otemachi PLACE, Ōtemachi, Chiyoda, Tokyo, Japan"
   },
   "NEE": {
     "wiki": "https://en.wikipedia.org/wiki/Nextera",
@@ -1365,51 +1602,61 @@
     "wiki": "https://en.wikipedia.org/wiki/Iberdrola",
     "year": "1992",
     "origin": "Merger of Hidroeléctrica Española and Iberduero",
-    "history": "https://en.wikipedia.org/wiki/Iberdrola"
+    "history": "https://en.wikipedia.org/wiki/Iberdrola",
+    "hq": "Iberdrola Tower, Bilbao, Spain"
   },
   "600900.SS": {
     "wiki": "https://en.wikipedia.org/wiki/China_Yangtze_Power",
-    "year": "2002"
+    "year": "2002",
+    "hq": "Beijing, China"
   },
   "SO": {
     "wiki": "https://en.wikipedia.org/wiki/Southern_Company",
-    "year": "1945"
+    "year": "1945",
+    "hq": "Atlanta, Georgia, U.S."
   },
   "ENEL.MI": {
     "wiki": "https://en.wikipedia.org/wiki/Enel",
     "year": "1962",
-    "founders": "Italian government"
+    "founders": "Italian government",
+    "hq": "Rome, Italy"
   },
   "ENGI.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Engie",
     "year": "2008",
     "origin": "Merger of Gaz de France and Suez",
-    "history": "https://en.wikipedia.org/wiki/Engie"
+    "history": "https://en.wikipedia.org/wiki/Engie",
+    "hq": "La Défense, Courbevoie, France"
   },
   "EOAN.DE": {
     "wiki": "https://en.wikipedia.org/wiki/E.ON",
     "year": "2000",
     "origin": "Merger of VEBA and VIAG",
-    "history": "https://en.wikipedia.org/wiki/E.ON"
+    "history": "https://en.wikipedia.org/wiki/E.ON",
+    "hq": "Essen, Germany"
   },
   "VIE.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Veolia",
-    "year": "1853"
+    "year": "1853",
+    "hq": "Aubervilliers, France"
   },
   "UN0.DE": {
     "wiki": "https://en.wikipedia.org/wiki/Uniper",
     "year": "2016",
     "origin": "Separated from E.ON",
-    "history": "https://en.wikipedia.org/wiki/Uniper"
+    "history": "https://en.wikipedia.org/wiki/Uniper",
+    "hq": "Düsseldorf, Germany"
   },
   "KEP": {
     "wiki": "https://en.wikipedia.org/wiki/Korea_Electric_Power_Corporation",
-    "founders": "Korean government"
+    "founders": "Korean government",
+    "hq": "Naju, South Jeolla, South Korea"
   },
   "COP": {
     "wiki": "https://en.wikipedia.org/wiki/ConocoPhillips",
     "year": "2002",
-    "origin": "Merger of Conoco and Phillips Petroleum"
+    "origin": "Merger of Conoco and Phillips Petroleum",
+    "hq": "Houston Energy Corridor, Houston, Texas, U.S."
   },
   "0883.HK": {
     "wiki": "https://en.wikipedia.org/wiki/CNOOC_Limited",
@@ -1418,59 +1665,72 @@
   "ENB": {
     "wiki": "https://en.wikipedia.org/wiki/Enbridge",
     "year": "1949",
-    "founders": "Imperial Oil"
+    "founders": "Imperial Oil",
+    "hq": "Calgary, Alberta, Canada"
   },
   "600028.SS": {
     "wiki": "https://en.wikipedia.org/wiki/Sinopec",
-    "year": "2000"
+    "year": "2000",
+    "hq": "Chaoyang District, Beijing, China"
   },
   "MPC": {
     "wiki": "https://en.wikipedia.org/wiki/Marathon_Petroleum",
-    "year": "2009"
+    "year": "2009",
+    "hq": "Findlay, Ohio, U.S."
   },
   "VLO": {
     "wiki": "https://en.wikipedia.org/wiki/Valero_Energy",
     "year": "1980",
-    "founders": "William Greehey"
+    "founders": "William Greehey",
+    "hq": "San Antonio, Texas, United States"
   },
   "PSX": {
     "wiki": "https://en.wikipedia.org/wiki/Phillips_66",
     "year": "2012",
-    "origin": "Separated from ConocoPhillips"
+    "origin": "Separated from ConocoPhillips",
+    "hq": "Westchase, Houston, Texas, U.S."
   },
   "EPD": {
     "wiki": "https://en.wikipedia.org/wiki/Enterprise_Products_Partners",
-    "year": "1968"
+    "year": "1968",
+    "hq": "Enterprise Plaza, Houston, Texas, US"
   },
   "E": {
     "wiki": "https://en.wikipedia.org/wiki/Eni",
     "year": "1953",
-    "founders": "Government of Italy, Enrico Mattei, first CEO"
+    "founders": "Government of Italy, Enrico Mattei, first CEO",
+    "hq": "Palazzo ENI, EUR, Rome, Italy"
   },
   "ET": {
     "wiki": "https://en.wikipedia.org/wiki/Energy_Transfer_LP",
     "year": "1996",
-    "founders": "Kelcy Warren, Ray Davis"
+    "founders": "Kelcy Warren, Ray Davis",
+    "hq": "Dallas, Texas, U.S."
   },
   "ROSN.ME": {
     "wiki": "https://en.wikipedia.org/wiki/Rosneft",
-    "year": "1993"
+    "year": "1993",
+    "hq": "Moscow, Russia"
   },
   "PKN.WA": {
     "wiki": "https://en.wikipedia.org/wiki/Orlen",
-    "year": "1999"
+    "year": "1999",
+    "hq": "Płock, Poland"
   },
   "PTT-R.BK": {
     "wiki": "https://en.wikipedia.org/wiki/PTT_Public_Company_Limited",
-    "year": "1978"
+    "year": "1978",
+    "hq": "555 Vibhavadi Rangsit Rd, Chatuchak, Bangkok, Thailand"
   },
   "GAZP.ME": {
     "wiki": "https://en.wikipedia.org/wiki/Gazprom",
-    "year": "1989"
+    "year": "1989",
+    "hq": "Lakhta Center, Saint Petersburg, Russia"
   },
   "ONGC.NS": {
     "wiki": "https://en.wikipedia.org/wiki/Oil_and_Natural_Gas_Corporation",
-    "year": "1956"
+    "year": "1956",
+    "hq": "Deendayal Urja Bhawan, 5A-5B Nelson Mandela Road, Vasant Kunj, Delhi, India"
   },
   "REP.MC": {
     "wiki": "https://en.wikipedia.org/wiki/Repsol",
@@ -1479,83 +1739,100 @@
   },
   "5020.T": {
     "wiki": "https://en.wikipedia.org/wiki/ENEOS_Holdings",
-    "year": "2010"
+    "year": "2010",
+    "hq": "Ōtemachi, Chiyoda, Tokyo, Japan"
   },
   "PAA": {
     "wiki": "https://en.wikipedia.org/wiki/Plains_All_American_Pipeline",
-    "year": "1981"
+    "year": "1981",
+    "hq": "Houston, Texas, United States"
   },
   "BPCL.NS": {
     "wiki": "https://en.wikipedia.org/wiki/Bharat_Petroleum",
-    "year": "1976"
+    "year": "1976",
+    "hq": "Mumbai, Maharashtra, India"
   },
   "5019.T": {
     "wiki": "https://en.wikipedia.org/wiki/Idemitsu_Kosan",
     "year": "1911",
-    "founders": "Sazō Idemitsu"
+    "founders": "Sazō Idemitsu",
+    "hq": "Otemachi One Tower, Chiyoda, Tokyo, Japan"
   },
   "T": {
     "wiki": "https://en.wikipedia.org/wiki/AT%26T",
     "year": "1983",
-    "founders": "AT&T Corporation, Federal Communications Commission"
+    "founders": "AT&T Corporation, Federal Communications Commission",
+    "hq": "Whitacre Tower, Dallas, Texas"
   },
   "9432.T": {
     "wiki": "https://en.wikipedia.org/wiki/NTT_Inc.",
     "year": "1985",
-    "founders": "Government of Japan"
+    "founders": "Government of Japan",
+    "hq": "Ōtemachi, Chiyoda, Tokyo, Japan"
   },
   "0728.HK": {
     "wiki": "https://en.wikipedia.org/wiki/China_Telecom",
     "year": "2002",
-    "founders": "China Telecommunications Corporation"
+    "founders": "China Telecommunications Corporation",
+    "hq": "Beijing, China, Shanghai, China"
   },
   "ORA.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Orange_S.A.",
     "year": "1988",
-    "founders": "Ministry of Culture"
+    "founders": "Ministry of Culture",
+    "hq": "Issy-les-Moulineaux, Île-de-France, France"
   },
   "CHTR": {
     "wiki": "https://en.wikipedia.org/wiki/Charter_Communications",
     "year": "1993",
-    "founders": "Barry Babcock, Jerald Kent, Howard Wood"
+    "founders": "Barry Babcock, Jerald Kent, Howard Wood",
+    "hq": "Stamford, Connecticut, U.S."
   },
   "0762.HK": {
     "wiki": "https://en.wikipedia.org/wiki/China_Unicom",
     "year": "1994",
-    "founders": "Ministry of Railways, Ministry of Electronics Industry, Ministry of Electric Power Industry, Ministry of Post and Telecommunications"
+    "founders": "Ministry of Railways, Ministry of Electronics Industry, Ministry of Electric Power Industry, Ministry of Post and Telecommunications",
+    "hq": "Xicheng, Beijing, China"
   },
   "601628.SS": {
     "wiki": "https://en.wikipedia.org/wiki/China_Life_Insurance_Company",
-    "year": "1949"
+    "year": "1949",
+    "hq": "Beijing, China"
   },
   "601318.SS": {
     "wiki": "https://en.wikipedia.org/wiki/Ping_An_Insurance",
     "year": "1988",
-    "founders": "Ma Mingzhe"
+    "founders": "Ma Mingzhe",
+    "hq": "Shenzhen, China"
   },
   "CB": {
     "wiki": "https://en.wikipedia.org/wiki/Chubb_Limited",
     "year": "1985",
-    "founders": "Thomas Caldecot Chubb"
+    "founders": "Thomas Caldecot Chubb",
+    "hq": "Zürich, Switzerland"
   },
   "PGR": {
     "wiki": "https://en.wikipedia.org/wiki/Progressive_Corporation",
     "year": "1937",
     "founders": "Jack Green, Joseph M. Lewis",
-    "history": "https://en.wikipedia.org/wiki/Progressive_Corporation"
+    "history": "https://en.wikipedia.org/wiki/Progressive_Corporation",
+    "hq": "Mayfield, Ohio, U.S."
   },
   "ZURN.SW": {
     "wiki": "https://en.wikipedia.org/wiki/Zurich_Insurance_Group",
-    "year": "1872"
+    "year": "1872",
+    "hq": "Zürich, Switzerland"
   },
   "CS.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Axa",
     "year": "1817",
-    "founders": "Jacques-Théodore Le Carpentier"
+    "founders": "Jacques-Théodore Le Carpentier",
+    "hq": "Hôtel de La Vaupalière, 25 Avenue Matignon, Paris, France"
   },
   "8766.T": {
     "wiki": "https://en.wikipedia.org/wiki/Tokio_Marine",
-    "year": "2002"
+    "year": "2002",
+    "hq": "Ōtemachi, Chiyoda, Tokyo, Japan"
   },
   "MRSH": {
     "wiki": "https://en.wikipedia.org/wiki/Marsh_McLennan",
@@ -1567,70 +1844,85 @@
     "wiki": "https://en.wikipedia.org/wiki/Munich_Re",
     "year": "1880",
     "founders": "Carl von Thieme, Wilhelm von Finck, Theodor von Cramer-Klett",
-    "history": "https://en.wikipedia.org/wiki/Munich_Re"
+    "history": "https://en.wikipedia.org/wiki/Munich_Re",
+    "hq": "Munich, Germany"
   },
   "G.MI": {
     "wiki": "https://en.wikipedia.org/wiki/Assicurazioni_Generali",
-    "year": "1831"
+    "year": "1831",
+    "hq": "Trieste, Italy"
   },
   "ALL": {
     "wiki": "https://en.wikipedia.org/wiki/Allstate",
-    "year": "1931"
+    "year": "1931",
+    "hq": "Northbrook, Illinois, U.S."
   },
   "MET": {
     "wiki": "https://en.wikipedia.org/wiki/MetLife",
-    "year": "1868"
+    "year": "1868",
+    "hq": "MetLife Building, New York City, U.S."
   },
   "601319.SS": {
     "wiki": "https://en.wikipedia.org/wiki/People%27s_Insurance_Company_of_China",
     "year": "1949",
-    "founders": "Chinese Government"
+    "founders": "Chinese Government",
+    "hq": "China People's Insurance Building, Beijing, China"
   },
   "601601.SS": {
     "wiki": "https://en.wikipedia.org/wiki/China_Pacific_Insurance_Company",
-    "year": "1991"
+    "year": "1991",
+    "hq": "Shanghai, China"
   },
   "8725.T": {
     "wiki": "https://en.wikipedia.org/wiki/MS%26AD_Insurance_Group",
-    "year": "2008"
+    "year": "2008",
+    "hq": "Tokyo, Japan"
   },
   "8750.T": {
     "wiki": "https://en.wikipedia.org/wiki/Dai-ichi_Life",
     "year": "1902",
-    "founders": "Tsuneta Yano"
+    "founders": "Tsuneta Yano",
+    "hq": "Dai-ichi Life Hibiya First, Yurakucho, Chiyoda, Tokyo, Japan"
   },
   "TLX.DE": {
     "wiki": "https://en.wikipedia.org/wiki/Talanx",
-    "year": "1996"
+    "year": "1996",
+    "hq": "Hanover, Germany"
   },
   "PRU": {
     "wiki": "https://en.wikipedia.org/wiki/Prudential_Financial",
     "year": "1875",
-    "founders": "John F. Dryden"
+    "founders": "John F. Dryden",
+    "hq": "Prudential Plaza, Newark, New Jersey, U.S."
   },
   "LICI.NS": {
     "wiki": "https://en.wikipedia.org/wiki/Life_Insurance_Corporation_of_India",
-    "year": "1956"
+    "year": "1956",
+    "hq": "Mumbai, Maharashtra, India"
   },
   "TJX": {
     "wiki": "https://en.wikipedia.org/wiki/TJX",
     "year": "1987",
-    "founders": "Bernard Cammarata"
+    "founders": "Bernard Cammarata",
+    "hq": "Framingham, Massachusetts, United States"
   },
   "LOW": {
     "wiki": "https://en.wikipedia.org/wiki/Lowe's",
     "year": "1921",
-    "founders": "Lucius Smith Lowe"
+    "founders": "Lucius Smith Lowe",
+    "hq": "Mooresville, North Carolina, U.S."
   },
   "L.TO": {
     "wiki": "https://en.wikipedia.org/wiki/Loblaw_Companies",
     "year": "1919",
-    "founders": "Theodore Pringle Loblaw, J. Milton Cork"
+    "founders": "Theodore Pringle Loblaw, J. Milton Cork",
+    "hq": "Brampton, Ontario, Canada"
   },
   "ATD.TO": {
     "wiki": "https://en.wikipedia.org/wiki/Couche-Tard",
     "year": "1980",
-    "founders": "Alain Bouchard, Jacques D'Amours, Richard Fortin, Réal Plourde"
+    "founders": "Alain Bouchard, Jacques D'Amours, Richard Fortin, Réal Plourde",
+    "hq": "Laval, Quebec, Canada"
   },
   "KR": {
     "wiki": "https://en.wikipedia.org/wiki/Kroger",
@@ -1641,70 +1933,84 @@
     "wiki": "https://en.wikipedia.org/wiki/Ahold_Delhaize",
     "year": "2016",
     "origin": "Merger of Ahold and Delhaize Group",
-    "history": "https://en.wikipedia.org/wiki/Ahold_Delhaize"
+    "history": "https://en.wikipedia.org/wiki/Ahold_Delhaize",
+    "hq": "Zaandam, Netherlands"
   },
   "3382.T": {
     "wiki": "https://en.wikipedia.org/wiki/Seven_%26_I_Holdings",
-    "year": "2005"
+    "year": "2005",
+    "hq": "8-8 Nibanchō, Chiyoda, Tokyo, Japan"
   },
   "8267.T": {
     "wiki": "https://en.wikipedia.org/wiki/Aeon_(company)",
-    "year": "1926"
+    "year": "1926",
+    "hq": "Aeon's headquarters in Mihama-ku, Chiba, Chiba Prefecture, Japan"
   },
   "CA.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Carrefour",
     "year": "1958",
-    "founders": "Marcel Fournier, Denis Defforey, Jacques Defforey"
+    "founders": "Marcel Fournier, Denis Defforey, Jacques Defforey",
+    "hq": "Massy, France"
   },
   "ACI": {
     "wiki": "https://en.wikipedia.org/wiki/Albertsons",
     "year": "1939",
-    "founders": "Joe Albertson"
+    "founders": "Joe Albertson",
+    "hq": "250 Parkcenter Boulevard, Boise, Idaho, U.S."
   },
   "300750.SZ": {
     "wiki": "https://en.wikipedia.org/wiki/CATL",
     "year": "2011",
-    "founders": "Robin Zeng"
+    "founders": "Robin Zeng",
+    "hq": "Ningde, Fujian, China"
   },
   "ACN": {
     "wiki": "https://en.wikipedia.org/wiki/Accenture",
-    "year": "1989"
+    "year": "1989",
+    "hq": "Dublin, Ireland"
   },
   "6098.T": {
     "wiki": "https://en.wikipedia.org/wiki/Recruit_(company)",
     "year": "1960",
     "founders": "Hiromasa Ezoe",
-    "history": "https://en.wikipedia.org/wiki/Recruit_(company)"
+    "history": "https://en.wikipedia.org/wiki/Recruit_(company)",
+    "hq": "Tokyo, Japan"
   },
   "HCLTECH.NS": {
     "wiki": "https://en.wikipedia.org/wiki/HCL_Technologies",
     "year": "1991",
-    "founders": "Shiv Nadar"
+    "founders": "Shiv Nadar",
+    "hq": "Noida, Uttar Pradesh, India"
   },
   "CTSH": {
     "wiki": "https://en.wikipedia.org/wiki/Cognizant",
     "year": "1994",
-    "founders": "Kumar Mahadeva"
+    "founders": "Kumar Mahadeva",
+    "hq": "Teaneck, New Jersey, U.S."
   },
   "CAP.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Capgemini",
     "year": "1967",
-    "founders": "Serge Kampf"
+    "founders": "Serge Kampf",
+    "hq": "Paris, France"
   },
   "WIT": {
     "wiki": "https://en.wikipedia.org/wiki/Wipro",
     "year": "1945",
-    "founders": "MH Hasham Premji"
+    "founders": "MH Hasham Premji",
+    "hq": "Bengaluru, Karnataka, India"
   },
   "SECU-B.ST": {
     "wiki": "https://en.wikipedia.org/wiki/Securitas_AB",
     "year": "1934",
     "founders": "Erik Philip-Sörensen",
-    "history": "https://en.wikipedia.org/wiki/Securitas_AB"
+    "history": "https://en.wikipedia.org/wiki/Securitas_AB",
+    "hq": "Stockholm, Sweden"
   },
   "ISS.CO": {
     "wiki": "https://en.wikipedia.org/wiki/ISS_A%2FS",
-    "year": "1901"
+    "year": "1901",
+    "hq": "Copenhagen, Denmark"
   },
   "TEP.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Teleperformance",
@@ -1713,7 +2019,8 @@
   },
   "CNXC": {
     "wiki": "https://en.wikipedia.org/wiki/Concentrix",
-    "year": "2004"
+    "year": "2004",
+    "hq": "Newark, California, U.S."
   },
   "SPOT": {
     "year": "2006",
@@ -1723,12 +2030,14 @@
   "PDD": {
     "wiki": "https://en.wikipedia.org/wiki/PDD_Holdings",
     "year": "2015",
-    "founders": "Colin Huang Zheng"
+    "founders": "Colin Huang Zheng",
+    "hq": "Shanghai, China"
   },
   "3690.HK": {
     "wiki": "https://en.wikipedia.org/wiki/Meituan",
     "year": "2010",
-    "founders": "Wang Xing"
+    "founders": "Wang Xing",
+    "hq": "Beijing, China"
   },
   "UBER": {
     "wiki": "https://en.wikipedia.org/wiki/Uber",
@@ -1737,7 +2046,8 @@
   },
   "8058.T": {
     "wiki": "https://en.wikipedia.org/wiki/Mitsubishi_Corporation",
-    "year": "1918"
+    "year": "1918",
+    "hq": "Chiyoda, Tokyo, Japan"
   },
   "8001.T": {
     "year": "1858",
@@ -1751,7 +2061,8 @@
   },
   "8002.T": {
     "year": "1858",
-    "wiki": "https://en.wikipedia.org/wiki/Marubeni"
+    "wiki": "https://en.wikipedia.org/wiki/Marubeni",
+    "hq": "The Marubeni Building, 4-2, Otemachi 1-chome, Chiyoda, Tokyo, Japan"
   },
   "8015.T": {
     "year": "1948",
@@ -1760,38 +2071,45 @@
   "BKNG": {
     "year": "1996",
     "wiki": "https://en.wikipedia.org/wiki/Booking_Holdings",
-    "founders": "Jay S. Walker"
+    "founders": "Jay S. Walker",
+    "hq": "Norwalk, Connecticut, U.S."
   },
   "ABNB": {
     "wiki": "https://en.wikipedia.org/wiki/Airbnb",
     "year": "2008",
-    "founders": "Brian Chesky, Joe Gebbia, Nathan Blecharczyk"
+    "founders": "Brian Chesky, Joe Gebbia, Nathan Blecharczyk",
+    "hq": "San Francisco, California, U.S."
   },
   "MAR": {
     "wiki": "https://en.wikipedia.org/wiki/Marriott_International",
     "year": "1927",
     "founders": "J. Willard Marriott, Alice S. Marriott",
-    "history": "https://www.marriott.com/en-gb/culture-and-values/marriott-family-history.mi"
+    "history": "https://www.marriott.com/en-gb/culture-and-values/marriott-family-history.mi",
+    "hq": "Bethesda, Maryland, U.S."
   },
   "H": {
     "year": "1957",
     "wiki": "https://en.wikipedia.org/wiki/Hyatt",
-    "founders": "Hyatt Robert von Dehn, Jack D. Crouch, Jay Pritzker"
+    "founders": "Hyatt Robert von Dehn, Jack D. Crouch, Jay Pritzker",
+    "hq": "150 North Riverside, Chicago, Illinois, U.S."
   },
   "AC.PA": {
     "year": "1967",
     "wiki": "https://en.wikipedia.org/wiki/Accor",
-    "founders": "Gérard Pelisson, Paul Dubrule"
+    "founders": "Gérard Pelisson, Paul Dubrule",
+    "hq": "Tour Sequana, Issy-les-Moulineaux, France"
   },
   "000333.SZ": {
     "year": "1968",
     "wiki": "https://en.wikipedia.org/wiki/Midea_Group",
-    "founders": "He Xiangjian"
+    "founders": "He Xiangjian",
+    "hq": "Beijiao, Shunde District, Foshan city, Guangdong province, China"
   },
   "XIACF": {
     "wiki": "https://en.wikipedia.org/wiki/Xiaomi",
     "year": "2010",
-    "founders": "Lei Jun, Lin Bin"
+    "founders": "Lei Jun, Lin Bin",
+    "hq": "Beijing, China"
   },
   "6752.T": {
     "year": "1918",
@@ -1801,28 +2119,33 @@
   "066570.KS": {
     "year": "1958",
     "wiki": "https://en.wikipedia.org/wiki/LG_Electronics",
-    "founders": "Koo In-hwoi (The original GoldStar)"
+    "founders": "Koo In-hwoi (The original GoldStar)",
+    "hq": "LG Twin Tower 128, Yeouido-dong, Yeongdeungpo District, Seoul, South Korea"
   },
   "HCA": {
     "year": "1968",
     "wiki": "https://en.wikipedia.org/wiki/HCA_Healthcare",
-    "founders": "Thomas F. Frist Sr., Thomas F. Frist Jr., Jack C. Massey"
+    "founders": "Thomas F. Frist Sr., Thomas F. Frist Jr., Jack C. Massey",
+    "hq": "Nashville, Tennessee, U.S."
   },
   "ELV": {
     "year": "2004",
     "wiki": "https://en.wikipedia.org/wiki/Elevance_Health",
     "origin": "Merger of Anthem and WellPoint Health Networks",
-    "history": "https://en.wikipedia.org/wiki/Elevance_Health"
+    "history": "https://en.wikipedia.org/wiki/Elevance_Health",
+    "hq": "Indianapolis, Indiana, U.S."
   },
   "HUM": {
     "year": "1961",
     "wiki": "https://en.wikipedia.org/wiki/Humana",
-    "founders": "David A. Jones Sr., Wendell Cherry"
+    "founders": "David A. Jones Sr., Wendell Cherry",
+    "hq": "Louisville, Kentucky, U.S."
   },
   "CNC": {
     "wiki": "https://en.wikipedia.org/wiki/Centene_Corporation",
     "year": "1984",
-    "founders": "Elizabeth \"Betty\" Brinn"
+    "founders": "Elizabeth \"Betty\" Brinn",
+    "hq": "Clayton, Missouri, U.S."
   },
   "DG.PA": {
     "year": "1899",
@@ -1831,98 +2154,119 @@
   },
   "601668.SS": {
     "wiki": "https://en.wikipedia.org/wiki/China_State_Construction_Engineering_Corporation",
-    "year": "1957"
+    "year": "1957",
+    "hq": "Beijing, China"
   },
   "ACS.MC": {
     "wiki": "https://en.wikipedia.org/wiki/Grupo_ACS",
-    "year": "1997"
+    "year": "1997",
+    "hq": "Avenida de Pío XII 102, Madrid, Spain"
   },
   "EN.PA": {
     "year": "1952",
     "wiki": "https://en.wikipedia.org/wiki/Bouygues",
-    "founders": "Francis Bouygues"
+    "founders": "Francis Bouygues",
+    "hq": "8th arrondissement, Paris, France"
   },
   "601800.SS": {
     "wiki": "https://en.wikipedia.org/wiki/China_Communications_Construction",
-    "year": "2005"
+    "year": "2005",
+    "hq": "85 De Sheng Men Wai Street, Xicheng District, Beijing, China"
   },
   "601186.SS": {
     "year": "1948",
-    "wiki": "https://en.wikipedia.org/wiki/China_Railway_Construction_Corporation"
+    "wiki": "https://en.wikipedia.org/wiki/China_Railway_Construction_Corporation",
+    "hq": "Beijing, China"
   },
   "601669.SS": {
     "wiki": "https://en.wikipedia.org/wiki/Power_Construction_Corporation_of_China",
-    "year": "2009"
+    "year": "2009",
+    "hq": "Haidian, Beijing, China"
   },
   "0390.HK": {
     "wiki": "https://en.wikipedia.org/wiki/China_Railway_Group_Limited",
-    "year": "2007"
+    "year": "2007",
+    "hq": "Beijing, China"
   },
   "COR": {
     "wiki": "https://en.wikipedia.org/wiki/Cencora",
     "year": "2001",
     "origin": "Merger of AmeriSource Health and Bergen Brunswig",
-    "history": "https://en.wikipedia.org/wiki/Cencora"
+    "history": "https://en.wikipedia.org/wiki/Cencora",
+    "hq": "Conshohocken, Pennsylvania, U.S."
   },
   "CAH": {
     "wiki": "https://en.wikipedia.org/wiki/Cardinal_Health",
     "year": "1971",
-    "founders": "Robert D. Walter"
+    "founders": "Robert D. Walter",
+    "hq": "Dublin, Ohio, U.S."
   },
   "1099.HK": {
     "year": "1998",
-    "wiki": "https://en.wikipedia.org/wiki/Sinopharm_(company)"
+    "wiki": "https://en.wikipedia.org/wiki/Sinopharm_(company)",
+    "hq": "20 Zhichun Road, Haidian District, Beijing, China"
   },
   "DAL": {
     "wiki": "https://en.wikipedia.org/wiki/Delta_Air_Lines",
     "year": "1925",
-    "founders": "C.E. Woolman"
+    "founders": "C.E. Woolman",
+    "hq": "Atlanta, Georgia, United States"
   },
   "UAL": {
     "wiki": "https://en.wikipedia.org/wiki/United_Airlines",
     "year": "1931",
-    "founders": "William E. Boeing"
+    "founders": "William E. Boeing",
+    "hq": "Willis Tower, Chicago, Illinois, United States"
   },
   "AAL": {
     "wiki": "https://en.wikipedia.org/wiki/American_Airlines",
-    "year": "1930"
+    "year": "1930",
+    "hq": "Fort Worth, Texas, U.S."
   },
   "M&M.NS": {
     "year": "1945",
     "wiki": "https://en.wikipedia.org/wiki/Mahindra_Group",
-    "founders": "Jagdish Chandra Mahindra, Kailash Chandra Mahindra"
+    "founders": "Jagdish Chandra Mahindra, Kailash Chandra Mahindra",
+    "hq": "Mumbai, Maharashtra, India"
   },
   "DTG.F": {
     "wiki": "https://en.wikipedia.org/wiki/Daimler_Truck",
-    "year": "2019"
+    "year": "2019",
+    "hq": "Leinfelden-Echterdingen, Germany"
   },
   "000270.KS": {
     "wiki": "https://en.wikipedia.org/wiki/Kia",
-    "year": "1944"
+    "year": "1944",
+    "hq": "Seoul, South Korea"
   },
   "600104.SS": {
     "wiki": "https://en.wikipedia.org/wiki/SAIC_Motor",
-    "year": "1955"
+    "year": "1955",
+    "hq": "Anting, Shanghai, China"
   },
   "STLA": {
     "wiki": "https://en.wikipedia.org/wiki/Stellantis",
     "year": "2021",
     "origin": "Merger of PSA Group and Fiat Chrysler Automobiles",
-    "history": "https://en.wikipedia.org/wiki/Stellantis"
+    "history": "https://en.wikipedia.org/wiki/Stellantis",
+    "hq": "Hoofddorp, North Holland, Netherlands"
   },
   "RNO.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Renault",
     "year": "1899",
-    "founders": "Louis Renault, Marcel Renault, Fernand Renault"
+    "founders": "Louis Renault, Marcel Renault, Fernand Renault",
+    "hq": "Boulogne-Billancourt, Île-de-France, France"
   },
   "7201.T": {
     "wiki": "https://en.wikipedia.org/wiki/Nissan",
     "year": "1933",
-    "origin": "Established as Jidosha Seizo, renamed Nissan Motor in 1934"
+    "origin": "Established as Jidosha Seizo, renamed Nissan Motor in 1934",
+    "hq": "Nishi-ku, Yokohama, Kanagawa Prefecture, Japan"
   },
   "MT": {
     "wiki": "https://en.wikipedia.org/wiki/ArcelorMittal",
-    "year": "2007"
+    "year": "2007",
+    "hq": "Luxembourg City, Luxembourg"
   },
   "SGO.PA": {
     "wiki": "https://en.wikipedia.org/wiki/Saint-Gobain",
@@ -1931,32 +2275,38 @@
   "5401.T": {
     "wiki": "https://en.wikipedia.org/wiki/Nippon_Steel",
     "year": "1970",
-    "founders": "Yoshihiro Inayama, Shigeo Nagano"
+    "founders": "Yoshihiro Inayama, Shigeo Nagano",
+    "hq": "Marunouchi, Chiyoda, Tokyo, Japan"
   },
   "JBS": {
     "wiki": "https://en.wikipedia.org/wiki/JBS_S.A.",
     "year": "1953",
-    "founders": "José Batista Sobrinho"
+    "founders": "José Batista Sobrinho",
+    "hq": "São Paulo, Brazil, Amsterdam, Netherlands"
   },
   "SYY": {
     "wiki": "https://en.wikipedia.org/wiki/Sysco",
     "year": "1969",
-    "founders": "Herbert Irving, John F. Baugh, Harry Rosenthal"
+    "founders": "Herbert Irving, John F. Baugh, Harry Rosenthal",
+    "hq": "Houston, Texas, U.S."
   },
   "ADM": {
     "wiki": "https://en.wikipedia.org/wiki/Archer_Daniels_Midland",
     "year": "1902",
-    "founders": "George A. Archer, John W. Daniels"
+    "founders": "George A. Archer, John W. Daniels",
+    "hq": "77 West Wacker Drive, Chicago, Illinois, U.S."
   },
   "TSN": {
     "wiki": "https://en.wikipedia.org/wiki/Tyson_Foods",
     "year": "1935",
-    "founders": "John W. Tyson"
+    "founders": "John W. Tyson",
+    "hq": "Springdale, Arkansas, U.S."
   },
   "PFGC": {
     "wiki": "https://en.wikipedia.org/wiki/Performance_Food_Group",
     "year": "1885",
-    "founders": "Robert Sledd"
+    "founders": "Robert Sledd",
+    "hq": "Richmond, Virginia, U.S."
   },
   "BG": {
     "wiki": "https://en.wikipedia.org/wiki/Bunge_Global",
@@ -1977,24 +2327,28 @@
     "wiki": "https://en.wikipedia.org/wiki/HP_Inc.",
     "year": "2015",
     "origin": "Separated from Hewlett-Packard",
-    "history": "https://en.wikipedia.org/wiki/HP_Inc."
+    "history": "https://en.wikipedia.org/wiki/HP_Inc.",
+    "hq": "Stanford Research Park, Palo Alto, California, U.S."
   },
   "SNX": {
     "wiki": "https://en.wikipedia.org/wiki/TD_Synnex",
     "year": "2021",
     "origin": "Merger of Synnex and Tech Data",
-    "history": "https://en.wikipedia.org/wiki/TD_Synnex"
+    "history": "https://en.wikipedia.org/wiki/TD_Synnex",
+    "hq": "Clearwater, Florida & Fremont, California, U.S."
   },
   "SMCI": {
     "wiki": "https://en.wikipedia.org/wiki/Supermicro",
     "year": "1993",
-    "founders": "Charles Liang, Sara Liu, Wally Liaw"
+    "founders": "Charles Liang, Sara Liu, Wally Liaw",
+    "hq": "San Jose, California, U.S."
   },
   "INGM": {
     "wiki": "https://en.wikipedia.org/wiki/Ingram_Micro",
     "year": "1979",
     "founders": "Geza Czige, Lorraine Mecca",
-    "history": "https://en.wikipedia.org/wiki/Ingram_Micro"
+    "history": "https://en.wikipedia.org/wiki/Ingram_Micro",
+    "hq": "Irvine, California, U.S."
   },
   "OPENAI": {
     "wiki": "https://en.wikipedia.org/wiki/OpenAI",
@@ -2005,12 +2359,14 @@
   "DEEPSEEK": {
     "wiki": "https://en.wikipedia.org/wiki/DeepSeek",
     "year": "2023",
-    "founders": "Liang Wenfeng"
+    "founders": "Liang Wenfeng",
+    "hq": "Hangzhou, Zhejiang, China"
   },
   "MISTRAL": {
     "wiki": "https://en.wikipedia.org/wiki/Mistral_AI",
     "year": "2023",
-    "founders": "Arthur Mensch, Guillaume Lample, Timothée Lacroix"
+    "founders": "Arthur Mensch, Guillaume Lample, Timothée Lacroix",
+    "hq": "Paris, France"
   },
   "ELEVEN": {
     "wiki": "https://en.wikipedia.org/wiki/ElevenLabs",
@@ -2020,7 +2376,8 @@
   "PERPLEXITY": {
     "wiki": "https://en.wikipedia.org/wiki/Perplexity_AI",
     "year": "2022",
-    "founders": "Aravind Srinivas, Denis Yarats, Johnny Ho, Andy Konwinski"
+    "founders": "Aravind Srinivas, Denis Yarats, Johnny Ho, Andy Konwinski",
+    "hq": "San Francisco, California, U.S."
   },
   "BYTEDANCE": {
     "wiki": "https://en.wikipedia.org/wiki/ByteDance",
@@ -2035,32 +2392,38 @@
   "REVOLUT": {
     "wiki": "https://en.wikipedia.org/wiki/Revolut",
     "year": "2015",
-    "founders": "Nik Storonsky, Vlad Yatsenko"
+    "founders": "Nik Storonsky, Vlad Yatsenko",
+    "hq": "London, England, UK"
   },
   "DATABRICKS": {
     "wiki": "https://en.wikipedia.org/wiki/Databricks",
     "year": "2013",
-    "founders": "Ali Ghodsi, Andy Konwinski, Ion Stoica, Patrick Wendell, Reynold Xin, Matei Zaharia, Arsalan Tavakoli"
+    "founders": "Ali Ghodsi, Andy Konwinski, Ion Stoica, Patrick Wendell, Reynold Xin, Matei Zaharia, Arsalan Tavakoli",
+    "hq": "San Francisco, California, United States"
   },
   "RAMP": {
     "wiki": "https://en.wikipedia.org/wiki/Ramp_(company)",
     "year": "2019",
-    "founders": "Eric Glyman (CEO), Karim Atiyeh (CTO), Gene Lee"
+    "founders": "Eric Glyman (CEO), Karim Atiyeh (CTO), Gene Lee",
+    "hq": "New York City, United States"
   },
   "CANVA": {
     "wiki": "https://en.wikipedia.org/wiki/Canva",
     "year": "2013",
-    "founders": "Melanie Perkins, Cliff Obrecht, Cameron Adams"
+    "founders": "Melanie Perkins, Cliff Obrecht, Cameron Adams",
+    "hq": "Sydney, Australia"
   },
   "RIPPLING": {
     "wiki": "https://en.wikipedia.org/wiki/Rippling_(company)",
     "year": "2017",
-    "founders": "Prasanna Sankar, Parker Conrad"
+    "founders": "Prasanna Sankar, Parker Conrad",
+    "hq": "San Francisco, California, United States"
   },
   "BLUEORIGIN": {
     "wiki": "https://en.wikipedia.org/wiki/Blue_Origin",
     "year": "2000",
-    "founders": "Jeff Bezos"
+    "founders": "Jeff Bezos",
+    "hq": "Kent, Washington, United States"
   },
   "DEEL": {
     "wiki": "https://en.wikipedia.org/wiki/Deel%2C_Inc.",

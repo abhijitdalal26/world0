@@ -482,7 +482,15 @@ def snapshot():
         if key == "OPENAI":
             item["founders"] = "Sam Altman, Elon Musk, Greg Brockman, Ilya Sutskever, Trevor Blackwell, Vicki Cheung, Andrej Karpathy, Durk Kingma, John Schulman, Pamela Vagata, Wojciech Zaremba"
             item["history"] = "https://openai.com/index/introducing-openai/"
-        for k in ("hq", "ceo", "annual", "profile"):
+        hq = re.split(r"\s*\d+°", item.get("hq", ""))[0].strip(" ,")
+        if "," in hq and not re.search(r"registered office|\band\b|;|\(|\)|\[|\]|°|remote|formerly", hq, re.I):
+            item["hq"] = re.sub(r"\s+,", ",", hq)
+        else:
+            item.pop("hq", None)
+        if key == "NVDA":
+            item["hq"] = "2788 San Tomas Expressway, Santa Clara, CA 95051, USA"
+            item["hqSource"] = "https://www.nvidia.com/en-us/contact/"
+        for k in ("ceo", "annual", "profile"):
             item.pop(k, None)
         if item:
             result[key] = item

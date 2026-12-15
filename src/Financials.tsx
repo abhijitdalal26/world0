@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Company } from "./layout";
+import { StockCard } from "./StockCard";
 import exchanges from "./quoteExchanges.json";
 import {
   bounds,
@@ -159,7 +160,7 @@ export function Performance({ history }: { history: History }) {
 
 // Load one public reference-rate table only on request. No ticker or user data
 // is sent. Historical charts stay in their original currency.
-function MarketValue({ price, cap }: { price?: number | null; cap: number }) {
+function MarketValue({ c, date }: { c: Company; date: string }) {
   const [currency, pick] = useState("USD");
   const [rates, setRates] = useState<{
     date: string;
@@ -211,16 +212,16 @@ function MarketValue({ price, cap }: { price?: number | null; cap: number }) {
   }
   return (
     <>
+      <StockCard
+        c={c}
+        date={date}
+        format={(v) => display(v, false)}
+        currency={valid ? currency : "USD"}
+      />
       <div className="statLine">
         <span>Market cap</span>
-        <strong>{display(cap, true)}</strong>
+        <strong>{display(c.value, true)}</strong>
       </div>
-      {price != null && price > 0 && (
-        <div className="statLine">
-          <span>Share price · delayed</span>
-          <strong>{display(price, false)}</strong>
-        </div>
-      )}
       <div className="statLine exchangeRate">
         <label htmlFor="marketCurrency">Market values in</label>
         <select
@@ -262,50 +263,6 @@ function MarketValue({ price, cap }: { price?: number | null; cap: number }) {
   );
 }
 
-function Quote({ id }: { id: string }) {
-  const [load, setLoad] = useState(false);
-  const exchange = (exchanges as Record<string, string>)[id];
-  if (!exchange || !/^[A-Z]+$/.test(id)) return null;
-  // Only the opt-in sandbox contacts the provider. No application credentials or storage.
-  const config = JSON.stringify({
-    symbol: exchange + ":" + id,
-    width: "100%",
-    isTransparent: true,
-    colorTheme: "light",
-    locale: "en",
-  });
-  return (
-    <div className="quote">
-      <button onClick={() => setLoad(!load)} aria-expanded={load}>
-        {load ? "Hide quote" : "Load TradingView quote"}
-      </button>
-      {load && (
-        <>
-          <iframe
-            title={id + " market quote"}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-            srcDoc={
-              '<!doctype html><style>body{margin:0}</style><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div><script src="https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js" async>' +
-              config +
-              "</script></div>"
-            }
-          />
-          <Reference
-            url={
-              "https://www.tradingview.com/symbols/" + exchange + "-" + id + "/"
-            }
-          >
-            {id} on TradingView
-          </Reference>
-          <small>Exchange data may be delayed.</small>
-        </>
-      )}
-    </div>
-  );
-}
-
 export function Snapshot({
   c,
   date,
@@ -323,61 +280,76 @@ export function Snapshot({
     </div>
   );
   return (
-    <section>
-      <h3>{c.private ? "Private company" : "At a glance"}</h3>
-      {c.private ? (
-        <>
-          {figure("Estimated valuation", money(c.value))}
-          <small>{c.date} · USD</small>
-          <Reference url={c.source}>Funding source</Reference>
-        </>
-      ) : (
-        <>
-          {latest &&
-            latest[2] != null &&
-            figure(
-              "FY " + latest[0] + " net margin",
-              ((latest[2] / latest[1]) * 100).toFixed(1) + "%",
-            )}
-          {c.revenue != null &&
-            figure("Revenue · trailing 12 months", money(c.revenue))}
-          {c.people != null &&
-            figure(
-              "Employees",
-              (c.note ? "≈ " : "") + c.people.toLocaleString("en-US"),
-            )}
-          <MarketValue cap={c.value} price={c.price} />
-          <small>
-            Snapshot ·{" "}
-            {new Date(date).toLocaleString("en-GB", {
-              dateStyle: "medium",
-              timeStyle: "short",
-              timeZone: "UTC",
-            })}{" "}
-            UTC. Revenue in USD. Reporting periods vary.
-          </small>
-          <Reference url={c.source}>CompaniesMarketCap.com</Reference>
-          {c.note && <small>{c.note}</small>}
-          {c.filing && <Reference url={c.filing}>Company disclosure</Reference>}
-          {c.report ? (
-            <Reference url={c.report.url}>
-              {c.report.form} · Filed {stamp(c.report.date)}
-            </Reference>
-          ) : (
-            Object.hasOwn(exchanges, c.id) && (
-              <Reference
-                url={
-                  "https://www.sec.gov/edgar/browse/?CIK=" +
-                  encodeURIComponent(c.id)
-                }
-              >
-                SEC filings
-              </Reference>
-            )
-          )}
-          <Quote id={c.id} />
-        </>
-      )}
-    </section>
+    <>
+      {!c.private && <MarketValue c={c} date={date} />}
+      <section>
+        <h3>{c.private ? "Private company" : "At a glance"}</h3>
+        {c.private ? (
+          <>
+            {figure("Estimated valuation", money(c.value))}
+            <small>{c.date} · USD</small>
+            <Reference url={c.source}>Funding source</Reference>
+          </>
+        ) : (
+          <>
+            {latest &&
+              latest[2] != null &&
+              figure(
+                "FY " + latest[0] + " net margin",
+                ((latest[2] / latest[1]) * 100).toFixed(1) + "%",
+              )}
+            {c.revenue != null &&
+              figure("Revenue · trailing 12 months", money(c.revenue))}
+            {c.people != null &&
+              figure(
+                "Employees",
+                (c.note ? "≈ " : "") + c.people.toLocaleString("en-US"),
+              )}
+
+            <small>
+              Snapshot ·{" "}
+              {new Date(date).toLocaleString("en-GB", {
+                dateStyle: "medium",
+                timeStyle: "short",
+                timeZone: "UTC",
+              })}{" "}
+              UTC. Revenue in USD. Reporting periods vary.
+            </small>
+            <details className="profileSources">
+              <summary>Sources</summary>
+              {c.blurb?.url && (
+                <Reference url={c.blurb.url}>Company background</Reference>
+              )}
+              <Reference url={c.source}>CompaniesMarketCap.com</Reference>
+              {c.note && <small>{c.note}</small>}
+              {c.filing && (
+                <Reference url={c.filing}>Company disclosure</Reference>
+              )}
+              {c.report ? (
+                <Reference url={c.report.url}>
+                  {c.report.form === "10-Q"
+                    ? "Quarterly report"
+                    : ["10-K", "20-F", "40-F"].includes(c.report.form)
+                      ? "Annual report"
+                      : "Company report"}{" "}
+                  · {c.report.form} · Filed {stamp(c.report.date)}
+                </Reference>
+              ) : (
+                Object.hasOwn(exchanges, c.id) && (
+                  <Reference
+                    url={
+                      "https://www.sec.gov/edgar/browse/?CIK=" +
+                      encodeURIComponent(c.id)
+                    }
+                  >
+                    Reports filed with the SEC
+                  </Reference>
+                )
+              )}
+            </details>
+          </>
+        )}
+      </section>
+    </>
   );
 }

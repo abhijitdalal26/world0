@@ -85,13 +85,11 @@ export function CompanyBrief({
   world,
   expanded,
   close,
-  visit,
 }: {
   company: Company;
   world: World;
   expanded: boolean;
   close: () => void;
-  visit: (id: string) => void;
 }) {
   const { facts, history, loading } = useData(c.id, world.fetched);
   const story = insight(c, history);
@@ -117,6 +115,12 @@ export function CompanyBrief({
             )}
           </div>
         )}
+        {facts?.founders && (
+          <div className="founders">
+            <small>Founded by</small>
+            <p>{facts.founders}</p>
+          </div>
+        )}
         {story && (
           <>
             <h3>{story.question}</h3>
@@ -133,7 +137,6 @@ export function CompanyBrief({
           world={world}
           loading={loading}
           close={close}
-          visit={visit}
         />
       )}
     </>

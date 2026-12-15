@@ -18,7 +18,6 @@
   overflow-wrap: anywhere;
 }
 .openCompany,
-.quote button,
 .profileNav button {
   font-size: 13px;
   font-weight: 670;
@@ -32,8 +31,7 @@
   flex: none;
 }
 .openCompany:hover,
-.profileNav button:hover,
-.quote button:hover {
+.profileNav button:hover {
   background: #d6eeea;
 }
 .profile .brief {
@@ -122,8 +120,6 @@ dialog.companyPage {
 .profileIntro,
 .statLine,
 .chartTop,
-.related,
-.related button,
 .chartReadout,
 .chartFoot,
 .mixKey {
@@ -214,12 +210,10 @@ dialog.companyPage {
 }
 .companyPage section > p + p,
 .companyPage section > a,
-.companyPage section > small,
-.quote small {
+.companyPage section > small {
   margin-top: 10px;
 }
-.companyPage section > small,
-.quote small {
+.companyPage section > small {
   display: block;
 }
 .profileSide h3 {
@@ -235,36 +229,47 @@ dialog.companyPage {
   color: var(--ink);
   text-align: right;
 }
-.quote {
+.founders {
   margin-top: 12px;
 }
-.quote iframe {
-  display: block;
-  width: 100%;
-  border: none;
-  height: 133px;
-  margin-top: 8px;
+.founders p {
+  font-weight: 580;
 }
-.related {
-  border-radius: 12px;
-  background: #edf8f6;
-  padding: 0 14px;
-  margin-top: 9px;
+.officers {
+  margin: 0;
 }
-.related button {
-  flex: 1;
-  text-align: left;
-  justify-content: flex-start;
-  padding: 12px 0;
+.officers > div {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
-.related small {
-  display: block;
-  font-weight: 450;
+.officers dt {
+  font-weight: 650;
 }
-.related img {
-  width: 35px;
-  height: 35px;
-  object-fit: contain;
+.officers dd {
+  margin: 0;
+  color: #445e71;
+}
+.peopleSection summary {
+  cursor: pointer;
+  margin: 12px 0;
+  font-size: 13px;
+  color: #007466;
+  font-weight: 600;
+}
+.peopleSection small {
+  font-size: 12px;
+}
+@media (max-width: 520px) {
+  .officers > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
 }
 .mixBar {
   display: flex;
@@ -459,9 +464,6 @@ dialog.companyPage {
     border-top: 1px solid var(--line);
     margin-top: 22px;
   }
-  .quote iframe {
-    max-width: 390px;
-  }
 }
 @media (max-width: 719px) {
   .profile.companyCard {
@@ -557,4 +559,38 @@ dialog.companyPage {
   .chartPlot {
     height: 128px;
   }
+}
+.profileSources summary {
+  cursor: pointer;
+  color: #006e65;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.profileSources a,
+.hqLocation div a {
+  display: block;
+  width: fit-content;
+  margin-top: 8px;
+}
+.hqLocation {
+  display: grid;
+  grid-template-columns: 34% 1fr;
+  gap: 14px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.hqLocation svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.hqLocation > a {
+  display: block;
+  background: linear-gradient(#eaf8fb, #f4fbfa);
+  border-radius: 16px;
+  padding: 4px;
+}
+.hqLocation > a:hover {
+  background: #dcf4f2;
 }
