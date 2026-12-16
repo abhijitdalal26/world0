@@ -1,9 +1,9 @@
 import { overviewShip } from "./overviewShip";
 import { mapBounds, limitStep, wheelGesture } from "./navigation";
-import { siteUnit } from "./layout";
+import { siteUnit, fmt, metricNames, type Company } from "./layout";
 import { spaceView } from "./spaceView";
 import { preferredPeriod, showTime, clockTime, mission } from "./mission";
-import { areasFor } from "./campus";
+import { areasFor, groupNames } from "./campus";
 import { lots, plan, campusPlan, plotName } from "./plots";
 import { openBlock } from "./blocks";
 import { shelves } from "./regions";
@@ -85,9 +85,33 @@ export function createView(
   inspect: (part: number) => void,
 ) {
   const canvas = root.querySelector("canvas")!;
-  const labels = Array.from(
-    root.querySelectorAll<HTMLElement>("[data-island]"),
-  );
+  const labels = root.querySelector<HTMLElement>("[data-island-labels]")!;
+  // Create each interactive pin once, the first time it fits on screen.
+  function islandLabel(c: Company) {
+    const button = document.createElement("button");
+    button.dataset.island = c.id;
+    const value = fmt(c.value);
+    button.title = c.name + " · " + value + " " + metricNames.value;
+    button.setAttribute("aria-label", "Visit " + c.name);
+    button.onclick = () => choose(c.id);
+    const logo = document.createElement("img");
+    logo.className = "brand";
+    logo.alt = "";
+    logo.draggable = false;
+    logo.src = "./marks/" + c.id + ".png";
+    const name = document.createElement("span");
+    name.textContent = c.name;
+    if (c.divisions.length) {
+      const divisions = document.createElement("small");
+      divisions.textContent = (groupNames[c.id] ?? c.divisions.slice(0, 3)).join(" · ");
+      name.append(divisions);
+    }
+    const amount = document.createElement("em");
+    amount.textContent = value + " " + (c.private ? "private" : metricNames.value.toLowerCase());
+    button.append(logo, name, amount);
+    labels.append(button);
+    return button;
+  }
   const sectorLabels = Array.from(
     root.querySelectorAll<HTMLElement>("[data-sector]"),
   );
@@ -134,7 +158,7 @@ export function createView(
       town?: T.Mesh;
       buildings?: T.Mesh;
       animate?: ReturnType<typeof activity>;
-      tag: HTMLElement;
+      tag?: HTMLElement;
     }
   >();
   const boats: T.Mesh[] = [];
@@ -208,6 +232,7 @@ export function createView(
       alpha: false,
       powerPreference: "high-performance",
     });
+    renderer.debug.checkShaderErrors = import.meta.env.DEV;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
@@ -222,8 +247,7 @@ export function createView(
   canvas.addEventListener("webglcontextlost", fallback);
   islands.forEach((i) => {
     const group = new T.Group();
-    const tag = labels.find((l) => l.dataset.island === i.company.id)!;
-    stage.set(i.company.id, { i, group, tag });
+    stage.set(i.company.id, { i, group });
     if (renderer) scene.add(group);
   });
   if (renderer) {
@@ -498,9 +522,11 @@ export function createView(
     dirty = true;
   }
   function resize() {
+    const width = root.clientWidth, height = root.clientHeight;
+    if (w === width && h === height) return;
     previousIsland = previousMap = undefined;
-    w = root.clientWidth;
-    h = root.clientHeight;
+    w = width;
+    h = height;
     if (!w || !h) return;
     renderer?.setPixelRatio(Math.min(devicePixelRatio, 1.75));
     renderer?.setSize(w, h, false);
@@ -560,17 +586,14 @@ export function createView(
   }
   function pick(x: number, y: number) {
     const [u, v] = onPlane(x, y, cam);
-    return islands.find((i) =>
-      inside(
-        i.points,
-        u -
-          i.x +
-          (Math.sin(cam.yaw) * (ground * siteUnit(i))) / Math.tan(cam.angle),
-        v -
-          i.z +
-          (Math.cos(cam.yaw) * (ground * siteUnit(i))) / Math.tan(cam.angle),
-      ),
-    );
+    const dx = Math.sin(cam.yaw) * ground / Math.tan(cam.angle);
+    const dz = Math.cos(cam.yaw) * ground / Math.tan(cam.angle);
+    return islands.find((i) => {
+      const x = u - i.x + dx * siteUnit(i);
+      const z = v - i.z + dz * siteUnit(i);
+      return Math.abs(x) <= i.outer && Math.abs(z) <= i.outer &&
+        inside(i.points, x, z);
+    });
   }
   // Orthographic hit testing in local street coordinates, only on pointer events.
   function campusInView() {
@@ -1014,7 +1037,7 @@ export function createView(
     const candidates: CrowdCandidate[] = [];
     let path = "";
     for (const entry of sorted) {
-      const { i, group, tag } = entry;
+      const { i, group } = entry;
       const [sx, sy] = project(i.x, 0, i.z);
       const rad = px * i.outer;
       const show = sx > -rad && sx < w + rad && sy > -rad && sy < h + rad * 1.5;
@@ -1037,12 +1060,15 @@ export function createView(
           distance: Math.hypot(sx - w / 2, sy - h / 2),
         });
       }
-      if (renderer && group.visible && !entry.town) {
+      if (renderer && group.visible && !group.children.length) {
         const land = terrain(i);
-        entry.town = town(i);
         group.position.copy(land.position);
         group.scale.copy(land.scale);
-        group.add(...[...land.children], entry.town);
+        group.add(...[...land.children]);
+      }
+      if (renderer && group.visible && rad <= 34 && !entry.town) {
+        entry.town = town(i);
+        group.add(entry.town);
       }
       if (!renderer && show)
         path +=
@@ -1206,8 +1232,11 @@ export function createView(
           visible = false;
         else boxes.push([tx, ty, width, height]);
       }
-      tag.hidden = !visible;
-      if (visible) {
+      if (!visible) {
+        if (entry.tag) entry.tag.hidden = true;
+      } else {
+        const tag = entry.tag ??= islandLabel(i.company);
+        tag.hidden = false;
         tag.classList.toggle("expanded", expanded);
         tag.classList.toggle("mini", small);
         tag.classList.toggle("ghost", mode.chain && !focus);
@@ -1398,6 +1427,7 @@ export function createView(
   }
   let prev = 0,
     changing = false;
+  let firstRender = true;
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
     if (!w || !h || document.hidden) return;
@@ -1538,6 +1568,11 @@ export function createView(
       shadowDirty = false;
     }
     standing.animate(t, px, cam.yaw);
+    // Queue shader compilation together before the first draw needs a program.
+    if (firstRender) {
+      firstRender = false;
+      renderer.compile(scene, camera);
+    }
     renderer.render(scene, camera);
     if (star && mode.district === 2 && launchStart !== null)
       inSpace.render(
@@ -1638,6 +1673,7 @@ export function createView(
       controller.abort();
       resizeObserver.disconnect();
       canvas.removeEventListener("webglcontextlost", fallback);
+      labels.replaceChildren();
       standing.dispose();
       for (const crowd of pool.values()) if (!crowd.g.parent) remove(crowd.g);
       teamObserver.disconnect();

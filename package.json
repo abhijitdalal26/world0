@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build --base ./",
+    "build": "tsc --noEmit && vite build --base ./ && tsx scripts/prepare-map.ts",
     "preview": "vite preview",
     "test": "tsx --test tests/*.test.ts",
     "start": "python scripts/serve.py",

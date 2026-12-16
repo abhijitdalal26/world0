@@ -39,6 +39,10 @@ export interface Company {
 export type Supply = { from: string; to: string; label: string; url: string };
 export type World = {
   companies: Company[];
+  mapLayout?: {
+    hintCount: number;
+    positions: [id: string, x: number, z: number, r: number, outer: number, siteRadius: number, seed: number][];
+  };
   routes: Supply[];
   fetched: string;
   sources: Record<string, string>;
@@ -163,6 +167,34 @@ function separate(
     if (max < 0.000001) break;
   }
 }
+function shoreline(rand: () => number, r: number, campus: boolean) {
+  const phases = Array.from({ length: 6 }, () => rand() * Math.PI * 2);
+  const hull: Pt[] = Array.from({ length: 88 }, (_, k) => {
+    const angle = (k * Math.PI) / 44;
+    const rho =
+      1 +
+      [0.084, 0.077, 0.048, 0.039, 0.025, 0.015].reduce(
+        (a, f, h) =>
+          a + f * Math.sin(angle * [3, 4, 6, 9, 13, 18][h] + phases[h]),
+        0,
+      ) +
+      (rand() - 0.5) * 0.04;
+    return [rho * Math.cos(angle), rho * Math.sin(angle)];
+  });
+  // Keep the pedestrian ring and gallery on dry ground. Fill only
+  // deep inlets, then normalize again to preserve the area score.
+  if (campus) {
+    const floor = 0.925 * Math.sqrt(area(hull) / Math.PI);
+    for (const point of hull) {
+      const scale = Math.max(1, floor / Math.hypot(...point));
+      point[0] *= scale;
+      point[1] *= scale;
+    }
+  }
+  const mult = r * Math.sqrt(Math.PI / area(hull));
+  return hull.map(([x, z]) => [x * mult, z * mult] as Pt);
+}
+
 export function layout(
   companies: Company[],
   metric: Metric,
@@ -186,31 +218,7 @@ export function layout(
           Math.sqrt(
             campus ? campusUnits(company) : Number(company[metric]) / unit,
           );
-        const phases = Array.from({ length: 6 }, () => rand() * Math.PI * 2);
-        const hull: Pt[] = Array.from({ length: 88 }, (_, k) => {
-          const angle = (k * Math.PI) / 44;
-          const rho =
-            1 +
-            [0.084, 0.077, 0.048, 0.039, 0.025, 0.015].reduce(
-              (a, f, h) =>
-                a + f * Math.sin(angle * [3, 4, 6, 9, 13, 18][h] + phases[h]),
-              0,
-            ) +
-            (rand() - 0.5) * 0.04;
-          return [rho * Math.cos(angle), rho * Math.sin(angle)];
-        });
-        // Keep the pedestrian ring and gallery on dry ground. Fill only
-        // deep inlets, then normalize again to preserve the area score.
-        if (campus) {
-          const floor = 0.925 * Math.sqrt(area(hull) / Math.PI);
-          for (const point of hull) {
-            const scale = Math.max(1, floor / Math.hypot(...point));
-            point[0] *= scale;
-            point[1] *= scale;
-          }
-        }
-        const mult = r * Math.sqrt(Math.PI / area(hull));
-        const points = hull.map(([x, z]) => [x * mult, z * mult] as Pt);
+        const points = shoreline(rand, r, campus);
         let [x, z] = capital[j] ?? [0, 0];
         if (index || (!campus && metric !== "revenue")) {
           const angle = j * 2.39996 + index,
@@ -249,6 +257,28 @@ export function layout(
     })),
   );
 }
+export function mapPositions(islands: Island[]): NonNullable<World["mapLayout"]>["positions"] {
+  return islands.map(i => [
+    i.company.id, i.x, i.z, i.r, i.outer, i.siteRadius!, i.seed,
+  ]);
+}
+
+// Production snapshots contain the result of the collision solver. Generate
+// each exact shoreline only when the camera first needs that island.
+export function mapIslands(world: World): Island[] {
+  if (!world.mapLayout) return layout(world.companies, "value", true);
+  const companies = new Map(world.companies.map(c => [c.id, c]));
+  return world.mapLayout.positions.map(([id, x, z, r, outer, siteRadius, seed]) => {
+    let points: Pt[] | undefined;
+    return {
+      company: companies.get(id)!, x, z, r, outer, siteRadius, seed,
+      get points() {
+        return points ??= shoreline(random(seed), r, true);
+      },
+    };
+  });
+}
+
 export function match(c: Company, q: string) {
   return [
     c.name,

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { layout, area } from "../src/layout";
+import { layout, area, mapIslands, mapPositions, type World } from "../src/layout";
 const { companies } = JSON.parse(readFileSync("public/world.json", "utf8"));
 for (const metric of ["revenue", "value", "people"] as const) {
   test("normalized nonintersecting islands " + metric, () => {
@@ -39,4 +39,16 @@ test("Campus land and districts", () => {
         Math.hypot(i.x - other.x, i.z - other.z) > i.outer + other.outer,
       );
   }
+});
+
+test("production map reproduces every island and shoreline after a JSON round trip", () => {
+  const world: World = JSON.parse(readFileSync("public/world.json", "utf8"));
+  const original = mapIslands(world);
+  world.mapLayout = {
+    hintCount: 0,
+    positions: mapPositions(original),
+  };
+  const restored = mapIslands(JSON.parse(JSON.stringify(world)));
+  assert.deepEqual(restored, original);
+  assert.equal(restored[0].points, restored[0].points);
 });

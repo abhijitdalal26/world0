@@ -20,7 +20,6 @@ import { destinations, type Destination } from "./search";
 import { MissionPanel } from "./MissionPanel";
 import { isSpace } from "./industry";
 import {
-  groupNames,
   areasFor,
   siteFor,
   describe,
@@ -65,7 +64,7 @@ import "@fontsource-variable/inter/index.css";
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import {
-  layout,
+  mapIslands,
   metricNames,
   fmt,
   sectors,
@@ -178,20 +177,16 @@ function App({ world }: { world: World }) {
     if (!expanded) setVisitedMap(true);
   }, [expanded]);
   const islands = useMemo(
-    () => needsMap ? layout(companies, "value", true) : [],
-    [companies, needsMap],
+    () => needsMap ? mapIslands(world) : [],
+    [world, needsMap],
   );
   const hintCount = useMemo(
     () =>
-      islands.reduce(
+      world.mapLayout?.hintCount ?? islands.reduce(
         (count, i) => Math.max(count, campusPlan(i).coords.length),
         0,
       ),
-    [islands],
-  );
-  const available = useMemo(
-    () => new Set(islands.map((i) => i.company.id)),
-    [islands],
+    [islands, world.mapLayout],
   );
   const miniBounds = useMemo(() => {
     if (!islands.length) return "0 0 1 1";
@@ -508,46 +503,18 @@ function App({ world }: { world: World }) {
   );
   const stale = Date.now() - new Date(world.fetched).getTime() > 86400000;
   const modeName = metricNames[metric];
-  // The scene positions pins imperatively. Reuse their React elements when
-  // typing, changing tabs or opening the profile.
-  const islandPins = useMemo(() =>
-    companies
-      .filter((c) => available.has(c.id))
-      .map((c) => (
-        <button
-          data-island={c.id}
-          key={c.id}
-          onClick={() => visit(c.id)}
-          title={c.name + " · " + format(c, metric) + " " + modeName}
-          aria-label={"Visit " + c.name}
-        >
-          {logo(c)}
-          <span>
-            {c.name}
-            {c.divisions.length > 0 && (
-              <small>
-                {(groupNames[c.id] ?? c.divisions.slice(0, 3)).join(
-                  " · ",
-                )}
-              </small>
-            )}
-          </span>
-          <em>
-            {format(c, metric)}{" "}
-            {c.private ? "private" : modeName.toLowerCase()}
-          </em>
-        </button>
-      )), [companies, available, modeName]);
+  // At minimap scale each island is only a few pixels across. Keep its
+  // area without forcing all 426 detailed coastlines into the DOM.
   const miniIslands = useMemo(() =>
     islands.map((i) => (
-      <polygon
+      <circle
         key={i.company.id}
         fill={sector === i.company.sector ? "#ffe497" : "#a4dcb0"}
         stroke="#d3efc2"
         strokeWidth=".84"
-        points={i.points
-          .map((p) => [p[0] + i.x, p[1] + i.z].join(","))
-          .join(" ")}
+        cx={i.x}
+        cy={i.z}
+        r={i.r}
       />
     )), [islands, sector]);
   return (
@@ -835,7 +802,7 @@ function App({ world }: { world: World }) {
               {v}
             </button>
           ))}
-          {islandPins}
+          <div data-island-labels="" />
           {Array.from({ length: hintCount }, (_, lot) => (
             <button
               key={"plot-" + lot}
