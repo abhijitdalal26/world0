@@ -263,20 +263,17 @@ export function mapPositions(islands: Island[]): NonNullable<World["mapLayout"]>
   ]);
 }
 
-// Production snapshots contain the result of the collision solver. Generate
-// each exact shoreline only when the camera first needs that island.
+// Reuse the collision solver's result, but recreate the original coastlines
+// from the seeds instead of transferring thousands of vertices.
 export function mapIslands(world: World): Island[] {
   if (!world.mapLayout) return layout(world.companies, "value", true);
   const companies = new Map(world.companies.map(c => [c.id, c]));
-  return world.mapLayout.positions.map(([id, x, z, r, outer, siteRadius, seed]) => {
-    let points: Pt[] | undefined;
-    return {
+  return world.mapLayout.positions.map(
+    ([id, x, z, r, outer, siteRadius, seed]) => ({
       company: companies.get(id)!, x, z, r, outer, siteRadius, seed,
-      get points() {
-        return points ??= shoreline(random(seed), r, true);
-      },
-    };
-  });
+      points: shoreline(random(seed), r, true),
+    }),
+  );
 }
 
 export function match(c: Company, q: string) {

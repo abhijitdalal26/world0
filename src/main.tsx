@@ -503,20 +503,22 @@ function App({ world }: { world: World }) {
   );
   const stale = Date.now() - new Date(world.fetched).getTime() > 86400000;
   const modeName = metricNames[metric];
-  // At minimap scale each island is only a few pixels across. Keep its
-  // area without forcing all 426 detailed coastlines into the DOM.
+  // Reuse the exact coastlines when changing the highlighted sector.
+  const miniCoasts = useMemo(() => islands.map(i => ({
+    id: i.company.id,
+    sector: i.company.sector,
+    points: i.points.map(([x, z]) => (x + i.x) + "," + (z + i.z)).join(" "),
+  })), [islands]);
   const miniIslands = useMemo(() =>
-    islands.map((i) => (
-      <circle
-        key={i.company.id}
-        fill={sector === i.company.sector ? "#ffe497" : "#a4dcb0"}
+    miniCoasts.map(coast => (
+      <polygon
+        key={coast.id}
+        fill={sector === coast.sector ? "#ffe497" : "#a4dcb0"}
         stroke="#d3efc2"
         strokeWidth=".84"
-        cx={i.x}
-        cy={i.z}
-        r={i.r}
+        points={coast.points}
       />
-    )), [islands, sector]);
+    )), [miniCoasts, sector]);
   return (
     <>
       {immersive && visits.welcome && <Welcome dismiss={visits.dismiss} search={() => {setImmersive(false);setMenu("search")}}/>}
