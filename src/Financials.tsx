@@ -47,7 +47,7 @@ export function Performance({ history }: { history: History }) {
   const growth = (m: number) =>
     prev ? change(prev[0], row[0], prev[m], row[m]) : null;
   return (
-    <section className="performance">
+    <section className="performance" data-jump="Financials">
       <div className="chartTop">
         <h3>Financial performance</h3>
         {hasMetric(2) && hasMetric(3) && (

@@ -1,10 +1,16 @@
 import { useState } from "react";
 import { Reference } from "./Financials";
 import { stamp } from "./profile";
-import { periods, share, type Disclosure, type Split } from "./revenue";
+import {
+  periods,
+  share,
+  regionName,
+  historical,
+  type Disclosure,
+  type Split,
+} from "./revenue";
 import "./revenue.css";
 
-const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 export function RevenueBreakdown({ report }: { report: Disclosure }) {
   const dates = periods(report);
   const [date, setDate] = useState(dates[0]);
@@ -24,11 +30,7 @@ export function RevenueBreakdown({ report }: { report: Disclosure }) {
     <ul>
       {items.map(([name, value]) => (
         <li key={name}>
-          <span>
-            {kind === "regions" && /^[A-Z]{2}$/.test(name)
-              ? (regionNames.of(name) ?? name)
-              : name}
-          </span>
+          <span>{kind === "regions" ? regionName(name) : name}</span>
           <span title={value.toLocaleString("en-US") + " " + year.currency}>
             {fmt.format(value)}
           </span>
@@ -41,7 +43,7 @@ export function RevenueBreakdown({ report }: { report: Disclosure }) {
     </ul>
   );
   return (
-    <section className="revenueMix">
+    <section className="revenueMix" data-jump="Revenue">
       <div className="chartTop">
         <h3>Revenue breakdown</h3>
         {dates.length > 1 && (
@@ -59,8 +61,8 @@ export function RevenueBreakdown({ report }: { report: Disclosure }) {
         )}
       </div>
       <small>
-        Year ending {stamp(date)} · {fmt.format(year.total)} {year.currency}{" "}
-        total
+        {historical(date) && "Historical · "}Year ending {stamp(date)} ·{" "}
+        {fmt.format(year.total)} {year.currency} total
       </small>
       <div className="mixOptions">
         {year.business && year.regions ? (

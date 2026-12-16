@@ -29,7 +29,7 @@ export function Headquarters({ c, address }: { c: Company; address?: string }) {
     "https://earth.google.com/web/search/" + encodeURIComponent(query);
   const seed = Array.from(c.id).reduce((n, l) => n + l.charCodeAt(0), 0);
   return (
-    <section>
+    <section data-jump="HQ">
       <h3>Headquarters</h3>
       <div className="hqLocation">
         <a

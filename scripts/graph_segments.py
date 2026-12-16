@@ -15,7 +15,7 @@ import numpy as np
 import pyarrow.parquet as pq
 import requests
 
-from segments import ANNUAL, OUTPUT, ROOT, TAGS, reconcile
+from segments import ANNUAL, OUTPUT, ROOT, TAGS, reconcile_slices
 
 REPO = "robosystems/sec-xbrl-knowledge-graphs"
 BASE = "https://huggingface.co"
@@ -159,7 +159,7 @@ def extract(folder, public):
                    idx("indices_FACT_HAS_PERIOD", ids))
     up = pointers("FACT_HAS_UNIT")
     dp = pointers("FACT_HAS_DIMENSION")
-    mask = (up[ids+1] - up[ids] == 1) & (dp[ids+1] - dp[ids] <= 1)
+    mask = (up[ids+1] - up[ids] == 1) & (dp[ids+1] - dp[ids] <= 2)
     mask &= np.array([350 <= (d or 0) <= 379 for d in periods["days_in_period"]])
     ids, offsets, tags = ids[mask], offsets[mask], tags[mask]
     start, end = periods["start_date"][mask], periods["end_date"][mask]
@@ -169,18 +169,33 @@ def extract(folder, public):
                 idx("indices_FACT_HAS_DIMENSION", dp[ids[has]]))
     axes, members = np.full(len(ids), "", dtype=object), np.full(len(ids), "", dtype=object)
     axes[has], members[has] = dims["axis"], dims["member"]
+    # Keep each second dimension separate, including its member. A slice
+    # is useful only if it independently balances to consolidated revenue.
+    paired = dp[ids+1] - dp[ids] == 2
+    other = take(file("nodes_Dimension"), ["axis", "member"],
+                 idx("indices_FACT_HAS_DIMENSION", dp[ids[paired]] + 1))
+    second = dict(zip(np.flatnonzero(paired), zip(other["axis"], other["member"])))
     values = numeric_values(folder, ids)
     history = json.loads((ROOT / "public/history.json").read_text(encoding="utf8"))
     results = {}
     for ticker, i in chosen.items():
         records = []
+        slices = {}
         for j in np.flatnonzero((offsets >= ptr[i]) & (offsets < ptr[i+1])):
             if not re.fullmatch("[A-Z]{3}", units[j] or "") or values[j] is None or not np.isfinite(values[j]):
                 continue
             if has[j] and (not axes[j] or not members[j]):
                 continue
-            records.append((start[j], end[j], axes[j], members[j], units[j], tags[j].lower(), int(values[j])))
-        years = reconcile(records, history.get(ticker, {}).get("rows", []))
+            tail = units[j], tags[j].lower(), int(values[j])
+            if j in second:
+                first = axes[j], members[j]
+                if all(second[j]) and first[0] != second[j][0]:
+                    for fixed, detail in ((first, second[j]), (second[j], first)):
+                        slices.setdefault(fixed, []).append((start[j], end[j], *detail, *tail))
+            else:
+                records.append((start[j], end[j], axes[j], members[j], *tail))
+        annual = history.get(ticker, {}).get("rows", [])
+        years = reconcile_slices(records, slices, annual)
         if years:
             results[ticker] = dict(url=reports[i]["uri"], years=years)
     return results
@@ -199,5 +214,9 @@ if __name__ == "__main__":
         data = extract(folder, public)
         if not data or len(data) < .85 * len(old.get("companies", {})):
             raise ValueError("Incomplete revenue import")
+        # Keep the original report link when a newer filing lacks a verified split.
+        for ticker, report in old.get("companies", {}).items():
+            if ticker in public and (ticker not in data or max(data[ticker]["years"]) < max(report["years"])):
+                data[ticker] = report
         OUTPUT.write_text(json.dumps(dict(revision=revision, companies=data), ensure_ascii=False, separators=(",", ":")), encoding="utf8")
         print(len(data), "companies")

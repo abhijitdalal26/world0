@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   combineReports,
+  geographyInsight,
+  historical,
   periods,
   revenueInsight,
   share,
@@ -15,6 +17,27 @@ const data: RevenueArchive = JSON.parse(
 const international: RevenueArchive = JSON.parse(
   readFileSync("public/international.json", "utf8"),
 );
+test("regional insights distinguish geography and stale fiscal periods", () => {
+  const report: RevenueArchive["companies"][string] = {
+    url: "source",
+    years: {
+      "2025-12-31": {
+        total: 100,
+        currency: "USD",
+        regions: [
+          ["US", 65],
+          ["Europe", 35],
+        ],
+      },
+    },
+  };
+  assert.match(
+    geographyInsight(report)!.answer,
+    /United States accounted for 65%/,
+  );
+  assert.equal(historical("2025-12-31", Date.parse("2026-12-16")), false);
+  assert.equal(historical("2024-12-31", Date.parse("2026-12-16")), true);
+});
 test("International reports have verifiable sources, dates and totals", () => {
   const combined = combineReports(data, international);
   for (const [id, report] of Object.entries(international.companies)) {

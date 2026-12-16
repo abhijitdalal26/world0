@@ -64,6 +64,35 @@ export function share(value: number, total: number) {
   const pct = (value / total) * 100;
   return pct < 0.05 ? "<0.1%" : pct.toFixed(1).replace(/\.0$/, "") + "%";
 }
+const regions = new Intl.DisplayNames(["en"], { type: "region" });
+export function regionName(name: string) {
+  return /^[A-Z]{2}$/.test(name) ? (regions.of(name) ?? name) : name;
+}
+export function historical(end: string, now = Date.now()) {
+  return now - Date.parse(end) > 548 * 86400000;
+}
+export function geographyInsight(report?: Disclosure) {
+  if (!report) return;
+  const end = periods(report)[0];
+  const year = report.years[end];
+  const rows = year.regions;
+  if (!rows || rows.length < 2 || year.business) return;
+  const [raw, amount] = rows[0];
+  if (raw.length > 50 || /^(other|rest of|country of domicile)/i.test(raw))
+    return;
+  return {
+    question: "Which market leads sales?",
+    answer:
+      regionName(raw) +
+      " accounted for " +
+      share(amount, year.total) +
+      " of revenue in the year ending " +
+      stamp(end) +
+      ".",
+    source: report.url,
+    link: "Annual report",
+  };
+}
 export function revenueInsight(report?: Disclosure) {
   if (!report) return;
   const end = periods(report)[0];

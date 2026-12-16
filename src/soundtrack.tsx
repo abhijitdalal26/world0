@@ -4,9 +4,9 @@ import { Volume2, VolumeX, Music2 } from "lucide-react";
 const key = "world0.music";
 function preference() {
   try {
-    return localStorage.getItem(key) !== "off";
+    return localStorage.getItem(key) === "on";
   } catch {
-    return true;
+    return false;
   }
 }
 export function Soundtrack() {

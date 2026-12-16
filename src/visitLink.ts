@@ -8,6 +8,7 @@ export function readVisit(url: URL, companies: Company[]) {
   const place = url.searchParams.get("place");
   return {
     company,
+    expanded: !!company && !place && url.searchParams.get("view") === "profile",
     district: company && place ? areasFor(company).indexOf(place) : -1,
   };
 }
@@ -16,6 +17,7 @@ export function visitLink(
   url: URL,
   company: Company | undefined,
   district: number,
+  expanded = false,
 ) {
   const next = new URL(url);
   if (company) next.searchParams.set("company", company.id);
@@ -23,5 +25,8 @@ export function visitLink(
   const place = company && areasFor(company)[district];
   if (place) next.searchParams.set("place", place);
   else next.searchParams.delete("place");
+  if (company && expanded && !place) next.searchParams.set("view", "profile");
+  else if (next.searchParams.get("view") === "profile")
+    next.searchParams.delete("view");
   return next;
 }

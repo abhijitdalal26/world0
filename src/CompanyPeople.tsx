@@ -36,7 +36,7 @@ export function People({ id, facts }: { id: string; facts?: Facts }) {
   if (!team.length && !facts?.founders && !facts?.origin && !facts?.year)
     return null;
   return (
-    <section className="peopleSection">
+    <section className="peopleSection" data-jump="People">
       <h3>{team.length || facts?.founders ? "People" : "Origins"}</h3>
       {facts?.founders && (
         <p>

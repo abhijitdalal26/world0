@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 import json
+from decimal import Decimal
 from pathlib import Path
 import re
 import time
@@ -71,6 +72,12 @@ REGIONS = re.compile(r"\b(?:états-unis|estados unidos|australia|españa|asia|as
 
 
 def number(text):
+    # European tables often include tenths of a million. Keep the
+    # fractional part until we restore the scale in table_views.
+    if re.fullmatch(r"(?:\d{1,3}(?:[ .]\d{3})*|\d+),\d{1,2}", text):
+        return Decimal(text.replace(" ","").replace(".","").replace(",","."))
+    if re.fullmatch(r"(?:\d{1,3}(?:,\d{3})*|\d+)\.\d{1,2}", text):
+        return Decimal(text.replace(",",""))
     if text in ("–","—","-","−"):
         return 0
     if re.fullmatch(r"(?:\d{1,3}(?:[ .,]\d{3})+|\d+)",text):
@@ -79,7 +86,10 @@ def number(text):
 
 def clean(text):
     text = re.sub(r"^(?:[€$£]\s*(?:million|m)\s*|[\d ]{4}\s+)", "",text,flags=re.I)
-    text = {"l'énergie": "Energy management", "industriels": "Industrial automation",
+    text = {"États-Unis":"United States","Amériques hors États-Unis":"Americas excluding the US",
+            "Europe, Moyen- Orient et Afrique hors France":"Europe, Middle East and Africa excluding France",
+            "Produits Professionnels":"Professional products", "Produits Grand Public":"Consumer products",
+            "Luxe":"Luxury", "Beauté Dermatologique":"Dermatological beauty", "l'énergie": "Energy management", "industriels": "Industrial automation",
             "AUTRES":"Other countries", "ÉTATS-UNIS":"United States","FRANCE":"France",
             "Estados Unidos":"United States","España":"Spain","Resto":"Other countries",
             "Canadá":"Canada","Alemania":"Germany","Reino Unido":"United Kingdom",
@@ -112,10 +122,11 @@ def table_views(rows, totals):
         nums = [number(x) for x in row[1:]]
         for end,(unit,total) in totals.items():
             for scale in (1000000,1000,1):
-                if total % scale or total//scale not in nums:
+                scaled = Decimal(total)/scale
+                if scaled not in nums:
                     continue
-                index = nums.index(total//scale)
-                if REVENUE.match(row[0]) and None not in nums:
+                index = nums.index(scaled)
+                if REVENUE.match(row[0]) and None not in nums and all(row):
                     for header in reversed(rows[:min(6,j)]):
                         if any("millions" in h.lower() for h in header[-len(nums):]) or len(header) not in (len(nums),len(row)):
                             continue
@@ -128,7 +139,7 @@ def table_views(rows, totals):
                 # Vertical lists of locations / business lines, one column per year.
                 pairs=[]
                 for previous in reversed(rows[:j]):
-                    if len(previous)!=len(row) or previous[0].lower().startswith("total"):
+                    if not previous or not previous[0] or len(previous)!=len(row) or previous[0].lower().startswith("total"):
                         break
                     v=number(previous[index+1])
                     if v is None or re.fullmatch(r"\d+",previous[0]):
@@ -163,6 +174,9 @@ def parse(doc,lei):
     years={}
     def accept(end,pairs):
         unit,total=totals[end]
+        if any(v != int(v) or v <= 0 for _,v in pairs):
+            return
+        pairs = [(n,int(v)) for n,v in pairs]
         if len(pairs)<2 or len(pairs)>24 or len(set(n.lower() for n,v in pairs))!=len(pairs):
             return
         if abs(sum(v for n,v in pairs)-total)>total*.001:
@@ -182,9 +196,12 @@ def parse(doc,lei):
             rows=[]
             for row in table.xpath(".//tr"):
                 cells=[" ".join(c.text_content().split()) for c in row.xpath("./td|./th")]
-                cells=[c for c in cells if c and not re.fullmatch(r"\[[A-Z]\]",c)]
+                cells=[c for c in cells if not re.fullmatch(r"\[[A-Z]\]",c)]
                 if cells:
                     rows.append(cells)
+            compact = [[c for c in row if c] for row in rows]
+            for end,pairs in table_views(compact,totals):
+                accept(end,pairs)
             for end,pairs in table_views(rows,totals):
                 accept(end,pairs)
         # Some ESEF renderers position all cells as spans. Read an explicitly

@@ -252,8 +252,8 @@ export function StockCard({
           {session === null
             ? "Stock price"
             : session
-              ? "Regular hours"
-              : "Market closed"}
+              ? "Scheduled hours"
+              : "Outside regular hours"}
         </span>
       </div>
       {!feed && (
@@ -266,7 +266,7 @@ export function StockCard({
               "Closing price · " + stamp(asOf)
             ) : (
               <>
-                Delayed share price ·{" "}
+                Delayed price · Retrieved{" "}
                 {new Date(date).toLocaleString("en-GB", {
                   day: "numeric",
                   month: "short",

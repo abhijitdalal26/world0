@@ -19,7 +19,7 @@ type Headlines = {
 type News = { asOf: string; companies: Record<string, Headlines> };
 let loaded: Promise<News | undefined> | undefined;
 let fetched = 0;
-function loadNews() {
+export function loadNews(): Promise<News | undefined> {
   if (Date.now() - fetched > 15 * 60 * 1000) loaded = undefined;
   if (!loaded) fetched = Date.now();
   return (loaded ??= fetch("./news.json", { cache: "no-cache" })
@@ -52,7 +52,7 @@ export function CompanyNews({ company }: { company: Company }) {
       : undefined;
   const query = encodeURIComponent('"' + company.name + '" when:7d');
   return (
-    <section className="companyNews">
+    <section className="companyNews" data-jump="News">
       <h3>{data?.trending ? "Trending news" : "Company news"}</h3>
       {data && news ? (
         <>

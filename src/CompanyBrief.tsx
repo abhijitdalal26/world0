@@ -6,12 +6,20 @@ import {
   stamp,
   change,
   money,
+  marginStory,
   type History,
   type Facts,
 } from "./profile";
 import { Reference } from "./Financials";
 import { CompanyProfile } from "./CompanyProfile";
-import { loadRevenue, revenueInsight, type RevenueArchive } from "./revenue";
+import {
+  loadRevenue,
+  revenueInsight,
+  geographyInsight,
+  historical,
+  periods,
+  type RevenueArchive,
+} from "./revenue";
 import "./brief.css";
 
 type Catalog<T> = Record<string, T>;
@@ -65,7 +73,15 @@ function useData(id: string, date: string) {
 function insight(c: Company, h?: History) {
   const feature = features[c.id];
   if (feature) return feature;
-  if (h) {
+  if (h && h.rows.length >= 2) {
+    const margin = marginStory(h);
+    if (margin && /loss/.test(margin))
+      return {
+        question: "How did profitability change?",
+        answer: margin,
+        link: "CompaniesMarketCap.com",
+        source: h.url,
+      };
     const last = h.rows.at(-1)!,
       prior = h.rows.at(-2)!;
     const growth = change(prior[0], last[0], prior[1], last[1]);
@@ -90,15 +106,23 @@ export function CompanyBrief({
   company: c,
   world,
   expanded,
+  saved,
+  toggleSave,
   close,
 }: {
   company: Company;
   world: World;
   expanded: boolean;
+  saved: boolean;
+  toggleSave: () => void;
   close: () => void;
 }) {
   const { facts, history, loading, report } = useData(c.id, world.fetched);
-  const story = revenueInsight(report) ?? insight(c, history);
+  const mix = revenueInsight(report) ?? geographyInsight(report);
+  const story =
+    report && historical(periods(report)[0])
+      ? (insight(c, history) ?? mix)
+      : (mix ?? insight(c, history));
   return (
     <>
       <section className="brief" aria-label="Company overview">
@@ -138,6 +162,8 @@ export function CompanyBrief({
       {expanded && (
         <CompanyProfile
           company={c}
+          saved={saved}
+          toggleSave={toggleSave}
           report={report}
           facts={facts}
           history={history}

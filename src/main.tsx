@@ -8,6 +8,9 @@ import { facilitySource } from "./facilities";
 import { windSite } from "./wind";
 import { solarDistrict, solarSites } from "./solar";
 import { highlights } from "./featured";
+import { Discover, Share, Welcome, useIslands } from "./Discovery";
+import { Telescope } from "lucide-react";
+import "./discovery.css";
 import { Soundtrack } from "./soundtrack";
 import type { Lighting } from "./lighting";
 import { Sun, Sunset, Moon, Clock3 } from "lucide-react";
@@ -75,7 +78,7 @@ import { readVisit, visitLink } from "./visitLink";
 import { createView } from "./scene";
 
 const metric = "value" as const;
-type Panel = "directory" | "help" | "profile" | "";
+type Panel = "discover" | "directory" | "help" | "profile" | "";
 const logo = (c: Company) => (
   <img
     loading="lazy"
@@ -189,16 +192,44 @@ function App({ world }: { world: World }) {
       Math.max(...islands.map((i) => i.z + i.outer)) + 4 - z,
     ].join(" ");
   }, [islands]);
+  const visits = useIslands(sel);
+  const [expanded, setExpanded] = state(initial.expanded);
   const company = sel ? lookup(sel) : null;
   effect(() => {
     const next = visitLink(
       new URL(location.href),
       company ?? undefined,
       district,
+      expanded,
     );
     if (location.href !== next.href)
       history.replaceState(history.state, "", next.href);
-  }, [company, district]);
+    document.title = company ? company.name + (expanded ? " · Company profile" : "") + " | World0" : "World0 | Explore the world of companies";
+  }, [company, district, expanded]);
+  effect(() => {
+    function restoreVisit() {
+      const v = readVisit(new URL(location.href), companies);
+      clear();
+      setImmersive(false);
+      if (v.company) {
+        setPanel("profile");
+        setSel(v.company.id);
+        setDistrict(v.district);
+        setExpanded(v.expanded);
+      }
+    }
+    window.addEventListener("popstate", restoreVisit);
+    return () => window.removeEventListener("popstate", restoreVisit);
+  }, [companies]);
+  function showProfile() {
+    if (!company) return;
+    history.pushState({ worldProfile: true }, "", visitLink(new URL(location.href), company, -1, true));
+    setExpanded(true);
+  }
+  function closeProfile() {
+    if (history.state?.worldProfile) history.back();
+    else setExpanded(false);
+  }
   const [directoryPeople, setDirectoryPeople] = state(false);
   const [activeHost, setActiveHost] = state<Person>();
   const [personIndex, setPersonIndex] = state(0);
@@ -215,7 +246,6 @@ function App({ world }: { world: World }) {
     portrait.current?.showModal();
   }
   const [browse, setBrowse] = state(false),
-    [expanded, setExpanded] = state(false),
     [productQuery, setProductQuery] = state("");
   const catalogButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -454,6 +484,7 @@ function App({ world }: { world: World }) {
   const modeName = metricNames[metric];
   return (
     <>
+      {immersive && visits.welcome && <Welcome dismiss={visits.dismiss} search={() => {setImmersive(false);setMenu("search")}}/>}
       {immersive && (
         <button
           className="restoreMap"
@@ -661,6 +692,7 @@ function App({ world }: { world: World }) {
             [
               ["", Compass, "Explore"],
               ["directory", LayoutGrid, "Companies"],
+              ["discover", Telescope, "Discover"],
             ] as const
           ).map(([id, Icon, label]) => (
             <button
@@ -936,7 +968,7 @@ function App({ world }: { world: World }) {
             </div>
           </dialog>
         )}
-        {panel !== "directory" && (
+        {panel !== "directory" && panel !== "discover" && (
           <div className="sectorZone" data-pop>
             {company ? (
               <button
@@ -1106,7 +1138,7 @@ function App({ world }: { world: World }) {
             </button>
           </div>
         </div>
-        {(immersive || !sel) && panel !== "directory" && (
+        {(immersive || !sel) && panel !== "directory" && panel !== "discover" && (
           <button
             className={
               "surface miniworld " + (sector === "World" ? "overview" : "")
@@ -1156,10 +1188,11 @@ function App({ world }: { world: World }) {
                 {company.sector} / {company.private ? "Private" : company.id}
               </span>
               {district < 0 && (
-                <button className="openCompany" aria-haspopup="dialog" onClick={()=>setExpanded(true)}>
+                <button className="openCompany" aria-haspopup="dialog" onClick={showProfile}>
                   Full profile
                 </button>
               )}
+              {district>=0 && <Share name={company.name}/>}
               <button
                 aria-label="Close company"
                 className="icon"
@@ -1176,7 +1209,7 @@ function App({ world }: { world: World }) {
                   <small>
                     <MapPin />
                     {company.country}
-                    {district >= 0 && <a
+                    <a
                       className="officialSite"
                       href={"https://" + company.domain}
                       target="_blank"
@@ -1184,13 +1217,19 @@ function App({ world }: { world: World }) {
                       title={company.domain}
                     >
                       Website
-                    </a>}
+                    </a>
                   </small>
                 </div>
               </div>
               {district < 0 ? (
-                <CompanyBrief company={company} world={world} expanded={expanded}
-                  close={()=>setExpanded(false)} />
+                <CompanyBrief
+                  company={company}
+                  world={world}
+                  expanded={expanded}
+                  saved={visits.saved.includes(company.id)}
+                  toggleSave={() => visits.toggle(company.id)}
+                  close={closeProfile}
+                />
               ) : (
                 <p>{company.about}</p>
               )}
@@ -1394,6 +1433,12 @@ function App({ world }: { world: World }) {
             </div>
           </aside>
         )}
+        {panel === "discover" && (
+          <aside className="surface side">
+            {header(<Telescope/>,"Discover",clear)}
+            <Discover companies={companies} visits={visits} visit={visit}/>
+          </aside>
+        )}
         {panel === "directory" && (
           <aside className="surface side">
             {header(<LayoutGrid />, "Companies", clear)}
@@ -1454,8 +1499,7 @@ function App({ world }: { world: World }) {
                   >
                     Exploration Theme
                   </a>{" "}
-                  by Cleyton Kauffman · CC0. Music plays when you interact
-                  with the full controls visible. Use the speaker to mute or resume.
+                  by Cleyton Kauffman · CC0. Use the music button to play or pause. We remember your choice on this device.
                 </p>
                 <h3>Products and lighting</h3>
                 <p>
@@ -1500,7 +1544,11 @@ function App({ world }: { world: World }) {
                   TTM means trailing 12 months. Sales and pretax earnings,
                   workforce counts and market values have different reporting
                   dates. Company reporting scopes vary, particularly in finance.
-                  All monetary values are in US dollars.
+                  Annual charts use US dollars. Revenue breakdowns use the reporting currency shown and may cover a different fiscal period.
+                </p>
+                <h3>How we verify revenue</h3>
+                <p>
+                  We match business or regional sales to consolidated annual revenue in company filings, allowing for rounding. Each view is a separate split of the same total. If we cannot verify a split, we leave it out.
                 </p>
                 <a
                   href="https://abhijitdalal26.github.io/earth-economy/"

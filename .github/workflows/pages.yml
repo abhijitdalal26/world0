@@ -32,14 +32,14 @@ jobs:
         if: github.event_name != 'push'
         with:
           path: public/segments.json
-          key: revenue-${{ github.run_id }}
-          restore-keys: revenue-
+          key: revenue2-${{ github.run_id }}
+          restore-keys: revenue2-
       - uses: actions/cache/restore@v4
         if: github.event_name != 'push'
         with:
           path: public/international.json
-          key: international-${{ github.run_id }}
-          restore-keys: international-
+          key: international2-${{ github.run_id }}
+          restore-keys: international2-
       - uses: actions/cache/restore@v4
         if: github.event_name != 'push'
         with:

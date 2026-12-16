@@ -1,0 +1,181 @@
+.welcome {
+  position: absolute;
+  z-index: 11;
+  top: var(--float-top);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 17px;
+  border-radius: 24px;
+  color: #075f56;
+  background: #fff;
+  box-shadow: 0 4px 18px #063f5733;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 650;
+}
+.discovery .surprise {
+  background: #087c70;
+  color: white;
+  width: 100%;
+  padding: 13px;
+  border-radius: 12px;
+  margin: 4px 0 16px;
+  gap: 9px;
+}
+.discovery .surprise:hover {
+  background: #056458;
+}
+.discovery p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #53697a;
+  margin: 14px 2px;
+}
+.discovery .directorySwitch button {
+  padding-inline: 4px;
+}
+.discoverRow,
+.profileActions {
+  display: flex;
+  align-items: center;
+}
+.discoverRow {
+  border-top: 1px solid var(--line);
+}
+.discoverRow .row {
+  min-width: 0;
+  flex: 1;
+  border: none;
+  padding-inline: 4px;
+}
+.discoverRow .row div {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+.discoverRow .row img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.discoverRow button[aria-pressed],
+.profileActions button,
+.title .shareLink {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  color: #527283;
+  background: transparent;
+}
+.profileActions button[aria-pressed="true"],
+.discoverRow button[aria-pressed="true"] {
+  color: #04766a;
+  background: #e9f7f3;
+}
+.profileActions button svg,
+.discoverRow button[aria-pressed] svg,
+.title .shareLink svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.companyPage .profileActions button {
+  margin: 0;
+}
+.profileActions {
+  gap: 3px;
+}
+.shareLink {
+  position: relative;
+}
+.shareLink span[role="status"]:not(:empty) {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  pointer-events: none;
+  background: #143c43;
+  color: white;
+  border-radius: 8px;
+  padding: 7px 12px;
+  white-space: nowrap;
+  font-size: 12px;
+  z-index: 4;
+}
+.companyPage .shareLink span[role="status"]:not(:empty) {
+  position: fixed;
+  top: auto;
+  bottom: 32px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+.discoverRow button[aria-pressed] {
+  border-radius: 10px;
+}
+.companyPage .profileNav .profileLinks {
+  min-height: 0;
+  display: flex;
+  gap: 20px;
+  justify-content: flex-start;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.companyPage .profileLinks button {
+  margin: 0;
+  padding: 0 1px 9px;
+  height: 36px;
+  color: #546d7b;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+}
+.companyPage .profileLinks button[aria-current],
+.companyPage .profileLinks button:hover {
+  background: transparent;
+  color: #04766a;
+  border-color: #098477;
+}
+.companyPage .profileLinks button:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 600px) {
+  .companyPage .profileNav .profileLinks {
+    gap: 14px;
+    padding-inline: 14px;
+  }
+  .companyPage .profileLinks button {
+    font-size: 12px;
+  }
+  .companyPage .profileNav > div:first-child {
+    gap: 6px;
+  }
+  .welcome {
+    font-size: 13px;
+    min-height: 42px;
+    max-width: calc(100vw - 122px);
+    padding: 0 10px;
+    gap: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .companyPage .profileNav .profileLinks { gap: 8px; padding-inline: 10px; justify-content: space-between; }
+  .companyPage .profileLinks button { font-size: 11px; }
+}
+@media (max-width: 345px) {
+  .welcome {
+    left: 10px;
+    transform: none;
+    max-width: calc(100vw - 75px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .companyPage *,
+  .surface *,
+  header * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

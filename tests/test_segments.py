@@ -1,5 +1,5 @@
 import unittest
-from scripts.segments import label, reconcile
+from scripts.segments import label, reconcile, reconcile_slices
 
 
 def fact(member, value, axis="ProductOrServiceAxis", tag="revenues"):
@@ -7,6 +7,24 @@ def fact(member, value, axis="ProductOrServiceAxis", tag="revenues"):
 
 
 class RevenueTests(unittest.TestCase):
+    def test_segments_with_an_extra_dimension(self):
+        rows = [fact("", 100)]
+        groups = {"a":[fact("SoftwareMember", 60)], "b":[fact("HardwareMember", 40)]}
+        self.assertFalse(reconcile_slices(rows, groups))
+        groups["a"].append(fact("HardwareMember", 40))
+        result = reconcile_slices(rows, groups)
+        self.assertEqual(result["2025-12-31"]["business"], [["Software",60],["Hardware",40]])
+
+    def test_airline_parent_and_children(self):
+        rows = [fact("", 100), fact("PassengerMember",80), fact("PassengerTravelMember",70),
+                fact("PassengerAncillaryFeesMember",10), fact("CargoAndFreightMember",5),
+                fact("ProductAndServiceOtherMember",15)]
+        rows += [fact("DomesticMember",65,"AirlineDestinationsAxis"),
+                 fact("InternationalMember",35,"AirlineDestinationsAxis")]
+        year = reconcile(rows)["2025-12-31"]
+        self.assertEqual(len(year["business"]),3)
+        self.assertEqual(year["regions"][0],["Domestic",65])
+
     def test_no_double_counting(self):
         data = reconcile([fact("", 100), fact("DataCenterMember", 80),
                           fact("ComputeMember", 60), fact("NetworkingMember", 20),

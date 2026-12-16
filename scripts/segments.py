@@ -12,6 +12,8 @@ ANNUAL = {"10-K", "20-F", "40-F"}
 
 
 def label(member):
+    if member == "ProductAndServiceOtherMember":
+        return "Other products and services"
     name = member.split(":")[-1].removesuffix("Member")
     name = name.replace("ialand", "ialAnd")
     name = re.sub(r"(?<=[a-z])(?<![Ll])(?<![Bb]r)(and|with|from)(?=[A-Z])", r" \1 ", name)
@@ -24,10 +26,15 @@ def label(member):
     name = name.replace("I Phone", "iPhone").replace("I Pad", "iPad").replace("XBOX", "Xbox")
     name = name.replace("Three Six Five", "365").replace("Linked In Corporation", "LinkedIn")
     name = re.sub(r"\b(And|Of|With|From|For)\b", lambda m: m[0].lower(), name)
+    name = {"Government Operating":"Government", "Other Revenue Other":"Other revenue",
+            "Tjx Canada":"TJX Canada", "Long Horn Steakhouse":"LongHorn Steakhouse",
+            "Sams Club US":"Sam’s Club US", "Datacenter":"Data center"}.get(name,name)
     return re.sub(r"(?<=[a-z])[12]$", "", name)
 
 
 def dimension(name):
+    if name == "AirlineDestinationsAxis":
+        return "regions"
     if re.search("geograph|countr|region|territor|location|marketarea", name, re.I):
         return "regions"
     if "TimingOfTransfer" in name:
@@ -76,7 +83,8 @@ def partitions(values, kind, total):
             if aggregate in values:
                 yield {m: v for m, v in values.items() if m != aggregate}
     else:
-        levels = [{"Product", "Service"}, {"Product", "ServiceAndOther"},
+        levels = [{"Passenger", "CargoAndFreight", "ProductAndServiceOther"},
+                  {"Product", "Service"}, {"Product", "ServiceAndOther"},
                   {"Product", "CollaborationandOtherRevenue"}]
     for level in levels:
         chosen = {m: v for m, v in values.items() if m.removesuffix("Member") in level}
@@ -138,3 +146,17 @@ def reconcile(records, annual=()):
             if data["currency"] == unit and data["total"] == total and len(items) > len(data.get(kind, [])):
                 data[kind] = items
     return dict(sorted(result.items(), reverse=True)[:3])
+
+
+def reconcile_slices(records, slices, annual=()):
+    """Combine only independently reconciled views of the same period and total."""
+    years = reconcile(records, annual)
+    totals = [r for r in records if not r[2]]
+    for rows in slices.values():
+        for period_end, data in reconcile(totals + rows, annual).items():
+            current = years.setdefault(period_end, data)
+            if (current["currency"],current["total"]) == (data["currency"],data["total"]):
+                for key in ("business", "regions"):
+                    if key in data:
+                        current.setdefault(key, data[key])
+    return dict(sorted(years.items(), reverse=True)[:3])

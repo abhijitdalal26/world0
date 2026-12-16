@@ -22,8 +22,8 @@ jobs:
         if: github.event_name != 'push'
         with:
           path: public/international.json
-          key: international-${{ github.run_id }}
-          restore-keys: international-
+          key: international2-${{ github.run_id }}
+          restore-keys: international2-
       - run: python scripts/international.py
         if: github.event_name != 'push'
         env:
@@ -34,7 +34,7 @@ jobs:
         if: github.event_name != 'push'
         with:
           path: public/international.json
-          key: international-${{ github.run_id }}
+          key: international2-${{ github.run_id }}
   revenue:
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -48,15 +48,15 @@ jobs:
         if: github.event_name != 'push'
         with:
           path: public/segments.json
-          key: revenue-${{ github.run_id }}
-          restore-keys: revenue-
+          key: revenue2-${{ github.run_id }}
+          restore-keys: revenue2-
       - run: python scripts/graph_segments.py
         env:
           REBUILD: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
       - uses: actions/cache/save@v4
         with:
           path: public/segments.json
-          key: revenue-${{ github.run_id }}
+          key: revenue2-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         with:
           name: revenue

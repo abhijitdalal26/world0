@@ -28,6 +28,12 @@ class GlobalProfiles(TestCase):
         facts["a"]["value"]="6000000"
         self.assertFalse(europe.parse(doc,"LEI"))
 
+    def test_decimal_segments_in_millions(self):
+        rows = [["Retail","1 105,2","10"], ["Services","20,3","5"], ["Total","1 125,5","15"]]
+        result = list(europe.table_views(rows, {"2025-12-31": ("EUR",1125500000)}))
+        self.assertEqual(result[0][1], [("Services",20300000),("Retail",1105200000)])
+        self.assertIsNone(europe.number("1,2,3"))
+
     def test_regulator_contexts(self):
         body='<xbrl><unit id="j"><measure>iso4217:JPY</measure></unit>'
         for name, value in [("",10),("GamesMember",6),("HardwareMember",4),("NonConsolidatedMember",3)]:

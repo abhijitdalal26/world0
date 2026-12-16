@@ -20,6 +20,16 @@ test("island and facility links round trip on subpath hosting", () => {
     }
   }
 });
+test("full profile links preserve the island without leaking into attractions", () => {
+  const start = new URL("https://example.org/world0/?a=1");
+  const url = visitLink(start, companies[0], -1, true);
+  assert.ok(readVisit(url, companies).expanded);
+  assert.equal(
+    readVisit(visitLink(url, companies[0], 0), companies).expanded,
+    false,
+  );
+  assert.equal(visitLink(url, undefined, -1).href, start.href);
+});
 test("outdated links fall back to the island or the map", () => {
   const url = new URL("https://example.org/?company=AMZN&place=missing");
   assert.equal(readVisit(url, companies).district, -1);
