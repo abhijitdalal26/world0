@@ -27,6 +27,10 @@ function priceHistory(short = false) {
       return {};
     }));
 }
+export function preparePrices() {
+  void priceHistory(true);
+  void priceHistory();
+}
 const ranges = [
   ["1D", 0],
   ["1M", 1],

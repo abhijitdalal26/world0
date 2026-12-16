@@ -49,11 +49,11 @@ const stories: Record<string, [string, string]> = {
   ],
   MSFT: [
     "Microsoft makes business software, cloud services, computers and games.",
-    "Teams and Microsoft 365 support office work. Developers use Visual Studio and GitHub Copilot to write software. Xbox brings together consoles, games and subscriptions.",
+    "Azure provides cloud computing. Teams and Microsoft 365 support office work. Developers use Visual Studio and GitHub Copilot to write software. Xbox brings together consoles, games and subscriptions.",
   ],
   GOOG: [
     "Alphabet’s businesses include Google Search, digital advertising and cloud computing.",
-    "Google also develops Android and Pixel devices. Businesses can reach customers through Google Ads, collaborate in Workspace and run software on Google Cloud.",
+    "It also runs YouTube, develops Android and Pixel devices and operates Waymo, a self-driving technology business. Businesses can reach customers through Google Ads and run software on Google Cloud.",
   ],
   AMZN: [
     "Amazon runs an online marketplace, a delivery network and Amazon Web Services.",

@@ -1,6 +1,7 @@
 import { Save, Share } from "./Discovery";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Benchmarks } from "./CompanyBenchmarks";
 import { CompanyNews } from "./CompanyNews";
 import { RevenueBreakdown } from "./RevenueBreakdown";
 import type { Disclosure } from "./revenue";
@@ -178,13 +179,18 @@ export function CompanyProfile({
         <div className="profileGrid">
           <div>
             <section>
-              <h3>{feature ? feature.heading : "What " + c.name + " does"}</h3>
-              <p>{feature?.detail ?? intro}</p>
-              {trend && <p>{trend}</p>}
-              {!feature && c.blurb?.intro && !intro.includes(c.blurb.intro) && (
-                <p>{c.blurb.intro}</p>
+              <h3>What {c.name} does</h3>
+              <p>{intro}</p>
+              {feature && <p>{feature.detail}</p>}
+              {c.productSource && (
+                <Reference url={c.productSource}>
+                  {c.productSource.includes("stockanalysis.com")
+                    ? "Company overview"
+                    : "Products and services"}
+                </Reference>
               )}
             </section>
+            <Benchmarks company={c} world={world} />
             {!c.private &&
               (history ? (
                 <Performance key={history.rows.at(-1)?.[0]} history={history} />
@@ -208,6 +214,7 @@ export function CompanyProfile({
                   )}
                 </section>
               ))}
+            {trend && <p className="profitTrend">{trend}</p>}
             {report && (
               <RevenueBreakdown key={c.id + report.url} report={report} />
             )}

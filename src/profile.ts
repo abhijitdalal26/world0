@@ -1,5 +1,5 @@
 import type { Company } from "./layout";
-import { hasStory, overview } from "./overview";
+import { businessSummary } from "./business";
 
 export type Row = [
   year: number,
@@ -31,7 +31,7 @@ type Feature = {
 export const features: Record<string, Feature> = {
   NVDA: {
     intro:
-      "NVIDIA designs graphics processors, or GPUs. In games, they draw many pixels at once. That same ability to run calculations in parallel helps researchers train AI models.",
+      "NVIDIA designs graphics processors (GPUs), networking equipment and software. Gamers use its GeForce chips to render graphics. Data centers use its systems to train and run AI models, and automakers use its DRIVE platform for vehicle computing.",
     question: "Where does the money come from?",
     answer:
       "In fiscal 2026, nearly $9 of every $10 in NVIDIA’s revenue came from its data center business.",
@@ -111,30 +111,7 @@ export const features: Record<string, Feature> = {
   },
 };
 export function summary(c: Company) {
-  if (features[c.id]) return features[c.id].intro;
-  if (hasStory(c.id)) return overview(c).join(" ");
-  const base =
-    c.name +
-    " focuses on " +
-    c.about
-      .replace(/^(?!Latin )[A-Z](?=[a-z])/, (a) => a.toLowerCase())
-      .replace(/\.$/, "") +
-    ".";
-  const detail = c.blurb?.detail;
-  if (
-    detail &&
-    detail.length < 180 &&
-    !/\b(largest|biggest|currently|today|as of)\b/i.test(detail) &&
-    !/^(It|The company) (was founded|is headquartered)/i.test(detail)
-  )
-    return base + " " + detail;
-  const examples = c.products?.slice(0, 2) ?? [];
-  return examples.length
-    ? base +
-        " Examples include " +
-        new Intl.ListFormat("en").format(examples) +
-        "."
-    : base;
+  return features[c.id]?.intro ?? businessSummary(c);
 }
 export function change(
   y: number,

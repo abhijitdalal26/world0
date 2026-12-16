@@ -1,7 +1,8 @@
 import { startTraffic } from "./traffic";
 import { campusPlan } from "./plots";
 import { teamFor } from "./team";
-import { CompanyBrief } from "./CompanyBrief";
+import { preparePrices } from "./StockCard";
+import { CompanyBrief, prepareBrief } from "./CompanyBrief";
 import { people, hosts, guestFor, type Person } from "./people";
 import { HostDialog, PortraitDirectory, foldName } from "./PortraitDirectory";
 import { facilitySource } from "./facilities";
@@ -169,7 +170,17 @@ function App({ world }: { world: World }) {
   const map = useRef<HTMLDivElement>(null),
     view = useRef<ReturnType<typeof createView> | null>(null),
     search = useRef<HTMLInputElement>(null);
-  const islands = useMemo(() => layout(companies, "value", true), [companies]);
+  // Shared profile links can be read without ever drawing the map.
+  const [expanded, setExpanded] = state(initial.expanded);
+  const [visitedMap, setVisitedMap] = state(!initial.expanded);
+  const needsMap = visitedMap || !expanded;
+  effect(() => {
+    if (!expanded) setVisitedMap(true);
+  }, [expanded]);
+  const islands = useMemo(
+    () => needsMap ? layout(companies, "value", true) : [],
+    [companies, needsMap],
+  );
   const hintCount = useMemo(
     () =>
       islands.reduce(
@@ -183,6 +194,7 @@ function App({ world }: { world: World }) {
     [islands],
   );
   const miniBounds = useMemo(() => {
+    if (!islands.length) return "0 0 1 1";
     const x = Math.min(...islands.map((i) => i.x - i.outer)) - 4,
       z = Math.min(...islands.map((i) => i.z - i.outer)) - 4;
     return [
@@ -193,7 +205,19 @@ function App({ world }: { world: World }) {
     ].join(" ");
   }, [islands]);
   const visits = useIslands(sel);
-  const [expanded, setExpanded] = state(initial.expanded);
+  effect(() => {
+    const network = (navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string}}).connection;
+    if (network?.saveData || network?.effectiveType?.includes("2g")) return;
+    const timer = window.setTimeout(() => {
+      if (document.hidden) return;
+      if (!sel) prepareBrief(world.fetched);
+      else {
+        void import("../scripts/officers.json").catch(() => {});
+        if (!lookup(sel)?.private) preparePrices();
+      }
+    }, sel ? 180 : 450);
+    return () => window.clearTimeout(timer);
+  }, [sel, world.fetched]);
   const company = sel ? lookup(sel) : null;
   effect(() => {
     const next = visitLink(
@@ -307,6 +331,7 @@ function App({ world }: { world: World }) {
     setMenu(menu === s ? "" : s);
   }
   useLayoutEffect(() => {
+    if (!islands.length) return;
     const v = createView(
       map.current!,
       islands,
@@ -323,8 +348,9 @@ function App({ world }: { world: World }) {
       },
     );
     view.current = v;
-    return () => v.dispose();
+    return () => { v.dispose(); view.current = null; };
   }, [islands]);
+  useLayoutEffect(() => view.current?.covered(expanded), [expanded, islands]);
   useLayoutEffect(() => view.current?.lighting(lighting), [lighting, islands]);
   useLayoutEffect(() => {
     view.current?.set({
@@ -425,7 +451,7 @@ function App({ world }: { world: World }) {
     setPendingProfile(hit.profile);
     search.current?.blur();
   }
-  const list = companies
+  const list = panel !== "directory" ? [] : companies
     .filter(
       (c) => match(c, term) && (filter === "World" || filter === c.sector),
     )
@@ -452,7 +478,7 @@ function App({ world }: { world: World }) {
       </button>
     );
   }
-  const chooseList = (
+  const chooseList = panel === "directory" && (
     <>
       <div className="query">
         <Search />
@@ -482,6 +508,48 @@ function App({ world }: { world: World }) {
   );
   const stale = Date.now() - new Date(world.fetched).getTime() > 86400000;
   const modeName = metricNames[metric];
+  // The scene positions pins imperatively. Reuse their React elements when
+  // typing, changing tabs or opening the profile.
+  const islandPins = useMemo(() =>
+    companies
+      .filter((c) => available.has(c.id))
+      .map((c) => (
+        <button
+          data-island={c.id}
+          key={c.id}
+          onClick={() => visit(c.id)}
+          title={c.name + " · " + format(c, metric) + " " + modeName}
+          aria-label={"Visit " + c.name}
+        >
+          {logo(c)}
+          <span>
+            {c.name}
+            {c.divisions.length > 0 && (
+              <small>
+                {(groupNames[c.id] ?? c.divisions.slice(0, 3)).join(
+                  " · ",
+                )}
+              </small>
+            )}
+          </span>
+          <em>
+            {format(c, metric)}{" "}
+            {c.private ? "private" : modeName.toLowerCase()}
+          </em>
+        </button>
+      )), [companies, available, modeName]);
+  const miniIslands = useMemo(() =>
+    islands.map((i) => (
+      <polygon
+        key={i.company.id}
+        fill={sector === i.company.sector ? "#ffe497" : "#a4dcb0"}
+        stroke="#d3efc2"
+        strokeWidth=".84"
+        points={i.points
+          .map((p) => [p[0] + i.x, p[1] + i.z].join(","))
+          .join(" ")}
+      />
+    )), [islands, sector]);
   return (
     <>
       {immersive && visits.welcome && <Welcome dismiss={visits.dismiss} search={() => {setImmersive(false);setMenu("search")}}/>}
@@ -767,33 +835,7 @@ function App({ world }: { world: World }) {
               {v}
             </button>
           ))}
-          {companies
-            .filter((c) => available.has(c.id))
-            .map((c) => (
-              <button
-                data-island={c.id}
-                key={c.id}
-                onClick={() => visit(c.id)}
-                title={c.name + " · " + format(c, metric) + " " + modeName}
-                aria-label={"Visit " + c.name}
-              >
-                {logo(c)}
-                <span>
-                  {c.name}
-                  {c.divisions.length > 0 && (
-                    <small>
-                      {(groupNames[c.id] ?? c.divisions.slice(0, 3)).join(
-                        " · ",
-                      )}
-                    </small>
-                  )}
-                </span>
-                <em>
-                  {format(c, metric)}{" "}
-                  {c.private ? "private" : modeName.toLowerCase()}
-                </em>
-              </button>
-            ))}
+          {islandPins}
           {Array.from({ length: hintCount }, (_, lot) => (
             <button
               key={"plot-" + lot}
@@ -1147,17 +1189,7 @@ function App({ world }: { world: World }) {
             title="Change world view"
           >
             <svg viewBox={miniBounds} preserveAspectRatio="xMidYMid meet">
-              {islands.map((i) => (
-                <polygon
-                  key={i.company.id}
-                  fill={sector === i.company.sector ? "#ffe497" : "#a4dcb0"}
-                  stroke="#d3efc2"
-                  strokeWidth=".84"
-                  points={i.points
-                    .map((p) => [p[0] + i.x, p[1] + i.z].join(","))
-                    .join(" ")}
-                />
-              ))}
+              {miniIslands}
               <rect
                 data-viewport=""
                 stroke="white"
@@ -1582,7 +1614,7 @@ const container = createRoot(document.getElementById("root")!);
 let previous = "";
 async function load() {
   try {
-    const data: World = await fetch("./world.json", { cache: "no-store" }).then(
+    const data: World = await fetch("./world.json", { cache: previous ? "no-cache" : "default" }).then(
       (r) => r.json(),
     );
     if (!data.companies.length || previous === data.fetched) return;
@@ -1598,7 +1630,14 @@ async function load() {
   }
 }
 load();
-setInterval(load, 60000);
+let lastCheck = Date.now();
+function refreshVisible() {
+  if (document.hidden || Date.now() - lastCheck < 60000) return;
+  lastCheck = Date.now();
+  void load();
+}
+setInterval(refreshVisible, 60000);
+document.addEventListener("visibilitychange", refreshVisible);
 
 const recordIsland = import.meta.env.PROD &&
   location.origin === "https://abhijitdalal26.github.io" &&

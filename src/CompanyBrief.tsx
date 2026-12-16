@@ -41,6 +41,13 @@ function loadAnnual(date: string) {
     }));
 }
 
+// Start shared profile requests after first paint. The normal open path
+// reuses the same promises, including when a visitor clicks immediately.
+export function prepareBrief(date: string) {
+  void loadAnnual(date);
+  void loadRevenue(date);
+  void import("../scripts/company-facts.json").catch(() => {});
+}
 function useData(id: string, date: string) {
   const [archive, setArchive] = useState<RevenueArchive>();
   const [facts, setFacts] = useState<Catalog<Facts>>({});

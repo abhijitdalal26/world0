@@ -14,6 +14,24 @@ feeds={
  'market':('','marketcap'),
  'staff':('largest-companies-by-number-of-employees/','employees_count'),
  'earnings':('most-profitable-companies/','earnings_ttm')}
+def market_positions(rows):
+    """Rank the full positive-cap feed before selecting the World0 subset."""
+    by_country = {}
+    result = {}
+    ordered = sorted((row for row in rows if float(row["marketcap"]) > 0),
+                     key=lambda row: -float(row["marketcap"]))
+    for row in ordered:
+        country = html.unescape(row["country"])
+        group = by_country.setdefault(country, [])
+        group.append(row)
+        result[row["Symbol"]] = dict(globalRank=int(row["Rank"]), globalCount=len(ordered),
+                                     countryRank=len(group))
+    for group in by_country.values():
+        for row in group:
+            result[row["Symbol"]]["countryCount"] = len(group)
+    return result
+
+
 def build(cached=False):
     data={}
     timestamps=[]
@@ -28,6 +46,7 @@ def build(cached=False):
         with file.open(encoding='utf-8-sig') as f:
             data[name]={row['Symbol']:row for row in csv.DictReader(f)}
     if max(timestamps)-min(timestamps)>600: raise ValueError('Incomplete batch')
+    positions = market_positions(data['market'].values())
     companies=[]
     catalog=[]
     read=lambda name: json.loads((base/'scripts'/name).read_text(encoding='utf8'))
@@ -60,7 +79,7 @@ def build(cached=False):
         if symbol=='AAPL': company['aliases']=['Beats','AirPods','iPad']
         if symbol=='AMZN': company['aliases']=['Twitch','Audible','Prime Video']
         if symbol=='META': company['aliases']=['Facebook','Oculus']
-        companies.append(dict(**company,country=html.unescape(row['country']),source=sources.get(symbol,site),
+        companies.append(dict(**company,ranking=positions[symbol],country=html.unescape(row['country']),source=sources.get(symbol,site),
             revenue=r,value=m,people=int(p) or None,earnings=e,price=float(row['price (USD)'])))
     companies.extend(read('private.json'))
     reports = cache / 'filings.json'

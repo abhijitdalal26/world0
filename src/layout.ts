@@ -20,6 +20,12 @@ export interface Company {
   revenue: number | null;
   people: number | null;
   value: number;
+  ranking?: {
+    globalRank: number;
+    globalCount: number;
+    countryRank: number;
+    countryCount: number;
+  };
   earnings: number | null;
   price: number | null;
   private?: boolean;

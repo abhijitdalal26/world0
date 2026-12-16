@@ -1,0 +1,97 @@
+.profileGrid p.profitTrend {
+  margin-top: 12px;
+  color: #53697a;
+  font-size: 13px;
+}
+.profitTrend + section {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.benchmarks .positions {
+  display: flex;
+  margin: 16px 0;
+  gap: 12px;
+}
+.positions div {
+  flex: 1;
+  min-width: 0;
+}
+.positions dt,
+.perEmployee small,
+.positions dd small {
+  color: #53697a;
+  font-size: 12px;
+  font-weight: 500;
+}
+.positions dd {
+  font-size: 21px;
+  font-weight: 740;
+  color: #086e63;
+  margin: 5px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.positions dd small {
+  display: inline-block;
+  white-space: nowrap;
+}
+.perEmployee {
+  padding: 15px 16px 13px;
+  border-radius: 14px;
+  background: #eff8f6;
+}
+.perEmployee div,
+.benchmarks .neighbor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 640;
+  font-size: 14px;
+}
+.perEmployee strong {
+  font-size: 20px;
+  white-space: nowrap;
+  color: #086e63;
+}
+.perEmployee .median {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #d4e7e2;
+  font-size: 13px;
+}
+.benchmarks summary {
+  cursor: pointer;
+  color: #067568;
+  font-size: 12px;
+  margin-top: 13px;
+  font-weight: 640;
+}
+.benchmarks details p {
+  font-size: 13px;
+  margin: 10px 0;
+}
+.benchmarks .neighbor {
+  padding: 8px 0;
+  font-size: 13px;
+}
+@media (max-width: 550px) {
+  .positions dd small {
+    display: block;
+    margin-top: 3px;
+  }
+  .positions dt {
+    line-height: 1.35;
+  }
+  .positions div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .perEmployee div {
+    font-size: 13px;
+  }
+  .perEmployee strong {
+    font-size: 17px;
+  }
+}

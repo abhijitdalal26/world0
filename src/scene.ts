@@ -1553,6 +1553,18 @@ export function createView(
   raf = requestAnimationFrame(frame);
   return {
     set,
+    // The opaque full profile completely covers the map. Keep the camera
+    // and assets mounted, but don't submit any frames until it closes.
+    covered(hidden: boolean) {
+      if (hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (!raf) {
+        prev = performance.now();
+        dirty = true;
+        raf = requestAnimationFrame(frame);
+      }
+    },
     lighting: (v: Lighting) => {
       light.choose(v);
       dirty = true;
