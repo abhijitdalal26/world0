@@ -1236,12 +1236,11 @@ export function createView(
     // Geometry follows the visible island, not the panel or label layout.
     for (const { i, group } of sorted) {
       const selected = i.company.id === mode.selected;
-      if (
-        renderer
-          ? !group.visible || (!selected && siteUnit(i) * px < 8)
-          : !selected
-      )
+      // During a flight, avoid fetching figures from islands we pass.
+      // At map scale their models are only a few pixels tall.
+      if (!selected && (!renderer || mode.selected || siteUnit(i) * px < 24))
         continue;
+      if (renderer && !group.visible) continue;
       const labels =
         selected && !mode.chain && launchStart === null && mode.district < 0;
       standing.show(
@@ -1502,7 +1501,7 @@ export function createView(
       else
         report?.(
           elapsed < 2
-            ? "T ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¹ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ " +
+            ? "T − " +
                 Math.ceil(2 - elapsed)
             : elapsed < 5.5
               ? "Liftoff"
@@ -1621,7 +1620,7 @@ export function createView(
       cb(
         mode.selected === "SPCX"
           ? mission(0).label
-          : "T ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¹ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ 2",
+          : "T − 2",
       );
       dirty = true;
     },

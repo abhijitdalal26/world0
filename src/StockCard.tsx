@@ -6,6 +6,12 @@ import "./stock.css";
 
 let prices: Promise<Record<string, PricePoint[]>> | undefined;
 let daily: typeof prices;
+let edition = "";
+function checkEdition(date: string) {
+  if (edition === date) return;
+  edition = date;
+  daily = prices = undefined;
+}
 function priceHistory(short = false) {
   if (short)
     return (daily ??= fetch("./closes.json", { cache: "no-cache" })
@@ -27,7 +33,8 @@ function priceHistory(short = false) {
       return {};
     }));
 }
-export function preparePrices() {
+export function preparePrices(date: string) {
+  checkEdition(date);
   void priceHistory(true);
   void priceHistory();
 }
@@ -213,6 +220,7 @@ export function StockCard({
   const [saved, setSaved] = useState<PricePoint[]>();
   useEffect(() => {
     let active = true;
+    checkEdition(date);
     priceHistory(true).then((all) => {
       if (active) setDaily(all[c.id] ?? []);
     });
@@ -224,7 +232,7 @@ export function StockCard({
       active = false;
       clearInterval(timer);
     };
-  }, [c.id]);
+  }, [c.id, date]);
   if (!c.price || c.private) return null;
   const months = range ?? (session ? 0 : 12);
   const last = dailyPrices?.at(-1);

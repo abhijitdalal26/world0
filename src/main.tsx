@@ -207,17 +207,17 @@ function App({ world }: { world: World }) {
   const visits = useIslands(sel);
   effect(() => {
     const network = (navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string}}).connection;
-    if (network?.saveData || network?.effectiveType?.includes("2g")) return;
+    if (expanded || network?.saveData || network?.effectiveType?.includes("2g")) return;
     const timer = window.setTimeout(() => {
       if (document.hidden) return;
       if (!sel) prepareBrief(world.fetched);
       else {
         void import("../scripts/officers.json").catch(() => {});
-        if (!lookup(sel)?.private) preparePrices();
+        if (!lookup(sel)?.private) preparePrices(world.fetched);
       }
     }, sel ? 180 : 450);
     return () => window.clearTimeout(timer);
-  }, [sel, world.fetched]);
+  }, [sel, expanded, world.fetched]);
   const company = sel ? lookup(sel) : null;
   effect(() => {
     const next = visitLink(
@@ -926,7 +926,7 @@ function App({ world }: { world: World }) {
               onClick={() => showPerson(index)}
             >
               <span>{entry.name}</span>
-              <img alt="" src={figureFor(entry)} />
+              <img loading="lazy" alt="" src={figureFor(entry)} />
             </button>
           ))}
         </div>
@@ -939,7 +939,7 @@ function App({ world }: { world: World }) {
           {guest && (
             <>
               <span>{guest.name}</span>
-              <img src={figureFor(guest)} alt="" />
+              <img loading="lazy" src={figureFor(guest)} alt="" />
             </>
           )}
         </button>
@@ -978,6 +978,7 @@ function App({ world }: { world: World }) {
               </button>
               <img
                 key={person.photo}
+                loading="lazy"
                 src={figureFor(person)}
                 alt={person.name}
               />
