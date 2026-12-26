@@ -125,6 +125,8 @@ export function buildSurfEffects(context: BaseAudioContext) {
   function mute() {
     audible = false;
     master.gain.cancelScheduledValues(context.currentTime);
+    // Reset the intrinsic gain as well as its timeline before suspending.
+    master.gain.value = 0;
     master.gain.setValueAtTime(0, context.currentTime);
     for (const [noise, done] of bursts) {
       noise.onended = null;
