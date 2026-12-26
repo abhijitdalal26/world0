@@ -30,7 +30,7 @@ body {
 .keys,
 .touch,
 #notice,
-#dock {
+#visit {
   position: fixed;
 }
 .top {
@@ -68,7 +68,7 @@ button {
 .radar,
 .telemetry,
 .touch button,
-#dock {
+#visit {
   background: #082d3cef;
   border: 1px solid #ffffff49;
   border-radius: 12px;
@@ -130,7 +130,7 @@ kbd {
   color: #fceabd;
   margin: 0 2px 0 8px;
 }
-#dock {
+#visit {
   left: 50%;
   bottom: 78px;
   transform: translateX(-50%);
@@ -225,10 +225,354 @@ dialog a {
     top: 77px;
     left: 14px;
   }
-  #dock {
+  #visit {
     bottom: 88px;
     left: 12px;
     transform: none;
     font-size: 12px;
   }
+}
+
+/* The surf desk stays off the horizon; the game itself remains the hero. */
+[hidden] {
+  display: none !important;
+}
+#panel {
+  position: fixed;
+  inset: 0 auto 0 max(20px, calc((100vw - 1450px) / 2));
+  margin: auto 0;
+  width: min(400px, calc(100vw - 40px));
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: linear-gradient(155deg, #103c4a 4%, #092b38 55%, #082332);
+  border-color: #719f99;
+  border-radius: 18px;
+  box-shadow: 0 18px 80px #04243166;
+  padding: clamp(16px, 2.3vw, 28px);
+}
+#panel::backdrop {
+  background: linear-gradient(90deg, #0625323b, transparent 75%);
+}
+#panel h2 {
+  font-size: clamp(27px, 3.5vw, 44px);
+}
+#brief,
+.microcopy {
+  color: #d2e5df;
+}
+#brief {
+  margin: 6px 0 16px;
+}
+.pages {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #42626a;
+  border-radius: 12px;
+  background: #07222d;
+  margin-bottom: 16px;
+}
+.pages button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  font-weight: 750;
+}
+.pages button[aria-pressed="true"] {
+  background: #b9f7df;
+  color: #133a3d;
+}
+.choices button,
+.gearRide {
+  min-height: 44px;
+}
+.choices button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.choices button small,
+.sectionHead span,
+#objective small,
+.cards small,
+.locker {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  font-weight: 800;
+}
+.choices button small {
+  text-align: right;
+  color: #b5d8d4;
+}
+.choices button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.choices button:hover:not(:disabled),
+.cards button:hover,
+.gearRide:hover {
+  border-color: #b9f7df;
+}
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sectionHead h3 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.035em;
+}
+.sectionHead span {
+  color: #9ceaca;
+}
+#panel .microcopy {
+  margin: 6px 0 14px;
+  font-size: 12px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cards button {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  position: relative;
+  border-radius: 12px;
+  padding: 13px 10px;
+  text-align: left;
+  background: #10434d;
+  color: white;
+  border: 1px solid #52747b;
+  min-height: 92px;
+}
+.cards small {
+  color: #a6dbc9;
+  text-transform: uppercase;
+}
+.cards b {
+  font-size: 15px;
+}
+.cards span {
+  font-size: 12px;
+  color: #d5e9e4;
+}
+.cards i {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  background: #f1cb80;
+  color: #102f39;
+  font: 800 12px sans-serif;
+  border-radius: 50%;
+  padding: 2px 4px;
+}
+.locker {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0;
+  color: #b9e0d1;
+  text-transform: uppercase;
+}
+.locker select {
+  appearance: auto;
+  background: #103e4b;
+  color: #f7f7e9;
+  border: 1px solid #65868b;
+  border-radius: 8px;
+  min-height: 45px;
+  padding: 0 10px;
+  font:
+    700 15px SurfManrope,
+    system-ui;
+}
+.gearRide {
+  width: 100%;
+  margin-top: 3px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: #ffe6a3;
+  color: #233e3c;
+  font-weight: 800;
+}
+#record {
+  margin: 12px 0 0;
+  color: #ffdfa2;
+  font-size: 12px;
+}
+#panel footer a {
+  margin: 12px 0 0;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+}
+#menu {
+  width: 46px;
+  height: 46px;
+}
+.touch button {
+  min-width: 48px;
+  min-height: 50px;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch button.pressed {
+  color: #072b36;
+  background: #ffe4a0;
+  transform: translateY(1px);
+}
+.telemetry {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+#timer:not(:empty) {
+  color: #ffdf95;
+}
+#notice {
+  pointer-events: none;
+  width: min(500px, 63vw);
+  top: 14%;
+  font-size: clamp(14px, 2.25vw, 24px);
+  text-wrap: balance;
+}
+#objective {
+  position: fixed;
+  top: 152px;
+  left: 24px;
+  width: min(234px, 36vw);
+  padding: 10px 14px;
+  border-left: 3px solid #88e7c7;
+  border-radius: 0 8px 8px 0;
+  background: #082e3de8;
+  display: grid;
+  gap: 3px;
+  pointer-events: none;
+}
+#objective small {
+  color: #abf3da;
+  text-transform: uppercase;
+}
+#objective strong {
+  font-size: 15px;
+}
+#objective span {
+  color: #d9e9e4;
+  font-size: 11px;
+  line-height: 1.35;
+}
+#objective progress {
+  width: 100%;
+  height: 5px;
+  accent-color: #91eacb;
+  margin-top: 3px;
+}
+#visit {
+  max-width: 70vw;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+@media (max-width: 700px) {
+  #panel {
+    inset: auto 0 max(6px, env(safe-area-inset-bottom));
+    margin: 0 auto;
+    width: calc(100vw - 16px);
+    max-width: 420px;
+    max-height: calc(100dvh - 48px);
+    padding: 16px;
+  }
+  #panel[data-view="gear"] {
+    max-height: 60dvh;
+  }
+  #panel[data-view="gear"] .deskIntro {
+    display: none;
+  }
+  .choices {
+    gap: 5px;
+  }
+  #objective {
+    top: 125px;
+    left: 14px;
+    width: min(204px, 70vw);
+    padding: 8px 10px;
+  }
+  #notice {
+    top: auto;
+    bottom: 20%;
+    max-width: 70%;
+  }
+  .radar {
+    bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px));
+  }
+  .touch {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #panel {
+    inset: 4px auto 4px max(6px, env(safe-area-inset-left));
+    width: min(43vw, 380px);
+    margin: auto 0;
+    max-height: calc(100dvh - 8px);
+    padding: 12px;
+  }
+  #panel[data-view="gear"] {
+    max-height: calc(100dvh - 8px);
+  }
+  #panel h2 {
+    font-size: 24px;
+    margin: 4px 0;
+  }
+  #brief {
+    display: none;
+  }
+  .pages {
+    margin-bottom: 8px;
+  }
+  .telemetry {
+    top: 65px;
+  }
+  #objective {
+    top: 105px;
+    max-width: 210px;
+  }
+  #notice {
+    top: 35%;
+    bottom: auto;
+    max-width: 36vw;
+  }
+  .radar {
+    width: 86px;
+    bottom: 70px;
+    right: 10px;
+  }
+}
+
+#port {
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+}
+#port .port-meta {
+  margin: -2px 0 10px;
+  color: #b4f0d6;
+  font-size: 12px;
+}
+#port #portFact {
+  line-height: 1.45;
+}
+#port #dock {
+  display: block;
+  width: fit-content;
+}
+#port h2 {
+  overflow-wrap: anywhere;
 }
