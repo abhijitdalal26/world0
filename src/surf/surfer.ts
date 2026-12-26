@@ -1,5 +1,5 @@
 import * as T from "three";
-import { shortboard, deckHeight } from "./board";
+import { shortboard, deckHeight, gripPoint } from "./board";
 import { findBoard, findRider } from "./loadout";
 import type { Ride } from "./ride";
 
@@ -82,6 +82,7 @@ export function surfer() {
     return m;
   }
   const torso = new T.Group();
+  torso.name = "rig:torso";
   root.add(torso);
   const trunk = loft(
     [
@@ -121,6 +122,7 @@ export function surfer() {
     ),
   );
   const head = new T.Group();
+  head.name = "rig:head";
   torso.add(head);
   head.position.y = 0.463;
   head.add(
@@ -303,6 +305,9 @@ export function surfer() {
     );
     const knee = oval(root, neoprene, 0, 0, 0, 0.071, 0.073, 0.074);
     const foot = new T.Group();
+    foot.name = `rig:${side === 1 ? "front" : "rear"}-foot`;
+    thigh.name = `${foot.name}:thigh`;
+    calf.name = `${foot.name}:calf`;
     root.add(foot);
     const z = side * 0.49;
     foot.position.set(side * 0.044, deckHeight(z) + 0.015, z);
@@ -336,6 +341,9 @@ export function surfer() {
     );
     const elbow = oval(root, skin, 0, 0, 0, 0.05, 0.053, 0.052);
     const hand = new T.Group();
+    hand.name = `rig:${side === 1 ? "rear" : "front"}-hand`;
+    upper.name = `${hand.name}:upper`;
+    fore.name = `${hand.name}:fore`;
     root.add(hand);
     oval(hand, skin, 0, -0.042, 0.003, 0.04, 0.073, 0.024);
     oval(hand, skin, 0.033 * side, -0.028, 0.016, 0.016, 0.044, 0.016);
@@ -400,7 +408,11 @@ export function surfer() {
   let smoothTuck = 0.22,
     smoothLean = 0,
     smoothGrab = 0,
-    smoothSwitch = 0;
+    smoothSwitch = 0,
+    impact = 0,
+    lastElapsed = -1;
+  let grip = gripPoint(boardId);
+  const response = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
   function setLoadout(riderKey: string, boardKey: string) {
     const look = findRider(riderKey),
       deck = findBoard(boardKey);
@@ -421,6 +433,7 @@ export function surfer() {
       releaseBoard(board);
       board = next;
       boardId = deck.id;
+      grip = gripPoint(boardId);
       root.add(board);
     }
   }
@@ -434,61 +447,96 @@ export function surfer() {
       cover: number,
       wallSide: number,
     ) {
-      const target =
-        r.air > 0
-          ? hold
-            ? 1
-            : 0.56
-          : Math.min(
-              1,
-              0.21 +
-                0.62 * r.charge +
-                0.19 * Math.abs(r.lean) +
-                0.88 * r.compression +
-                0.52 * cover,
-            );
-      // Hands and shoulders trail the rail on a hard direction change. Damp
-      // in seconds, not frames, so the same turn reads on a 30 or 120 Hz phone.
-      smoothSwitch +=
-        (Number(Boolean(r.switchStance)) - smoothSwitch) *
-        (1 - Math.exp(-7 * dt));
-      smoothLean += (r.lean - smoothLean) * (1 - Math.exp(-5.5 * dt));
+      // Steering is in travel space; the skeleton lives in board space. When
+      // a 180 lands, the same turn must still move the rider into the carve.
+      const stance = r.switchStance ? -1 : 1;
+      const airborne = r.air > 0;
+      const lean = r.lean * stance * (airborne ? 0.48 : 1);
+      const wall = wallSide * stance;
+      // Distinct phases: load the rails, extend on pop, tuck in flight, then
+      // brace before contact. The last two use actual vertical motion, not an
+      // arbitrary animation timer, including when a swell rises underneath.
+      const launch = airborne
+        ? T.MathUtils.smoothstep(r.vertical, 1.0, 3.7) *
+          (1 - T.MathUtils.smoothstep(r.air, 0.18, 0.66))
+        : 0;
+      const brace = airborne
+        ? T.MathUtils.smoothstep(-r.vertical, 0.1, 2.2) *
+          (1 - T.MathUtils.smoothstep(r.air, 0.18, 0.95))
+        : 0;
+      const reach = airborne && hold ? 1 - brace : 0;
+      // A new ride reuses the model. Clear the old stunt pose instead of
+      // carrying its impact or switch stance into the dock/locker preview.
+      if (r.elapsed < lastElapsed) {
+        smoothTuck = 0.22;
+        smoothLean = lean;
+        smoothGrab = reach;
+        smoothSwitch = Number(stance < 0);
+        impact = 0;
+      }
+      lastElapsed = r.elapsed;
+      // Keep the felt impact for a short moment after the physical impulse
+      // fades. The rider compresses quickly under load and recovers gradually.
+      impact = Math.max(r.compression, impact * Math.exp(-5.2 * dt));
+      smoothSwitch += (Number(stance < 0) - smoothSwitch) * response(7, dt);
+      smoothLean += (lean - smoothLean) * response(5.5, dt);
       smoothGrab +=
-        (Number(r.air > 0 && hold) - smoothGrab) * (1 - Math.exp(-12 * dt));
-      smoothTuck += (target - smoothTuck) * (1 - Math.exp(-13 * dt));
-      const tuck = smoothTuck,
-        rhythm = Math.sin(r.elapsed * 4.5) * 0.012;
+        (reach - smoothGrab) * response(reach > smoothGrab ? 19 : 22, dt);
+      const pace = T.MathUtils.smoothstep(r.speed, 3, 15);
+      const groundTuck =
+        0.15 +
+        0.2 * pace +
+        0.61 * r.charge +
+        0.22 * Math.abs(lean) +
+        0.74 * impact +
+        0.52 * cover;
+      let airTuck = T.MathUtils.lerp(0.55, 0.13, launch);
+      airTuck = T.MathUtils.lerp(airTuck, 0.96, smoothGrab);
+      airTuck = T.MathUtils.lerp(airTuck, 0.69, brace);
+      const target = T.MathUtils.clamp(airborne ? airTuck : groundTuck, 0.1, 1);
+      const rate = launch > 0.1 ? 24 : target > smoothTuck ? 20 : 8.5;
+      smoothTuck += (target - smoothTuck) * response(rate, dt);
+      const tuck = smoothTuck;
+      const rhythm =
+        Math.sin(r.elapsed * (2.4 + pace * 2.1)) *
+        0.009 *
+        (airborne ? 0 : 1 - impact);
+      const counter = T.MathUtils.clamp(lean - smoothLean, -0.8, 0.8);
+      // Feet remain pinned to the deck. Vary the pelvis and shoulder position
+      // relative to them for real weight transfer instead of scaling the rig.
+      const weight = smoothLean * 0.105 + counter * 0.105;
       torso.position.set(
-        -0.042 + r.lean * 0.13 + cover * wallSide * 0.09,
-        0.84 - 0.43 * tuck + rhythm,
-        -0.023 + 0.075 * tuck,
+        -0.042 + weight + cover * wall * 0.085 + 0.075 * smoothGrab,
+        0.85 - 0.4 * tuck + rhythm - 0.035 * smoothGrab,
+        -0.023 +
+          stance * (0.025 * pace - 0.062 * r.charge + 0.075 * launch) +
+          0.02 * smoothGrab,
       );
-      const counter = r.lean - smoothLean;
       torso.rotation.order = "YXZ";
       torso.rotation.set(
-        0.14 + tuck * 0.58,
+        0.14 + tuck * 0.51 + smoothGrab * 0.12 - launch * 0.07,
         1.17 +
           smoothSwitch * 0.67 -
-          r.lean * 0.19 -
+          lean * 0.26 -
           counter * 0.3 +
-          smoothGrab * 0.15,
-        -r.lean * 0.14 - cover * wallSide * 0.16,
+          smoothGrab * 0.14,
+        -lean * 0.19 - cover * wall * 0.16,
       );
       torso.updateMatrix();
       head.rotation.set(
-        -0.11 - tuck * 0.2,
+        -0.11 - tuck * 0.15 - launch * 0.12 + smoothGrab * 0.19 + brace * 0.08,
         -0.89 +
           smoothSwitch * 1.78 +
-          r.lean * 0.23 -
+          lean * 0.32 -
           counter * 0.22 -
           smoothGrab * 0.12,
-        0.04 + r.lean * 0.13,
+        0.04 + lean * 0.13,
       );
       for (const l of legs) {
         hip.set(-l.side * 0.12, -0.046, 0).applyMatrix4(torso.matrix);
         ankle.copy(l.foot.position);
         ankle.y += 0.095;
-        forwardKnee.set(0.86, 0.14, l.side * 0.55);
+        forwardKnee.set(0.86, 0.19 + 0.15 * tuck, l.side * (0.5 - 0.13 * tuck));
         solve(hip, ankle, forwardKnee, 0.405, 0.409, knee);
         segment(l.thigh, hip, knee);
         segment(l.calf, knee, ankle);
@@ -496,27 +544,42 @@ export function surfer() {
       }
       for (const a of arms) {
         shoulder.set(a.side * 0.178, 0.369, 0.005).applyMatrix4(torso.matrix);
+        // Let the lead arm describe the turn and open both arms for the
+        // drop onto the wave. The shoulders anticipate the rail change.
+        const lead = -a.side * stance;
         wrist
           .copy(shoulder)
           .add(
             delta.set(
-              0.14 + r.lean * 0.17 + counter * 0.16,
+              0.12 +
+                lean * (0.14 + lead * 0.08) +
+                counter * 0.2 -
+                (a.side === -1 ? 0.1 * smoothGrab : 0),
               -0.25 -
                 tuck * 0.09 +
-                a.side * r.lean * 0.16 +
-                Math.min(0.19, r.compression * 0.28),
-              -a.side * (0.43 - 0.1 * tuck),
+                a.side * lean * 0.13 +
+                0.16 * launch +
+                0.17 * brace +
+                0.16 * impact +
+                (a.side === -1 ? 0.14 * smoothGrab : 0),
+              -a.side *
+                (0.4 -
+                  0.09 * tuck +
+                  0.065 * Math.abs(lean) +
+                  0.085 * brace +
+                  0.04 * launch),
             ),
           );
-        // The trailing hand drops toward the wave wall; in the air the back
-        // hand reaches the rear rail as the hips and shoulders compress.
-        if (cover > 0 && a.side === -1) {
-          grabTarget.set(wallSide * 0.62, 0.42, -0.24);
+        // The trailing hand reaches toward the barrel wall. A grab closes
+        // over the selected board's actual toe rail, then releases in time
+        // for landing. The wrist stops above the hull so fingers meet it.
+        if (cover > 0 && a.side === stance) {
+          grabTarget.set(wall * 0.62, 0.42, -stance * 0.24);
           wrist.lerp(grabTarget, T.MathUtils.clamp(cover, 0, 1) * 0.78);
         }
         if (smoothGrab > 0.003 && a.side === 1) {
-          grabTarget.set(0.31, 0.12, -0.14);
-          wrist.lerp(grabTarget, tuck * smoothGrab);
+          grabTarget.copy(grip).add(delta.set(-0.026, 0.102, 0.018));
+          wrist.lerp(grabTarget, smoothGrab);
         }
         delta.subVectors(wrist, shoulder).clampLength(0.15, 0.565);
         wrist.copy(shoulder).add(delta);

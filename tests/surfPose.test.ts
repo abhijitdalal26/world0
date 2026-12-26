@@ -1,0 +1,158 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as T from "three";
+import { BOARDS, RIDERS } from "../src/surf/loadout";
+import { gripPoint } from "../src/surf/board";
+import { newRide, type Ride } from "../src/surf/ride";
+import { surfer } from "../src/surf/surfer";
+
+function withCanvas(run: () => void) {
+  const draw = new Proxy({}, { get: () => () => {}, set: () => true });
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    value: { createElement: () => ({ getContext: () => draw }) },
+  });
+  try {
+    run();
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "document", previous);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
+}
+function rig() {
+  const model = surfer();
+  const ride = newRide(0, 0, 0);
+  const part = (name: string) => model.root.getObjectByName(`rig:${name}`)!;
+  return {
+    model,
+    part,
+    run(props: Partial<Ride>, hold: boolean, seconds: number, hz = 60) {
+      Object.assign(ride, props);
+      for (let i = 0; i < Math.round(seconds * hz); i++) {
+        ride.elapsed += 1 / hz;
+        model.pose(ride, hold, 1 / hz, 0, 0);
+      }
+      model.root.updateMatrixWorld();
+      return part("torso").position.clone();
+    },
+  };
+}
+
+test("stance changes produce a world-turn-aligned weight shift in either direction, without moving feet", () =>
+  withCanvas(() => {
+    for (const switchStance of [false, true]) {
+      const { run, part } = rig();
+      const neutral = run({ speed: 9, switchStance }, false, 1);
+      const feet = [part("front-foot"), part("rear-foot")].map((o) =>
+        o.position.clone(),
+      );
+      const right = run({ lean: 1 }, false, 1);
+      const left = run({ lean: -1 }, false, 1);
+      const stance = switchStance ? -1 : 1;
+      assert.ok((right.x - neutral.x) * stance > 0.09);
+      assert.ok((left.x - neutral.x) * stance < -0.09);
+      assert.ok(neutral.y - right.y > 0.07);
+      assert.ok(
+        part("head").getWorldDirection(new T.Vector3()).z * stance > 0.5,
+      );
+      assert.ok(part("front-foot").position.equals(feet[0]));
+      assert.ok(part("rear-foot").position.equals(feet[1]));
+    }
+  }));
+
+test("load, launch, grab, brace and impact are distinct phases with a controlled recovery", () =>
+  withCanvas(() => {
+    const { run, part } = rig();
+    const cruise = run({ speed: 10 }, false, 1);
+    const load = run({ charge: 1 }, true, 0.45);
+    assert.ok(cruise.y - load.y > 0.2);
+    const lift = run({ charge: 0, air: 0.16, vertical: 4.2 }, false, 0.1);
+    assert.ok(lift.y - load.y > 0.2);
+    const grab = run({ air: 1.2, vertical: 0.8 }, true, 0.45);
+    assert.ok(lift.y - grab.y > 0.24);
+    const grabbedWrist = part("rear-hand").position.clone();
+    const brace = run({ air: 0.2, vertical: -3.8 }, true, 0.18);
+    assert.ok(brace.y > grab.y);
+    assert.ok(part("rear-hand").position.y - grabbedWrist.y > 0.15);
+    const hit = run({ air: 0, compression: 1 }, false, 0.1);
+    assert.ok(brace.y - hit.y > 0.035);
+    const rebound = run({ compression: 0 }, false, 0.1);
+    assert.ok(rebound.y < cruise.y - 0.13);
+    const settled = run({}, false, 1.4);
+    assert.ok(Math.abs(settled.y - cruise.y) < 0.025);
+  }));
+
+test("grabbing reaches the actual toe rail of every kit without artificial limb stretch", () =>
+  withCanvas(() => {
+    for (const style of RIDERS)
+      for (const board of BOARDS) {
+        const { model, run, part } = rig();
+        model.setLoadout(style.id, board.id);
+        for (const switchStance of [false, true]) {
+          run(
+            { air: 1.1, vertical: 0.2, charge: 0, switchStance, lean: 0.5 },
+            true,
+            1,
+          );
+          const fingers = part("rear-hand").localToWorld(
+            new T.Vector3(0, -0.105, 0.003),
+          );
+          const grip = gripPoint(board.id);
+          assert.ok(
+            fingers.distanceTo(grip) < 0.095,
+            `${style.id}/${board.id}: ${fingers.distanceTo(grip)}`,
+          );
+          for (const [name, length] of [
+            ["front-foot:thigh", 0.405],
+            ["rear-foot:calf", 0.409],
+            ["front-hand:upper", 0.287],
+            ["rear-hand:fore", 0.287],
+          ] as const) {
+            assert.ok(Math.abs(part(name).scale.y - length) < 0.035, name);
+          }
+          model.root.traverseVisible((obj) =>
+            assert.ok(obj.matrixWorld.elements.every(Number.isFinite)),
+          );
+        }
+      }
+  }));
+
+test("time-based pose transitions are consistent at 30 Hz and 120 Hz", () =>
+  withCanvas(() => {
+    const low = rig(),
+      high = rig();
+    const phases = [
+      [{ speed: 12 }, false, 1],
+      [{ lean: 1 }, false, 0.3],
+      [{ charge: 1 }, true, 0.4],
+      [{ air: 0.22, charge: 0, vertical: 4 }, false, 0.1],
+      [{ air: 1.1, vertical: 0.7 }, true, 0.35],
+      [{ air: 0.2, vertical: -4 }, true, 0.2],
+      [{ air: 0, compression: 0.9 }, false, 0.1],
+      [{ compression: 0 }, false, 0.4],
+    ] as const;
+    for (const [props, hold, sec] of phases) {
+      const a = low.run(props, hold, sec, 30);
+      const b = high.run(props, hold, sec, 120);
+      assert.ok(
+        a.distanceTo(b) < 0.028,
+        `${JSON.stringify(props)}: ${a.distanceTo(b)}`,
+      );
+    }
+  }));
+
+test("a reset clears lingering compression and a previous switch pose", () =>
+  withCanvas(() => {
+    const model = surfer();
+    const ride = newRide(0, 0, 0);
+    ride.elapsed = 12;
+    ride.switchStance = true;
+    ride.compression = 1;
+    model.pose(ride, false, 1, 0, 0);
+    const torso = model.root.getObjectByName("rig:torso")!;
+    assert.ok(torso.position.y < 0.52);
+    model.pose(newRide(0, 0, 0), false, 1 / 60, 0, 0);
+    assert.ok(torso.position.y > 0.72);
+    assert.ok(torso.rotation.y < 1.3);
+  }));

@@ -76,6 +76,27 @@ export function railPoint(
   }
 }
 
+// The grab uses a point on the actual loft (near the toe-side rail), rather
+// than reaching for a fixed coordinate that can miss a wider board. Interpolate
+// exactly between the same two hull stations and radial mesh vertices.
+export function gripPoint(id: BoardId): T.Vector3 {
+  const z = -0.24;
+  const angle = (2 * Math.PI) / 28;
+  const upper = outline.findIndex(([stationZ]) => stationZ >= z);
+  const [z0, w0] = outline[upper - 1],
+    [z1, w1] = outline[upper];
+  const at = (station: number, width: number) => {
+    const point = railPoint(id, station, width, angle);
+    const { rocker, thickness } = foil(station);
+    return new T.Vector3(
+      point.x,
+      rocker + thickness * Math.sin(angle) ** 0.66,
+      point.z,
+    );
+  };
+  return at(z0, w0).lerp(at(z1, w1), (z - z0) / (z1 - z0));
+}
+
 function laminate(id: BoardId) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
