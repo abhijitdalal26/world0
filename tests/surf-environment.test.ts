@@ -65,3 +65,19 @@ test("new shore silhouettes leave the chosen company's chart and docks intact", 
   for (const a of ["position", "color", "normal"])
     assert.ok(g.attributes[a].array.every(Number.isFinite), a);
 });
+
+test("a switch landing leaves the wake behind the actual travel direction", () => {
+  const scene = new T.Scene(),
+    update = sea(scene);
+  const wake = (scene.getObjectByName("Carved rail wash") as T.Mesh).geometry;
+  // Travel forward in +z; the switch-stance board points backward.
+  for (let frame = 0; frame < 15; frame++)
+    update(0, frame / 2, frame / 30, Math.PI, 0, 0);
+  assert.ok(wake.drawRange.count > 0);
+  const lastRow = wake.drawRange.count / 12;
+  const pos = wake.attributes.position;
+  for (let lane = 0; lane < 4; lane++)
+    assert.ok(pos.getZ(lastRow * 4 + lane) < 7);
+  assert.ok(pos.getX(lastRow * 4) < 0);
+  assert.ok(pos.getX(lastRow * 4 + 3) > 0);
+});

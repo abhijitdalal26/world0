@@ -99,17 +99,24 @@ export function sea(scene: T.Scene) {
   );
   scene.add(sky);
   mesh.frustumCulled = false;
-  return (x: number, z: number, t: number, heading: number, air: number) => {
+  return (
+    x: number,
+    z: number,
+    t: number,
+    boardHeading: number,
+    air: number,
+    travelHeading = boardHeading,
+  ) => {
     const cell = NEAR_CELL;
     mesh.position.set(
       Math.round(x / cell) * cell,
       0,
       Math.round(z / cell) * cell,
     );
-    mat.uniforms.board.value.set(x, z, heading, air);
+    mat.uniforms.board.value.set(x, z, boardHeading, air);
     sky.position.set(x, 0, z);
     time.value = t;
-    wake(x, z, t, heading, air);
+    wake(x, z, t, travelHeading, air);
   };
 }
 

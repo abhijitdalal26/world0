@@ -809,7 +809,8 @@ async function run() {
     model.pose(r, keys.has("Space"), dt, cover, wallSide);
     barrel.update(r.elapsed);
     updateGulls(r.x, r.z, r.heading, r.elapsed, dt, snap);
-    ocean(r.x, r.z, r.elapsed, yaw, r.air);
+    // The board turns with a stunt; the water trail follows its travel instead.
+    ocean(r.x, r.z, r.elapsed, yaw, r.air, r.heading);
     if (gate.visible)
       gate.position.y =
         surface(gate.position.x, gate.position.z, r.elapsed).height + 0.1;
