@@ -329,6 +329,7 @@ async function run() {
     chart.restore();
   }
   function simulate(dt: number) {
+    const wasAirborne = rider.air > 0;
     const beforeX = rider.x,
       beforeZ = rider.z;
     step(
@@ -358,24 +359,35 @@ async function run() {
       rider.message = "Outer swell · turning back toward the islands";
       rider.notice = 2;
     }
-    if (!rider.air && rider.speed > 3) {
+    const impact = wasAirborne && rider.air === 0 ? rider.compression : 0;
+    const drops = impact
+      ? Math.ceil(14 + 32 * impact)
+      : Number(!rider.air && !rider.recovery && rider.speed > 3);
+    const forwardX = Math.sin(rider.heading),
+      forwardZ = Math.cos(rider.heading);
+    for (let drop = 0; drop < drops; drop++) {
       const j = cursor++ % life.length,
-        k = j * 3,
-        side = cursor % 2 ? 1 : -1;
-      foam.array[k] =
-        rider.x -
-        Math.sin(rider.heading) * (0.85 + Math.random() * 0.33) +
-        (Math.random() - 0.5) * 0.25;
-      foam.array[k + 2] =
-        rider.z -
-        Math.cos(rider.heading) * (0.85 + Math.random() * 0.33) +
-        (Math.random() - 0.5) * 0.25;
+        k = j * 3;
+      const side =
+        impact || Math.random() > Math.abs(rider.lean)
+          ? Math.random() < 0.5
+            ? -1
+            : 1
+          : -Math.sign(rider.lean);
+      const rail = side * (0.15 + Math.random() * 0.16);
+      const along = impact
+        ? Math.random() * 1.85 - 0.98
+        : -0.63 - Math.random() * 0.45;
+      foam.array[k] = rider.x + forwardX * along + forwardZ * rail;
+      foam.array[k + 2] = rider.z + forwardZ * along - forwardX * rail;
       foam.array[k + 1] =
-        surface(foam.array[k], foam.array[k + 2], rider.elapsed).height + 0.12;
-      drift[k] =
-        side * Math.cos(rider.heading) * (1 + Math.abs(rider.lean) * 2);
-      drift[k + 1] = 0.35 + Math.random() * 0.85 + Math.abs(rider.lean) * 1.4;
-      drift[k + 2] = -side * Math.sin(rider.heading) * 1.4;
+        surface(foam.array[k], foam.array[k + 2], rider.elapsed).height + 0.07;
+      const force =
+        (impact * 4 + Math.abs(rider.lean) * 2.8 + 0.65) *
+        (0.4 + Math.random());
+      drift[k] = side * forwardZ * force - forwardX * 0.4;
+      drift[k + 2] = -side * forwardX * force - forwardZ * 0.4;
+      drift[k + 1] = 0.25 + Math.random() * (1.1 + force * 0.75);
       life[j] = 0.25 + Math.random() * 0.45;
     }
     for (let j = 0; j < life.length; j++) {

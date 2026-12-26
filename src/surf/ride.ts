@@ -35,6 +35,7 @@ export const newRide = (x: number, z: number, heading: number) => ({
   message: "",
   notice: 0,
   recovery: 0,
+  compression: 0,
   turn: 0,
   direction: 0,
   lastArc: 0,
@@ -47,7 +48,9 @@ export function step(
   hold: boolean,
   pop: boolean,
 ) {
+  const previousTime = r.elapsed;
   r.elapsed += dt;
+  r.compression *= Math.exp(-8 * dt);
   r.notice = Math.max(0, r.notice - dt);
   const wave = surface(r.x, r.z, r.elapsed);
   const vx = Math.sin(r.heading),
@@ -60,10 +63,17 @@ export function step(
   if (r.air > 0) {
     r.spin += steer * 5.4 * dt;
     r.grab ||= hold;
+    // Keep the ballistic path in world space while the wave passes below.
+    const oldSurface = surface(r.x, r.z, previousTime).height;
+    r.x += vx * r.speed * dt;
+    r.z += vz * r.speed * dt;
+    const newSurface = surface(r.x, r.z, r.elapsed).height;
     r.vertical -= 10 * dt;
-    r.air += r.vertical * dt;
+    const closingSpeed = (newSurface - oldSurface) / dt - r.vertical;
+    r.air += r.vertical * dt + oldSurface - newSurface;
     if (r.air <= 0) {
       r.air = 0;
+      r.compression = Math.min(1, Math.max(0.18, closingSpeed / 7));
       const halfTurns = Math.round(r.spin / Math.PI);
       const error = Math.abs(r.spin - halfTurns * Math.PI);
       if (error > 0.95) {
@@ -84,6 +94,7 @@ export function step(
       r.spin = 0;
       r.grab = false;
     }
+    return;
   } else {
     const drive = -(wave.dx * vx + wave.dz * vz) * 14;
     r.speed = Math.max(

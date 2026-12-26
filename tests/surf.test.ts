@@ -51,3 +51,19 @@ test("a half-turn landing banks a 180 and a reversed carve banks once", () => {
   }
   assert.equal(rider.score, 170);
 });
+
+test("an airborne board follows gravity independently of the moving wave below", () => {
+  const rider = newRide(6, 12, 0.4);
+  rider.air = 3;
+  rider.vertical = 2;
+  const dt = 1 / 90;
+  const y = rider.air + surface(rider.x, rider.z, rider.elapsed).height;
+  step(rider, dt, false, 0, false, false);
+  const nextY = rider.air + surface(rider.x, rider.z, rider.elapsed).height;
+  assert.ok(Math.abs(nextY - y - (2 - 10 * dt) * dt) < 1e-9);
+  while (rider.air > 0) step(rider, dt, false, 0, false, false);
+  const impact = rider.compression;
+  assert.ok(impact > 0.5);
+  step(rider, dt, false, 0, false, false);
+  assert.ok(rider.compression < impact);
+});

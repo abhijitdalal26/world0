@@ -302,7 +302,13 @@ export function surfer() {
           ? hold
             ? 1
             : 0.56
-          : Math.min(1, 0.21 + 0.62 * r.charge + 0.19 * Math.abs(r.lean));
+          : Math.min(
+              1,
+              0.21 +
+                0.62 * r.charge +
+                0.19 * Math.abs(r.lean) +
+                0.88 * r.compression,
+            );
       smoothTuck += (target - smoothTuck) * (1 - Math.exp(-13 * dt));
       const tuck = smoothTuck,
         rhythm = Math.sin(r.elapsed * 4.5) * 0.012;
