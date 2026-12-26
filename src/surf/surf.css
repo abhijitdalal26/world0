@@ -538,11 +538,17 @@ dialog a {
   .pages {
     margin-bottom: 8px;
   }
+  .top {
+    top: max(8px, env(safe-area-inset-top));
+  }
+  .top h1 {
+    font-size: 24px;
+  }
   .telemetry {
-    top: 65px;
+    top: max(65px, calc(env(safe-area-inset-top) + 57px));
   }
   #objective {
-    top: 105px;
+    top: max(108px, calc(env(safe-area-inset-top) + 100px));
     max-width: 210px;
   }
   #notice {
