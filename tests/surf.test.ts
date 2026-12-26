@@ -30,7 +30,8 @@ test("an under-rotated landing costs the jump and recovers", () => {
   r.spin = 1.4;
   r.air = 0.001;
   r.vertical = -1;
-  step(r, 1 / 90, false, 0, false, false);
+  for (let i = 0; i < 90 && r.air > 0; i++)
+    step(r, 1 / 90, false, 0, false, false);
   assert.ok(r.recovery > 0);
   assert.equal(r.score, 0);
   for (let i = 0; i < 100; i++) step(r, 1 / 90, false, 0, false, false);
@@ -42,7 +43,8 @@ test("a half-turn landing banks a 180 and a reversed carve banks once", () => {
   rider.air = 0.001;
   rider.vertical = -1;
   rider.spin = Math.PI;
-  step(rider, 1 / 90, false, 0, false, false);
+  for (let i = 0; i < 90 && rider.air > 0; i++)
+    step(rider, 1 / 90, false, 0, false, false);
   assert.equal(rider.score, 120);
   assert.equal(rider.heading, Math.PI);
   for (const steer of [-1, 1]) {
@@ -66,4 +68,24 @@ test("an airborne board follows gravity independently of the moving wave below",
   assert.ok(impact > 0.5);
   step(rider, dt, false, 0, false, false);
   assert.ok(rider.compression < impact);
+});
+
+test("the bright lip gives extra lift only when the rider chooses to jump", () => {
+  // Pick the strongest and weakest points on one stretch of moving water.
+  const samples = Array.from({ length: 90 }, (_, z) => ({
+    z,
+    crest: surface(0, z, 1 / 90).crest,
+  }));
+  const lip = samples.find((p) => p.crest > 0.99)!;
+  const trough = samples.find((p) => p.crest === 0)!;
+  function launch(z: number, pop: boolean) {
+    const r = newRide(0, z, 0);
+    r.charge = 0.9;
+    step(r, 1 / 90, true, 0, false, pop);
+    return r;
+  }
+  assert.equal(launch(lip.z, false).air, 0);
+  assert.ok(
+    launch(lip.z, true).vertical > launch(trough.z, true).vertical + 1.3,
+  );
 });

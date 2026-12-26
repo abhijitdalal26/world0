@@ -1,22 +1,45 @@
 // Each term is amplitude, x frequency, z frequency and angular speed.
 // The shader and rider use the same crests, including their sharp second harmonic.
 export const swells = [
-  [1.22, 0.066, 0.147, 1.04],
+  [1.52, 0.066, 0.147, 1.04],
   [0.49, -0.124, 0.06, 0.68],
   [0.16, 0.31, -0.09, 1.48],
 ];
+// Bend the primary swell along its crest. The renderer uses the same constants.
+export const sweep = { x: 0.042, z: -0.019, speed: 0.18, amplitude: 0.69 };
+export const lipStart = 0.86;
+export const lipTop = 0.978;
+export function crestStrength(phase: number) {
+  const t = Math.max(
+    0,
+    Math.min(1, (Math.sin(phase) - lipStart) / (lipTop - lipStart)),
+  );
+  return t * t * (3 - 2 * t);
+}
 export function surface(x: number, z: number, time: number) {
   let height = 0,
     dx = 0,
     dz = 0;
-  for (const [a, k, l, w] of swells) {
-    const p = k * x + l * z - w * time;
+  let crest = 0;
+  for (let index = 0; index < swells.length; index++) {
+    const [a, k, l, w] = swells[index];
+    let p = k * x + l * z - w * time,
+      kx = k,
+      kz = l;
+    if (index === 0) {
+      const bend = sweep.x * x + sweep.z * z - sweep.speed * time;
+      p += sweep.amplitude * Math.sin(bend);
+      const derivative = sweep.amplitude * Math.cos(bend);
+      kx += sweep.x * derivative;
+      kz += sweep.z * derivative;
+      crest = crestStrength(p);
+    }
     height += a * (Math.sin(p) - 0.18 * Math.cos(2 * p));
     const slope = a * (Math.cos(p) + 0.36 * Math.sin(2 * p));
-    dx += slope * k;
-    dz += slope * l;
+    dx += slope * kx;
+    dz += slope * kz;
   }
-  return { height, dx, dz };
+  return { height, dx, dz, crest };
 }
 export type Ride = ReturnType<typeof newRide>;
 export const newRide = (x: number, z: number, heading: number) => ({
@@ -126,7 +149,8 @@ export function step(
     if (hold) r.charge = Math.min(1, r.charge + dt * 2.3);
     if (pop && r.charge > 0.06) {
       const lift = Math.max(0, wave.height);
-      r.vertical = 2.1 + 1.7 * r.charge + lift * 1.9 + r.speed * 0.04;
+      r.vertical =
+        2.1 + 1.7 * r.charge + lift * 0.8 + wave.crest * 1.85 + r.speed * 0.04;
       r.air = 0.01;
       r.spin = 0;
       r.grab = false;

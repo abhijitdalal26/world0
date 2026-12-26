@@ -1,6 +1,7 @@
 import * as T from "three";
 import { coast, sea } from "./coast";
 import { newRide, step, surface } from "./ride";
+import { gulls } from "./gulls";
 import { surfer } from "./surfer";
 import type { World } from "../layout";
 import "./surf.css";
@@ -24,7 +25,7 @@ host.innerHTML = `<main class="surf">
 <div class="keys"><kbd>W</kbd> Drive <kbd>A</kbd><kbd>D</kbd> Carve <kbd>Space</kbd> Hold &amp; release to jump</div>
 <div class="touch"><button data-key="KeyA" aria-label="Carve left">◀</button><button data-key="KeyD" aria-label="Carve right">▶</button><button data-key="KeyW">Drive</button><button data-key="Space">Jump</button></div>
 <dialog id="panel"><div class="eyeline">WORLD0 &nbsp; / &nbsp; SURF</div><h2 id="panelTitle">Free surf</h2>
-<p id="brief">Catch a swell and carve across its face. Release Space near a crest for more air. In flight, steer to spin or hold Space again to grab.</p>
+<p id="brief">Ride as long as you like. For a jump, hold Space or Jump as the wave rises and release at its white lip. Steer in the air to spin, or hold Jump again to grab.</p>
 <div class="choices"><button id="resume" autofocus>Ride the swell →</button><button id="trial">60-second trick run</button><button id="switch">Launch at Snowline</button></div>
 <p id="record" hidden></p><a id="map">Return to the map</a></dialog></main>`;
 function el<E extends HTMLElement = HTMLElement>(id: string) {
@@ -52,6 +53,7 @@ async function run() {
     islands = coast(scene, world, owner),
     model = surfer();
   scene.add(model.root);
+  const updateGulls = gulls(scene, islands);
   const north = islands.find((i) => i.snow) ?? islands[0];
   let station = islands[0];
   function spawn() {
@@ -283,7 +285,10 @@ async function run() {
           ? rider.grab
             ? "Board grab"
             : "Airborne"
-          : "";
+          : rider.charge > 0.25 &&
+              surface(rider.x, rider.z, rider.elapsed).crest > 0.72
+            ? "Release at the lip"
+            : "";
     dock.hidden = distance > 8;
     if (!dock.hidden) {
       dock.textContent = "Dock at " + closest.name + " →";
@@ -448,6 +453,7 @@ async function run() {
     );
     model.root.visible = r.recovery < 0.5;
     model.pose(r, keys.has("Space"), dt);
+    updateGulls(r.x, r.z, r.heading, r.elapsed, dt, snap);
     ocean(r.x, r.z, r.elapsed, r.heading + r.spin, r.air);
     if (gate.visible)
       gate.position.y =

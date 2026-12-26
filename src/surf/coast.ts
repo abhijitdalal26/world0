@@ -1,16 +1,25 @@
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { mapIslands, random, type World } from "../layout";
-import { swells } from "./ride";
+import { swells, sweep, lipStart, lipTop } from "./ride";
 
 export function sea(scene: T.Scene) {
   const time = { value: 0 };
   const waveCode = swells
     .map(
-      ([a, k, l, w]) => `{
+      ([a, k, l, w], index) => `{
     float p=${k}*p0.x+${l}*p0.y-${w}*t;
+    vec2 grad=vec2(${k},${l});
+    ${
+      index === 0
+        ? `float bend=dot(p0,vec2(${sweep.x},${sweep.z}))-${sweep.speed}*t;
+      p+=${sweep.amplitude}*sin(bend);
+      grad+=${sweep.amplitude}*cos(bend)*vec2(${sweep.x},${sweep.z});
+      phase=p;`
+        : ""
+    }
     h+=${a}*(sin(p)-0.18*cos(2.*p));
-    slope+=vec2(${k},${l})*${a}*(cos(p)+0.36*sin(2.*p));
+    slope+=grad*${a}*(cos(p)+0.36*sin(2.*p));
   }`,
     )
     .join("\n");
@@ -19,13 +28,16 @@ export function sea(scene: T.Scene) {
   const mat = new T.ShaderMaterial({
     uniforms: { t: time, board: { value: new T.Vector4() } },
     vertexShader: `
-    uniform float t; varying vec3 world; varying vec2 tilt;
+    uniform float t; varying float phase; varying vec3 world; varying vec2 tilt;
     void main(){world=(modelMatrix*vec4(position,1.)).xyz;vec2 p0=world.xz;
     float h=0.;vec2 slope=vec2(0.);${waveCode}
     world.y=h;tilt=slope;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}
   `,
     fragmentShader: `
-    uniform float t;uniform vec4 board;varying vec3 world;varying vec2 tilt;
+    uniform float t; varying float phase; uniform vec4 board;varying vec3 world;varying vec2 tilt;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
     void main(){
       vec2 p=world.xz;
       vec2 rip=vec2(sin(p.x*2.7+p.y*.7+t*2.),cos(p.y*2.1-p.x*.8-t*1.4))*.037;
@@ -34,13 +46,23 @@ export function sea(scene: T.Scene) {
       float fres=pow(1.-max(0.,dot(n,eye)),2.);
       vec3 c=mix(vec3(.008,.118,.187),vec3(.017,.45,.48),smoothstep(-1.7,1.5,world.y));
       c=mix(c,vec3(.39,.68,.78),fres*.65);
-      vec2 drift=p+vec2(sin(p.y*.67+t*.48),cos(p.x*.75-t*.34))*.65;
-      float fleck=sin(drift.x*3.3+sin(drift.y*1.9))+sin(drift.y*3.-t*1.3);
-      float grain=sin(p.x*4.9+p.y*.7+t)*sin(p.y*3.1+t*.5);
-      c+=vec3(.004,.011,.012)*grain;
-      float foam=smoothstep(1.22,1.84,world.y+fleck*.21+grain*.08);
-      c=mix(c,vec3(.86,.98,.94),foam*.88);
-      c+=vec3(1.,.84,.53)*pow(max(dot(reflect(-sun,n),eye),0.),58.)*.9;
+      // A continuous bright edge marks takeoff. Fractured foam expands
+      // down the trailing face, leaving the approaching face readable.
+      float crest=smoothstep(${lipStart},${lipTop},sin(phase));
+      float grain=noise(p*.73+vec2(.21,-.33)*t);
+      float cells=noise(p*2.3+grain*1.8-vec2(0.,.41)*t);
+      float margin=sin(phase)+.055*(grain-.5);
+      float lip=smoothstep(.959,.991,margin);
+      float behind=smoothstep(-.13,.36,cos(phase));
+      float lace=1.-smoothstep(.045,.18,abs(cells-.51));
+      float remnants=smoothstep(.37,.92,margin)*behind*lace*smoothstep(.29,.63,grain);
+      float breakup=mix(.70,1.,smoothstep(.23,.72,cells));
+      float foam=clamp(lip*breakup+remnants*.66,0.,1.);
+      float face=smoothstep(.1,.90,sin(phase))*(1.-behind);
+      c=mix(c,vec3(.025,.39,.43),face*.26);
+      c=mix(c,vec3(.10,.59,.56),crest*.42);
+      c=mix(c,vec3(.86,.95,.90),foam*.95);
+      c+=vec3(1.,.84,.53)*pow(max(dot(reflect(-sun,n),eye),0.),72.)*.48*(1.-foam);
       vec2 dir=vec2(sin(board.z),cos(board.z)),rel=p-board.xy;
       vec2 shadow=vec2(dot(rel,dir)/1.45,dot(rel,vec2(dir.y,-dir.x))/.48);
       c*=1.-.34*exp(-dot(shadow,shadow))/(1.+board.w*2.);
