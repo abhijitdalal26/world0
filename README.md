@@ -14,15 +14,22 @@ World0 (pronounced *World Zero*) turns more than 400 companies into a 3D archipe
 2. Search for **Powerwall** to visit Tesla's energy business.
 3. Select a company to discover its divisions, products and people. Use the minimap to return to the world view.
 
-## Free surf
+## Surf the company islands
 
-Choose **Surf** in immersive view or **Surf the islands** from the map menu. Choose a company first to launch in its neighborhood. The game builds a local surfing area from twelve nearby map positions. Amber buoys open their company profiles. The pause menu offers a second launch beside snow-covered islands.
+Open **Surf** from immersive view or **Surf the islands** from the map. Select a company first to launch near it. Surf is optional: choosing the map never starts a ride.
 
-Hold **W** for speed. Carve with **A** and **D**, then reverse a committed turn for a cutback. Hold **Space** to compress and release to launch. Higher crests give more airtime. Steer in the air for a spin, or hold Space again for a grab. Land close to a whole or half rotation to bank the trick. Touch controls support steering and jumping together. **Esc** pauses the session.
+**First crossing.** Choose **Ride the swell**, hold **W** (or ↑) to paddle, and carve with **A/D** (or ←/→). On a touchscreen, hold **Drive** with one thumb and a steering button with the other. Pull up beside an arrival buoy and choose **Visit** for a quick company stop. **Continue surfing** puts you back on the same board in the same spot; **Open full company profile** deliberately leaves the ride. The optional **Island trail** marks nearby companies on the radar and briefly shows a fact at each stop, without forcing a menu.
 
-Choose **Ride the barrel** to start on the shoulder of a curling wave. Hold **W** to follow the open channel beneath the lip. Steer toward daylight to leave early, or follow the tunnel through its far end.
+**Moves.** Reverse a committed carve for a cutback. Hold **Space** (touch: **Jump**) to compress, then release at a high crest. Steer in the air to rotate; press Jump again for a grab. Land close to a half or whole rotation to bank the trick. A 180° landing changes stance without reversing your direction of travel. **Ride the barrel** starts you beside the curling wave: paddle into the open channel beneath its lip.
 
-Free surf has no timer. A **60-second trick run** adds amber gates worth 75 points each and saves your best completed run on this device. Both modes use the surfing ocean, a shaped three-fin shortboard and a rear-quarter chase camera.
+**Pick your session** from the pause menu (**Esc** or the pause button):
+
+- **Free surf:** untimed exploration. Switch coasts for a snow-covered break.
+- **60-second trick run:** pass amber gates for 75 points each and bank clean tricks before time runs out.
+- **Stunts:** pick one of four untimed cards: link a cutback, land a grab, land a spin, or stay under the barrel for two uninterrupted seconds. Completing one stamps the card and returns you to free surfing. You can also end the activity from the pause menu.
+- **Locker:** preview three riders and five boards. The looks and shapes change, not the handling. **Ride with this kit** returns to your session.
+
+Completed trick-run bests, stamped cards and the selected kit are saved in this browser when local storage is available. No account is required.
 
 ## How the map works
 
