@@ -1,5 +1,6 @@
 import * as T from "three";
 import { waveCode } from "./waveShader";
+import { waterLight } from "./waterLight";
 
 type Island = { x: number; z: number; r: number };
 const length = 65;
@@ -47,6 +48,7 @@ export function createBarrel(scene: T.Scene, islands: Island[]) {
     uniforms: { t: time },
     vertexShader: `
     uniform float t;varying vec2 sheet;varying vec3 world;varying float section;
+    varying vec4 seaSample;
     vec2 bezier(vec2 a,vec2 b,vec2 c,vec2 d,float q){
       float v=1.-q;return v*v*v*a+3.*v*v*q*b+3.*v*q*q*c+q*q*q*d;
     }
@@ -70,11 +72,15 @@ export function createBarrel(scene: T.Scene, islands: Island[]) {
       side+=bend;
       world=(modelMatrix*vec4(side,0.,along,1.)).xyz;
       vec2 p0=world.xz;float h=0.,phase=0.;vec2 slope=vec2(0.);${waveCode}
-      world.y=h+height-.11;
+      float relief=height-.11;
+      world.y=h+relief;
+      seaSample=vec4(slope,phase,relief);
       section=u;sheet=vec2(along,u);gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
     }`,
     fragmentShader: `
     uniform float t;varying vec2 sheet;varying vec3 world;varying float section;
+    varying vec4 seaSample;
+    ${waterLight}
     void main(){
       vec3 normal=normalize(cross(dFdx(world),dFdy(world)));
       vec3 eye=normalize(cameraPosition-world);
@@ -89,6 +95,14 @@ export function createBarrel(scene: T.Scene, islands: Island[]) {
       float veil=(1.-smoothstep(.05,.17,abs(section-.57)))*smoothstep(.28,.83,filament*.52+ripple*.28+comb*.2);
       lip=max(lip*.92,veil*.68);
       base=mix(base,vec3(.79,.93,.90),lip);
+      // Reuse the moving sea's light right at contact, retaining the deep
+      // cyan tube above it. Compute derivatives before the per-pixel branch.
+      float footprint=max(length(dFdx(world.xz)),length(dFdy(world.xz)));
+      float rise=smoothstep(.06,1.35,seaSample.w);
+      if(rise<1.){
+        vec3 surfacePoint=world-vec3(0.,seaSample.w,0.);
+        base=mix(waterLight(surfacePoint,seaSample.xy,seaSample.z,footprint),base,rise);
+      }
       base=mix(base,vec3(.74,.865,.88),smoothstep(85.,220.,distance(cameraPosition,world)));
       gl_FragColor=vec4(base,1.);
       #include <colorspace_fragment>
