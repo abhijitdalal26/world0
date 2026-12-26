@@ -676,3 +676,52 @@ dialog a {
   margin: auto;
   pointer-events: none;
 }
+
+/* Optional lesson uses the existing objective card instead of a second HUD. */
+#lessonNext {
+  background: #b9f7df;
+  border: 1px solid #b9f7df;
+  border-radius: 8px;
+  color: #103d48;
+  min-height: 44px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  pointer-events: auto;
+}
+@media (orientation: landscape) and (max-height: 320px) and (max-width: 700px) {
+  #lessonNext {
+    position: fixed;
+    top: max(60px, calc(env(safe-area-inset-top) + 52px));
+    right: max(12px, env(safe-area-inset-right));
+    max-width: 40vw;
+  }
+}
+#boardProfile {
+  display: grid;
+  gap: 4px;
+  background: #092c38;
+  border: 1px solid #52747b;
+  border-radius: 9px;
+  padding: 10px;
+  margin: -3px 0 5px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #cae4df;
+}
+#boardProfile strong {
+  color: #ffdf95;
+  font-size: 12px;
+}
+#boardProfile p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+#boardStrength {
+  color: #abf3da;
+}
+#boardLock {
+  color: #ffdf95;
+  font-size: 11px;
+}

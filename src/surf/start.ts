@@ -13,7 +13,14 @@ import { gulls } from "./gulls";
 import { deckAttitude } from "./trim";
 import { surfer } from "./surfer";
 import { launchCue } from "./launchCue";
-import { RIDERS, BOARDS } from "./loadout";
+import { RIDERS, BOARDS, findBoard, type BoardId } from "./loadout";
+import {
+  advanceLesson,
+  beginBarrelLesson,
+  lessonPrompt,
+  newLesson,
+  type Lesson,
+} from "./lesson";
 import { createDiscoveryRoute, type DiscoveryStop } from "./discovery";
 import {
   cards,
@@ -45,7 +52,7 @@ host.innerHTML = `<main class="surf">
 <canvas id="water" aria-label="Three-dimensional surfing game"></canvas>
 <div class="top"><div><span class="eyeline">WORLD0 &nbsp; / &nbsp; SURF</span><h1 id="zone">Sunlit channel</h1></div><button id="menu" aria-label="Pause surfing">Ⅱ</button></div>
 <div class="telemetry"><span><strong id="speed">0</strong> km/h</span><b>/</b><span><strong id="score">0</strong> pts</span><span id="timer"></span></div>
-<div id="objective" hidden><small id="objectiveLabel">STUNT CARD</small><strong id="objectiveText"></strong><span id="objectiveHint"></span><progress id="objectiveMeter" max="2" value="0" hidden></progress></div>
+<div id="objective" hidden><small id="objectiveLabel">STUNT CARD</small><strong id="objectiveText"></strong><span id="objectiveHint"></span><progress id="objectiveMeter" aria-label="Activity progress" max="2" value="0" hidden></progress><button id="lessonNext" hidden></button></div>
 <div id="notice" role="status"></div>
 <aside class="radar"><canvas id="chart" width="160" height="108" aria-label="Nearby islands and rider heading"></canvas><small id="nearest"></small></aside>
 <button id="visit" hidden></button>
@@ -55,10 +62,10 @@ host.innerHTML = `<main class="surf">
 <dialog id="panel" aria-labelledby="panelTitle"><header class="deskIntro"><div class="eyeline">WORLD0 &nbsp; / &nbsp; SURF CLUB</div><h2 id="panelTitle">Free surf</h2><p id="brief">Pick a line, or just ride between the islands.</p></header>
 <nav class="pages" aria-label="Surf menu sections"><button data-page="ride" aria-pressed="true" aria-controls="deskRide">Ride</button><button data-page="stunts" aria-pressed="false" aria-controls="deskStunts">Stunts</button><button data-page="gear" aria-pressed="false" aria-controls="deskGear">Locker</button></nav>
 <section id="deskRide"><div class="choices"><button id="resume" autofocus>Ride the swell →</button>
-<button id="free" hidden>End activity · keep free surfing</button><button id="trial">60-second trick run <small>CHASE THE SCORE</small></button><button id="trail">Island trail <small>EXPLORE COMPANIES</small></button><button id="barrel">Ride the barrel <small>FREE SESSION</small></button><button id="switch">Launch at Snowline</button></div><p id="record" hidden></p></section>
+<button id="free" hidden>End activity · keep free surfing</button><button id="guide">Guided ride <small>LEARN CONTROLS</small></button><button id="trial">60-second trick run <small>CHASE THE SCORE</small></button><button id="trail">Island trail <small>EXPLORE COMPANIES</small></button><button id="barrel">Ride the barrel <small>FREE SESSION</small></button><button id="switch">Launch at Snowline</button></div><p id="record" hidden></p></section>
 <section id="deskStunts" hidden><div class="sectionHead"><h3>Stunt cards</h3><span id="stampTotal"></span></div><p class="microcopy">Pick a move to practise. Land it to stamp the card. No timer.</p><div class="cards">
 ${cards.map((c) => `<button data-card="${c.id}"><small>${c.category}</small><b>${c.name}</b><span>${c.target}</span><i aria-label="Completed" hidden>✓</i></button>`).join("")}</div></section>
-<section id="deskGear" hidden><div class="sectionHead"><h3>Surf locker</h3><span>KIT / 02</span></div><p class="microcopy">Choose your rider and board. Looks only; handling stays the same.</p><label class="locker">Rider<select id="riderStyle">${RIDERS.map((r) => `<option value="${r.id}">${r.label}</option>`).join("")}</select></label><label class="locker">Board<select id="boardStyle">${BOARDS.map((b) => `<option value="${b.id}">${b.label}</option>`).join("")}</select></label><button class="gearRide" id="gearRide">Ride with this kit →</button></section>
+<section id="deskGear" hidden><div class="sectionHead"><h3>Surf locker</h3><span>KIT / 02</span></div><p class="microcopy">Rider style is cosmetic. Each board has its own feel.</p><label class="locker">Rider<select id="riderStyle">${RIDERS.map((r) => `<option value="${r.id}">${r.label}</option>`).join("")}</select></label><label class="locker">Board<select id="boardStyle">${BOARDS.map((b) => `<option value="${b.id}">${b.label}</option>`).join("")}</select></label><div id="boardProfile"><strong id="boardStyleName"></strong><p id="boardSummary"></p><span id="boardStrength"></span><span id="boardTradeoff"></span><small id="boardLock" hidden></small></div><button class="gearRide" id="gearRide">Ride with this kit →</button></section>
 <footer><a id="map">Return to the map →</a></footer></dialog></main>`;
 function el<E extends HTMLElement = HTMLElement>(id: string) {
   return document.getElementById(id) as E;
@@ -90,6 +97,7 @@ async function run() {
   const updateGulls = gulls(scene, islands);
   const north = islands.find((i) => i.snow) ?? islands[0];
   let station = islands[0];
+  let selectedBoard: BoardId = BOARDS[0].id;
   function spawn() {
     const other = islands
       .filter((i) => i !== station)
@@ -103,6 +111,7 @@ async function run() {
       station.x,
       station.dockZ + 3,
       T.MathUtils.clamp(angle, -1.48, 1.48),
+      selectedBoard,
     );
   }
   const boundary = Math.max(
@@ -214,6 +223,7 @@ async function run() {
   }
   showRecord();
   let objective: Objective | null = null;
+  let lesson: Lesson | null = null;
   let trail: { stops: readonly DiscoveryStop[]; index: number } | null = null;
   let arrival: { stop: DiscoveryStop; until: number; last: boolean } | null =
     null;
@@ -266,12 +276,31 @@ async function run() {
     savedBoard = store.get("board");
   if (RIDERS.some((r) => r.id === savedRider)) riderSelect.value = savedRider!;
   if (BOARDS.some((b) => b.id === savedBoard)) boardSelect.value = savedBoard!;
+  function boardLocked() {
+    return rider.air > 0 || rider.recovery > 0 || trialEnd > 0;
+  }
+  function boardInfo() {
+    const board = findBoard(selectedBoard);
+    el("boardStyleName").textContent = board.style;
+    el("boardSummary").textContent = board.description;
+    el("boardStrength").textContent = "Strength · " + board.strength;
+    el("boardTradeoff").textContent = "Tradeoff · " + board.tradeoff;
+    boardSelect.disabled = boardLocked();
+    el("boardLock").hidden = !boardSelect.disabled;
+    el("boardLock").textContent = trialEnd
+      ? "End the timed run to change boards."
+      : "Land and recover before changing boards.";
+  }
   function equip() {
-    model.setLoadout(riderSelect.value, boardSelect.value);
+    selectedBoard = findBoard(boardSelect.value).id;
+    rider.boardId = selectedBoard;
+    model.setLoadout(riderSelect.value, selectedBoard);
+    boardInfo();
     rerender = true;
   }
   equip();
   function changeGear() {
+    if (boardLocked()) boardSelect.value = selectedBoard;
     equip();
     store.set("rider", riderSelect.value);
     store.set("board", boardSelect.value);
@@ -287,6 +316,7 @@ async function run() {
         b.setAttribute("aria-pressed", String(b.dataset.page === page)),
       );
     el("panel").dataset.view = next;
+    if (next === "gear") boardInfo();
     rerender = true;
   }
   document
@@ -326,7 +356,10 @@ async function run() {
     el("resume").textContent = "Resume surfing →";
     el("brief").textContent =
       "Resume where you left off, or start a new session.";
-    el("free").hidden = !objective && !trialEnd && !trail;
+    el("free").hidden = !objective && !trialEnd && !trail && !lesson;
+    el("free").textContent = lesson
+      ? "End guided ride · free surf"
+      : "End activity · keep free surfing";
     if (!panel.open) panel.showModal();
     el("resume").focus();
   }
@@ -339,6 +372,7 @@ async function run() {
   }
   function clearActivity() {
     objective = null;
+    lesson = null;
     trail = null;
     arrival = null;
     trialEnd = 0;
@@ -348,7 +382,12 @@ async function run() {
     clearActivity();
     clearKeys();
     rider = atTube
-      ? newRide(barrel.approach.x, barrel.approach.z, barrel.site.angle)
+      ? newRide(
+          barrel.approach.x,
+          barrel.approach.z,
+          barrel.site.angle,
+          selectedBoard,
+        )
       : spawn();
     snap = true;
     spray.clear();
@@ -363,6 +402,21 @@ async function run() {
   el("free").onclick = () => {
     clearActivity();
     announce("Free surf");
+    resume();
+  };
+  el("guide").onclick = () => {
+    launch(false);
+    lesson = newLesson();
+    resume();
+  };
+  el("lessonNext").onclick = () => {
+    if (paused || !lesson || !beginBarrelLesson(lesson)) return;
+    const active = lesson,
+      earned = rider.score;
+    // This checkpoint exists already; only a deliberate choice moves here.
+    launch(true);
+    lesson = active;
+    rider.score = earned;
     resume();
   };
   el("trial").onclick = () => {
@@ -552,9 +606,28 @@ async function run() {
       ? " · " + Math.max(0, Math.ceil(trialEnd - rider.elapsed)) + "s"
       : "";
     if (arrival && arrival.until <= rider.elapsed) arrival = null;
-    el("objective").hidden = !objective && !trail && !arrival;
+    const objectivePanel = el("objective");
+    objectivePanel.hidden = !objective && !trail && !arrival && !lesson;
     const meter = el<HTMLProgressElement>("objectiveMeter");
     meter.hidden = objective?.id !== "tube";
+    meter.max = 2;
+    const lessonNext = el<HTMLButtonElement>("lessonNext");
+    const prompt = lesson ? lessonPrompt(lesson, rider.air > 0) : null;
+    lessonNext.hidden = !prompt?.action;
+    if (lesson && prompt) {
+      objectivePanel.dataset.lesson = lesson.stage;
+      el("objectiveLabel").textContent =
+        "GUIDED RIDE  /  " + prompt.number + " OF 6";
+      el("objectiveText").textContent = prompt.title;
+      el("objectiveHint").textContent = prompt.hint;
+      meter.hidden = prompt.max === undefined;
+      if (prompt.max !== undefined) {
+        meter.max = prompt.max;
+        meter.value = lesson.progress;
+      }
+      if (prompt.action && lessonNext.textContent !== prompt.action)
+        lessonNext.textContent = prompt.action;
+    } else delete objectivePanel.dataset.lesson;
     if (objective) {
       const card = cards.find((c) => c.id === objective!.id)!;
       el("objectiveLabel").textContent = "STUNT CARD  /  " + card.name;
@@ -599,7 +672,7 @@ async function run() {
       el("notice").textContent = message;
     mooring =
       distance <= 8 && rider.air === 0 && !rider.recovery ? closest : undefined;
-    visit.hidden = !mooring || !!trialEnd || !!objective;
+    visit.hidden = !mooring || !!trialEnd || !!objective || !!lesson;
     if (!visit.hidden) visit.textContent = "Visit " + closest.name + " →";
     el("nearest").textContent =
       closest.name + " · " + Math.round(distance) + " m";
@@ -658,17 +731,21 @@ async function run() {
   }
   function simulate(dt: number) {
     const wasAirborne = rider.air > 0;
+    const beforeHeading = rider.heading;
+    const steer = Number(keys.has("KeyA")) - Number(keys.has("KeyD"));
     const beforeX = rider.x,
       beforeZ = rider.z;
     let rideEvent = step(
       rider,
       dt,
       keys.has("KeyW"),
-      Number(keys.has("KeyA")) - Number(keys.has("KeyD")),
+      steer,
       keys.has("Space"),
       pop,
     );
     pop = false;
+    // Measure only the actual requested rail turn, before shore deflection.
+    const carve = Math.max(0, steer * (rider.heading - beforeHeading));
     const pocket = barrel.sample(rider.x, rider.z, rider.elapsed);
     if (
       pocket.along > 14 &&
@@ -735,6 +812,27 @@ async function run() {
       refreshStamps();
       announce("Card stamped · " + card.name, 3.5);
       objective = null;
+    }
+    if (lesson) {
+      const onWater = rider.air === 0 && !rider.recovery;
+      advanceLesson(
+        lesson,
+        {
+          onWater,
+          paddle: keys.has("KeyW"),
+          carve: wasAirborne ? 0 : carve,
+          airborne: rider.air > 0,
+          launched: !wasAirborne && rider.air > 0,
+          grabbed: rider.grab,
+          insideTube: pocket.cover > 0.65 && onWater,
+          event: rideEvent,
+        },
+        dt,
+      );
+      if (lesson.stage === "done") {
+        lesson = null;
+        announce("First ride complete · explore the islands", 3);
+      }
     }
     const impact = wasAirborne && rider.air === 0 ? rider.compression : 0;
     spray.update(rider, dt, impact);

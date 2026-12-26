@@ -25,9 +25,10 @@ Open **Surf** from immersive view or **Surf the islands** from the map. Select a
 **Pick your session** from the pause menu (**Esc** or the pause button):
 
 - **Free surf:** untimed exploration. Switch coasts for a snow-covered break.
+- **Guided ride:** practise paddle, carve, pop, grab and clean landing, then optionally try the barrel. Repeat anytime or choose End guided ride from Pause. No timer or extra points.
 - **60-second trick run:** pass amber gates for 75 points each and bank clean tricks before time runs out.
 - **Stunts:** pick one of four untimed cards: link a cutback, land a grab, land a spin, or stay under the barrel for two uninterrupted seconds. Completing one stamps the card and returns you to free surfing. You can also end the activity from the pause menu.
-- **Locker:** preview three riders and five boards. The looks and shapes change, not the handling. **Ride with this kit** returns to your session.
+- **Locker:** preview three riders and five boards. Each board has a different handling balance; its strength and tradeoff are shown in the locker. Choose boards on the water outside timed runs, and change rider appearance whenever paused. **Ride with this kit** returns to your session.
 
 Completed trick-run bests, stamped cards and the selected kit are saved in this browser when local storage is available. No account is required.
 
