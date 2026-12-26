@@ -14,6 +14,14 @@ World0 (pronounced *World Zero*) turns more than 400 companies into a 3D archipe
 2. Search for **Powerwall** to visit Tesla's energy business.
 3. Select a company to discover its divisions, products and people. Use the minimap to return to the world view.
 
+## Free surf
+
+Choose **Surf** in immersive view or **Surf the islands** from the map menu. Choose a company first to launch in its neighborhood. The game builds a local surfing area from twelve nearby map positions. Amber buoys open their company profiles. The pause menu offers a second launch beside snow-covered islands.
+
+Hold **W** for speed. Carve with **A** and **D**, then reverse a committed turn for a cutback. Hold **Space** to compress and release to launch. Higher crests give more airtime. Steer in the air for a spin, or hold Space again for a grab. Land close to a whole or half rotation to bank the trick. Touch controls support steering and jumping together. **Esc** pauses the session.
+
+Free surf has no timer. A **60-second trick run** adds amber gates worth 75 points each and saves your best completed run on this device. Both modes use the surfing ocean, a shaped three-fin shortboard and a rear-quarter chase camera.
+
 ## How the map works
 
 World0 groups companies by sector. The default campus view blends valuation, employee count and revenue, then adjusts for the type of work. A factory and a software office have different space requirements. The resulting islands are illustrations. Their areas do not represent acreage, and the tiny workers do not represent department headcounts.

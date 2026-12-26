@@ -1,0 +1,234 @@
+@font-face {
+  font-family: SurfManrope;
+  src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 200 800;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #fff;
+  font-family: SurfManrope, system-ui, sans-serif;
+}
+.surf {
+  height: 100dvh;
+  isolation: isolate;
+  overflow: hidden;
+  background: #396f80;
+}
+#water {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.top,
+.telemetry,
+.radar,
+.keys,
+.touch,
+#notice,
+#dock {
+  position: fixed;
+}
+.top {
+  inset: max(20px, env(safe-area-inset-top)) 24px auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+  text-shadow: 0 1px 5px #16333d;
+}
+.eyeline {
+  font-size: 11px;
+  letter-spacing: 0.19em;
+  font-weight: 800;
+}
+h1,
+h2 {
+  margin: 0;
+  letter-spacing: -0.057em;
+  line-height: 1.08;
+}
+h1 {
+  font-size: clamp(26px, 4vw, 44px);
+}
+button,
+a {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  color: inherit;
+}
+#menu,
+.keys,
+.radar,
+.telemetry,
+.touch button,
+#dock {
+  background: #082d3cef;
+  border: 1px solid #ffffff49;
+  border-radius: 12px;
+  color: #fff;
+}
+#menu {
+  pointer-events: auto;
+  font-weight: 800;
+  width: 42px;
+  height: 42px;
+}
+.telemetry {
+  top: 104px;
+  left: 24px;
+  padding: 7px 13px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.telemetry strong {
+  font-size: 16px;
+}
+.telemetry b {
+  padding: 0 4px;
+  color: #89c3c6;
+}
+#notice {
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  font-weight: 800;
+  font-size: clamp(18px, 3vw, 30px);
+  text-shadow: 0 2px 5px #153846;
+  text-align: center;
+}
+.radar {
+  right: 20px;
+  bottom: 20px;
+  width: 146px;
+  padding: 5px 8px 8px;
+  text-align: center;
+  overflow: hidden;
+}
+.radar canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.radar small {
+  font-size: 10px;
+}
+.keys {
+  left: 20px;
+  bottom: 20px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+kbd {
+  font: 700 12px system-ui;
+  color: #fceabd;
+  margin: 0 2px 0 8px;
+}
+#dock {
+  left: 50%;
+  bottom: 78px;
+  transform: translateX(-50%);
+  padding: 9px 14px;
+  text-decoration: none;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.touch {
+  display: none;
+}
+.touch button {
+  padding: 12px 15px;
+  touch-action: none;
+  user-select: none;
+}
+dialog {
+  padding: 28px;
+  width: min(366px, calc(100vw - 32px));
+  border: 1px solid #98beb8;
+  border-radius: 22px;
+  background: #103d48;
+  color: #f4f7ee;
+  box-shadow: 0 14px 60px #11324255;
+}
+dialog::backdrop {
+  background: #09333c28;
+}
+dialog .eyeline {
+  color: #b6d9cd;
+}
+h2 {
+  font-size: 42px;
+  margin: 10px 0;
+}
+dialog p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 12px 0 20px;
+}
+.choices {
+  display: grid;
+  gap: 8px;
+}
+.choices button {
+  border: 1px solid #74949a;
+  text-align: left;
+  padding: 11px 14px;
+  border-radius: 9px;
+  background: #174652;
+  font-weight: 700;
+}
+.choices button:first-child {
+  background: #ffe6a3;
+  color: #233e3c;
+  border-color: transparent;
+}
+dialog a {
+  display: inline-block;
+  color: #cfebe4;
+  margin-top: 18px;
+  font-size: 13px;
+}
+:focus-visible {
+  outline: 3px solid #ffc959;
+  outline-offset: 2px;
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .touch {
+    display: flex;
+    left: 12px;
+    right: 12px;
+    bottom: max(15px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .touch button:nth-child(3) {
+    margin-left: auto;
+  }
+  .keys {
+    display: none;
+  }
+  .radar {
+    width: 98px;
+    bottom: 76px;
+    right: 12px;
+  }
+  .top {
+    left: 14px;
+    right: 14px;
+  }
+  .telemetry {
+    top: 77px;
+    left: 14px;
+  }
+  #dock {
+    bottom: 88px;
+    left: 12px;
+    transform: none;
+    font-size: 12px;
+  }
+}

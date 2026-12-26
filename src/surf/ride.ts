@@ -1,0 +1,127 @@
+// Each term is amplitude, x frequency, z frequency and angular speed.
+// The shader and rider use the same crests, including their sharp second harmonic.
+export const swells = [
+  [1.22, 0.066, 0.147, 1.04],
+  [0.49, -0.124, 0.06, 0.68],
+  [0.16, 0.31, -0.09, 1.48],
+];
+export function surface(x: number, z: number, time: number) {
+  let height = 0,
+    dx = 0,
+    dz = 0;
+  for (const [a, k, l, w] of swells) {
+    const p = k * x + l * z - w * time;
+    height += a * (Math.sin(p) - 0.18 * Math.cos(2 * p));
+    const slope = a * (Math.cos(p) + 0.36 * Math.sin(2 * p));
+    dx += slope * k;
+    dz += slope * l;
+  }
+  return { height, dx, dz };
+}
+export type Ride = ReturnType<typeof newRide>;
+export const newRide = (x: number, z: number, heading: number) => ({
+  x,
+  z,
+  heading,
+  speed: 5,
+  lean: 0,
+  air: 0,
+  vertical: 0,
+  spin: 0,
+  charge: 0,
+  grab: false,
+  elapsed: 0,
+  score: 0,
+  message: "",
+  notice: 0,
+  recovery: 0,
+  turn: 0,
+  direction: 0,
+  lastArc: 0,
+});
+export function step(
+  r: Ride,
+  dt: number,
+  pump: boolean,
+  steer: number,
+  hold: boolean,
+  pop: boolean,
+) {
+  r.elapsed += dt;
+  r.notice = Math.max(0, r.notice - dt);
+  const wave = surface(r.x, r.z, r.elapsed);
+  const vx = Math.sin(r.heading),
+    vz = Math.cos(r.heading);
+  if (r.recovery > 0) {
+    r.recovery = Math.max(0, r.recovery - dt);
+    return;
+  }
+  r.lean += (steer - r.lean) * (1 - Math.exp(-7 * dt));
+  if (r.air > 0) {
+    r.spin += steer * 5.4 * dt;
+    r.grab ||= hold;
+    r.vertical -= 10 * dt;
+    r.air += r.vertical * dt;
+    if (r.air <= 0) {
+      r.air = 0;
+      const halfTurns = Math.round(r.spin / Math.PI);
+      const error = Math.abs(r.spin - halfTurns * Math.PI);
+      if (error > 0.95) {
+        r.recovery = 0.85;
+        r.speed = 3;
+        r.message = "Splash! Paddle back in";
+      } else {
+        const points = 30 + Math.abs(halfTurns) * 90 + (r.grab ? 60 : 0);
+        r.score += points;
+        r.message =
+          (halfTurns ? Math.abs(halfTurns) * 180 + "°" : "Clean air") +
+          (r.grab ? " + grab" : "") +
+          "  +" +
+          points;
+        r.heading += halfTurns * Math.PI;
+      }
+      r.notice = 2.5;
+      r.spin = 0;
+      r.grab = false;
+    }
+  } else {
+    const drive = -(wave.dx * vx + wave.dz * vz) * 14;
+    r.speed = Math.max(
+      2.2,
+      Math.min(
+        17,
+        r.speed + ((pump ? 4.3 : 1.0) + drive - r.speed * 0.36) * dt,
+      ),
+    );
+    const turn = r.lean * (0.84 + r.speed * 0.042) * dt;
+    r.heading += turn;
+    if (Math.abs(steer) > 0.5) {
+      if (steer !== r.direction) {
+        r.lastArc = r.turn;
+        r.turn = 0;
+        r.direction = steer;
+      }
+      r.turn += Math.abs(turn);
+      if (r.lastArc > 0.65 && r.turn > 0.72 && r.speed > 5) {
+        r.score += 50;
+        r.message = "Cutback  +50";
+        r.notice = 2;
+        r.lastArc = 0;
+      }
+    } else {
+      r.turn = Math.max(0, r.turn - dt * 0.7);
+      r.lastArc = 0;
+    }
+    if (hold) r.charge = Math.min(1, r.charge + dt * 2.3);
+    if (pop && r.charge > 0.06) {
+      const lift = Math.max(0, wave.height);
+      r.vertical = 2.1 + 1.7 * r.charge + lift * 1.9 + r.speed * 0.04;
+      r.air = 0.01;
+      r.spin = 0;
+      r.grab = false;
+    }
+    if (!hold) r.charge = 0;
+  }
+  r.x += Math.sin(r.heading) * r.speed * dt;
+  r.z += Math.cos(r.heading) * r.speed * dt;
+}

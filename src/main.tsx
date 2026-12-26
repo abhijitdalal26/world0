@@ -521,6 +521,7 @@ function App({ world }: { world: World }) {
     )), [miniCoasts, sector]);
   return (
     <>
+      {immersive && <a className="surfMapLink" href="./?surf">≈ Surf</a>}
       {immersive && visits.welcome && <Welcome dismiss={visits.dismiss} search={() => {setImmersive(false);setMenu("search")}}/>}
       {immersive && (
         <button
@@ -746,6 +747,7 @@ function App({ world }: { world: World }) {
             </button>
           ))}
 
+          <button onClick={() => location.assign("./?surf" + (sel ? "&company=" + encodeURIComponent(sel) : ""))}>Surf the islands</button>
           <button onClick={() => open("help")}>
             <CircleHelp />
             Map guide
