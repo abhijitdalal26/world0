@@ -1,6 +1,13 @@
 import * as T from "three";
 import { coast, sea } from "./coast";
-import { boardYaw, newRide, step, surface } from "./ride";
+import {
+  boardYaw,
+  newRide,
+  resolveIslandContact,
+  resolveOuterSwell,
+  step,
+  surface,
+} from "./ride";
 import { createBarrel } from "./barrel";
 import { createSpray } from "./spray";
 import { gulls } from "./gulls";
@@ -608,7 +615,7 @@ async function run() {
     const wasAirborne = rider.air > 0;
     const beforeX = rider.x,
       beforeZ = rider.z;
-    const rideEvent = step(
+    let rideEvent = step(
       rider,
       dt,
       keys.has("KeyW"),
@@ -636,21 +643,17 @@ async function run() {
       rider.speed *= 0.86;
     }
     for (const i of islands) {
-      const dx = rider.x - i.x,
-        dz = rider.z - i.z,
-        d = Math.hypot(dx, dz);
-      if (d < i.r + 0.65) {
-        rider.x = i.x + (dx / (d || 1)) * (i.r + 0.68);
-        rider.z = i.z + (dz / (d || 1)) * (i.r + 0.68);
-        rider.heading = Math.atan2(dx, dz);
-        rider.speed = 3.4;
+      if (
+        resolveIslandContact(rider, i, rideEvent) &&
+        rideEvent?.kind === "landing"
+      ) {
+        // A shore strike invalidates the same-tick landing once, before
+        // a second contact or an optional stunt card can consume it.
+        rideEvent = { kind: "wipeout" };
       }
     }
-    if (Math.hypot(rider.x, rider.z) > boundary) {
-      rider.x = beforeX;
-      rider.z = beforeZ;
-      rider.heading = Math.atan2(-beforeX, -beforeZ);
-      rider.message = "Outer swell · turning back toward the islands";
+    if (resolveOuterSwell(rider, boundary)) {
+      rider.message = "Outer swell · carve back toward the islands";
       rider.notice = 2;
     }
     if (trail) {
