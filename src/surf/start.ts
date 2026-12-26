@@ -34,7 +34,7 @@ host.innerHTML = `<main class="surf">
 <div id="notice" role="status"></div>
 <aside class="radar"><canvas id="chart" width="160" height="108" aria-label="Nearby islands and rider heading"></canvas><small id="nearest"></small></aside>
 <button id="visit" hidden></button>
-<dialog id="port" aria-labelledby="portName"><div class="eyeline">WORLD0 / ISLAND STOP</div><h2 id="portName"></h2><p id="portMeta" class="port-meta"></p><p id="portFact"></p><button id="undock" class="gearRide" autofocus>Continue surfing →</button><a id="dock">Open full company profile ↗</a></dialog>
+<dialog id="port" aria-labelledby="portName"><div class="eyeline">WORLD0 / ISLAND STOP</div><h2 id="portName"></h2><p id="portMeta" class="port-meta"></p><p id="portFact"></p><button id="undock" class="gearRide" autofocus>Continue surfing →</button><a id="dock">Open full company profile →</a></dialog>
 <div class="keys"><kbd>W</kbd> Drive <kbd>A</kbd><kbd>D</kbd> Carve <kbd>Space</kbd> Hold &amp; release to jump</div>
 <div class="touch"><button data-key="KeyA" aria-label="Carve left">◀</button><button data-key="KeyD" aria-label="Carve right">▶</button><button data-key="KeyW">Drive</button><button data-key="Space">Jump</button></div>
 <dialog id="panel" aria-labelledby="panelTitle"><header class="deskIntro"><div class="eyeline">WORLD0 &nbsp; / &nbsp; SURF CLUB</div><h2 id="panelTitle">Free surf</h2><p id="brief">Pick a line, or just ride between the islands.</p></header>
@@ -44,7 +44,7 @@ host.innerHTML = `<main class="surf">
 <section id="deskStunts" hidden><div class="sectionHead"><h3>Stunt cards</h3><span id="stampTotal"></span></div><p class="microcopy">Pick a move to practise. Land it to stamp the card. No timer.</p><div class="cards">
 ${cards.map((c) => `<button data-card="${c.id}"><small>${c.category}</small><b>${c.name}</b><span>${c.target}</span><i aria-label="Completed" hidden>✓</i></button>`).join("")}</div></section>
 <section id="deskGear" hidden><div class="sectionHead"><h3>Surf locker</h3><span>KIT / 02</span></div><p class="microcopy">Choose your rider and board. Looks only; handling stays the same.</p><label class="locker">Rider<select id="riderStyle">${RIDERS.map((r) => `<option value="${r.id}">${r.label}</option>`).join("")}</select></label><label class="locker">Board<select id="boardStyle">${BOARDS.map((b) => `<option value="${b.id}">${b.label}</option>`).join("")}</select></label><button class="gearRide" id="gearRide">Ride with this kit →</button></section>
-<footer><a id="map">Return to the map ↗</a></footer></dialog></main>`;
+<footer><a id="map">Return to the map →</a></footer></dialog></main>`;
 function el<E extends HTMLElement = HTMLElement>(id: string) {
   return document.getElementById(id) as E;
 }
@@ -521,7 +521,7 @@ async function run() {
         dz = stop.z - rider.z;
       const bearing = Math.atan2(dx, dz) - rider.heading;
       const direction = ["↑", "↖", "←", "↙", "↓", "↘", "→", "↗"][
-        (Math.round(bearing / (Math.PI / 4)) + 800) % 8
+        ((Math.round(bearing / (Math.PI / 4)) % 8) + 8) % 8
       ];
       el("objectiveLabel").textContent =
         "ISLAND TRAIL  /  " + (trail.index + 1) + " OF " + trail.stops.length;
@@ -862,11 +862,18 @@ async function run() {
     );
     if (paused && page === "gear") {
       // A steady broadside look shows the rider and board without orbit controls.
+      const fit = Math.max(1, Math.min(1.8, 0.8 / camera.aspect));
       cameraGoal.set(
-        r.x - vx * 2.8 + vz * 2.6,
-        w.height + 1.48 + r.air,
-        r.z - vz * 2.8 - vx * 2.6,
+        r.x + (boardX * 2.8 + boardZ * 2.6) * fit,
+        w.height + 1.48 * fit + r.air,
+        r.z + (boardZ * 2.8 - boardX * 2.6) * fit,
       );
+      const previewFloor = surface(
+        cameraGoal.x,
+        cameraGoal.z,
+        r.elapsed,
+      ).height;
+      cameraGoal.y = Math.max(cameraGoal.y, previewFloor + 0.8);
       lookGoal.set(r.x, w.height + 0.65 + r.air, r.z);
     }
     if (snap || paused) {

@@ -576,3 +576,9 @@ dialog a {
 #port h2 {
   overflow-wrap: anywhere;
 }
+
+/* A clean fitting view: don't cover the board with the radar or buttons. */
+.surf:has(dialog[open])
+  > :is(.top, .telemetry, .radar, .keys, .touch, #notice, #objective, #visit) {
+  visibility: hidden;
+}
