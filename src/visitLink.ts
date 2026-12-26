@@ -30,3 +30,8 @@ export function visitLink(
     next.searchParams.delete("view");
   return next;
 }
+
+// Both map launchers use the same island neighborhood, even in immersive mode.
+export function surfLink(companyId?: string | null): string {
+  return "./?surf" + (companyId ? "&company=" + encodeURIComponent(companyId) : "");
+}

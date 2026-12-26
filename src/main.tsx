@@ -74,7 +74,7 @@ import {
   type Company,
 } from "./layout";
 import { figureFor } from "./people";
-import { readVisit, visitLink } from "./visitLink";
+import { readVisit, surfLink, visitLink } from "./visitLink";
 import { createView } from "./scene";
 
 const metric = "value" as const;
@@ -521,7 +521,7 @@ function App({ world }: { world: World }) {
     )), [miniCoasts, sector]);
   return (
     <>
-      {immersive && <a className="surfMapLink" href="./?surf">≈ Surf</a>}
+      {immersive && <a className="surfMapLink" href={surfLink(sel)}>≈ Surf</a>}
       {immersive && visits.welcome && <Welcome dismiss={visits.dismiss} search={() => {setImmersive(false);setMenu("search")}}/>}
       {immersive && (
         <button
@@ -747,7 +747,7 @@ function App({ world }: { world: World }) {
             </button>
           ))}
 
-          <button onClick={() => location.assign("./?surf" + (sel ? "&company=" + encodeURIComponent(sel) : ""))}>Surf the islands</button>
+          <button onClick={() => location.assign(surfLink(sel))}>Surf the islands</button>
           <button onClick={() => open("help")}>
             <CircleHelp />
             Map guide

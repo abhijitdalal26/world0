@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readVisit, visitLink } from "../src/visitLink";
+import { readVisit, surfLink, visitLink } from "../src/visitLink";
 import { areasFor } from "../src/campus";
 import { people, hosts, figureFor } from "../src/people";
 import type { World } from "../src/layout";
@@ -42,5 +42,17 @@ test("every active leader and visiting host has a full-body PNG", () => {
     assert.equal(data.toString("ascii", 1, 4), "PNG");
     assert.equal(data.readUInt32BE(16), 320);
     assert.equal(data.readUInt32BE(20), 480);
+  }
+});
+
+test("surf launches preserve the selected company under a hosted subpath", () => {
+  const page = new URL("https://example.org/world0/?company=TM&view=profile#old");
+  for (const id of ["TM", "R&D + SEA/1", null]) {
+    const launch = new URL(surfLink(id), page);
+    assert.equal(launch.pathname, "/world0/");
+    assert.ok(launch.searchParams.has("surf"));
+    assert.equal(launch.searchParams.get("company"), id);
+    assert.equal(launch.searchParams.has("view"), false);
+    assert.equal(launch.hash, "");
   }
 });
