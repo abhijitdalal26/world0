@@ -1034,15 +1034,18 @@ async function run() {
       cameraGoal.z -= Math.sin(barrel.site.angle) * correction;
     }
     key.intensity = 2.1 - 0.75 * cover;
+    // The close barrel rig has a shorter chase arm. Aim nearer the deck
+    // to keep its tail and the rider's feet visible below the wave tunnel.
+    const lookAhead = T.MathUtils.lerp(horizon, 0.85, cover);
     lookGoal.set(
-      r.x + vx * horizon,
+      r.x + vx * lookAhead,
       T.MathUtils.lerp(
         w.height * (0.86 - 0.46 * wide) + (0.76 + 0.36 * wide),
-        w.height + 0.96,
+        w.height + 0.67,
         cover,
       ) +
         r.air * 0.38,
-      r.z + vz * horizon,
+      r.z + vz * lookAhead,
     );
     if (paused && page === "gear") {
       // A steady broadside look shows the rider and board without orbit controls.
