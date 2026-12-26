@@ -9,6 +9,13 @@ export const swells = [
 export const sweep = { x: 0.042, z: -0.019, speed: 0.18, amplitude: 0.69 };
 export const lipStart = 0.86;
 export const lipTop = 0.978;
+const clamp = (n: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, n));
+const smooth = (n: number) => {
+  const t = clamp(n, 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
 export function crestStrength(phase: number) {
   const t = Math.max(
     0,
@@ -20,7 +27,11 @@ export function surface(x: number, z: number, time: number) {
   let height = 0,
     dx = 0,
     dz = 0;
-  let crest = 0;
+  let crest = 0,
+    faceDrive = 0,
+    swellX = 0,
+    swellZ = 0,
+    swellSpeed = 0;
   for (let index = 0; index < swells.length; index++) {
     const [a, k, l, w] = swells[index];
     let p = k * x + l * z - w * time,
@@ -33,13 +44,22 @@ export function surface(x: number, z: number, time: number) {
       kx += sweep.x * derivative;
       kz += sweep.z * derivative;
       crest = crestStrength(p);
+      // Local normal and phase speed of the moving primary swell. Include
+      // the time derivative of the same crest bend used by the shader.
+      const k = Math.hypot(kx, kz);
+      swellX = kx / k;
+      swellZ = kz / k;
+      swellSpeed = (w + sweep.speed * derivative) / k;
+      // This face descends in the same direction as the swell travels. The
+      // back slope can supply gravity but cannot tow the rider forward.
+      faceDrive = Math.max(0, -(Math.cos(p) + 0.36 * Math.sin(2 * p)));
     }
     height += a * (Math.sin(p) - 0.18 * Math.cos(2 * p));
     const slope = a * (Math.cos(p) + 0.36 * Math.sin(2 * p));
     dx += slope * kx;
     dz += slope * kz;
   }
-  return { height, dx, dz, crest };
+  return { height, dx, dz, crest, faceDrive, swellX, swellZ, swellSpeed };
 }
 export type Ride = ReturnType<typeof newRide>;
 export const newRide = (x: number, z: number, heading: number) => ({
@@ -123,12 +143,19 @@ export function step(
       const error = Math.abs(r.spin - halfTurns * Math.PI);
       if (error > 0.95) {
         r.recovery = 0.85;
-        r.speed = 3;
+        r.speed = Math.max(2.2, Math.min(3, r.speed * 0.45));
         r.message = "Splash! Paddle back in";
         event = { kind: "wipeout" };
       } else {
         const points = 30 + Math.abs(halfTurns) * 90 + (r.grab ? 60 : 0);
         r.score += points;
+        // A square landing retains most speed. Edge-first or heavy landings
+        // that are just inside the safe rotation window dissipate more.
+        const impact = clamp(closingSpeed / 12, 0, 1);
+        r.speed = Math.max(
+          2.2,
+          r.speed * (1 - impact * 0.06 - (error / 0.95) * 0.14),
+        );
         r.message =
           (halfTurns ? Math.abs(halfTurns) * 180 + "°" : "Clean air") +
           (r.grab ? " + grab" : "") +
@@ -144,15 +171,33 @@ export function step(
     }
     return event;
   } else {
-    const drive = -(wave.dx * vx + wave.dz * vz) * 14;
-    r.speed = Math.max(
-      2.2,
-      Math.min(
-        17,
-        r.speed + ((pump ? 4.3 : 1.0) + drive - r.speed * 0.36) * dt,
-      ),
+    const slope = -(wave.dx * vx + wave.dz * vz);
+    const alongSwell = Math.max(0, wave.swellX * vx + wave.swellZ * vz);
+    const phaseMatch = clamp(
+      1 - Math.abs(r.speed * alongSwell - wave.swellSpeed) / wave.swellSpeed,
+      0,
+      1,
     );
-    const turn = r.lean * (0.84 + r.speed * 0.042) * dt;
+    // Paddle harder to catch a wave; paddle assistance tapers at planing
+    // speed. Gravity works in either direction. Extra wave work comes only
+    // from a moving, downhill face when travelling roughly with its crest.
+    const paddle = pump ? 4.75 - 1.2 * smooth((r.speed - 6) / 8) : 0.65;
+    const wavePush =
+      slope > 0 ? wave.faceDrive * alongSwell * (0.6 + 1.2 * phaseMatch) : 0;
+    const drag = r.speed * (0.32 + 0.005 * r.speed);
+    const railDrag = r.speed * 0.07 * Math.abs(r.lean) ** 1.7;
+    r.speed = clamp(
+      r.speed + (paddle + slope * 14 + wavePush - drag - railDrag) * dt,
+      2.2,
+      17,
+    );
+    // The board rolls onto a rail before it turns; faster rides require
+    // longer arcs for the same lean instead of pivoting on the nose.
+    const turnRate =
+      1.32 *
+      (1 - Math.exp(-r.speed / 3.5)) *
+      (1 - 0.3 * smooth((r.speed - 8) / 9));
+    const turn = r.lean * turnRate * dt;
     r.heading += turn;
     if (Math.abs(steer) > 0.5) {
       r.neutralTime = 0;
@@ -193,4 +238,77 @@ export function step(
   r.x += Math.sin(r.heading) * r.speed * dt;
   r.z += Math.cos(r.heading) * r.speed * dt;
   return event;
+}
+
+// Project a board out of a solid shoreline before deflecting its inward
+// velocity. A shallow contact keeps the tangent and most of its speed; a
+// square hit loses much more. Unlike snapping to a radial heading, the
+// result lets a rider keep carving alongside an island.
+function deflect(r: Ride, nx: number, nz: number) {
+  const vx = Math.sin(r.heading),
+    vz = Math.cos(r.heading);
+  const inward = -(vx * nx + vz * nz);
+  if (inward <= 0) return 0;
+  const side = vx * nz - vz * nx;
+  // Head-on approaches have no tangent to preserve. Honor the rider's
+  // lean to choose the escape direction, with a stable default.
+  const sign =
+    Math.abs(side) > 0.035 ? Math.sign(side) : -Math.sign(r.lean || 1);
+  const out = 0.1 + 0.3 * inward;
+  const tangent = Math.sqrt(1 - out * out) * sign;
+  r.heading = Math.atan2(nx * out + nz * tangent, nz * out - nx * tangent);
+  r.speed = Math.max(2.2, r.speed * (1 - 0.5 * inward ** 1.2));
+  if (inward > 0.6) {
+    r.lean *= 0.4;
+    clearArc(r);
+  }
+  return inward;
+}
+
+export function resolveIslandContact(
+  r: Ride,
+  island: { x: number; z: number; r: number },
+  event?: RideEvent,
+) {
+  const dx = r.x - island.x,
+    dz = r.z - island.z;
+  const d = Math.hypot(dx, dz);
+  if (d >= island.r + 0.65) return false;
+  // Handle an exact center placement without leaving the board inside land.
+  const nx = d ? dx / d : -Math.sin(r.heading);
+  const nz = d ? dz / d : -Math.cos(r.heading);
+  r.x = island.x + nx * (island.r + 0.68);
+  r.z = island.z + nz * (island.r + 0.68);
+  const impact = deflect(r, nx, nz);
+  if (r.air > 0 || event?.kind === "landing") {
+    // Don't bank an aerial that strikes land, including one that crossed
+    // the water surface on this same simulation tick.
+    if (event?.kind === "landing") {
+      r.score -= event.points;
+      if (Math.abs(event.halfTurns) % 2 === 1) r.switchStance = !r.switchStance;
+    }
+    r.air = r.vertical = r.spin = r.charge = 0;
+    r.grab = false;
+    r.compression = Math.max(r.compression, 0.7);
+    r.recovery = Math.max(r.recovery, 0.55);
+    r.speed = Math.min(3.4, r.speed);
+    r.message = "Shore break! Paddle back in";
+    r.notice = 1.8;
+    clearArc(r);
+  } else if (impact > 0.35) {
+    r.message = "Shore break · carve back into open water";
+    r.notice = 1.4;
+  }
+  return true;
+}
+
+export function resolveOuterSwell(r: Ride, boundary: number) {
+  const d = Math.hypot(r.x, r.z);
+  if (d <= boundary) return false;
+  const nx = -r.x / d,
+    nz = -r.z / d;
+  r.x = -nx * (boundary - 0.08);
+  r.z = -nz * (boundary - 0.08);
+  deflect(r, nx, nz);
+  return true;
 }
