@@ -20,6 +20,8 @@ Choose **Surf** in immersive view or **Surf the islands** from the map menu. Cho
 
 Hold **W** for speed. Carve with **A** and **D**, then reverse a committed turn for a cutback. Hold **Space** to compress and release to launch. Higher crests give more airtime. Steer in the air for a spin, or hold Space again for a grab. Land close to a whole or half rotation to bank the trick. Touch controls support steering and jumping together. **Esc** pauses the session.
 
+Choose **Ride the barrel** to start on the shoulder of a curling wave. Hold **W** to follow the open channel beneath the lip. Steer toward daylight to leave early, or follow the tunnel through its far end.
+
 Free surf has no timer. A **60-second trick run** adds amber gates worth 75 points each and saves your best completed run on this device. Both modes use the surfing ocean, a shaped three-fin shortboard and a rear-quarter chase camera.
 
 ## How the map works

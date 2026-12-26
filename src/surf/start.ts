@@ -1,6 +1,7 @@
 import * as T from "three";
 import { coast, sea } from "./coast";
 import { newRide, step, surface } from "./ride";
+import { createBarrel } from "./barrel";
 import { gulls } from "./gulls";
 import { surfer } from "./surfer";
 import type { World } from "../layout";
@@ -26,7 +27,7 @@ host.innerHTML = `<main class="surf">
 <div class="touch"><button data-key="KeyA" aria-label="Carve left">◀</button><button data-key="KeyD" aria-label="Carve right">▶</button><button data-key="KeyW">Drive</button><button data-key="Space">Jump</button></div>
 <dialog id="panel"><div class="eyeline">WORLD0 &nbsp; / &nbsp; SURF</div><h2 id="panelTitle">Free surf</h2>
 <p id="brief">Ride as long as you like. For a jump, hold Space or Jump as the wave rises and release at its white lip. Steer in the air to spin, or hold Jump again to grab.</p>
-<div class="choices"><button id="resume" autofocus>Ride the swell →</button><button id="trial">60-second trick run</button><button id="switch">Launch at Snowline</button></div>
+<div class="choices"><button id="resume" autofocus>Ride the swell →</button><button id="trial">60-second trick run</button><button id="barrel">Ride the barrel</button><button id="switch">Launch at Snowline</button></div>
 <p id="record" hidden></p><a id="map">Return to the map</a></dialog></main>`;
 function el<E extends HTMLElement = HTMLElement>(id: string) {
   return document.getElementById(id) as E;
@@ -53,6 +54,8 @@ async function run() {
     islands = coast(scene, world, owner),
     model = surfer();
   scene.add(model.root);
+  const barrel = createBarrel(scene, islands);
+  let cover = 0;
   const updateGulls = gulls(scene, islands);
   const north = islands.find((i) => i.snow) ?? islands[0];
   let station = islands[0];
@@ -208,6 +211,16 @@ async function run() {
     life.fill(0);
     resume();
   };
+  el("barrel").onclick = () => {
+    rider = newRide(barrel.approach.x, barrel.approach.z, barrel.site.angle);
+    trialEnd = 0;
+    gate.visible = false;
+    snap = true;
+    life.fill(0);
+    rider.message = "Follow the curling lip � steer toward open water to leave";
+    rider.notice = 2.5;
+    resume();
+  };
   el("switch").onclick = () => {
     station = station === north ? islands[0] : north;
     rider = spawn();
@@ -272,7 +285,12 @@ async function run() {
       (i) => i.snow && Math.hypot(i.x - rider.x, i.z - rider.z) < i.r + 35,
     );
     snow.p.visible = cold;
-    el("zone").textContent = cold ? "Snowline break" : "Sunlit channel";
+    el("zone").textContent =
+      cover > 0.6
+        ? "Inside the barrel"
+        : cold
+          ? "Snowline break"
+          : "Sunlit channel";
     el("speed").textContent = String(Math.round(rider.speed * 3.6));
     el("score").textContent = String(rider.score);
     el("timer").textContent = trialEnd
@@ -346,6 +364,24 @@ async function run() {
       pop,
     );
     pop = false;
+    const pocket = barrel.sample(rider.x, rider.z, rider.elapsed);
+    if (
+      pocket.along > 14 &&
+      pocket.along < 50 &&
+      pocket.side < -2.35 &&
+      pocket.side > -4 &&
+      barrel.sample(beforeX, beforeZ, rider.elapsed - dt).side >= -2.35
+    ) {
+      const push = -2.32 - pocket.side;
+      rider.x += Math.cos(barrel.site.angle) * push;
+      rider.z -= Math.sin(barrel.site.angle) * push;
+      rider.heading =
+        barrel.site.angle +
+        (Math.cos(rider.heading - barrel.site.angle) >= 0
+          ? 0.2
+          : Math.PI - 0.2);
+      rider.speed *= 0.86;
+    }
     for (const i of islands) {
       const dx = rider.x - i.x,
         dz = rider.z - i.z,
@@ -452,7 +488,14 @@ async function run() {
       -r.lean * 0.31 + Math.atan(w.dx * vz - w.dz * vx),
     );
     model.root.visible = r.recovery < 0.5;
-    model.pose(r, keys.has("Space"), dt);
+    const pocket = barrel.sample(r.x, r.z, r.elapsed);
+    const contact = pocket.cover * (1 - T.MathUtils.smoothstep(r.air, 0, 0.85));
+    cover = snap
+      ? contact
+      : T.MathUtils.lerp(cover, contact, 1 - Math.exp(-dt * 6));
+    const wallSide = -Math.cos(r.heading - barrel.site.angle);
+    model.pose(r, keys.has("Space"), dt, cover, wallSide);
+    barrel.update(r.elapsed);
     updateGulls(r.x, r.z, r.heading, r.elapsed, dt, snap);
     ocean(r.x, r.z, r.elapsed, r.heading + r.spin, r.air);
     if (gate.visible)
@@ -484,9 +527,25 @@ async function run() {
         r.air * 0.25,
       r.z - vz * 4.9 - vx * 1.95,
     );
+    // Move behind the rider below the ceiling, leaving the open shoulder in view.
+    cameraGoal.x += cover * (vx * 1.85 - vz * 1.65);
+    cameraGoal.z += cover * (vz * 1.85 + vx * 1.65);
+    const floor = surface(cameraGoal.x, cameraGoal.z, r.elapsed).height;
+    cameraGoal.y = T.MathUtils.lerp(cameraGoal.y, floor + 1.58, cover);
+    // During a carve the chase arm can swing through the hanging lip.
+    // Keep its eye within the open channel until the rider has left.
+    if (cover > 0.1) {
+      const eyeSide = barrel.sample(cameraGoal.x, cameraGoal.z, r.elapsed).side;
+      const correction =
+        (T.MathUtils.clamp(eyeSide, -1.18, 0.95) - eyeSide) * cover;
+      cameraGoal.x += Math.cos(barrel.site.angle) * correction;
+      cameraGoal.z -= Math.sin(barrel.site.angle) * correction;
+    }
+    key.intensity = 2.1 - 0.75 * cover;
     lookGoal.set(
       r.x + vx * 2.65,
-      w.height * 0.4 + 1.12 + r.air * 0.38,
+      T.MathUtils.lerp(w.height * 0.4 + 1.12, w.height + 0.96, cover) +
+        r.air * 0.38,
       r.z + vz * 2.65,
     );
     if (snap) {

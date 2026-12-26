@@ -296,7 +296,7 @@ export function surfer() {
   let smoothTuck = 0.22;
   return {
     root,
-    pose(r: Ride, hold: boolean, dt: number) {
+    pose(r: Ride, hold: boolean, dt: number, cover: number, wallSide: number) {
       const target =
         r.air > 0
           ? hold
@@ -307,13 +307,14 @@ export function surfer() {
               0.21 +
                 0.62 * r.charge +
                 0.19 * Math.abs(r.lean) +
-                0.88 * r.compression,
+                0.88 * r.compression +
+                0.52 * cover,
             );
       smoothTuck += (target - smoothTuck) * (1 - Math.exp(-13 * dt));
       const tuck = smoothTuck,
         rhythm = Math.sin(r.elapsed * 4.5) * 0.012;
       torso.position.set(
-        -0.042 + r.lean * 0.13,
+        -0.042 + r.lean * 0.13 + cover * wallSide * 0.09,
         0.84 - 0.43 * tuck + rhythm,
         -0.023 + 0.075 * tuck,
       );
@@ -321,7 +322,7 @@ export function surfer() {
       torso.rotation.set(
         0.14 + tuck * 0.58,
         1.17 - r.lean * 0.19,
-        -r.lean * 0.14,
+        -r.lean * 0.14 - cover * wallSide * 0.16,
       );
       torso.updateMatrix();
       head.rotation.set(
