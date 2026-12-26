@@ -71,6 +71,20 @@ test("all fifteen kits pose on one rig; repeated choices retain board, switching
         model.setLoadout(rider.id, deck.id);
         const next = model.root.getObjectByName("board:" + deck.id)!;
         assert.ok(next);
+        if (deck.id === "manta") {
+          // A triangle fanning across both tail pins visually fills the V,
+          // even when the outline vertices are correctly notched.
+          const g = (next.children[0] as T.Mesh<T.BufferGeometry>).geometry;
+          const pos = g.getAttribute("position"),
+            index = g.getIndex()!;
+          for (let t = 0; t < index.count; t += 3) {
+            const ids = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
+            if (ids.every((i) => i < 29)) {
+              const xs = ids.map((i) => pos.getX(i));
+              assert.ok(Math.max(...xs) - Math.min(...xs) < 0.1);
+            }
+          }
+        }
         assert.equal(
           next.children.filter((c) => c.name === "fin").length,
           { compass: 3, manta: 2, aurora: 3, daybreak: 1, vector: 4 }[deck.id],

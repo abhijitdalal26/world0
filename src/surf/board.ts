@@ -318,11 +318,23 @@ export function shortboard(id: BoardId = "compass") {
       }
     }
   }
+  // Close each station in narrow vertical strips, not a fan across the
+  // entire rim: a fan would bridge the notch between the fish's tail pins.
   for (const j of [0, outline.length - 1]) {
     const start = j * (railSegments + 1);
-    for (let k = 1; k < railSegments - 1; k++) {
-      if (j === 0) indices.push(start, start + k + 1, start + k);
-      else indices.push(start, start + k, start + k + 1);
+    const cap = (a: number, b: number, c: number) =>
+      indices.push(
+        start + a,
+        start + (j === 0 ? c : b),
+        start + (j === 0 ? b : c),
+      );
+    for (let k = 0; k < railSegments / 2; k++) {
+      const hi0 = k,
+        hi1 = k + 1,
+        lo0 = (railSegments - k) % railSegments,
+        lo1 = railSegments - k - 1;
+      if (hi1 !== lo1) cap(hi0, hi1, lo1);
+      if (hi0 !== lo0) cap(hi0, lo1, lo0);
     }
   }
   const hull = new T.BufferGeometry();
