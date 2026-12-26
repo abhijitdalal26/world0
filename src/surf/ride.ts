@@ -1,3 +1,5 @@
+import { findBoard, type BoardId } from "./loadout";
+
 // Each term is amplitude, x frequency, z frequency and angular speed.
 // The shader and rider use the same crests, including their sharp second harmonic.
 export const swells = [
@@ -76,7 +78,13 @@ export function surface(x: number, z: number, time: number) {
   };
 }
 export type Ride = ReturnType<typeof newRide>;
-export const newRide = (x: number, z: number, heading: number) => ({
+export const newRide = (
+  x: number,
+  z: number,
+  heading: number,
+  boardId: BoardId = "compass",
+) => ({
+  boardId,
   x,
   z,
   // heading is the travel direction; an odd half-turn lands riding switch.
@@ -150,7 +158,8 @@ export function step(
     r.recovery = Math.max(0, r.recovery - dt);
     return;
   }
-  r.lean += (steer - r.lean) * (1 - Math.exp(-7 * dt));
+  const handling = findBoard(r.boardId).handling;
+  r.lean += (steer - r.lean) * (1 - Math.exp(-7 * handling.response * dt));
   if (r.air > 0) {
     const startClearance = r.air;
     r.grab ||= hold;
@@ -176,7 +185,7 @@ export function step(
       r.compression = Math.min(1, Math.max(0.18, closingSpeed / 7));
       const halfTurns = Math.round(r.spin / Math.PI);
       const error = Math.abs(r.spin - halfTurns * Math.PI);
-      if (error > 0.95) {
+      if (error > handling.landingWindow) {
         r.recovery = 0.85;
         r.speed = Math.max(2.2, Math.min(3, r.speed * 0.45));
         r.message = "Splash! Paddle back in";
@@ -189,7 +198,8 @@ export function step(
         const impact = clamp(closingSpeed / 12, 0, 1);
         r.speed = Math.max(
           2.2,
-          r.speed * (1 - impact * 0.06 - (error / 0.95) * 0.14),
+          r.speed *
+            (1 - impact * 0.06 - (error / handling.landingWindow) * 0.14),
         );
         r.message =
           (halfTurns ? Math.abs(halfTurns) * 180 + "°" : "Clean air") +
@@ -216,10 +226,11 @@ export function step(
     // Paddle harder to catch a wave; paddle assistance tapers at planing
     // speed. Gravity works in either direction. Extra wave work comes only
     // from a moving, downhill face when travelling roughly with its crest.
-    const paddle = pump ? 4.75 - 1.2 * smooth((r.speed - 6) / 8) : 0.65;
+    const paddle =
+      (pump ? 4.75 - 1.2 * smooth((r.speed - 6) / 8) : 0.65) * handling.paddle;
     const wavePush =
       slope > 0 ? wave.faceDrive * alongSwell * (0.6 + 1.2 * phaseMatch) : 0;
-    const drag = r.speed * (0.32 + 0.005 * r.speed);
+    const drag = r.speed * (0.32 + 0.005 * r.speed) * handling.drag;
     const railDrag = r.speed * 0.07 * Math.abs(r.lean) ** 1.7;
     r.speed = clamp(
       r.speed + (paddle + slope * 14 + wavePush - drag - railDrag) * dt,
@@ -230,6 +241,7 @@ export function step(
     // longer arcs for the same lean instead of pivoting on the nose.
     const turnRate =
       1.32 *
+      handling.carve *
       (1 - Math.exp(-r.speed / 3.5)) *
       (1 - 0.3 * smooth((r.speed - 8) / 9));
     const turn = r.lean * turnRate * dt;
@@ -269,13 +281,11 @@ export function step(
         r.speed *
           (wave.dx * Math.sin(r.heading) + wave.dz * Math.cos(r.heading));
       const lift = Math.max(0, wave.height);
-      r.vertical =
-        faceVelocity +
-        2.1 +
-        1.7 * r.charge +
-        lift * 0.8 +
-        wave.crest * 1.85 +
-        r.speed * 0.04;
+      // Specialize the board's pop impulse, never the wave velocity
+      // inherited at takeoff. Every board rides the same ocean.
+      const impulse =
+        2.1 + 1.7 * r.charge + lift * 0.8 + wave.crest * 1.85 + r.speed * 0.04;
+      r.vertical = faceVelocity + impulse * handling.lift;
       r.air = 0.01;
       r.charge = 0;
       if (hold) r.jumpInputConsumed = true;
