@@ -140,3 +140,40 @@ test("reduced motion eliminates all layers; coarse pointers and short viewports 
   assert.equal(ambientBudget(840, 390, false, false), 1);
   assert.equal(ambientBudget(390, 840, true, true), 0);
 });
+
+test("Apple and Toyota departures keep a glider inside the portrait chase view", () => {
+  for (const id of ["AAPL", "TM"]) {
+    const islands = localChart(id),
+      station = islands[0];
+    const next = islands
+      .slice(1)
+      .sort(
+        (a, b) =>
+          Math.hypot(a.x - station.x, a.z - station.dockZ) -
+          Math.hypot(b.x - station.x, b.z - station.dockZ),
+      )[0];
+    const heading = Math.max(
+      -1.48,
+      Math.min(1.48, Math.atan2(next.x - station.x, next.z - station.dockZ)),
+    );
+    const routes = planAmbientRoutes(islands, barrelSite(islands));
+    const pool = createPosePool(routes, "sky", 1),
+      x = station.x,
+      z = station.dockZ + 3;
+    for (const t of [0, 0.5, 1.5]) {
+      pool.update(x, z, t, 1, undefined, t === 0, heading);
+      const p = pool.poses[0],
+        vx = p.x - x,
+        vz = p.z - z;
+      const bearing = Math.atan2(
+        vx * Math.cos(heading) - vz * Math.sin(heading),
+        vx * Math.sin(heading) + vz * Math.cos(heading),
+      );
+      assert.ok(
+        Math.abs(bearing + 0.08) < 0.19,
+        `${id} glider left the opening portrait shot`,
+      );
+      assert.equal(p.presence, 1);
+    }
+  }
+});

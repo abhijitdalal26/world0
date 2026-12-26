@@ -58,9 +58,10 @@ export function createAmbientCoast(
       time: number,
       gate: { x: number; z: number } | undefined,
       snap: boolean,
+      heading: number,
     ) {
       for (const layer of active) {
-        layer.pool.update(x, z, time, budget, gate, snap);
+        layer.pool.update(x, z, time, budget, gate, snap, heading);
         layer.render.update(layer.pool.poses, time);
       }
     },

@@ -101,16 +101,21 @@ export function planAmbientRoutes(
     for (const kind of kinds) {
       const seed = hash(island.id + ":" + kind),
         sky = kind === "sky";
-      const major = sky ? 13 : kind === "boat" ? 12.5 : 8.5;
-      const minor = sky ? 8.5 : kind === "boat" ? 8.0 : 5.8;
+      const major = sky ? 9 : kind === "boat" ? 12.5 : 8.5;
+      const minor = sky ? 6 : kind === "boat" ? 8.0 : 5.8;
       const side =
         kind === "rider" ? -1 : kind === "boat" ? 1 : seed & 1 ? 1 : -1;
       let best = -Infinity,
         route: AmbientRoute | undefined;
       const forward = sky ? 63 : kind === "boat" ? 57 : 46;
-      for (const d of [forward, forward + 18, forward + 35]) {
-        for (let turn = 0; turn < 32; turn++) {
-          const delta = (side * (turn + 1) * TAU) / 32;
+      for (const d of [
+        forward,
+        forward + 18,
+        forward + 35,
+        ...(sky ? [36, 44] : []),
+      ]) {
+        for (let turn = 0; turn < 64; turn++) {
+          const delta = (side * (turn + 1) * TAU) / 64;
           const ax = Math.sin(heading + delta),
             az = Math.cos(heading + delta);
           const x = island.x + ax * d,
@@ -144,12 +149,35 @@ export function planAmbientRoutes(
           )
             continue;
           // Prefer actors ahead and just to one side so they frame, not occlude, a free ride.
-          const preferred = side * (sky ? 0.19 : 0.41);
-          const score =
-            Math.cos(delta - preferred) * 38 - Math.abs(d - forward) * 0.12;
+          // The portrait chase camera looks slightly across the rider's shoulder.
+          // Choose a natural phase on the safe oval, not merely a near island:
+          // in a crowded harbour the opposite side of an oval can be off-screen.
+          const preferred = sky ? -0.06 : kind === "rider" ? -0.16 : 0.1;
+          const rate =
+            (seed & 8 ? 1 : -1) * (sky ? 0.18 : kind === "boat" ? 0.46 : 0.35);
+          let phase = 0,
+            score = -Infinity;
+          for (let j = 0; j < 8; j++) {
+            const p = ((seed % 1024) / 1024 + j / 8) * TAU;
+            let error = 0;
+            // Two snapshots reward travel along the view rather than a fly-by
+            // which only happens to cross one pixel at t=0.
+            for (const t of [0, 2]) {
+              const c = Math.cos(p + t * rate),
+                s = Math.sin(p + t * rate);
+              const px = x + major * c * ax + minor * s * az - island.x;
+              const pz = z + major * c * az - minor * s * ax - island.dockZ - 3;
+              const offset = Math.atan2(px * lz - pz * lx, px * lx + pz * lz);
+              error += Math.abs(offset - preferred);
+            }
+            const merit = -error * 68 - Math.abs(d - forward) * 0.08;
+            if (merit > score) {
+              score = merit;
+              phase = p;
+            }
+          }
           if (score <= best) continue;
           best = score;
-          const phase = ((seed % 1024) * TAU) / 1024;
           route = {
             x,
             z,
@@ -160,9 +188,7 @@ export function planAmbientRoutes(
             major,
             minor,
             phase,
-            rate:
-              (seed & 8 ? 1 : -1) *
-              (sky ? 0.18 : kind === "boat" ? 0.46 : 0.35),
+            rate,
           };
         }
       }
@@ -202,6 +228,7 @@ export function createPosePool(
       budget: number,
       gate?: Point,
       snap = false,
+      heading?: number,
     ) {
       const reset = snap || time < lastTime || lastTime === -Infinity;
       if (reset) assigned.fill(undefined);
@@ -221,13 +248,25 @@ export function createPosePool(
           route = assigned[i] = undefined;
         }
         if (!route) {
-          let nearest = far;
+          let nearest = Infinity;
           for (const candidate of local) {
             if (assigned.includes(candidate)) continue;
             const d = Math.hypot(candidate.x - x, candidate.z - z);
-            if (d >= nearest) continue;
+            if (d > far) continue;
+            let rank = d;
+            if (heading !== undefined) {
+              sampleRoute(candidate, time, pose);
+              const vx = pose.x - x,
+                vz = pose.z - z;
+              const offset = Math.atan2(
+                vx * Math.cos(heading) - vz * Math.sin(heading),
+                vx * Math.sin(heading) + vz * Math.cos(heading),
+              );
+              rank += Math.min(2.3, Math.abs(offset + 0.08)) * 110;
+            }
+            if (rank >= nearest) continue;
             route = candidate;
-            nearest = d;
+            nearest = rank;
           }
           assigned[i] = route;
           joined[i] = reset ? time - 2 : time;

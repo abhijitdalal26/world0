@@ -978,7 +978,7 @@ async function run() {
     const wallSide = -Math.cos(r.heading - barrel.site.angle);
     model.pose(r, keys.has("Space"), dt, cover, wallSide);
     barrel.update(r.elapsed);
-    ambience.update(r.x, r.z, r.elapsed, gate.visible ? gate.position : undefined, snap);
+    ambience.update(r.x, r.z, r.elapsed, gate.visible ? gate.position : undefined, snap, r.heading);
     updateGulls(r.x, r.z, r.heading, r.elapsed, dt, snap);
     // The board turns with a stunt; the water trail follows its travel instead.
     ocean(
