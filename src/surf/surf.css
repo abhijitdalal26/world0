@@ -755,5 +755,29 @@ dialog a {
 #panel #surfSound:disabled {
   opacity: 0.6;
   cursor: default;
+}
 
+/* Locker has its own heading. Save vertical space for the board tradeoffs. */
+#panel[data-view="gear"] .deskIntro {
+  display: none;
+}
+.locker select {
+  min-width: 0;
+  width: 100%;
+}
+@media (orientation: landscape) and (max-height: 320px) and (max-width: 700px) {
+  #panel {
+    width: min(55vw, 380px);
+  }
+  #panel .pages button {
+    min-width: 0;
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  .sectionHead h3 {
+    font-size: 17px;
+  }
+  .locker select {
+    font-size: 12px;
+  }
 }
