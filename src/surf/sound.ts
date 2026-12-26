@@ -54,7 +54,7 @@ export function buildSurfEffects(context: BaseAudioContext) {
   source.buffer = buffer;
   source.loop = true;
   master.gain.value = 0;
-  master.connect(context.destination);
+
   // Two mono bandpass branches of a single loop. The synth has no worklet,
   // JavaScript audio callback or timer to run every sample or frame.
   const layer = (frequency: number, q: number) => {
@@ -70,7 +70,8 @@ export function buildSurfEffects(context: BaseAudioContext) {
   const wash = layer(530, 0.53),
     wind = layer(1460, 0.67);
   const bursts = new Map<AudioBufferSourceNode, () => void>();
-  let audible = false,
+  let connected = false,
+    audible = false,
     serial = 0,
     lastBurst = -Infinity;
   source.start();
@@ -136,13 +137,24 @@ export function buildSurfEffects(context: BaseAudioContext) {
       done();
     }
     lastBurst = -Infinity;
+    if (connected) {
+      master.disconnect(context.destination);
+      connected = false;
+    }
   }
   return {
     update,
     cue,
     play() {
+      if (!connected) {
+        master.connect(context.destination);
+        connected = true;
+      }
       audible = true;
-      set(master.gain, 0.48, 0.045);
+      const now = context.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setValueAtTime(0, now);
+      master.gain.setTargetAtTime(0.48, now, 0.045);
     },
     mute,
     dispose() {
