@@ -1,5 +1,6 @@
 import * as T from "three";
 import { shortboard, deckHeight } from "./board";
+import { findBoard, findRider } from "./loadout";
 import type { Ride } from "./ride";
 
 // Each ring is height, left/right radius, front/back radius and optional
@@ -28,16 +29,42 @@ function loft(rings: Ring[], material: T.Material, segments = 20) {
 }
 export function surfer() {
   const root = new T.Group();
-  root.add(shortboard());
+  let boardId = findBoard("compass").id;
+  let board = shortboard(boardId);
+  root.add(board);
+  // Cosmetics are swapped on demand: don't leave a second or third rig in
+  // the scene. Dispose only resources owned exclusively by the replaced board.
+  function releaseBoard(group: T.Group) {
+    const materials = new Set<T.Material>(),
+      textures = new Set<T.Texture>();
+    const geometries = new Set<T.BufferGeometry>();
+    group.traverse((obj) => {
+      if (!(obj instanceof T.Mesh)) return;
+      geometries.add(obj.geometry);
+      const list: T.Material[] = Array.isArray(obj.material)
+        ? obj.material
+        : [obj.material];
+      for (const m of list) materials.add(m);
+    });
+    for (const mat of materials) {
+      if (mat instanceof T.MeshStandardMaterial && mat.map)
+        textures.add(mat.map);
+      mat.dispose();
+    }
+    for (const tex of textures) tex.dispose();
+    for (const geom of geometries) geom.dispose();
+  }
   const material = (color: number, roughness = 0.78) =>
     new T.MeshStandardMaterial({ color, roughness });
   const neoprene = material(0x122933),
     panel = material(0x244752),
     jersey = material(0xca5333),
-    trim = material(0xf0c491),
+    trim = material(0xffc38b),
     skin = material(0xa9674f, 0.68),
     hair = material(0x302327),
     sole = material(0x162d37);
+  // One sphere mesh buffer serves every ellipsoid in the articulated rig.
+  const sphere = new T.SphereGeometry(1, 18, 14);
   function oval(
     parent: T.Object3D,
     mat: T.Material,
@@ -48,7 +75,7 @@ export function surfer() {
     ry: number,
     rz: number,
   ) {
-    const m = new T.Mesh(new T.SphereGeometry(1, 18, 14), mat);
+    const m = new T.Mesh(sphere, mat);
     m.scale.set(rx, ry, rz);
     m.position.set(x, y, z);
     parent.add(m);
@@ -122,11 +149,76 @@ export function surfer() {
     ),
   );
   oval(head, skin, 0, 0.157, 0.091, 0.021, 0.028, 0.026);
-  const cap = oval(head, hair, 0, 0.236, -0.025, 0.108, 0.107, 0.094);
+  const styles = {
+    ember: new T.Group(),
+    kelp: new T.Group(),
+    glacier: new T.Group(),
+  };
+  head.add(styles.ember, styles.kelp, styles.glacier);
+  styles.ember.name = "hair:tied";
+  styles.kelp.name = "hair:curls";
+  styles.glacier.name = "gear:hood";
+  styles.kelp.visible = styles.glacier.visible = false;
+  const cap = oval(styles.ember, hair, 0, 0.236, -0.025, 0.108, 0.107, 0.094);
   cap.rotation.x = -0.2;
-  oval(head, hair, 0.004, 0.237, -0.115, 0.067, 0.062, 0.063);
-  oval(head, trim, 0.004, 0.239, -0.091, 0.054, 0.054, 0.032);
+  oval(styles.ember, hair, 0.004, 0.237, -0.115, 0.067, 0.062, 0.063);
+  oval(styles.ember, trim, 0.004, 0.239, -0.091, 0.054, 0.054, 0.032);
+  // Scallop the actual hair silhouette, rather than stacking dozens of balls.
+  const curls = new T.SphereGeometry(1, 48, 26);
+  const cp = curls.attributes.position;
+  for (let i = 0; i < cp.count; i++) {
+    const x = cp.getX(i),
+      y = cp.getY(i),
+      z = cp.getZ(i);
+    const a = Math.atan2(z, x),
+      b = Math.acos(T.MathUtils.clamp(y, -1, 1));
+    const bump =
+      1 +
+      0.065 *
+        (Math.sin(a * 9 + b * 3) * Math.sin(b * 8) +
+          0.38 * Math.cos(a * 14 - b * 2) * Math.sin(b));
+    cp.setXYZ(
+      i,
+      0.124 * x * bump + 0.014 * y,
+      0.238 + 0.122 * y * bump + 0.025 * z,
+      -0.018 + 0.108 * z * bump,
+    );
+  }
+  curls.computeVertexNormals();
+  styles.kelp.add(new T.Mesh(curls, hair));
+  styles.kelp.add(
+    loft(
+      [
+        [0.208, 0.11, 0.091, -0.012],
+        [0.224, 0.113, 0.093, -0.011],
+      ],
+      trim,
+    ),
+  );
+  // A cold-water cowl has a short peak, ear protection and a chin strap.
+  const hood = oval(
+    styles.glacier,
+    neoprene,
+    0,
+    0.214,
+    -0.03,
+    0.111,
+    0.116,
+    0.1,
+  );
+  hood.rotation.x = -0.26;
+  oval(styles.glacier, panel, 0, 0.233, 0.048, 0.12, 0.023, 0.086);
   for (const side of [-1, 1]) {
+    oval(
+      styles.glacier,
+      panel,
+      0.098 * side,
+      0.161,
+      -0.016,
+      0.022,
+      0.055,
+      0.048,
+    );
     oval(head, skin, side * 0.1, 0.155, -0.009, 0.019, 0.029, 0.018);
     oval(head, hair, side * 0.046, 0.187, 0.08, 0.021, 0.007, 0.006);
     oval(head, hair, side * 0.044, 0.177, 0.087, 0.008, 0.007, 0.004);
@@ -145,6 +237,18 @@ export function surfer() {
       new T.Mesh(new T.TubeGeometry(curve, 16, radius, 5, false), mat),
     );
   }
+  seam(
+    styles.glacier,
+    [
+      [-0.098, 0.17, 0.002],
+      [-0.084, 0.102, 0.019],
+      [0, 0.073, 0.045],
+      [0.084, 0.102, 0.019],
+      [0.098, 0.17, 0.002],
+    ],
+    0.009,
+    neoprene,
+  );
   seam(
     torso,
     [
@@ -293,10 +397,43 @@ export function surfer() {
   }
   const forwardKnee = new T.Vector3(),
     elbowAim = new T.Vector3();
-  let smoothTuck = 0.22;
+  let smoothTuck = 0.22,
+    smoothLean = 0,
+    smoothGrab = 0,
+    smoothSwitch = 0;
+  function setLoadout(riderKey: string, boardKey: string) {
+    const look = findRider(riderKey),
+      deck = findBoard(boardKey);
+    for (const [key, obj] of Object.entries(styles))
+      obj.visible = key === look.id;
+    for (const [mat, hex] of [
+      [neoprene, look.suit],
+      [panel, look.panel],
+      [jersey, look.jersey],
+      [trim, look.trim],
+      [skin, look.skin],
+      [hair, look.hair],
+    ] as const)
+      mat.color.setHex(hex);
+    if (deck.id !== boardId) {
+      const next = shortboard(deck.id);
+      root.remove(board);
+      releaseBoard(board);
+      board = next;
+      boardId = deck.id;
+      root.add(board);
+    }
+  }
   return {
     root,
-    pose(r: Ride, hold: boolean, dt: number, cover: number, wallSide: number) {
+    setLoadout,
+    pose(
+      r: Ride & { switchStance?: boolean },
+      hold: boolean,
+      dt: number,
+      cover: number,
+      wallSide: number,
+    ) {
       const target =
         r.air > 0
           ? hold
@@ -310,6 +447,14 @@ export function surfer() {
                 0.88 * r.compression +
                 0.52 * cover,
             );
+      // Hands and shoulders trail the rail on a hard direction change. Damp
+      // in seconds, not frames, so the same turn reads on a 30 or 120 Hz phone.
+      smoothSwitch +=
+        (Number(Boolean(r.switchStance)) - smoothSwitch) *
+        (1 - Math.exp(-7 * dt));
+      smoothLean += (r.lean - smoothLean) * (1 - Math.exp(-5.5 * dt));
+      smoothGrab +=
+        (Number(r.air > 0 && hold) - smoothGrab) * (1 - Math.exp(-12 * dt));
       smoothTuck += (target - smoothTuck) * (1 - Math.exp(-13 * dt));
       const tuck = smoothTuck,
         rhythm = Math.sin(r.elapsed * 4.5) * 0.012;
@@ -318,16 +463,25 @@ export function surfer() {
         0.84 - 0.43 * tuck + rhythm,
         -0.023 + 0.075 * tuck,
       );
+      const counter = r.lean - smoothLean;
       torso.rotation.order = "YXZ";
       torso.rotation.set(
         0.14 + tuck * 0.58,
-        1.17 - r.lean * 0.19,
+        1.17 +
+          smoothSwitch * 0.67 -
+          r.lean * 0.19 -
+          counter * 0.3 +
+          smoothGrab * 0.15,
         -r.lean * 0.14 - cover * wallSide * 0.16,
       );
       torso.updateMatrix();
       head.rotation.set(
         -0.11 - tuck * 0.2,
-        -0.89 + r.lean * 0.23,
+        -0.89 +
+          smoothSwitch * 1.78 +
+          r.lean * 0.23 -
+          counter * 0.22 -
+          smoothGrab * 0.12,
         0.04 + r.lean * 0.13,
       );
       for (const l of legs) {
@@ -346,14 +500,23 @@ export function surfer() {
           .copy(shoulder)
           .add(
             delta.set(
-              0.14 + r.lean * 0.17,
-              -0.25 - tuck * 0.09,
+              0.14 + r.lean * 0.17 + counter * 0.16,
+              -0.25 -
+                tuck * 0.09 +
+                a.side * r.lean * 0.16 +
+                Math.min(0.19, r.compression * 0.28),
               -a.side * (0.43 - 0.1 * tuck),
             ),
           );
-        if (r.air > 0 && hold && a.side === 1) {
+        // The trailing hand drops toward the wave wall; in the air the back
+        // hand reaches the rear rail as the hips and shoulders compress.
+        if (cover > 0 && a.side === -1) {
+          grabTarget.set(wallSide * 0.62, 0.42, -0.24);
+          wrist.lerp(grabTarget, T.MathUtils.clamp(cover, 0, 1) * 0.78);
+        }
+        if (smoothGrab > 0.003 && a.side === 1) {
           grabTarget.set(0.31, 0.12, -0.14);
-          wrist.lerp(grabTarget, tuck);
+          wrist.lerp(grabTarget, tuck * smoothGrab);
         }
         delta.subVectors(wrist, shoulder).clampLength(0.15, 0.565);
         wrist.copy(shoulder).add(delta);
