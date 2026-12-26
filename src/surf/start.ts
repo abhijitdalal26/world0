@@ -11,6 +11,7 @@ import { createBarrel } from "./barrel";
 import { createSpray } from "./spray";
 import { createSurfSound } from "./sound";
 import { gulls } from "./gulls";
+import { createAmbientCoast } from "./ambientCoast";
 import { deckAttitude } from "./trim";
 import { createChaseLens, neutralFov } from "./chaseLens";
 import { surfer } from "./surfer";
@@ -137,9 +138,14 @@ async function run() {
     eyeAnchorZ = rider.z;
   let snap = true;
   const keys = new Set<string>();
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+  const pointerQuery = matchMedia("(pointer: coarse)");
+  let reduced = motionQuery.matches;
+  const ambience = createAmbientCoast(scene, islands, barrel.site);
   let layoutDirty = false;
   function resize() {
+    reduced = motionQuery.matches;
+    ambience.resize(innerWidth, innerHeight, pointerQuery.matches, reduced);
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
@@ -147,6 +153,8 @@ async function run() {
   }
   resize();
   window.addEventListener("resize", resize);
+  motionQuery.addEventListener("change", resize);
+  pointerQuery.addEventListener("change", resize);
   const stamp = document.createElement("canvas");
   stamp.width = stamp.height = 32;
   const brush = stamp.getContext("2d")!;
@@ -298,7 +306,13 @@ async function run() {
     if (event.persisted) {
       if (!paused) pause();
       else sound.pause();
-    } else sound.dispose();
+    } else {
+      ambience.dispose();
+      motionQuery.removeEventListener("change", resize);
+      pointerQuery.removeEventListener("change", resize);
+      window.removeEventListener("resize", resize);
+      sound.dispose();
+    }
   });
   const stamps = new Set(
     (store.get("stamps") || "")
@@ -964,6 +978,7 @@ async function run() {
     const wallSide = -Math.cos(r.heading - barrel.site.angle);
     model.pose(r, keys.has("Space"), dt, cover, wallSide);
     barrel.update(r.elapsed);
+    ambience.update(r.x, r.z, r.elapsed, gate.visible ? gate.position : undefined, snap);
     updateGulls(r.x, r.z, r.heading, r.elapsed, dt, snap);
     // The board turns with a stunt; the water trail follows its travel instead.
     ocean(
