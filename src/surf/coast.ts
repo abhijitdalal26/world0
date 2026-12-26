@@ -4,10 +4,27 @@ import { mapIslands, random, type World } from "../layout";
 import { waveCode } from "./waveShader";
 import { lipStart, lipTop } from "./ride";
 
+// World-space spacing near the surfer: every snapped cell still samples the
+// same wave. Beyond the wake the grid stretches smoothly into the sea haze.
+const NEAR_CELL = 0.94;
+function swellGrid() {
+  const half = 72,
+    near = 39;
+  const geo = new T.PlaneGeometry(2 * half, 2 * half, 2 * half, 2 * half);
+  geo.rotateX(-Math.PI / 2);
+  const p = geo.getAttribute("position");
+  const stretch = (v: number) => {
+    const f = Math.max(0, (Math.abs(v) - near) / (half - near));
+    return NEAR_CELL * v + Math.sign(v) * (245 - NEAR_CELL * half) * f * f;
+  };
+  for (let i = 0; i < p.count; i++)
+    p.setXYZ(i, stretch(p.getX(i)), 0, stretch(p.getZ(i)));
+  return geo;
+}
+
 export function sea(scene: T.Scene) {
   const time = { value: 0 };
-  const geometry = new T.PlaneGeometry(490, 490, 220, 220);
-  geometry.rotateX(-Math.PI / 2);
+  const geometry = swellGrid();
   const mat = new T.ShaderMaterial({
     uniforms: { t: time, board: { value: new T.Vector4() } },
     vertexShader: `
@@ -27,8 +44,13 @@ export function sea(scene: T.Scene) {
       vec3 n=normalize(vec3(-tilt.x-rip.x,1.,-tilt.y-rip.y));
       vec3 eye=normalize(cameraPosition-world),sun=normalize(vec3(-.4,.36,.84));
       float fres=pow(1.-max(0.,dot(n,eye)),2.);
-      vec3 c=mix(vec3(.008,.118,.187),vec3(.017,.45,.48),smoothstep(-1.7,1.5,world.y));
-      c=mix(c,vec3(.39,.68,.78),fres*.65);
+      // Cool, deep troughs give way to transmitted teal light at the lip.
+      // The reflected sky is analytic: no reflection pass or transparent sorting.
+      vec3 reflection = reflect(-eye, n);
+      vec3 skyReflection=mix(vec3(.64,.80,.81),vec3(.13,.40,.64),
+                              smoothstep(.03,.83,reflection.y));
+      vec3 c=mix(vec3(.007,.085,.145),vec3(.016,.38,.40),smoothstep(-1.7,1.5,world.y));
+      c=mix(c,skyReflection,.12+fres*.58);
       // A continuous bright edge marks takeoff. Fractured foam expands
       // down the trailing face, leaving the approaching face readable.
       float crest=smoothstep(${lipStart},${lipTop},sin(phase));
@@ -43,7 +65,8 @@ export function sea(scene: T.Scene) {
       float foam=clamp(lip*breakup+remnants*.66,0.,1.);
       float face=smoothstep(.1,.90,sin(phase))*(1.-behind);
       c=mix(c,vec3(.025,.39,.43),face*.26);
-      c=mix(c,vec3(.10,.59,.56),crest*.42);
+      float transmit=pow(max(0.,dot(-eye,sun)),2.)*face;
+      c=mix(c,vec3(.08,.62,.48),crest*.36+transmit*.25);
       c=mix(c,vec3(.86,.95,.90),foam*.95);
       c+=vec3(1.,.84,.53)*pow(max(dot(reflect(-sun,n),eye),0.),72.)*.48*(1.-foam);
       vec2 dir=vec2(sin(board.z),cos(board.z)),rel=p-board.xy;
@@ -54,7 +77,9 @@ export function sea(scene: T.Scene) {
       #include <colorspace_fragment>
     }`,
   });
+  const wake = railWake(scene, time);
   const mesh = new T.Mesh(geometry, mat);
+  mesh.name = "Swell surface";
   scene.add(mesh);
   const sky = new T.Mesh(
     new T.SphereGeometry(375, 36, 20),
@@ -75,7 +100,7 @@ export function sea(scene: T.Scene) {
   scene.add(sky);
   mesh.frustumCulled = false;
   return (x: number, z: number, t: number, heading: number, air: number) => {
-    const cell = 490 / 220;
+    const cell = NEAR_CELL;
     mesh.position.set(
       Math.round(x / cell) * cell,
       0,
@@ -84,6 +109,134 @@ export function sea(scene: T.Scene) {
     mat.uniforms.board.value.set(x, z, heading, air);
     sky.position.set(x, 0, z);
     time.value = t;
+    wake(x, z, t, heading, air);
+  };
+}
+
+// A geometric wake follows the path actually carved (not just the current
+// heading). It is one small transparent pass; the ocean has no history texture
+// or per-pixel loop over the surfer's last positions.
+function railWake(scene: T.Scene, time: { value: number }) {
+  const count = 44,
+    lifetime = 2.25;
+  const positions = new Float32Array(count * 4 * 3);
+  const details = new Float32Array(count * 4 * 3);
+  const indices: number[] = [];
+  for (let row = 1; row < count; row++)
+    for (const lane of [0, 2]) {
+      const a = (row - 1) * 4 + lane,
+        b = a + 4;
+      indices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  const geometry = new T.BufferGeometry();
+  const pos = new T.BufferAttribute(positions, 3).setUsage(T.DynamicDrawUsage);
+  const detail = new T.BufferAttribute(details, 3).setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute("position", pos);
+  geometry.setAttribute("detail", detail);
+  geometry.setIndex(indices);
+  geometry.setDrawRange(0, 0);
+  const mesh = new T.Mesh(
+    geometry,
+    new T.ShaderMaterial({
+      uniforms: { t: time },
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      forceSinglePass: true,
+      vertexShader: `
+      uniform float t; attribute vec3 detail; varying vec3 stain;
+      void main(){
+        vec2 p0=position.xz; float h=0.,phase=0.; vec2 slope=vec2(0.);
+        ${waveCode}
+        stain = detail;
+        gl_Position=projectionMatrix*viewMatrix*vec4(p0.x,h+.055,p0.y,1.);
+      }`,
+      fragmentShader: `
+      varying vec3 stain;
+      void main(){
+        float bell=1.-smoothstep(.25,1.,abs(stain.y));
+        float threads=.57+.24*sin(stain.x*11.+stain.y*7.)+.17*cos(stain.y*13.-stain.x*4.);
+        gl_FragColor=vec4(vec3(.70,.94,.89),stain.z*bell*threads*.73);
+        #include <colorspace_fragment>
+      }`,
+    }),
+  );
+  mesh.name = "Carved rail wash";
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  const samples = Array.from({ length: count }, () => ({
+    x: 0,
+    z: 0,
+    dx: 0,
+    dz: 1,
+    t: 0,
+  }));
+  let next = 0,
+    length = 0,
+    lastT = -1,
+    wet = false;
+  function stamp(x: number, z: number, dx: number, dz: number, t: number) {
+    const p = samples[next];
+    p.x = x;
+    p.z = z;
+    p.dx = dx;
+    p.dz = dz;
+    p.t = t;
+    next = (next + 1) % count;
+    length = Math.min(count - 1, length + 1);
+  }
+  return (x: number, z: number, t: number, heading: number, air: number) => {
+    const dx = Math.sin(heading),
+      dz = Math.cos(heading);
+    const sx = x - dx * 0.88,
+      sz = z - dz * 0.88;
+    const prev = samples[(next + count - 1) % count];
+    const grounded = air < 0.045;
+    if (
+      t < lastT ||
+      Math.hypot(sx - prev.x, sz - prev.z) > 9 ||
+      (grounded && !wet)
+    )
+      length = 0;
+    if (
+      grounded &&
+      (!length ||
+        (t - prev.t > 0.045 && Math.hypot(sx - prev.x, sz - prev.z) > 0.22))
+    )
+      stamp(sx, sz, dx, dz, t);
+    lastT = t;
+    wet = grounded;
+    let row = 0;
+    // Render from oldest stamp to current board so the near end stays attached.
+    const tipMoved =
+      grounded &&
+      Math.abs(sx - samples[(next + count - 1) % count].x) +
+        Math.abs(sz - samples[(next + count - 1) % count].z) >
+        0.001;
+    for (let j = 0; j < length + Number(tipMoved); j++) {
+      const tip = j === length;
+      const p = samples[(next - length + j + count) % count],
+        age = tip ? 0 : t - p.t;
+      if (age >= lifetime) continue;
+      const spread = 0.22 + age * 1.04,
+        width = 0.085 + age * 0.23;
+      for (let lane = 0; lane < 4; lane++) {
+        const side = lane < 2 ? -1 : 1,
+          edge = lane % 2 === 0 ? -1 : 1;
+        const offset = side * (spread + edge * width),
+          k = row * 4 + lane;
+        pos.setXYZ(
+          k,
+          (tip ? sx : p.x) + (tip ? dz : p.dz) * offset,
+          0,
+          (tip ? sz : p.z) - (tip ? dx : p.dx) * offset,
+        );
+        detail.setXYZ(k, tip ? t : p.t, edge, (1 - age / lifetime) ** 1.3);
+      }
+      row++;
+    }
+    pos.needsUpdate = detail.needsUpdate = true;
+    geometry.setDrawRange(0, Math.max(0, row - 1) * 12);
   };
 }
 
@@ -135,26 +288,82 @@ export function coast(scene: T.Scene, world: World, id: string | null) {
       r = i.r * 5.8;
     const snow = polar.includes(i),
       rand = random(i.seed);
-    shape(
-      new T.CylinderGeometry(0.84, 1, 0.48, 23),
-      snow ? 0xc5dcda : 0xe7cc96,
-      x,
-      -0.8,
-      z,
-      r,
-      8,
-      r,
-    );
-    shape(
-      new T.CylinderGeometry(0.74, 0.85, 0.3, 23),
-      snow ? 0xf7faf3 : 0x789c70,
-      x,
-      1.55,
-      z,
-      r,
-      6,
-      r,
-    );
+    // Use the map's seeded outline at every tide line rather than stacking
+    // circular cylinders. Fit the highest-water outline inside the existing
+    // gameplay collision circle so a rideable wave never crosses dry land.
+    const outline = i.points.filter((_, n) => n % 2 === 0);
+    const maxRadius = Math.max(...outline.map(([u, v]) => Math.hypot(u, v)));
+    const look = rand();
+    const basalt = !snow && look > 0.62;
+    const bands = [
+      {
+        radius: 1.0,
+        y: -3.3,
+        color: snow ? 0x516b75 : basalt ? 0x534f4a : 0xa18863,
+      },
+      {
+        radius: 0.99,
+        y: -0.15,
+        color: snow ? 0x8ca5a8 : basalt ? 0x887461 : 0xcbb787,
+      },
+      {
+        radius: 0.93,
+        y: 0.58,
+        color: snow ? 0xcadbd6 : basalt ? 0xba9168 : 0xf2d298,
+      },
+      {
+        radius: 0.85,
+        y: 1.38,
+        color: snow ? 0x82959a : basalt ? 0x956f54 : 0xdfc48d,
+      },
+      {
+        radius: 0.78,
+        y: 2.44,
+        color: snow ? 0xeaf1e7 : basalt ? 0x819276 : 0x8fa66c,
+      },
+      {
+        radius: 0,
+        y: 2.46,
+        color: snow ? 0xe8f3ed : basalt ? 0x83946e : 0x829c66,
+      },
+    ];
+    const coords: number[] = [],
+      colors: number[] = [];
+    const tint = new T.Color();
+    const uneven = outline.map(() => rand());
+    function vertex(index: number, band: number, shade: number) {
+      const [u, v] = outline[index],
+        row = bands[band];
+      const elevation =
+        band > 0 && band < bands.length - 2 ? (uneven[index] - 0.5) * 0.54 : 0;
+      coords.push(
+        x + ((u * r) / maxRadius) * row.radius,
+        row.y + elevation,
+        z + ((v * r) / maxRadius) * row.radius,
+      );
+      tint.set(row.color).multiplyScalar(shade);
+      colors.push(tint.r, tint.g, tint.b);
+    }
+    for (let j = 0; j < outline.length; j++) {
+      const k = (j + 1) % outline.length;
+      for (let band = 0; band < bands.length - 1; band++) {
+        const shade = 0.94 + 0.08 * uneven[j];
+        vertex(j, band, shade);
+        vertex(j, band + 1, shade);
+        vertex(k, band, shade);
+        if (band < bands.length - 2) {
+          vertex(j, band + 1, shade);
+          vertex(k, band + 1, shade);
+          vertex(k, band, shade);
+        }
+      }
+    }
+    const shore = new T.BufferGeometry();
+    shore.setAttribute("position", new T.Float32BufferAttribute(coords, 3));
+    shore.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    shore.computeVertexNormals();
+    shapes.push(shore);
+
     for (let j = 0; j < 5; j++) {
       const a = rand() * 6.28,
         dist = rand() * r * 0.45,
@@ -163,7 +372,7 @@ export function coast(scene: T.Scene, world: World, id: string | null) {
         mz = z + Math.cos(a) * dist;
       shape(
         new T.ConeGeometry(1, 1, 7),
-        snow ? 0x708999 : 0x568372,
+        snow ? 0x718692 : basalt ? 0x786a60 : 0x598370,
         mx,
         1 + h / 2,
         mz,
@@ -185,46 +394,123 @@ export function coast(scene: T.Scene, world: World, id: string | null) {
           a,
         );
     }
-    for (let j = 0; j < 18; j++) {
-      const a = rand() * 6.28,
-        dist = (0.35 + rand() * 0.33) * r;
+    // Cluster foliage with gaps for a landing beach. Each biome reads at
+    // silhouette scale: glacial pines, coastal scrub, or flat-crowned trees.
+    for (let j = 0; j < 19; j++) {
+      const a = rand() * Math.PI * 2;
+      const dist = (0.28 + rand() * 0.3) * r,
+        h = 1.5 + rand() * 2.7;
       const tx = x + Math.sin(a) * dist,
-        tz = z + Math.cos(a) * dist,
-        h = 1 + rand() * 2.1;
-      shape(
-        new T.ConeGeometry(0.55, 1, 5),
-        snow ? 0x507573 : 0x326957,
-        tx,
-        2.45 + h * 0.5,
-        tz,
-        1,
-        h,
-        1,
-      );
-      if (snow)
+        tz = z + Math.cos(a) * dist;
+      if (snow || basalt) {
+        const needle = snow ? 0x456967 : 0x45694f;
         shape(
-          new T.ConeGeometry(0.33, 1, 5),
-          0xe4f1ec,
+          new T.ConeGeometry(1, 1, 6),
+          needle,
           tx,
-          2.45 + h * 0.72,
+          2.45 + h * 0.44,
           tz,
+          h * 0.33,
+          h * 0.87,
+          h * 0.36,
+          a,
+        );
+        shape(
+          new T.ConeGeometry(1, 1, 6),
+          snow ? 0xe2eeeb : 0x668460,
+          tx,
+          2.45 + h * 0.78,
+          tz,
+          h * 0.22,
+          h * 0.56,
+          h * 0.24,
+          a,
+        );
+      } else {
+        shape(
+          new T.CylinderGeometry(0.66, 1, 1, 5),
+          0x76634c,
+          tx,
+          2.45 + h * 0.31,
+          tz,
+          0.13,
+          h * 0.62,
+          0.15,
+          a,
+        );
+        shape(
+          new T.IcosahedronGeometry(1, 0),
+          j % 3 ? 0x447854 : 0x74975c,
+          tx,
+          2.45 + h * 0.67,
+          tz,
+          h * 0.42,
+          h * 0.29,
+          h * 0.46,
+          a,
+        );
+      }
+    }
+    // An open-pile wooden lookout stays on the landward side of the
+    // collision ring; the amber striped offshore marker remains the target.
+    const dockZ = z + r + 4;
+    const span = Math.min(6, r * 0.4),
+      inland = z + r * 0.94 - span / 2;
+    shape(new T.BoxGeometry(), 0x967856, x, 2.18, inland, 2.8, 0.26, span);
+    for (const side of [-1, 1])
+      for (const end of [-1, 1]) {
+        shape(
+          new T.CylinderGeometry(0.11, 0.14, 1, 6),
+          0x664e3b,
+          x + side * 1.12,
+          0.05,
+          inland + end * span * 0.35,
           1,
-          h * 0.6,
+          4.6,
           1,
         );
-    }
-    const dockZ = z + r + 4;
+      }
     shape(
-      new T.CylinderGeometry(0.4, 0.65, 2.8, 9),
-      0xfc774a,
+      new T.CylinderGeometry(0.48, 0.73, 1.4, 10),
+      0xe56c35,
       x,
-      1.2,
+      0.43,
       dockZ,
       1,
       1,
       1,
     );
-    shape(new T.SphereGeometry(0.45, 8, 6), 0xffeac4, x, 2.8, dockZ, 1, 1, 1);
+    shape(
+      new T.CylinderGeometry(0.46, 0.49, 0.42, 10),
+      0xffebc9,
+      x,
+      1.34,
+      dockZ,
+      1,
+      1,
+      1,
+    );
+    shape(
+      new T.CylinderGeometry(0.18, 0.44, 0.88, 10),
+      0xf38a36,
+      x,
+      1.99,
+      dockZ,
+      1,
+      1,
+      1,
+    );
+    shape(
+      new T.CylinderGeometry(0.052, 0.075, 1.7, 6),
+      0x493f39,
+      x,
+      3.14,
+      dockZ,
+      1,
+      1,
+      1,
+    );
+    shape(new T.SphereGeometry(0.19, 8, 5), 0xffedb0, x, 3.98, dockZ, 1, 1, 1);
     return { x, z, r, dockZ, snow, id: i.company.id, name: i.company.name };
   });
   const merged = mergeGeometries(shapes);

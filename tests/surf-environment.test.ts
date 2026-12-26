@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import * as T from "three";
+import { coast, sea } from "../src/surf/coast";
+import { mapIslands, type World } from "../src/layout";
+
+test("the single ocean mesh spends its triangle budget at riding distance", () => {
+  const scene = new T.Scene();
+  sea(scene);
+  const g = (scene.getObjectByName("Swell surface") as T.Mesh).geometry;
+  const xs = [
+    ...new Set(
+      Array.from({ length: g.attributes.position.count }, (_, i) =>
+        g.attributes.position.getX(i),
+      ),
+    ),
+  ].sort((a, b) => a - b);
+  const center = xs.indexOf(0);
+  assert.ok(g.index && g.index.count / 3 < 50000);
+  assert.equal(xs[0], -245);
+  assert.equal(xs.at(-1), 245);
+  assert.ok(xs[center + 1] - xs[center] < 1);
+  assert.ok(xs.at(-1)! - xs.at(-2)! > 5);
+});
+
+test("curved rail wash follows movement, fades in air and clears on relaunch", () => {
+  const scene = new T.Scene(),
+    update = sea(scene);
+  const wake = (scene.getObjectByName("Carved rail wash") as T.Mesh).geometry;
+  const data = wake.attributes.position.array;
+  for (let frame = 0; frame < 500; frame++) {
+    const t = frame / 60;
+    update(Math.sin(t) * 8, t * 6, t, Math.atan2(8 * Math.cos(t), 6), 0);
+    assert.ok(wake.drawRange.count <= wake.index!.count);
+  }
+  assert.ok(wake.drawRange.count > 0);
+  assert.equal(data, wake.attributes.position.array);
+  assert.ok(data.every(Number.isFinite));
+  assert.ok(wake.attributes.detail.array.every(Number.isFinite));
+  update(10, 52, 11, 0, 2);
+  assert.equal(wake.drawRange.count, 0);
+  update(0, -5, 0, 0, 0);
+  assert.equal(wake.drawRange.count, 0);
+});
+
+test("new shore silhouettes leave the chosen company's chart and docks intact", () => {
+  const world: World = JSON.parse(readFileSync("public/world.json", "utf8"));
+  const map = mapIslands(world);
+  const home = map.find((i) => i.company.id === "AAPL")!;
+  const chart = new T.Scene(),
+    destinations = coast(chart, world, "AAPL");
+  assert.equal(destinations[0].id, home.company.id);
+  assert.equal(destinations.length, 12);
+  assert.equal(destinations.filter((i) => i.snow).length, 3);
+  assert.equal(chart.children.length, 1, "all terrain and markers are merged");
+  for (const d of destinations) {
+    const island = map.find((i) => i.company.id === d.id)!;
+    assert.equal(d.x, (island.x - home.x) * 9);
+    assert.equal(d.z, (island.z - home.z) * 9);
+    assert.equal(d.r, island.r * 5.8);
+    assert.equal(d.dockZ, d.z + d.r + 4);
+  }
+  const g = (chart.children[0] as T.Mesh).geometry;
+  for (const a of ["position", "color", "normal"])
+    assert.ok(g.attributes[a].array.every(Number.isFinite), a);
+});
