@@ -2,7 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { mapIslands, random, type World } from "../layout";
 import { waveCode } from "./waveShader";
-import { lipStart, lipTop } from "./ride";
+import { lipStart, lipTop, swells } from "./ride";
 
 // World-space spacing near the surfer: every snapped cell still samples the
 // same wave. Beyond the wake the grid stretches smoothly into the sea haze.
@@ -23,6 +23,8 @@ function swellGrid() {
 }
 
 export function sea(scene: T.Scene) {
+  const [, kx, kz] = swells[0];
+  const k = Math.hypot(kx, kz);
   const time = { value: 0 };
   const geometry = swellGrid();
   const mat = new T.ShaderMaterial({
@@ -35,7 +37,9 @@ export function sea(scene: T.Scene) {
   `,
     fragmentShader: `
     uniform float t; varying float phase; uniform vec4 board;varying vec3 world;varying vec2 tilt;
-    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    // Arithmetic lattice hash: no per-corner trigonometry in the two noise fields.
+    float hash(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+      q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
       return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
     void main(){
@@ -57,25 +61,35 @@ export function sea(scene: T.Scene) {
       vec3 skyReflection=mix(vec3(.64,.80,.81),vec3(.13,.40,.64),
                               smoothstep(.03,.83,reflection.y));
       vec3 c=mix(vec3(.007,.085,.145),vec3(.016,.38,.40),smoothstep(-1.7,1.5,world.y));
-      c=mix(c,skyReflection,.12+fres*.58);
+      c=mix(c,skyReflection,.095+fres*.49);
       // A continuous bright edge marks takeoff. Fractured foam expands
       // down the trailing face, leaving the approaching face readable.
-      float crest=smoothstep(${lipStart},${lipTop},sin(phase));
-      float grain=noise(p*.73+vec2(.21,-.33)*t);
-      float cells=mix(.5,noise(p*2.3+grain*1.8-vec2(0.,.41)*t),micro);
-      float margin=sin(phase)+.055*(grain-.5);
-      float lip=smoothstep(.959,.991,margin);
-      float behind=smoothstep(-.13,.36,cos(phase));
-      float lace=mix(.31,1.-smoothstep(.045,.18,abs(cells-.51)),micro);
-      float remnants=smoothstep(.37,.92,margin)*behind*lace*smoothstep(.29,.63,grain);
-      float breakup=mix(.70,1.,smoothstep(.23,.72,cells));
-      float foam=clamp(lip*breakup+remnants*.54,0.,1.);
-      float face=smoothstep(.1,.90,sin(phase))*(1.-behind);
-      c=mix(c,vec3(.025,.39,.43),face*.26);
+      float wave=sin(phase), front=1.-smoothstep(-.56,.12,cos(phase));
+      float crest=smoothstep(${lipStart},${lipTop},wave);
+      // A raked sheen runs along the swell. In the cross-crest direction use
+      // its own unwrapped phase, so broken foam travels with the actual lip
+      // instead of flashing through a fixed world-space texture at speed.
+      const vec2 along=vec2(${(kz / k).toFixed(7)},${(-kx / k).toFixed(7)});
+      vec2 uv=vec2(dot(p,along),phase*${(1 / k).toFixed(7)});
+      float grain=noise(uv*vec2(.22,.43)+vec2(t*.24,0.));
+      float cells=mix(.5,noise(uv*vec2(.95,2.05)+vec2(grain*1.7+t*.13,grain)),micro);
+      float margin=wave+.05*(grain-.5);
+      float lip=smoothstep(.954,.990,margin);
+      float lace=mix(.30,1.-smoothstep(.04,.18,abs(cells-.51)),micro);
+      float remnants=smoothstep(.39,.90,margin)*(1.-front)*lace*smoothstep(.29,.67,grain);
+      float breakup=mix(.56,1.,smoothstep(.22,.72,cells));
+      float foam=clamp(lip*breakup+remnants*.56,0.,1.);
+      float face=front*smoothstep(-.62,.88,wave);
+      c*=.94+.09*grain;
+      c=mix(c,vec3(.012,.32,.40),face*.27);
       float transmit=pow(max(0.,dot(-eye,sun)),2.)*face;
-      c=mix(c,vec3(.08,.62,.48),crest*.36+transmit*.25);
-      c=mix(c,vec3(.86,.95,.90),foam*.95);
-      c+=vec3(1.,.84,.53)*pow(max(dot(reflect(-sun,n),eye),0.),72.)*.48*(1.-foam);
+      c=mix(c,vec3(.045,.62,.48),crest*.39+transmit*.25);
+      c=mix(c,vec3(.80,.95,.89),foam*.95);
+      // Break up the sun path at board scale; a broad solid specular patch
+      // would bleach out the slope in front of the rider.
+      float glint=pow(max(dot(reflect(-sun,n),eye),0.),72.);
+      float flake=mix(.48,.24+.69*smoothstep(.32,.71,cells),micro);
+      c+=vec3(1.,.85,.59)*glint*.45*flake*(1.-foam);
       vec2 dir=vec2(sin(board.z),cos(board.z)),rel=p-board.xy;
       vec2 shadow=vec2(dot(rel,dir)/1.45,dot(rel,vec2(dir.y,-dir.x))/.48);
       c*=1.-.34*exp(-dot(shadow,shadow))/(1.+board.w*2.);

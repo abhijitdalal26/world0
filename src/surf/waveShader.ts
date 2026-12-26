@@ -12,8 +12,10 @@ export const waveCode = swells
       phase=p;`
         : ""
     }
-    h+=${a}*(sin(p)-0.18*cos(2.*p));
-    slope+=grad*${a}*(cos(p)+0.36*sin(2.*p));
+    // Double-angle identities keep the exact CPU wave with one sin/cos pair.
+    float sp=sin(p);
+    h+=${a}*(sp-0.18+0.36*sp*sp);
+    slope+=grad*${a}*cos(p)*(1.+0.72*sp);
   }`,
   )
   .join("\n");
