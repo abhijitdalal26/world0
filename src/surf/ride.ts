@@ -89,6 +89,8 @@ export const newRide = (x: number, z: number, heading: number) => ({
   spin: 0,
   charge: 0,
   grab: false,
+  // Jump and grab share an input, but not the same press.
+  jumpInputConsumed: false,
   elapsed: 0,
   score: 0,
   message: "",
@@ -125,6 +127,18 @@ export function step(
 ): RideEvent | undefined {
   if (!Number.isFinite(dt) || dt <= 0) return;
   let event: RideEvent | undefined;
+  // A press used for grabbing (or held during a wipeout) cannot silently
+  // become a charge on the ground. Consume releases of that press, while
+  // permitting a fresh press even if both edges fell within this tick.
+  if (r.jumpInputConsumed && pop) {
+    pop = false;
+    r.jumpInputConsumed = false;
+  }
+  if (!hold) r.jumpInputConsumed = false;
+  if (r.air > 0 || r.recovery > 0) {
+    r.charge = 0;
+    if (hold) r.jumpInputConsumed = true;
+  }
   const previousTime = r.elapsed;
   r.elapsed += dt;
   r.compression *= Math.exp(-8 * dt);
@@ -244,8 +258,9 @@ export function step(
       r.neutralTime += dt;
       if (r.neutralTime >= 0.24) clearArc(r);
     }
-    if (hold) r.charge = Math.min(1, r.charge + dt * 2.3);
-    if (pop && r.charge > 0.06) {
+    if (hold && !r.jumpInputConsumed && !pop)
+      r.charge = Math.min(1, r.charge + dt * 2.3);
+    if (pop && !r.jumpInputConsumed && r.charge > 0.06) {
       // The riding board is moving vertically with the water. A pop is an
       // impulse relative to that motion, not an absolute world-Y speed:
       // dH/dt = partial H/partial t + gradient H · horizontal velocity.
@@ -262,11 +277,13 @@ export function step(
         wave.crest * 1.85 +
         r.speed * 0.04;
       r.air = 0.01;
+      r.charge = 0;
+      if (hold) r.jumpInputConsumed = true;
       clearArc(r);
       r.spin = 0;
       r.grab = false;
     }
-    if (!hold) r.charge = 0;
+    if (!hold || r.jumpInputConsumed) r.charge = 0;
   }
   r.x += Math.sin(r.heading) * r.speed * dt;
   r.z += Math.cos(r.heading) * r.speed * dt;
