@@ -9,6 +9,7 @@ import {
 } from "./ride";
 import { createBarrel } from "./barrel";
 import { createSpray } from "./spray";
+import { createSurfSound } from "./sound";
 import { gulls } from "./gulls";
 import { deckAttitude } from "./trim";
 import { createChaseLens, neutralFov } from "./chaseLens";
@@ -67,7 +68,7 @@ host.innerHTML = `<main class="surf">
 <section id="deskStunts" hidden><div class="sectionHead"><h3>Stunt cards</h3><span id="stampTotal"></span></div><p class="microcopy">Pick a move to practise. Land it to stamp the card. No timer.</p><div class="cards">
 ${cards.map((c) => `<button data-card="${c.id}"><small>${c.category}</small><b>${c.name}</b><span>${c.target}</span><i aria-label="Completed" hidden>✓</i></button>`).join("")}</div></section>
 <section id="deskGear" hidden><div class="sectionHead"><h3>Surf locker</h3><span>KIT / 02</span></div><p class="microcopy">Rider style is cosmetic. Each board has its own feel.</p><label class="locker">Rider<select id="riderStyle">${RIDERS.map((r) => `<option value="${r.id}">${r.label}</option>`).join("")}</select></label><label class="locker">Board<select id="boardStyle">${BOARDS.map((b) => `<option value="${b.id}">${b.label}</option>`).join("")}</select></label><div id="boardProfile"><strong id="boardStyleName"></strong><p id="boardSummary"></p><span id="boardStrength"></span><span id="boardTradeoff"></span><small id="boardLock" hidden></small></div><button class="gearRide" id="gearRide">Ride with this kit →</button></section>
-<footer><a id="map">Return to the map →</a></footer></dialog></main>`;
+<footer><button id="surfSound" type="button" aria-pressed="false">Surf sound: Off</button><a id="map">Return to the map →</a></footer></dialog></main>`;
 function el<E extends HTMLElement = HTMLElement>(id: string) {
   return document.getElementById(id) as E;
 }
@@ -260,6 +261,45 @@ async function run() {
       }
     },
   };
+  const soundButton = el<HTMLButtonElement>("surfSound");
+  // Sound effects have a separate opt-in from the map soundtrack.
+  const Audio =
+    window.AudioContext ??
+    (window as Window & { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  let soundEnabled = Boolean(Audio) && store.get("sound") === "on";
+  function showSoundPreference() {
+    soundButton.setAttribute("aria-pressed", String(soundEnabled));
+    soundButton.textContent = "Surf sound: " + (soundEnabled ? "On" : "Off");
+  }
+  const sound = createSurfSound({
+    enabled: soundEnabled,
+    createContext: () => {
+      if (!Audio) throw Error("Web Audio unavailable.");
+      return new Audio();
+    },
+    onFailure() {
+      soundEnabled = false;
+      store.set("sound", "off");
+      showSoundPreference();
+      soundButton.title = "Could not start audio. You can try enabling it again.";
+    },
+  });
+  showSoundPreference();
+  soundButton.disabled = !Audio;
+  if (!Audio) soundButton.textContent = "Surf sound unavailable";
+  soundButton.onclick = () => {
+    soundEnabled = !soundEnabled;
+    showSoundPreference();
+    store.set("sound", soundEnabled ? "on" : "off");
+    sound.setEnabled(soundEnabled);
+  };
+  window.addEventListener("pagehide", (event) => {
+    if (event.persisted) {
+      if (!paused) pause();
+      else sound.pause();
+    } else sound.dispose();
+  });
   const stamps = new Set(
     (store.get("stamps") || "")
       .split(",")
@@ -353,6 +393,7 @@ async function run() {
   }
   function pause(title = "Paused") {
     paused = true;
+    sound.pause();
     clearKeys();
     setPage("ride");
     el("panelTitle").textContent = title;
@@ -369,6 +410,7 @@ async function run() {
   function resume() {
     if (panel.open) panel.close();
     paused = false;
+    if (!document.hidden) sound.resume();
     snap = true;
     frameTime = performance.now();
     accrued = 0;
@@ -547,6 +589,7 @@ async function run() {
     const company = world.companies.find((c) => c.id === mooring!.id);
     if (!company) return;
     paused = true;
+    sound.pause();
     clearKeys();
     el("portName").textContent = company.name;
     el("portMeta").textContent = [company.sector, company.country]
@@ -840,6 +883,11 @@ async function run() {
     }
     const impact = wasAirborne && rider.air === 0 ? rider.compression : 0;
     spray.update(rider, dt, impact);
+    if (impact || rideEvent?.kind === "wipeout")
+      sound.cue("splash", rideEvent?.kind === "wipeout" ? 1 : impact);
+    else if (!wasAirborne && rider.air > 0) sound.cue("takeoff", 0.7);
+    else if (rideEvent?.kind === "cutback")
+      sound.cue("cutback", Math.abs(rider.lean));
     if (
       trialEnd &&
       gate.visible &&
@@ -934,6 +982,15 @@ async function run() {
         surface(gate.position.x, gate.position.z, r.elapsed).height + 0.1;
     if (now - lastHud > 80 || snap) {
       updateHud(w.crest);
+      if (!paused)
+        sound.update({
+          speed: r.speed,
+          air: r.air,
+          lean: r.lean,
+          recovery: r.recovery,
+          crest: w.crest,
+          cover,
+        });
       lastHud = now;
     }
     if (snow.p.visible) {

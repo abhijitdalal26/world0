@@ -1,0 +1,229 @@
+// Only sound effects: a small original mono-noise buffer shaped by the ride.
+// No soundtrack, audio downloads, sample assets or device microphone access.
+export type SurfSoundFrame = {
+  speed: number;
+  air: number;
+  lean: number;
+  recovery: number;
+  crest: number;
+  cover: number;
+};
+export type SurfSoundCue = "takeoff" | "splash" | "cutback";
+
+const unit = (v: number) => Math.max(0, Math.min(1, v));
+
+export function surfMix(frame: SurfSoundFrame) {
+  const pace = unit((frame.speed - 2) / 15);
+  const airborne = unit(frame.air * 2.5);
+  const contact = frame.recovery > 0 ? 0.28 : 1 - airborne;
+  const rail = Math.abs(frame.lean) * pace * contact;
+  const tube = unit(frame.cover);
+  return {
+    wash:
+      (0.068 + pace * 0.31 + unit(frame.crest) * 0.07 + rail * 0.08) * contact +
+      0.025,
+    washHz: (420 + pace * 640 + rail * 280) * (1 - tube * 0.35),
+    wind: (0.028 + pace * 0.22 + airborne * 0.07) * (1 - tube * 0.64),
+    windHz: 800 + pace * 1050 + airborne * 480,
+  };
+}
+
+// A deterministic noise bed (not a rhythm). Its stationary distribution has
+// no distinct beginning/end; repeating it introduces no tonal seam.
+export function surfNoise(frameCount: number) {
+  const values = new Float32Array(frameCount);
+  let state = 0xcac45f13;
+  for (let i = 0; i < values.length; i++) {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    values[i] = ((state >>> 0) / 2147483648 - 1) * 0.8;
+  }
+  return values;
+}
+
+export function buildSurfEffects(context: BaseAudioContext) {
+  const buffer = context.createBuffer(
+    1,
+    context.sampleRate * 3,
+    context.sampleRate,
+  );
+  buffer.copyToChannel(surfNoise(buffer.length), 0);
+  const source = context.createBufferSource(),
+    master = context.createGain();
+  source.buffer = buffer;
+  source.loop = true;
+  master.gain.value = 0;
+  master.connect(context.destination);
+  // Two mono bandpass branches of a single loop. The synth has no worklet,
+  // JavaScript audio callback or timer to run every sample or frame.
+  const layer = (frequency: number, q: number) => {
+    const tone = context.createBiquadFilter(),
+      gain = context.createGain();
+    tone.type = "bandpass";
+    tone.frequency.value = frequency;
+    tone.Q.value = q;
+    gain.gain.value = 0;
+    source.connect(tone).connect(gain).connect(master);
+    return { tone, gain };
+  };
+  const wash = layer(530, 0.53),
+    wind = layer(1460, 0.67);
+  const bursts = new Map<AudioBufferSourceNode, () => void>();
+  let audible = false,
+    serial = 0,
+    lastBurst = -Infinity;
+  source.start();
+  function set(param: AudioParam, value: number, slew = 0.07) {
+    const now = context.currentTime;
+    param.cancelScheduledValues(now);
+    param.setTargetAtTime(value, now, slew);
+  }
+  function update(frame: SurfSoundFrame) {
+    if (!audible) return;
+    const m = surfMix(frame);
+    set(wash.gain.gain, m.wash);
+    set(wash.tone.frequency, m.washHz);
+    set(wind.gain.gain, m.wind);
+    set(wind.tone.frequency, m.windHz);
+  }
+  function cue(kind: SurfSoundCue, force = 1) {
+    const now = context.currentTime;
+    if (!audible || bursts.size >= 2 || now - lastBurst < 0.085) return;
+    lastBurst = now;
+    const intensity = 0.45 + 0.55 * unit(force);
+    const [freq, peak, attack, duration] =
+      kind === "splash"
+        ? [920, 0.51, 0.018, 0.38]
+        : kind === "takeoff"
+          ? [1880, 0.3, 0.023, 0.16]
+          : [1250, 0.28, 0.032, 0.23];
+    const noise = context.createBufferSource(),
+      tone = context.createBiquadFilter(),
+      envelope = context.createGain();
+    tone.type = "bandpass";
+    tone.Q.value = 0.55;
+    tone.frequency.setValueAtTime(freq, now);
+    tone.frequency.exponentialRampToValueAtTime(freq * 0.52, now + duration);
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(peak * intensity, now + attack);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    noise.buffer = buffer;
+    noise.connect(tone).connect(envelope).connect(master);
+    const done = () => {
+      bursts.delete(noise);
+      noise.disconnect();
+      tone.disconnect();
+      envelope.disconnect();
+    };
+    bursts.set(noise, done);
+    noise.onended = done;
+    // Diversify the transients without another sound file/noise allocation.
+    noise.start(now, (++serial * 0.618) % 2.1, duration);
+    noise.stop(now + duration);
+  }
+  function mute() {
+    audible = false;
+    master.gain.cancelScheduledValues(context.currentTime);
+    master.gain.setValueAtTime(0, context.currentTime);
+    for (const [noise, done] of bursts) {
+      noise.onended = null;
+      try {
+        noise.stop();
+      } catch {}
+      done();
+    }
+    lastBurst = -Infinity;
+  }
+  return {
+    update,
+    cue,
+    play() {
+      audible = true;
+      set(master.gain, 0.48, 0.045);
+    },
+    mute,
+    dispose() {
+      mute();
+      try {
+        source.stop();
+      } catch {}
+      source.disconnect();
+      wash.tone.disconnect();
+      wash.gain.disconnect();
+      wind.tone.disconnect();
+      wind.gain.disconnect();
+      master.disconnect();
+    },
+  };
+}
+
+export type SurfSoundOptions = {
+  enabled: boolean;
+  createContext: () => AudioContext;
+  onFailure?: () => void;
+};
+
+// The game calls resume only from its Ride/Resume controls. A saved opt-in
+// never starts a context during initial rendering or from its animation loop.
+export function createSurfSound(options: SurfSoundOptions) {
+  let enabled = options.enabled,
+    active = false,
+    generation = 0;
+  let context: AudioContext | null = null;
+  let effects: ReturnType<typeof buildSurfEffects> | null = null;
+  function pause() {
+    active = false;
+    generation++;
+    effects?.mute();
+    if (context && context.state !== "closed")
+      void context.suspend().catch(() => {});
+  }
+  function dispose() {
+    pause();
+    effects?.dispose();
+    effects = null;
+    const old = context;
+    context = null;
+    if (old && old.state !== "closed") void old.close().catch(() => {});
+  }
+  function fail() {
+    enabled = false;
+    dispose();
+    options.onFailure?.();
+  }
+  return {
+    resume() {
+      if (!enabled || active) return;
+      active = true;
+      const run = ++generation;
+      try {
+        context ??= options.createContext();
+        effects ??= buildSurfEffects(context);
+        // Resume in the gesture's synchronous stack; don't await setup first.
+        void context
+          .resume()
+          .then(() => {
+            if (run === generation && active && enabled) effects?.play();
+          })
+          .catch(() => {
+            if (run === generation) fail();
+          });
+      } catch {
+        fail();
+      }
+    },
+    pause,
+    dispose,
+    setEnabled(value: boolean) {
+      enabled = value;
+      if (!enabled) dispose();
+    },
+    update(frame: SurfSoundFrame) {
+      if (active && context?.state === "running") effects?.update(frame);
+    },
+    cue(kind: SurfSoundCue, force?: number) {
+      if (active && context?.state === "running") effects?.cue(kind, force);
+    },
+  };
+}

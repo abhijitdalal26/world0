@@ -725,3 +725,35 @@ dialog a {
   color: #ffdf95;
   font-size: 11px;
 }
+
+#panel footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+#panel #surfSound {
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 7px 10px;
+  border: 1px solid #65868b;
+  border-radius: 9px;
+  background: #103e4b;
+  color: #d2e5df;
+  font-size: 12px;
+  font-weight: 750;
+}
+#panel #surfSound[aria-pressed="true"] {
+  border-color: #9ceaca;
+  color: #b9f7df;
+}
+#panel #surfSound:focus-visible {
+  outline: 2px solid #ffe6a3;
+  outline-offset: 2px;
+}
+#panel #surfSound:disabled {
+  opacity: 0.6;
+  cursor: default;
+
+}
