@@ -12,6 +12,7 @@ import { createBarrel } from "./barrel";
 import { createSpray } from "./spray";
 import { gulls } from "./gulls";
 import { surfer } from "./surfer";
+import { launchCue } from "./launchCue";
 import { RIDERS, BOARDS } from "./loadout";
 import { createDiscoveryRoute, type DiscoveryStop } from "./discovery";
 import {
@@ -34,6 +35,12 @@ function mapLink(company: string | null, profile = false) {
   return url.href;
 }
 const host = document.querySelector<HTMLDivElement>("#root")!;
+const railIcon = (direction: "left" | "right") =>
+  `<svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="${direction === "left" ? "m10 3-5 5 5 5" : "m6 3 5 5-5 5"}" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// Use the same instrument on the keyboard legend and touch pad, never
+// another overlay across the waves. Phase text remains readable without color.
+const jumpReadout =
+  '<span class="jump-readout" data-phase="idle"><span class="jump-hint">Hold + release</span><i aria-hidden="true"></i></span>';
 host.innerHTML = `<main class="surf">
 <canvas id="water" aria-label="Three-dimensional surfing game"></canvas>
 <div class="top"><div><span class="eyeline">WORLD0 &nbsp; / &nbsp; SURF</span><h1 id="zone">Sunlit channel</h1></div><button id="menu" aria-label="Pause surfing">Ⅱ</button></div>
@@ -43,8 +50,8 @@ host.innerHTML = `<main class="surf">
 <aside class="radar"><canvas id="chart" width="160" height="108" aria-label="Nearby islands and rider heading"></canvas><small id="nearest"></small></aside>
 <button id="visit" hidden></button>
 <dialog id="port" aria-labelledby="portName"><div class="eyeline">WORLD0 / ISLAND STOP</div><h2 id="portName"></h2><p id="portMeta" class="port-meta"></p><p id="portFact"></p><button id="undock" class="gearRide" autofocus>Continue surfing →</button><a id="dock">Open full company profile →</a></dialog>
-<div class="keys"><kbd>W</kbd> Drive <kbd>A</kbd><kbd>D</kbd> Carve <kbd>Space</kbd> Hold &amp; release to jump</div>
-<div class="touch"><button data-key="KeyA" aria-label="Carve left">◀</button><button data-key="KeyD" aria-label="Carve right">▶</button><button data-key="KeyW">Drive</button><button data-key="Space">Jump</button></div>
+<div class="keys"><kbd>W</kbd> Drive <kbd>A</kbd><kbd>D</kbd> Carve <kbd>Space</kbd> Jump ${jumpReadout}</div>
+<div class="touch"><button data-key="KeyA" aria-label="Carve left">${railIcon("left")}</button><button data-key="KeyD" aria-label="Carve right">${railIcon("right")}</button><button data-key="KeyW">Drive</button><button data-key="Space" aria-label="Jump: hold to charge, release to launch; hold again in the air to grab">Jump${jumpReadout}</button></div>
 <dialog id="panel" aria-labelledby="panelTitle"><header class="deskIntro"><div class="eyeline">WORLD0 &nbsp; / &nbsp; SURF CLUB</div><h2 id="panelTitle">Free surf</h2><p id="brief">Pick a line, or just ride between the islands.</p></header>
 <nav class="pages" aria-label="Surf menu sections"><button data-page="ride" aria-pressed="true" aria-controls="deskRide">Ride</button><button data-page="stunts" aria-pressed="false" aria-controls="deskStunts">Stunts</button><button data-page="gear" aria-pressed="false" aria-controls="deskGear">Locker</button></nav>
 <section id="deskRide"><div class="choices"><button id="resume" autofocus>Ride the swell →</button>
@@ -434,11 +441,28 @@ async function run() {
       pointers.set(e.pointerId, key);
       refreshKey(key, false);
     };
+    // The thumb that starts on a rail pad may glide to the other rail, or
+    // out into neutral. Pointer capture still guarantees a clean release.
+    // Other contacts keep their own bindings and cannot accidentally pop.
+    if (b.dataset.key === "KeyA" || b.dataset.key === "KeyD") {
+      b.onpointermove = (e) => {
+        const previous = pointers.get(e.pointerId);
+        if (previous === undefined || e.pointerType === "mouse") return;
+        const hit = document
+          .elementFromPoint(e.clientX, e.clientY)
+          ?.closest<HTMLButtonElement>(".touch [data-key]")?.dataset.key;
+        const next = hit === "KeyA" || hit === "KeyD" ? hit : "";
+        if (next === previous) return;
+        pointers.set(e.pointerId, next);
+        if (previous) refreshKey(previous, false);
+        if (next) refreshKey(next, false);
+      };
+    }
     const release = (e: PointerEvent, popOnRelease: boolean) => {
       const key = pointers.get(e.pointerId);
-      if (!key) return;
+      if (key === undefined) return;
       pointers.delete(e.pointerId);
-      refreshKey(key, popOnRelease);
+      if (key) refreshKey(key, popOnRelease);
     };
     b.onpointerup = (e) => release(e, true);
     b.onpointercancel = b.onlostpointercapture = (e) => release(e, false);
@@ -478,7 +502,27 @@ async function run() {
     port.showModal();
   };
   const chart = el<HTMLCanvasElement>("chart").getContext("2d")!;
-  function updateHud() {
+  const instruments = Array.from(
+    document.querySelectorAll<HTMLElement>(".jump-readout"),
+    (root) => ({
+      root,
+      text: root.querySelector<HTMLElement>(".jump-hint")!,
+    }),
+  );
+  let lastPhase = "",
+    lastFill = -1;
+  function updateHud(crest = 0) {
+    const cue = launchCue(rider, crest);
+    for (const { root, text } of instruments) {
+      if (cue.phase !== lastPhase) {
+        text.textContent = cue.label;
+        root.dataset.phase = cue.phase;
+      }
+      if (cue.fill !== lastFill)
+        root.style.setProperty("--jump-fill", String(cue.fill));
+    }
+    lastPhase = cue.phase;
+    lastFill = cue.fill;
     let closest = islands[0],
       distance = Infinity;
     for (const island of islands) {
@@ -546,10 +590,7 @@ async function run() {
           ? rider.grab
             ? "Board grab"
             : "Airborne"
-          : rider.charge > 0.25 &&
-              surface(rider.x, rider.z, rider.elapsed).crest > 0.72
-            ? "Release at the lip"
-            : "";
+          : "";
     if (el("notice").textContent !== message)
       el("notice").textContent = message;
     mooring =
@@ -786,7 +827,7 @@ async function run() {
       gate.position.y =
         surface(gate.position.x, gate.position.z, r.elapsed).height + 0.1;
     if (now - lastHud > 80 || snap) {
-      updateHud();
+      updateHud(w.crest);
       lastHud = now;
     }
     if (snow.p.visible) {

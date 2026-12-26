@@ -18,9 +18,9 @@ World0 (pronounced *World Zero*) turns more than 400 companies into a 3D archipe
 
 Open **Surf** from immersive view or **Surf the islands** from the map. Select a company first to launch near it. Surf is optional: choosing the map never starts a ride.
 
-**First crossing.** Choose **Ride the swell**, hold **W** (or ↑) to paddle, and carve with **A/D** (or ←/→). On a touchscreen, hold **Drive** with one thumb and a steering button with the other. Pull up beside an arrival buoy and choose **Visit** for a quick company stop. **Continue surfing** puts you back on the same board in the same spot; **Open full company profile** deliberately leaves the ride. The optional **Island trail** marks nearby companies on the radar and briefly shows a fact at each stop, without forcing a menu.
+**First crossing.** Choose **Ride the swell**, hold **W** (or ↑) to paddle, and carve with **A/D** (or ←/→). On a touchscreen, hold **Drive** with one thumb and slide the other between the two steering pads. Slide off both pads to straighten. Pull up beside an arrival buoy and choose **Visit** for a quick company stop. **Continue surfing** puts you back on the same board in the same spot; **Open full company profile** deliberately leaves the ride. The optional **Island trail** marks nearby companies on the radar and briefly shows a fact at each stop, without forcing a menu.
 
-**Moves.** Reverse a committed carve for a cutback. Hold **Space** (touch: **Jump**) to compress, then release at a high crest. Steer in the air to rotate; press Jump again for a grab. Land close to a half or whole rotation to bank the trick. A 180° landing changes stance without reversing your direction of travel. **Ride the barrel** starts you beside the curling wave: paddle into the open channel beneath its lip.
+**Moves.** Reverse a committed carve for a cutback. Hold **Space** (touch: **Jump**) to charge, then release to pop. The bar beside the control shows your charge; **Lip! Release** marks a crest that gives extra lift. Steer in the air to rotate; press Jump again for a grab. Land close to a half or whole rotation to bank the trick. A 180° landing changes stance without reversing your direction of travel. **Ride the barrel** starts you beside the curling wave: paddle into the open channel beneath its lip.
 
 **Pick your session** from the pause menu (**Esc** or the pause button):
 

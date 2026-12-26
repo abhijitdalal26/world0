@@ -588,3 +588,91 @@ dialog a {
   > :is(.top, .telemetry, .radar, .keys, .touch, #notice, #objective, #visit) {
   visibility: hidden;
 }
+
+/* Pop timing stays beside the control. Fixed width keeps both thumbs in
+   the same place through charging, airtime and landing. */
+.jump-readout {
+  --jump-fill: 0;
+  display: inline-grid;
+  width: 7.2em;
+  vertical-align: middle;
+  text-align: center;
+  gap: 3px;
+  font:
+    700 10px/1.1 SurfManrope,
+    system-ui,
+    sans-serif;
+  color: inherit;
+}
+.jump-readout i {
+  display: block;
+  height: 3px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: currentColor;
+  opacity: 0.32;
+}
+.jump-readout i::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: #fff0ac;
+  transform: scaleX(var(--jump-fill));
+  transform-origin: left;
+}
+.jump-readout:is(
+    [data-phase="loading"],
+    [data-phase="loaded"],
+    [data-phase="lip"]
+  )
+  i {
+  opacity: 1;
+  background: #153e4a;
+}
+.jump-readout[data-phase="lip"] i::after {
+  background: #8ef6d3;
+}
+.touch button[data-key="Space"] {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  padding: 4px 7px;
+}
+.keys .jump-readout {
+  margin-left: 3px;
+}
+
+/* On very shallow split-screen phones, leave the left column to the
+   island story. Put Visit under Pause, not on top of the story text. */
+@media (orientation: landscape) and (max-height: 320px) and (max-width: 700px) {
+  #visit {
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    top: max(60px, calc(env(safe-area-inset-top) + 52px));
+    bottom: auto;
+    max-width: 40vw;
+    min-height: 44px;
+    transform: none;
+  }
+  #objective {
+    top: max(96px, calc(env(safe-area-inset-top) + 88px));
+    max-width: 52vw;
+  }
+  #notice {
+    left: auto;
+    right: 12px;
+    top: max(108px, calc(env(safe-area-inset-top) + 100px));
+    transform: none;
+    width: 40vw;
+  }
+  .surf:has(#notice:not(:empty)) .radar {
+    visibility: hidden;
+  }
+}
+
+.touch button > svg {
+  display: block;
+  margin: auto;
+  pointer-events: none;
+}
