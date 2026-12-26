@@ -409,6 +409,8 @@ export function surfer() {
     smoothLean = 0,
     smoothGrab = 0,
     smoothSwitch = 0,
+    twist = 0,
+    previousSpin = 0,
     impact = 0,
     lastElapsed = -1;
   let grip = gripPoint(boardId);
@@ -473,6 +475,8 @@ export function surfer() {
         smoothGrab = reach;
         smoothSwitch = Number(stance < 0);
         impact = 0;
+        twist = 0;
+        previousSpin = r.spin;
       }
       lastElapsed = r.elapsed;
       // Keep the felt impact for a short moment after the physical impulse
@@ -482,6 +486,16 @@ export function surfer() {
       smoothLean += (lean - smoothLean) * response(5.5, dt);
       smoothGrab +=
         (reach - smoothGrab) * response(reach > smoothGrab ? 19 : 22, dt);
+      // The head spots the turn, the shoulders wind, and the arms come
+      // toward the chest during rotation. Don't read heading: a tight carve
+      // or a switch landing isn't an aerial spin.
+      const spinRate = airborne && dt > 0 ? (r.spin - previousSpin) / dt : 0;
+      previousSpin = r.spin;
+      const spinning =
+        T.MathUtils.clamp(spinRate / 5.4, -1, 1) *
+        (1 - brace) *
+        (1 - smoothGrab);
+      twist += (spinning - twist) * response(spinning ? 12 : 16, dt);
       const pace = T.MathUtils.smoothstep(r.speed, 3, 15);
       const groundTuck =
         0.15 +
@@ -519,7 +533,8 @@ export function surfer() {
           smoothSwitch * 0.67 -
           lean * 0.26 -
           counter * 0.3 +
-          smoothGrab * 0.14,
+          smoothGrab * 0.14 +
+          twist * 0.23,
         -lean * 0.19 - cover * wall * 0.16,
       );
       torso.updateMatrix();
@@ -529,7 +544,8 @@ export function surfer() {
           smoothSwitch * 1.78 +
           lean * 0.32 -
           counter * 0.22 -
-          smoothGrab * 0.12,
+          smoothGrab * 0.12 +
+          twist * 0.37,
         0.04 + lean * 0.13,
       );
       for (const l of legs) {
@@ -573,6 +589,14 @@ export function surfer() {
         // The trailing hand reaches toward the barrel wall. A grab closes
         // over the selected board's actual toe rail, then releases in time
         // for landing. The wrist stops above the hull so fingers meet it.
+        if (Math.abs(twist) > 0.002) {
+          // Pull the elbows in as on a real half-turn. Lead with one
+          // shoulder so opposite rotations don't read as the same trick.
+          grabTarget
+            .set(-a.side * 0.07, 0.27 + a.side * twist * 0.052, 0.215)
+            .applyMatrix4(torso.matrix);
+          wrist.lerp(grabTarget, Math.abs(twist) * 0.82);
+        }
         if (cover > 0 && a.side === stance) {
           grabTarget.set(wall * 0.62, 0.42, -stance * 0.24);
           wrist.lerp(grabTarget, T.MathUtils.clamp(cover, 0, 1) * 0.78);

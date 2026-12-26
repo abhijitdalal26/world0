@@ -1,7 +1,6 @@
 import * as T from "three";
 import { coast, sea } from "./coast";
 import {
-  boardYaw,
   newRide,
   resolveIslandContact,
   resolveOuterSwell,
@@ -11,6 +10,7 @@ import {
 import { createBarrel } from "./barrel";
 import { createSpray } from "./spray";
 import { gulls } from "./gulls";
+import { deckAttitude } from "./trim";
 import { surfer } from "./surfer";
 import { launchCue } from "./launchCue";
 import { RIDERS, BOARDS } from "./loadout";
@@ -119,6 +119,9 @@ async function run() {
     cameraGoal = new T.Vector3(),
     look = new T.Vector3(),
     lookGoal = new T.Vector3();
+  const readAttitude = deckAttitude();
+  let eyeAnchorX = rider.x,
+    eyeAnchorZ = rider.z;
   let snap = true;
   const keys = new Set<string>();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -792,15 +795,15 @@ async function run() {
       vz = Math.cos(r.heading);
     model.root.position.set(r.x, w.height - 0.026 + r.air, r.z);
     model.root.rotation.order = "YXZ";
-    const yaw = boardYaw(r),
-      boardX = Math.sin(yaw),
-      boardZ = Math.cos(yaw);
-    model.root.rotation.set(
-      -Math.atan(w.dx * boardX + w.dz * boardZ),
-      yaw,
-      -(r.switchStance ? -r.lean : r.lean) * 0.31 +
-        Math.atan(w.dx * boardZ - w.dz * boardX),
+    const { yaw, pitch, roll } = readAttitude(
+      r,
+      w,
+      paused ? 0 : dt,
+      keys.has("Space"),
     );
+    const boardX = Math.sin(yaw),
+      boardZ = Math.cos(yaw);
+    model.root.rotation.set(pitch, yaw, roll);
     model.root.visible = r.recovery < 0.5;
     const pocket = barrel.sample(r.x, r.z, r.elapsed);
     const contact = pocket.cover * (1 - T.MathUtils.smoothstep(r.air, 0, 0.85));
@@ -838,22 +841,27 @@ async function run() {
       });
       snow.p.geometry.attributes.position.needsUpdate = true;
     }
+    // Keep the board clear of the lower-right radar on a narrow screen.
+    const wide = T.MathUtils.smoothstep(camera.aspect, 0.55, 1.2);
+    const shoulder = 0.62 + 1.33 * wide;
+    const chase = 6.45 - 1.55 * wide;
+    const horizon = 1.25 + 1.4 * wide;
     cameraGoal.set(
-      r.x - vx * 4.9 + vz * 1.95,
+      r.x - vx * chase + vz * shoulder,
       Math.max(
         w.height * 0.53 + 2.52,
         surface(
-          r.x - vx * 4.9 + vz * 1.95,
-          r.z - vz * 4.9 - vx * 1.95,
+          r.x - vx * chase + vz * shoulder,
+          r.z - vz * chase - vx * shoulder,
           r.elapsed,
         ).height + 1.5,
       ) +
         r.air * 0.25,
-      r.z - vz * 4.9 - vx * 1.95,
+      r.z - vz * chase - vx * shoulder,
     );
     // Move behind the rider below the ceiling, leaving the open shoulder in view.
-    cameraGoal.x += cover * (vx * 1.85 - vz * 1.65);
-    cameraGoal.z += cover * (vz * 1.85 + vx * 1.65);
+    cameraGoal.x += cover * (vx * (chase - 3.05) - vz * (shoulder - 0.3));
+    cameraGoal.z += cover * (vz * (chase - 3.05) + vx * (shoulder - 0.3));
     const floor = surface(cameraGoal.x, cameraGoal.z, r.elapsed).height;
     cameraGoal.y = T.MathUtils.lerp(cameraGoal.y, floor + 1.58, cover);
     // During a carve the chase arm can swing through the hanging lip.
@@ -867,10 +875,14 @@ async function run() {
     }
     key.intensity = 2.1 - 0.75 * cover;
     lookGoal.set(
-      r.x + vx * 2.65,
-      T.MathUtils.lerp(w.height * 0.4 + 1.12, w.height + 0.96, cover) +
+      r.x + vx * horizon,
+      T.MathUtils.lerp(
+        w.height * (0.86 - 0.46 * wide) + (0.76 + 0.36 * wide),
+        w.height + 0.96,
+        cover,
+      ) +
         r.air * 0.38,
-      r.z + vz * 2.65,
+      r.z + vz * horizon,
     );
     if (paused && page === "gear") {
       // A steady broadside look shows the rider and board without orbit controls.
@@ -893,12 +905,20 @@ async function run() {
       look.copy(lookGoal);
       snap = false;
     } else {
+      // Filter orbit, not horizontal travel. Otherwise the camera falls
+      // speed/rate metres behind the board, shrinking fast riders on phones.
+      camera.position.x += r.x - eyeAnchorX;
+      camera.position.z += r.z - eyeAnchorZ;
+      look.x += r.x - eyeAnchorX;
+      look.z += r.z - eyeAnchorZ;
       camera.position.lerp(
         cameraGoal,
         1 - Math.exp(-dt * (reduced ? 3.3 : 5.7)),
       );
       look.lerp(lookGoal, 1 - Math.exp(-dt * 7));
     }
+    eyeAnchorX = r.x;
+    eyeAnchorZ = r.z;
     camera.lookAt(look);
     renderer.render(scene, camera);
     requestAnimationFrame(draw);

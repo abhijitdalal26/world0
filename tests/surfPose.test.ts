@@ -156,3 +156,42 @@ test("a reset clears lingering compression and a previous switch pose", () =>
     assert.ok(torso.position.y > 0.72);
     assert.ok(torso.rotation.y < 1.3);
   }));
+
+test("spinning spots the turn and pulls arms in, then opens them on approach", () =>
+  withCanvas(() => {
+    const pose = (direction: number) => {
+      const model = surfer(),
+        r = newRide(0, 0, 0);
+      r.air = 1.3;
+      for (let i = 0; i < 26; i++) {
+        r.spin += (direction * 5.4) / 60;
+        r.elapsed += 1 / 60;
+        model.pose(r, false, 1 / 60, 0, 0);
+      }
+      const head = model.root.getObjectByName("rig:head")!;
+      const span = () =>
+        model.root
+          .getObjectByName("rig:front-hand")!
+          .position.distanceTo(
+            model.root.getObjectByName("rig:rear-hand")!.position,
+          );
+      const turning = { spot: head.rotation.y, span: span() };
+      r.air = 0.15;
+      r.vertical = -3;
+      for (let i = 0; i < 12; i++) {
+        r.elapsed += 1 / 60;
+        model.pose(r, false, 1 / 60, 0, 0);
+      }
+      return { ...turning, braced: span() };
+    };
+    const left = pose(-1),
+      straight = pose(0),
+      right = pose(1);
+    assert.ok(
+      left.spot < straight.spot - 0.3 && right.spot > straight.spot + 0.3,
+    );
+    for (const t of [left, right]) {
+      assert.ok(t.span < straight.span * 0.65);
+      assert.ok(t.braced > t.span + 0.2);
+    }
+  }));
