@@ -26,7 +26,8 @@ export function crestStrength(phase: number) {
 export function surface(x: number, z: number, time: number) {
   let height = 0,
     dx = 0,
-    dz = 0;
+    dz = 0,
+    heightRate = 0;
   let crest = 0,
     faceDrive = 0,
     swellX = 0,
@@ -36,7 +37,8 @@ export function surface(x: number, z: number, time: number) {
     const [a, k, l, w] = swells[index];
     let p = k * x + l * z - w * time,
       kx = k,
-      kz = l;
+      kz = l,
+      angularSpeed = w;
     if (index === 0) {
       const bend = sweep.x * x + sweep.z * z - sweep.speed * time;
       p += sweep.amplitude * Math.sin(bend);
@@ -49,7 +51,8 @@ export function surface(x: number, z: number, time: number) {
       const k = Math.hypot(kx, kz);
       swellX = kx / k;
       swellZ = kz / k;
-      swellSpeed = (w + sweep.speed * derivative) / k;
+      angularSpeed += sweep.speed * derivative;
+      swellSpeed = angularSpeed / k;
       // This face descends in the same direction as the swell travels. The
       // back slope can supply gravity but cannot tow the rider forward.
       faceDrive = Math.max(0, -(Math.cos(p) + 0.36 * Math.sin(2 * p)));
@@ -58,8 +61,19 @@ export function surface(x: number, z: number, time: number) {
     const slope = a * (Math.cos(p) + 0.36 * Math.sin(2 * p));
     dx += slope * kx;
     dz += slope * kz;
+    heightRate -= slope * angularSpeed;
   }
-  return { height, dx, dz, crest, faceDrive, swellX, swellZ, swellSpeed };
+  return {
+    height,
+    dx,
+    dz,
+    heightRate,
+    crest,
+    faceDrive,
+    swellX,
+    swellZ,
+    swellSpeed,
+  };
 }
 export type Ride = ReturnType<typeof newRide>;
 export const newRide = (x: number, z: number, heading: number) => ({
@@ -124,7 +138,7 @@ export function step(
   }
   r.lean += (steer - r.lean) * (1 - Math.exp(-7 * dt));
   if (r.air > 0) {
-    r.spin += steer * 5.4 * dt;
+    const startClearance = r.air;
     r.grab ||= hold;
     // Keep the ballistic path in world space while the wave passes below.
     const oldSurface = surface(r.x, r.z, previousTime).height;
@@ -133,10 +147,17 @@ export function step(
     const newSurface = surface(r.x, r.z, r.elapsed).height;
     const vertical = r.vertical;
     r.vertical -= 10 * dt;
-    const closingSpeed = (newSurface - oldSurface) / dt - r.vertical;
     // Constant acceleration is known exactly between samples.
     r.air += (vertical + r.vertical) * 0.5 * dt + oldSurface - newSurface;
+    // Stop a rotation at water contact, not at the end of the physics
+    // tick. Otherwise a steer held through a nearly square landing can
+    // change the result after the board is already back on the water.
+    const flightDt =
+      r.air <= 0 ? dt * (startClearance / (startClearance - r.air)) : dt;
+    r.spin += steer * 5.4 * flightDt;
     if (r.air <= 0) {
+      const closingSpeed =
+        (newSurface - oldSurface) / dt - (vertical - 10 * flightDt);
       r.air = 0;
       r.compression = Math.min(1, Math.max(0.18, closingSpeed / 7));
       const halfTurns = Math.round(r.spin / Math.PI);
@@ -225,9 +246,21 @@ export function step(
     }
     if (hold) r.charge = Math.min(1, r.charge + dt * 2.3);
     if (pop && r.charge > 0.06) {
+      // The riding board is moving vertically with the water. A pop is an
+      // impulse relative to that motion, not an absolute world-Y speed:
+      // dH/dt = partial H/partial t + gradient H · horizontal velocity.
+      const faceVelocity =
+        wave.heightRate +
+        r.speed *
+          (wave.dx * Math.sin(r.heading) + wave.dz * Math.cos(r.heading));
       const lift = Math.max(0, wave.height);
       r.vertical =
-        2.1 + 1.7 * r.charge + lift * 0.8 + wave.crest * 1.85 + r.speed * 0.04;
+        faceVelocity +
+        2.1 +
+        1.7 * r.charge +
+        lift * 0.8 +
+        wave.crest * 1.85 +
+        r.speed * 0.04;
       r.air = 0.01;
       clearArc(r);
       r.spin = 0;
