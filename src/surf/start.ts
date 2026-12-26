@@ -2,6 +2,7 @@ import * as T from "three";
 import { coast, sea } from "./coast";
 import { boardYaw, newRide, step, surface } from "./ride";
 import { createBarrel } from "./barrel";
+import { createSpray } from "./spray";
 import { gulls } from "./gulls";
 import { surfer } from "./surfer";
 import { RIDERS, BOARDS } from "./loadout";
@@ -148,11 +149,8 @@ async function run() {
     scene.add(p);
     return { p, array };
   };
-  const foam = points(160, 0.22, 0xeafff9),
+  const spray = createSpray(scene),
     snow = points(200, 0.095, 0xffffff);
-  const drift = new Float32Array(foam.array.length),
-    life = new Float32Array(foam.array.length / 3);
-  let cursor = 0;
   const flakes = Array.from({ length: 200 }, () => [
     Math.random() * 28 - 14,
     Math.random() * 14,
@@ -335,7 +333,7 @@ async function run() {
       ? newRide(barrel.approach.x, barrel.approach.z, barrel.site.angle)
       : spawn();
     snap = true;
-    life.fill(0);
+    spray.clear();
     cover = 0;
   }
   function announce(msg: string, seconds = 3) {
@@ -691,47 +689,7 @@ async function run() {
       objective = null;
     }
     const impact = wasAirborne && rider.air === 0 ? rider.compression : 0;
-    const drops = impact
-      ? Math.ceil(14 + 32 * impact)
-      : Number(!rider.air && !rider.recovery && rider.speed > 3);
-    const forwardX = Math.sin(rider.heading),
-      forwardZ = Math.cos(rider.heading);
-    for (let drop = 0; drop < drops; drop++) {
-      const j = cursor++ % life.length,
-        k = j * 3;
-      const side =
-        impact || Math.random() > Math.abs(rider.lean)
-          ? Math.random() < 0.5
-            ? -1
-            : 1
-          : -Math.sign(rider.lean);
-      const rail = side * (0.15 + Math.random() * 0.16);
-      const along = impact
-        ? Math.random() * 1.85 - 0.98
-        : -0.63 - Math.random() * 0.45;
-      foam.array[k] = rider.x + forwardX * along + forwardZ * rail;
-      foam.array[k + 2] = rider.z + forwardZ * along - forwardX * rail;
-      foam.array[k + 1] =
-        surface(foam.array[k], foam.array[k + 2], rider.elapsed).height + 0.07;
-      const force =
-        (impact * 4 + Math.abs(rider.lean) * 2.8 + 0.65) *
-        (0.4 + Math.random());
-      drift[k] = side * forwardZ * force - forwardX * 0.4;
-      drift[k + 2] = -side * forwardX * force - forwardZ * 0.4;
-      drift[k + 1] = 0.25 + Math.random() * (1.1 + force * 0.75);
-      life[j] = 0.25 + Math.random() * 0.45;
-    }
-    for (let j = 0; j < life.length; j++) {
-      const k = j * 3;
-      if (life[j] <= 0) {
-        foam.array[k + 1] = -1000;
-        continue;
-      }
-      life[j] -= dt;
-      drift[k + 1] -= 4 * dt;
-      for (let axis = 0; axis < 3; axis++)
-        foam.array[k + axis] += drift[k + axis] * dt;
-    }
+    spray.update(rider, dt, impact);
     if (
       trialEnd &&
       gate.visible &&
@@ -810,11 +768,20 @@ async function run() {
     barrel.update(r.elapsed);
     updateGulls(r.x, r.z, r.heading, r.elapsed, dt, snap);
     // The board turns with a stunt; the water trail follows its travel instead.
-    ocean(r.x, r.z, r.elapsed, yaw, r.air, r.heading);
+    ocean(
+      r.x,
+      r.z,
+      r.elapsed,
+      yaw,
+      r.air,
+      r.heading,
+      r.speed,
+      r.lean,
+      r.recovery,
+    );
     if (gate.visible)
       gate.position.y =
         surface(gate.position.x, gate.position.z, r.elapsed).height + 0.1;
-    foam.p.geometry.attributes.position.needsUpdate = true;
     if (now - lastHud > 80 || snap) {
       updateHud();
       lastHud = now;

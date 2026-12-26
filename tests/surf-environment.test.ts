@@ -81,3 +81,50 @@ test("a switch landing leaves the wake behind the actual travel direction", () =
   assert.ok(pos.getX(lastRow * 4) < 0);
   assert.ok(pos.getX(lastRow * 4 + 3) > 0);
 });
+
+test("rail wash strengthens at speed and spreads farther on the loaded rail", () => {
+  const trace = (speed: number, lean: number) => {
+    const scene = new T.Scene(),
+      update = sea(scene);
+    for (let n = 0; n <= 25; n++)
+      update(0, n / 3, n / 20, 0, 0, 0, speed, lean);
+    const g = (scene.getObjectByName("Carved rail wash") as T.Mesh).geometry;
+    const pos = g.attributes.position,
+      style = g.attributes.detail;
+    return {
+      spread: Math.abs(pos.getX(1)),
+      opposite: Math.abs(pos.getX(3)),
+      opacity: style.getZ(0),
+    };
+  };
+  const slow = trace(3, 0),
+    fast = trace(14, 0),
+    carve = trace(14, 1);
+  assert.ok(fast.spread > slow.spread && fast.opacity > slow.opacity);
+  assert.ok(carve.spread > fast.spread && carve.opacity >= fast.opacity);
+  assert.ok(carve.spread > carve.opposite);
+});
+
+test("takeoff leaves an aging wake, but a landing starts a disconnected wash", () => {
+  const scene = new T.Scene(),
+    update = sea(scene);
+  const g = (scene.getObjectByName("Carved rail wash") as T.Mesh).geometry;
+  for (let n = 0; n <= 15; n++) update(0, n / 2, n / 30, 0, 0);
+  const before = g.drawRange.count;
+  update(0, 8, 0.55, 0, 0.6);
+  update(0, 11, 0.85, 0, 1.2);
+  assert.ok(g.drawRange.count > 0 && g.drawRange.count <= before);
+  update(0, 13, 1, 0, 0);
+  update(0, 13.5, 1.07, 0, 0);
+  for (let i = 0; i < g.drawRange.count; i += 3) {
+    const verts = [0, 1, 2].map((k) =>
+      g.attributes.position.getZ(g.index!.getX(i + k)),
+    );
+    assert.ok(
+      Math.max(...verts) - Math.min(...verts) < 2,
+      "no connected triangles over jump",
+    );
+  }
+  update(0, 26, 3.7, 0, 0);
+  assert.equal(g.drawRange.count, 0);
+});

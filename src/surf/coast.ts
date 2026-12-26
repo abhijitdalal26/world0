@@ -40,7 +40,14 @@ export function sea(scene: T.Scene) {
       return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
     void main(){
       vec2 p=world.xz;
-      vec2 rip=vec2(sin(p.x*2.7+p.y*.7+t*2.),cos(p.y*2.1-p.x*.8-t*1.4))*.037;
+      // Band-limit the fine surface detail as the perspective footprint
+      // grows. Long swells remain geometric; grazing waves don't shimmer.
+      float footprint=max(length(dFdx(p)),length(dFdy(p)));
+      float micro=1.-smoothstep(.18,.85,footprint);
+      vec2 rip=vec2(sin(p.x*2.7+p.y*.7+t*2.),cos(p.y*2.1-p.x*.8-t*1.4))*.026;
+      rip+=vec2(sin(dot(p,vec2(-1.9,3.7))-t*2.3),
+                cos(dot(p,vec2(3.1,.9))+t*2.7))*.011;
+      rip*=micro;
       vec3 n=normalize(vec3(-tilt.x-rip.x,1.,-tilt.y-rip.y));
       vec3 eye=normalize(cameraPosition-world),sun=normalize(vec3(-.4,.36,.84));
       float fres=pow(1.-max(0.,dot(n,eye)),2.);
@@ -55,14 +62,14 @@ export function sea(scene: T.Scene) {
       // down the trailing face, leaving the approaching face readable.
       float crest=smoothstep(${lipStart},${lipTop},sin(phase));
       float grain=noise(p*.73+vec2(.21,-.33)*t);
-      float cells=noise(p*2.3+grain*1.8-vec2(0.,.41)*t);
+      float cells=mix(.5,noise(p*2.3+grain*1.8-vec2(0.,.41)*t),micro);
       float margin=sin(phase)+.055*(grain-.5);
       float lip=smoothstep(.959,.991,margin);
       float behind=smoothstep(-.13,.36,cos(phase));
-      float lace=1.-smoothstep(.045,.18,abs(cells-.51));
+      float lace=mix(.31,1.-smoothstep(.045,.18,abs(cells-.51)),micro);
       float remnants=smoothstep(.37,.92,margin)*behind*lace*smoothstep(.29,.63,grain);
       float breakup=mix(.70,1.,smoothstep(.23,.72,cells));
-      float foam=clamp(lip*breakup+remnants*.66,0.,1.);
+      float foam=clamp(lip*breakup+remnants*.54,0.,1.);
       float face=smoothstep(.1,.90,sin(phase))*(1.-behind);
       c=mix(c,vec3(.025,.39,.43),face*.26);
       float transmit=pow(max(0.,dot(-eye,sun)),2.)*face;
@@ -106,6 +113,9 @@ export function sea(scene: T.Scene) {
     boardHeading: number,
     air: number,
     travelHeading = boardHeading,
+    speed = 8,
+    lean = 0,
+    recovery = 0,
   ) => {
     const cell = NEAR_CELL;
     mesh.position.set(
@@ -113,10 +123,15 @@ export function sea(scene: T.Scene) {
       0,
       Math.round(z / cell) * cell,
     );
-    mat.uniforms.board.value.set(x, z, boardHeading, air);
+    mat.uniforms.board.value.set(
+      x,
+      z,
+      boardHeading,
+      recovery ? air + 1.8 : air,
+    );
     sky.position.set(x, 0, z);
     time.value = t;
-    wake(x, z, t, travelHeading, air);
+    wake(x, z, t, travelHeading, air, speed, lean, recovery);
   };
 }
 
@@ -128,19 +143,14 @@ function railWake(scene: T.Scene, time: { value: number }) {
     lifetime = 2.25;
   const positions = new Float32Array(count * 4 * 3);
   const details = new Float32Array(count * 4 * 3);
-  const indices: number[] = [];
-  for (let row = 1; row < count; row++)
-    for (const lane of [0, 2]) {
-      const a = (row - 1) * 4 + lane,
-        b = a + 4;
-      indices.push(a, b, a + 1, a + 1, b, b + 1);
-    }
+  const indices = new Uint16Array((count - 1) * 12);
   const geometry = new T.BufferGeometry();
   const pos = new T.BufferAttribute(positions, 3).setUsage(T.DynamicDrawUsage);
   const detail = new T.BufferAttribute(details, 3).setUsage(T.DynamicDrawUsage);
   geometry.setAttribute("position", pos);
   geometry.setAttribute("detail", detail);
-  geometry.setIndex(indices);
+  const index = new T.BufferAttribute(indices, 1).setUsage(T.DynamicDrawUsage);
+  geometry.setIndex(index);
   geometry.setDrawRange(0, 0);
   const mesh = new T.Mesh(
     geometry,
@@ -177,43 +187,73 @@ function railWake(scene: T.Scene, time: { value: number }) {
     dx: 0,
     dz: 1,
     t: 0,
+    pace: 0,
+    lean: 0,
+    segment: 0,
   }));
   let next = 0,
     length = 0,
     lastT = -1,
-    wet = false;
-  function stamp(x: number, z: number, dx: number, dz: number, t: number) {
+    wet = false,
+    segment = 0;
+  function stamp(
+    x: number,
+    z: number,
+    dx: number,
+    dz: number,
+    t: number,
+    pace: number,
+    lean: number,
+  ) {
     const p = samples[next];
     p.x = x;
     p.z = z;
     p.dx = dx;
     p.dz = dz;
     p.t = t;
+    p.pace = pace;
+    p.lean = lean;
+    p.segment = segment;
     next = (next + 1) % count;
     length = Math.min(count - 1, length + 1);
   }
-  return (x: number, z: number, t: number, heading: number, air: number) => {
+  return (
+    x: number,
+    z: number,
+    t: number,
+    heading: number,
+    air: number,
+    speed: number,
+    lean: number,
+    recovery: number,
+  ) => {
     const dx = Math.sin(heading),
       dz = Math.cos(heading);
     const sx = x - dx * 0.88,
       sz = z - dz * 0.88;
     const prev = samples[(next + count - 1) % count];
-    const grounded = air < 0.045;
-    if (
-      t < lastT ||
-      Math.hypot(sx - prev.x, sz - prev.z) > 9 ||
-      (grounded && !wet)
-    )
+    const grounded = air < 0.045 && !recovery;
+    const pace = T.MathUtils.smoothstep(speed, 2.2, 15);
+    if (t < lastT || (wet && Math.hypot(sx - prev.x, sz - prev.z) > 9))
       length = 0;
+    // The old wash remains behind an aerial, but the new track starts a
+    // separate strip at touchdown. Never draw a water bridge through the air.
+    const touchdown = grounded && !wet;
+    if (touchdown) segment++;
+    while (length && t - samples[(next - length + count) % count].t >= lifetime)
+      length--;
     if (
       grounded &&
       (!length ||
+        touchdown ||
         (t - prev.t > 0.045 && Math.hypot(sx - prev.x, sz - prev.z) > 0.22))
     )
-      stamp(sx, sz, dx, dz, t);
+      stamp(sx, sz, dx, dz, t, pace, lean);
     lastT = t;
     wet = grounded;
-    let row = 0;
+    let row = 0,
+      written = 0,
+      previousSegment = -1;
     // Render from oldest stamp to current board so the near end stays attached.
     const tipMoved =
       grounded &&
@@ -225,11 +265,15 @@ function railWake(scene: T.Scene, time: { value: number }) {
       const p = samples[(next - length + j + count) % count],
         age = tip ? 0 : t - p.t;
       if (age >= lifetime) continue;
-      const spread = 0.22 + age * 1.04,
-        width = 0.085 + age * 0.23;
+      const section = tip ? segment : p.segment;
+      const load = tip ? lean : p.lean,
+        momentum = tip ? pace : p.pace;
       for (let lane = 0; lane < 4; lane++) {
         const side = lane < 2 ? -1 : 1,
           edge = lane % 2 === 0 ? -1 : 1;
+        const pressure = 1 - side * load * 0.57;
+        const spread = 0.22 + age * (0.28 + momentum * 0.79) * pressure;
+        const width = (0.055 + age * (0.075 + momentum * 0.18)) * pressure;
         const offset = side * (spread + edge * width),
           k = row * 4 + lane;
         pos.setXYZ(
@@ -238,12 +282,31 @@ function railWake(scene: T.Scene, time: { value: number }) {
           0,
           (tip ? sz : p.z) - (tip ? dx : p.dx) * offset,
         );
-        detail.setXYZ(k, tip ? t : p.t, edge, (1 - age / lifetime) ** 1.3);
+        const opacity = Math.min(1, (0.21 + momentum * 0.66) * pressure);
+        detail.setXYZ(
+          k,
+          tip ? t : p.t,
+          edge,
+          (1 - age / lifetime) ** 1.3 * opacity,
+        );
       }
+      if (row && section === previousSegment) {
+        for (const lane of [0, 2]) {
+          const a = (row - 1) * 4 + lane,
+            b = a + 4;
+          indices[written++] = a;
+          indices[written++] = b;
+          indices[written++] = a + 1;
+          indices[written++] = a + 1;
+          indices[written++] = b;
+          indices[written++] = b + 1;
+        }
+      }
+      previousSegment = section;
       row++;
     }
-    pos.needsUpdate = detail.needsUpdate = true;
-    geometry.setDrawRange(0, Math.max(0, row - 1) * 12);
+    pos.needsUpdate = detail.needsUpdate = index.needsUpdate = true;
+    geometry.setDrawRange(0, written);
   };
 }
 
