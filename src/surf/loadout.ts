@@ -35,6 +35,8 @@ export const BOARDS = [
   { id: "compass", label: "Compass Thruster" },
   { id: "manta", label: "Manta Fish" },
   { id: "aurora", label: "Aurora Pin" },
+  { id: "daybreak", label: "Daybreak Mini-Mal" },
+  { id: "vector", label: "Vector Asym Quad" },
 ] as const;
 export type BoardId = (typeof BOARDS)[number]["id"];
 export const findRider = (id: string) =>

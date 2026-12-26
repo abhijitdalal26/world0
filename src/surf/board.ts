@@ -52,6 +52,25 @@ export function railPoint(
         x: width * (0.94 - 0.87 * tail) * rim,
         z: z + Math.sign(z) * Math.max(0, Math.abs(z) - 0.67) * 0.24,
       };
+    case "daybreak": {
+      // Broader rounded shoulders and more rail in front of the rider.
+      const nose = T.MathUtils.smoothstep(u, 0.55, 0.9);
+      const roundWidth = Math.sqrt(Math.max(0, width / 0.351)) * 0.351;
+      return {
+        x: rim * (width + (roundWidth - width) * nose) * 1.15,
+        z: z + Math.max(0, z - 0.56) * 0.71 - Math.max(0, -z - 0.68) * 0.27,
+      };
+    }
+    case "vector": {
+      // Right-hand toe rail is straight and long; the heel pocket steps in
+      // sooner. This changes the visible geometry, not the player's collider.
+      const heel = (1 - rim) * 0.5,
+        step = 1 - T.MathUtils.smoothstep(u, 0.13, 0.27);
+      return {
+        x: width * rim * (1.025 - heel * 0.25 * step),
+        z: z + tail * (0.275 * heel - 0.065 * (1 - heel)),
+      };
+    }
     default:
       return { x: width * rim, z };
   }
@@ -151,6 +170,83 @@ function laminate(id: BoardId) {
       ],
       "#f0c86b",
     );
+  } else if (id === "daybreak") {
+    // Honey-coloured wood veneer and a continuous set of resin stringers.
+    g.fillStyle = "#d3a067";
+    g.fillRect(0, 0, 512, 1536);
+    for (let i = 0; i < 47; i++) {
+      const x = i * 11;
+      g.strokeStyle = i % 4 ? "#bd8958" : "#e3ba83";
+      g.lineWidth = i % 4 ? 1.5 : 3;
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.bezierCurveTo(x + Math.sin(i) * 24, 390, x - 16, 890, x + 9, 1536);
+      g.stroke();
+    }
+    for (const [x, w, color] of [
+      [178, 14, "#623b2e"],
+      [194, 7, "#efe3bb"],
+      [205, 15, "#377e78"],
+      [228, 4, "#684838"],
+    ] as const) {
+      g.fillStyle = color;
+      g.fillRect(x, 0, w, 1536);
+      g.fillRect(512 - x - w, 0, w, 1536);
+    }
+    g.fillStyle = "#c75c3c";
+    g.beginPath();
+    g.arc(256, 352, 89, Math.PI, Math.PI * 2);
+    g.fill();
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle = i % 2 ? "#efdbab" : "#387a74";
+      g.fillRect(180 + i * 6, 358 + i * 14, 152 - i * 12, 7);
+    }
+  } else if (id === "vector") {
+    g.fillStyle = "#202938";
+    g.fillRect(0, 0, 512, 1536);
+    stripe(
+      [
+        [0, 0],
+        [402, 0],
+        [288, 488],
+        [0, 665],
+      ],
+      "#bdd943",
+    );
+    stripe(
+      [
+        [439, 0],
+        [484, 0],
+        [344, 591],
+        [0, 828],
+        [0, 787],
+        [314, 557],
+      ],
+      "#f4f4db",
+    );
+    stripe(
+      [
+        [512, 629],
+        [512, 766],
+        [236, 943],
+        [165, 1391],
+        [96, 1518],
+        [157, 880],
+      ],
+      "#f36345",
+    );
+    for (let i = 0; i < 15; i++) {
+      const y = 1020 + i * 26;
+      stripe(
+        [
+          [335, y],
+          [478, y - 104],
+          [478, y - 97],
+          [335, y + 7],
+        ],
+        "#536479",
+      );
+    }
   } else {
     g.fillStyle = "#252844";
     g.fillRect(0, 0, 512, 1536);
@@ -212,7 +308,7 @@ export function shortboard(id: BoardId = "compass") {
         shapedZ,
       );
       uv.push(
-        0.5 + x / (id === "manta" ? 0.82 : 0.73),
+        0.5 + x / (id === "manta" || id === "daybreak" ? 0.84 : 0.76),
         T.MathUtils.clamp((z + 1.2) / 2.57, 0, 1),
       );
       if (j && k) {
@@ -274,11 +370,22 @@ export function shortboard(id: BoardId = "compass") {
     for (let j = 0; j < p.count; j++) {
       const z = p.getZ(j) - 0.7,
         width = 0.87 + (0.13 * (z + 1.02)) / 0.64;
+      const padX = (p.getX(j) + side * 0.129) * width;
+      const upperStation = outline.findIndex(([stationZ]) => stationZ >= z);
+      const [z0, w0] = outline[upperStation - 1],
+        [z1, w1] = outline[upperStation];
+      const rail = T.MathUtils.lerp(w0, w1, (z - z0) / (z1 - z0));
+      const angle = Math.acos(T.MathUtils.clamp(padX / rail, -1, 1));
+      const placed = railPoint(id, z, rail, angle);
+      const { rocker, thickness } = foil(z);
       p.setXYZ(
         j,
-        (p.getX(j) + side * 0.129) * width,
-        deckHeight(z) + 0.013 + 0.047 * Math.max(0, (-0.83 - z) / 0.19),
-        z,
+        placed.x,
+        rocker +
+          thickness * Math.sin(angle) ** 0.66 +
+          0.013 +
+          0.047 * Math.max(0, (-0.83 - z) / 0.19),
+        placed.z,
       );
     }
     geom.computeVertexNormals();
@@ -289,13 +396,26 @@ export function shortboard(id: BoardId = "compass") {
   finShape.lineTo(0.28, 0);
   finShape.bezierCurveTo(0.23, -0.1, 0.11, -0.22, -0.07, -0.29);
   finShape.quadraticCurveTo(0.03, -0.15, 0, 0);
-  const railColor =
-    id === "aurora" ? 0xe99d96 : id === "manta" ? 0xe5c673 : 0x124253;
+  const railColor = {
+    aurora: 0xe99d96,
+    manta: 0xe5c673,
+    compass: 0x124253,
+    daybreak: 0x357b74,
+    vector: 0xcede4a,
+  }[id];
   const finMat = new T.MeshStandardMaterial({
     color: railColor,
     roughness: 0.4,
   });
-  for (const side of id === "manta" ? [-1, 1] : [-1, 0, 1]) {
+  const fins =
+    id === "daybreak"
+      ? [0]
+      : id === "manta"
+        ? [-1, 1]
+        : id === "vector"
+          ? [-1, 1, -0.66, 0.66]
+          : [-1, 0, 1];
+  for (const side of fins) {
     const fin = new T.ExtrudeGeometry(finShape, {
       depth: 0.017,
       bevelEnabled: true,
@@ -305,7 +425,16 @@ export function shortboard(id: BoardId = "compass") {
     });
     fin.rotateY(-Math.PI / 2);
     const m = new T.Mesh(fin, finMat);
-    const z = side ? -0.79 : -1.04;
+    const trailer = side !== 0 && Math.abs(side) < 1;
+    const z =
+      id === "vector"
+        ? (trailer ? -1 : -0.62) + (side < 0 ? 0.06 : 0)
+        : side
+          ? -0.79
+          : -1.04;
+    m.name = "fin";
+    if (id === "daybreak") m.scale.set(1.07, 1.64, 1.48);
+    if (trailer) m.scale.set(1, 0.73, 0.76);
     if (id === "manta") m.scale.set(1.05, 1.14, 1.25);
     if (id === "aurora") m.scale.set(1, side ? 0.74 : 1.4, side ? 0.78 : 1.16);
     m.position.set(side * 0.172, foil(z).rocker - 0.015, z);

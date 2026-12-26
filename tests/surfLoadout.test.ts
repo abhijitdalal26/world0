@@ -9,6 +9,7 @@ import { newRide } from "../src/surf/ride";
 test("old or unknown preferences fall back to the original rack", () => {
   assert.equal(findRider("missing"), RIDERS[0]);
   assert.equal(findBoard(""), BOARDS[0]);
+  assert.equal(RIDERS.length * BOARDS.length, 15);
   assert.equal(new Set(BOARDS.map((b) => b.id)).size, BOARDS.length);
   assert.equal(new Set(RIDERS.map((b) => b.id)).size, RIDERS.length);
 });
@@ -24,7 +25,20 @@ test("fish cuts a notch between the tail pins; gun draws into a narrow pintail",
   assert.ok(pin.z < stock.z && fish.x > stock.x);
 });
 
-test("all nine kits pose on one rig; repeated choices retain board, switching disposes owned resources", () => {
+test("mini-mal has a broader nose and longer rail; asym quad toe and heel rails end at different positions", () => {
+  assert.ok(
+    railPoint("daybreak", 1.31, 0.044, 0).x >
+      2 * railPoint("compass", 1.31, 0.044, 0).x,
+  );
+  assert.ok(railPoint("daybreak", 1.37, 0.006, 0).z > 1.8);
+  assert.ok(
+    railPoint("vector", -1.2, 0.17, Math.PI).z -
+      railPoint("vector", -1.2, 0.17, 0).z >
+      0.3,
+  );
+});
+
+test("all fifteen kits pose on one rig; repeated choices retain board, switching disposes owned resources", () => {
   // The rig needs a drawing surface only to issue laminate paint commands.
   // Browser integration tests in a WebGL-capable environment cover actual pixels.
   const draw = new Proxy({}, { get: () => () => {}, set: () => true });
@@ -57,6 +71,10 @@ test("all nine kits pose on one rig; repeated choices retain board, switching di
         model.setLoadout(rider.id, deck.id);
         const next = model.root.getObjectByName("board:" + deck.id)!;
         assert.ok(next);
+        assert.equal(
+          next.children.filter((c) => c.name === "fin").length,
+          { compass: 3, manta: 2, aurora: 3, daybreak: 1, vector: 4 }[deck.id],
+        );
         const replaced = previousBoard !== next;
         assert.equal(disposed, Number(replaced));
         assert.equal(releasedTexture, Number(replaced));
