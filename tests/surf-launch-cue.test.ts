@@ -27,3 +27,19 @@ test("recovering or paused-cleared riders never get a false release signal", () 
   assert.equal(launchCue({ ...r, charge: 0.1 }, 1).phase, "loading");
   assert.equal(launchCue(r, 1).fill, 0);
 });
+test("an aerial input held through landing asks to release before recharging", () => {
+  const r = newRide(0, 0, 0);
+  const held = { ...r, jumpInputConsumed: true, charge: 0 };
+  assert.deepEqual(launchCue(held, 1), {
+    phase: "rearm",
+    label: "Release + hold",
+    fill: 0,
+  });
+  assert.equal(launchCue({ ...held, air: 1 }, 1).phase, "air");
+  assert.equal(launchCue({ ...held, air: 1, grab: true }, 1).phase, "grabbed");
+  assert.equal(launchCue({ ...held, recovery: 0.1 }, 1).phase, "recovery");
+  assert.equal(
+    launchCue({ ...held, jumpInputConsumed: false }, 1).phase,
+    "idle",
+  );
+});

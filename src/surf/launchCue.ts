@@ -5,9 +5,11 @@ type JumpState = {
   air: number;
   recovery: number;
   grab: boolean;
+  jumpInputConsumed: boolean;
 };
 const cues = {
   idle: "Hold + release",
+  rearm: "Release + hold",
   loading: "Charging",
   loaded: "Release to pop",
   lip: "Lip! Release",
@@ -24,13 +26,15 @@ export function launchCue(state: JumpState, crest: number) {
         ? state.grab
           ? "grabbed"
           : "air"
-        : state.charge <= 0
-          ? "idle"
-          : state.charge > 0.25 && crest > 0.72
-            ? "lip"
-            : state.charge >= 1
-              ? "loaded"
-              : "loading";
+        : state.jumpInputConsumed
+          ? "rearm"
+          : state.charge <= 0
+            ? "idle"
+            : state.charge > 0.25 && crest > 0.72
+              ? "lip"
+              : state.charge >= 1
+                ? "loaded"
+                : "loading";
   const loading = phase === "loading" || phase === "loaded" || phase === "lip";
   return {
     phase,

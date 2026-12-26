@@ -316,6 +316,7 @@ async function run() {
     for (const button of touchButtons) button.classList.remove("pressed");
     pop = false;
     rider.charge = 0;
+    rider.jumpInputConsumed = false;
   }
   function pause(title = "Paused") {
     paused = true;
