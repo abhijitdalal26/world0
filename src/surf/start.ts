@@ -11,6 +11,7 @@ import { createBarrel } from "./barrel";
 import { createSpray } from "./spray";
 import { gulls } from "./gulls";
 import { deckAttitude } from "./trim";
+import { createChaseLens, neutralFov } from "./chaseLens";
 import { surfer } from "./surfer";
 import { launchCue } from "./launchCue";
 import { RIDERS, BOARDS, findBoard, type BoardId } from "./loadout";
@@ -124,11 +125,13 @@ async function run() {
     pop = false,
     frameTime = performance.now(),
     accrued = 0;
-  const camera = new T.PerspectiveCamera(54, 1, 0.12, 530),
+  const camera = new T.PerspectiveCamera(neutralFov, 1, 0.12, 530),
     cameraGoal = new T.Vector3(),
     look = new T.Vector3(),
     lookGoal = new T.Vector3();
   const readAttitude = deckAttitude();
+  const readLens = createChaseLens();
+  let lensReset = true;
   let eyeAnchorX = rider.x,
     eyeAnchorZ = rider.z;
   let snap = true;
@@ -389,6 +392,7 @@ async function run() {
           selectedBoard,
         )
       : spawn();
+    lensReset = true;
     snap = true;
     spray.clear();
     cover = 0;
@@ -998,6 +1002,20 @@ async function run() {
       ).height;
       cameraGoal.y = Math.max(cameraGoal.y, previewFloor + 0.8);
       lookGoal.set(r.x, w.height + 0.65 + r.air, r.z);
+    }
+    const lens = readLens(r.speed, camera.aspect, cover, dt, {
+      reduced,
+      preview: paused && page === "gear",
+      reset: lensReset,
+      paused,
+    });
+    lensReset = false;
+    if (
+      Math.abs(camera.fov - lens) > 0.02 ||
+      (lens === neutralFov && camera.fov !== lens)
+    ) {
+      camera.fov = lens;
+      camera.updateProjectionMatrix();
     }
     if (snap || paused) {
       camera.position.copy(cameraGoal);

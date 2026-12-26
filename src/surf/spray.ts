@@ -36,7 +36,7 @@ export function createSpray(scene: T.Scene, random = Math.random) {
         vec4 p=modelViewMatrix*vec4(position,1.);
         vec3 v=mat3(modelViewMatrix)*motion;
         alpha=droplet.y;
-        stretch=.52+.28/(1.+length(v.xy));
+        stretch=mix(.87,.43,smoothstep(.8,4.4,length(v.xy)));
         axis=normalize(vec2(v.x+.0001,v.y));
         float diameter=droplet.x*pixelScale*projectionMatrix[1][1]/max(.1,-p.z);
         gl_PointSize=clamp(diameter,1.,19.);
@@ -77,12 +77,12 @@ export function createSpray(scene: T.Scene, random = Math.random) {
   function update(ride: Ride, dt: number, impact = 0) {
     // Age existing droplets first. Their height is world-space: when a
     // following swell catches falling spray it is absorbed, not left floating.
+    const drag = Math.exp(-1.6 * dt);
     for (let j = 0; j < sprayLimit; j++) {
       if (life[j] <= 0) continue;
       const k = j * 3;
       life[j] = Math.max(0, life[j] - dt);
       velocity[k + 1] -= 9.8 * dt;
-      const drag = Math.exp(-1.6 * dt);
       velocity[k] *= drag;
       velocity[k + 2] *= drag;
       for (let a = 0; a < 3; a++) positions[k + a] += velocity[k + a] * dt;
@@ -99,7 +99,7 @@ export function createSpray(scene: T.Scene, random = Math.random) {
     const pace = T.MathUtils.smoothstep(ride.speed, 2.2, 13),
       railLoad = Math.abs(ride.lean) * pace;
     if (ride.air || ride.recovery) carry = 0;
-    else carry += (8 + 52 * pace + 88 * railLoad) * dt;
+    else carry += (8 + 57 * pace + 104 * railLoad) * dt;
     const landing = T.MathUtils.clamp(impact, 0, 1);
     const regular = Math.floor(carry);
     carry -= regular;
@@ -117,21 +117,50 @@ export function createSpray(scene: T.Scene, random = Math.random) {
           : random() < 0.5
             ? -1
             : 1;
+      // Stronger pressure on the outside of a loaded rail: as the rider
+      // carves, water peels farther up that side rather than being emitted
+      // symmetrically from the same two spots at the tail.
+      const pressure = hit ? 1 : 1 - side * ride.lean * 0.62;
       const rail = side * (0.17 + random() * 0.18),
-        along = hit ? random() * 1.5 - 0.75 : -0.7 - random() * 0.32;
+        along = hit
+          ? random() * 1.5 - 0.75
+          : -1.03 + random() * (0.26 + railLoad * pressure * 0.52);
       positions[k] = ride.x + dx * along + dz * rail;
       positions[k + 2] = ride.z + dz * along - dx * rail;
-      positions[k + 1] =
-        surface(positions[k], positions[k + 2], ride.elapsed).height + 0.08;
+      const wave = surface(positions[k], positions[k + 2], ride.elapsed);
+      positions[k + 1] = wave.height + 0.08;
       const force =
-        (0.8 + pace * 1.0 + railLoad * 2.4 + (hit ? 4.8 * landing : 0)) *
+        (0.7 +
+          pace * 1.3 +
+          railLoad * pressure * 2.6 +
+          (hit ? 4.5 * landing : 0)) *
         (0.5 + 0.65 * random());
-      velocity[k] = side * dz * force + dx * ride.speed * 0.09;
-      velocity[k + 2] = -side * dx * force + dz * ride.speed * 0.09;
-      velocity[k + 1] = 0.65 + random() * (0.65 + force * 0.7);
+      // Advect some of the water with the board. It retains much less of
+      // the travel velocity than the rider, so the fan naturally trails.
+      const advection = ride.speed * (0.08 + 0.13 * pace);
+      velocity[k] = side * dz * force + dx * advection;
+      velocity[k + 2] = -side * dx * force + dz * advection;
+      // Launch relative to the *moving* local water surface. Subtracting
+      // that motion from the resulting normal velocity gives the intended
+      // positive lift, even when crossing a fast-moving crest or trough.
+      const rise =
+        wave.heightRate + wave.dx * velocity[k] + wave.dz * velocity[k + 2];
+      velocity[k + 1] =
+        rise +
+        0.54 +
+        pace * (1 - railLoad) * 0.48 +
+        random() *
+          (0.67 + railLoad * pressure * 0.9 + (hit ? 2.2 * landing : 0));
       life[j] = lifetime[j] = 0.26 + random() * 0.38;
-      // Smaller, different-sized droplets replace the old paper-white discs.
-      style[j * 2] = 0.045 + random() * (0.075 + (hit ? 0.045 * landing : 0));
+      // Keep the same small point count and opacity. Broadening the fan
+      // and streaking it along actual motion reads better than a white flash.
+      style[j * 2] =
+        0.047 +
+        random() *
+          (0.06 +
+            pace * 0.025 +
+            railLoad * pressure * 0.025 +
+            (hit ? 0.045 * landing : 0));
       style[j * 2 + 1] = 0.88;
     }
     flush();

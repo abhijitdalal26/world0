@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as T from "three";
 import { createSpray, sprayLimit } from "../src/surf/spray";
-import { newRide } from "../src/surf/ride";
+import { newRide, surface } from "../src/surf/ride";
 
 function setup() {
   const scene = new T.Scene(),
@@ -56,4 +56,54 @@ test("landing burst is bounded, no droplets are emitted on a jump or recovery", 
   assert.ok(active() >= 33);
   spray.clear();
   assert.equal(active(), 0);
+});
+
+test("a loaded rail widens the outward trailing fan with positive lift relative to the moving swell", () => {
+  for (const lean of [-1, 1]) {
+    const mostlyOutside = () => 0.6;
+    const measure = (speed: number, turn: number) => {
+      const scene = new T.Scene(),
+        r = { ...newRide(-14, 5, Math.PI / 4), speed, lean: turn };
+      r.elapsed = 1.7;
+      const spray = createSpray(scene, mostlyOutside);
+      spray.update(r, 1 / 8);
+      const g = (scene.getObjectByName("Rail spray droplets") as T.Points)
+        .geometry;
+      const { droplet, position, motion } = g.attributes;
+      const dx = Math.sin(r.heading),
+        dz = Math.cos(r.heading);
+      const values = [];
+      for (let i = 0; i < sprayLimit; i++) {
+        if (!droplet.getY(i)) continue;
+        const x = position.getX(i),
+          z = position.getZ(i),
+          vx = motion.getX(i),
+          vz = motion.getZ(i);
+        const wave = surface(x, z, r.elapsed);
+        const normalLift =
+          motion.getY(i) - wave.heightRate - wave.dx * vx - wave.dz * vz;
+        values.push({
+          outward: -lean * (dz * vx - dx * vz),
+          forward: dx * vx + dz * vz,
+          normalLift,
+          front: dx * (x - r.x) + dz * (z - r.z),
+        });
+      }
+      return values;
+    };
+    const straight = measure(15, 0);
+    const carve = measure(15, lean);
+    const average = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    assert.ok(carve.length > straight.length);
+    assert.ok(Math.min(...carve.map((v) => v.outward)) > 3);
+    assert.ok(
+      average(carve.map((v) => v.front)) >
+        average(straight.map((v) => v.front)) + 0.2,
+    );
+    assert.ok(
+      carve.every(
+        (v) => v.forward > 0 && v.forward < 15 * 0.25 && v.normalLift > 0.3,
+      ),
+    );
+  }
 });
