@@ -45,7 +45,9 @@ export type Ride = ReturnType<typeof newRide>;
 export const newRide = (x: number, z: number, heading: number) => ({
   x,
   z,
+  // heading is the travel direction; an odd half-turn lands riding switch.
   heading,
+  switchStance: false,
   speed: 5,
   lean: 0,
   air: 0,
@@ -62,7 +64,23 @@ export const newRide = (x: number, z: number, heading: number) => ({
   turn: 0,
   direction: 0,
   lastArc: 0,
+  neutralTime: 0,
 });
+
+export const boardYaw = (r: Ride) =>
+  r.heading + (r.switchStance ? Math.PI : 0) + r.spin;
+
+// Discrete, one-tick scoring signals for optional courses. HUD messages can
+// be overwritten by unrelated events (a gate, for instance) on the same tick.
+export type RideEvent =
+  | { kind: "landing"; halfTurns: number; grab: boolean; points: number }
+  | { kind: "cutback"; points: number }
+  | { kind: "wipeout" };
+
+function clearArc(r: Ride) {
+  r.turn = r.direction = r.lastArc = r.neutralTime = 0;
+}
+
 export function step(
   r: Ride,
   dt: number,
@@ -70,7 +88,9 @@ export function step(
   steer: number,
   hold: boolean,
   pop: boolean,
-) {
+): RideEvent | undefined {
+  if (!Number.isFinite(dt) || dt <= 0) return;
+  let event: RideEvent | undefined;
   const previousTime = r.elapsed;
   r.elapsed += dt;
   r.compression *= Math.exp(-8 * dt);
@@ -91,9 +111,11 @@ export function step(
     r.x += vx * r.speed * dt;
     r.z += vz * r.speed * dt;
     const newSurface = surface(r.x, r.z, r.elapsed).height;
+    const vertical = r.vertical;
     r.vertical -= 10 * dt;
     const closingSpeed = (newSurface - oldSurface) / dt - r.vertical;
-    r.air += r.vertical * dt + oldSurface - newSurface;
+    // Constant acceleration is known exactly between samples.
+    r.air += (vertical + r.vertical) * 0.5 * dt + oldSurface - newSurface;
     if (r.air <= 0) {
       r.air = 0;
       r.compression = Math.min(1, Math.max(0.18, closingSpeed / 7));
@@ -103,6 +125,7 @@ export function step(
         r.recovery = 0.85;
         r.speed = 3;
         r.message = "Splash! Paddle back in";
+        event = { kind: "wipeout" };
       } else {
         const points = 30 + Math.abs(halfTurns) * 90 + (r.grab ? 60 : 0);
         r.score += points;
@@ -111,13 +134,15 @@ export function step(
           (r.grab ? " + grab" : "") +
           "  +" +
           points;
-        r.heading += halfTurns * Math.PI;
+        // Rotating the board in air doesn't reverse horizontal momentum.
+        if (Math.abs(halfTurns) % 2 === 1) r.switchStance = !r.switchStance;
+        event = { kind: "landing", halfTurns, grab: r.grab, points };
       }
       r.notice = 2.5;
       r.spin = 0;
       r.grab = false;
     }
-    return;
+    return event;
   } else {
     const drive = -(wave.dx * vx + wave.dz * vz) * 14;
     r.speed = Math.max(
@@ -130,21 +155,28 @@ export function step(
     const turn = r.lean * (0.84 + r.speed * 0.042) * dt;
     r.heading += turn;
     if (Math.abs(steer) > 0.5) {
-      if (steer !== r.direction) {
+      r.neutralTime = 0;
+      const direction = Math.sign(steer);
+      if (direction !== r.direction) {
         r.lastArc = r.turn;
         r.turn = 0;
-        r.direction = steer;
+        r.direction = direction;
       }
-      r.turn += Math.abs(turn);
+      // Bank only the turn actually made on this rail, not the time spent
+      // crossing over from the old rail while the rider's lean catches up.
+      r.turn += Math.max(0, direction * turn);
       if (r.lastArc > 0.65 && r.turn > 0.72 && r.speed > 5) {
         r.score += 50;
         r.message = "Cutback  +50";
         r.notice = 2;
         r.lastArc = 0;
+        event = { kind: "cutback", points: 50 };
       }
     } else {
-      r.turn = Math.max(0, r.turn - dt * 0.7);
-      r.lastArc = 0;
+      // Allow a brief neutral gap between thumb taps. A long straight ride
+      // ends the carve: two unrelated turns must not count as a cutback.
+      r.neutralTime += dt;
+      if (r.neutralTime >= 0.24) clearArc(r);
     }
     if (hold) r.charge = Math.min(1, r.charge + dt * 2.3);
     if (pop && r.charge > 0.06) {
@@ -152,6 +184,7 @@ export function step(
       r.vertical =
         2.1 + 1.7 * r.charge + lift * 0.8 + wave.crest * 1.85 + r.speed * 0.04;
       r.air = 0.01;
+      clearArc(r);
       r.spin = 0;
       r.grab = false;
     }
@@ -159,4 +192,5 @@ export function step(
   }
   r.x += Math.sin(r.heading) * r.speed * dt;
   r.z += Math.cos(r.heading) * r.speed * dt;
+  return event;
 }
