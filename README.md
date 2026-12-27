@@ -16,9 +16,9 @@ World0 (pronounced *World Zero*) turns more than 400 companies into a 3D archipe
 
 ## Surf the company islands
 
-Select the surfboard icon to ride directly on the 3D map. Hold W to move, A or D to steer, and hold and release Space to jump. On a touch screen, use the ride controls. The original minimap shows the rider's position.
+Select the surfboard icon to ride directly on the 3D map. Hold W to move, A or D to steer, and hold and release Space to jump. On a touch screen, use the ride controls. The chase camera follows the board through turns and rises on land. The minimap rotates around your heading, with the local coastlines ahead of you at the top.
 
-Cross a beach to dismount and carry the board. Walk with W, steer with A/D, and use S to step backward. Return to the water to surf again. Select the board icon again or press Escape to resume map exploration.
+Cross a beach to dismount and carry the board. Walk with W, steer with A/D, and use S to step backward. Walk into the water to surf again. Backing into the water turns the board out to sea. Select the board icon again or press Escape to resume map exploration.
 
 ## How the map works
 

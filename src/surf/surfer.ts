@@ -440,89 +440,167 @@ export function surfer() {
       root.add(board);
     }
   }
+  let atlas = false;
+  const ties: T.Mesh[] = [];
+  const { lerp, smoothstep } = T.MathUtils;
   return {
     root,
     setLoadout,
     mapOutfit() {
-      setLoadout("kelp", "manta");
-      // A high-visibility surf vest and peaked cap read at atlas scale.
-      torso.scale.set(1.18, 1, 1.12);
-      head.scale.setScalar(1.6);
-      root.traverse((part) => {
-        if (part instanceof T.Mesh) part.castShadow = true;
-      });
-      const vest = material(0xf09048);
+      atlas = true;
+      setLoadout("kelp", "compass");
+      neoprene.color.setHex(0x102440);
+      panel.color.setHex(0x174463);
+      skin.color.setHex(0xc47b52);
+      jersey.color.setHex(0xff502b);
+      trim.color.setHex(0xffce46);
+      hair.color.setHex(0x301f2a);
+      torso.scale.set(1.1, 1.09, 1.13);
+      head.position.y = 0.435;
+      head.scale.setScalar(1.23);
+      const pearl = material(0xfff4dc),
+        amber = material(0xffa42b);
+      // A high-cut rash guard, contrasting sleeve hems and a World Zero
+      // roundel on the back. The shoulder caps close the articulated seams.
       torso.add(
         loft(
           [
-            [0.09, 0.16, 0.119],
-            [0.16, 0.177, 0.124],
-            [0.33, 0.211, 0.141],
-            [0.4, 0.199, 0.13],
-            [0.425, 0.151, 0.106],
-          ],
-          vest,
-        ),
-      );
-      torso.add(
-        loft(
-          [
-            [0.14, 0.178, 0.129],
-            [0.171, 0.181, 0.129],
+            [0.055, 0.17, 0.123],
+            [0.101, 0.163, 0.117],
           ],
           panel,
         ),
       );
-      oval(head, panel, 0, 0.264, 0.005, 0.137, 0.072, 0.126);
-      const peak = oval(head, trim, 0, 0.25, 0.104, 0.116, 0.013, 0.105);
-      peak.rotation.x = 0.13;
-    },
-    walk(phase: number, moving: boolean) {
-      board.visible = true;
-      leash.visible = false;
-      board.scale.setScalar(0.85);
-      board.rotation.set(0.03, 0.17, 0.89);
-      board.position.set(-0.34, 0.62, 0);
-      const swing = moving ? 1 : 0;
-      torso.position.set(0.02, 0.84 + 0.025 * Math.cos(phase * 2) * swing, 0);
-      torso.rotation.set(0.075, 0.09 * Math.sin(phase) * swing, 0);
-      torso.updateMatrix();
-      head.rotation.set(-0.07, 0, 0);
-      for (const l of legs) {
-        const beat = Math.sin(phase) * l.side * swing;
-        hip.set(l.side * 0.11, -0.045, 0).applyMatrix4(torso.matrix);
-        l.foot.position.set(
-          l.side * 0.1,
-          0.014 + Math.max(0, Math.cos(phase) * l.side) * swing * 0.115,
-          beat * 0.245,
-        );
-        l.foot.rotation.y = l.side * 0.075;
-        ankle.copy(l.foot.position);
-        ankle.y += 0.09;
-        forwardKnee.set(0, 0.2, 1);
-        solve(hip, ankle, forwardKnee, 0.405, 0.409, knee);
-        segment(l.thigh, hip, knee);
-        segment(l.calf, knee, ankle);
-        l.knee.position.copy(knee);
-      }
+      torso.add(
+        loft(
+          [
+            [0.103, 0.163, 0.116],
+            [0.133, 0.162, 0.115],
+          ],
+          pearl,
+        ),
+      );
+      const emblem = new T.Mesh(
+        new T.TorusGeometry(0.062, 0.016, 6, 24),
+        pearl,
+      );
+      emblem.position.set(0, 0.242, -0.126);
+      emblem.rotation.x = -0.12;
+      torso.add(emblem);
       for (const a of arms) {
-        shoulder.set(a.side * 0.178, 0.369, 0.005).applyMatrix4(torso.matrix);
-        wrist.set(
-          a.side * 0.235,
-          0.73,
-          a.side < 0 ? 0.12 : -Math.sin(phase) * 0.19 * swing,
+        oval(torso, jersey, a.side * 0.174, 0.37, 0.003, 0.084, 0.083, 0.088);
+        a.upper.add(
+          loft(
+            [
+              [0.105, 0.081, 0.082],
+              [0.22, 0.083, 0.084],
+            ],
+            pearl,
+          ),
         );
-        elbowAim.set(a.side, 0.1, -1);
-        solve(shoulder, wrist, elbowAim, 0.287, 0.287, elbow);
-        segment(a.upper, shoulder, elbow);
-        segment(a.fore, elbow, wrist);
-        a.elbow.position.copy(elbow);
-        a.hand.position.copy(wrist);
-        a.hand.quaternion.setFromUnitVectors(
-          up,
-          delta.subVectors(elbow, wrist).normalize(),
+        a.upper.add(
+          loft(
+            [
+              [0.02, 0.074, 0.075],
+              [0.112, 0.081, 0.082],
+            ],
+            panel,
+          ),
+        );
+        a.fore.add(
+          loft(
+            [
+              [0.04, 0.042, 0.044],
+              [0.16, 0.046, 0.047],
+            ],
+            panel,
+          ),
+        );
+        a.fore.add(
+          loft(
+            [
+              [0.16, 0.046, 0.047],
+              [0.215, 0.047, 0.048],
+            ],
+            trim,
+          ),
+        );
+        a.upper.scale.x = a.upper.scale.z = 1.09;
+        a.hand.scale.setScalar(1.16);
+      }
+      for (const l of legs) {
+        l.thigh.add(
+          loft(
+            [
+              [0.19, 0.091, 0.092],
+              [0.32, 0.101, 0.102],
+            ],
+            panel,
+          ),
+        );
+        l.thigh.add(
+          loft(
+            [
+              [0.32, 0.101, 0.102],
+              [0.37, 0.103, 0.104],
+            ],
+            amber,
+          ),
         );
       }
+      // Wind-swept curls, wrapped headband and two loose ends.
+      styles.kelp.scale.set(1.07, 1.04, 1.09);
+      oval(head, hair, 0, 0.206, -0.055, 0.114, 0.102, 0.096);
+      for (let j = -2; j <= 2; j++) {
+        const lock = oval(
+          head,
+          hair,
+          j * 0.043,
+          0.308 - 0.01 * j * j,
+          -0.018,
+          0.051,
+          0.059,
+          0.118,
+        );
+        lock.rotation.x = 0.33;
+        lock.rotation.y = j * 0.14;
+      }
+      head.add(
+        loft(
+          [
+            [0.191, 0.14, 0.151, -0.019],
+            [0.233, 0.146, 0.155, -0.019],
+          ],
+          trim,
+        ),
+      );
+      head.add(
+        loft(
+          [
+            [0.192, 0.141, 0.152, -0.019],
+            [0.204, 0.144, 0.155, -0.019],
+          ],
+          amber,
+        ),
+      );
+      oval(head, amber, 0, 0.207, -0.171, 0.034, 0.032, 0.034);
+      for (const side of [-1, 1]) {
+        const tie = loft(
+          [
+            [-0.23, 0.012, 0.008],
+            [-0.165, 0.025, 0.01],
+            [0, 0.017, 0.012],
+          ],
+          side > 0 ? trim : amber,
+          8,
+        );
+        tie.position.set(0.012 * side, 0.204, -0.173);
+        head.add(tie);
+        ties.push(tie);
+      }
+      root.traverse((part) => {
+        if (part instanceof T.Mesh) part.castShadow = true;
+      });
     },
     pose(
       r: Ride & { switchStance?: boolean },
@@ -531,16 +609,31 @@ export function surfer() {
       cover: number,
       wallSide: number,
       waterLoad = 0,
+      beach = 0,
+      phase = 0,
+      stride = 0,
     ) {
-      if (!leash.visible) {
-        leash.visible = true;
-        board.position.set(0, 0, 0);
-        board.rotation.set(0, 0, 0);
-        board.scale.setScalar(1);
-        for (const l of legs) {
-          const z = l.side * 0.49;
-          l.foot.position.set(l.side * 0.044, deckHeight(z) + 0.015, z);
-          l.foot.rotation.y = l.side === 1 ? 1.08 : 1.42;
+      // Unweight the leading foot, step clear, then draw the near rail
+      // under the arm. Run the same motion in reverse on re-entry.
+      const stand = smoothstep(beach, 0.14, 0.94);
+      const pickup = smoothstep(beach, 0.42, 0.99);
+      const swing = Math.sin(phase) * stride;
+      const dip = Math.sin(stand * Math.PI);
+      if (atlas) {
+        leash.visible = beach < 0.25;
+        board.rotation.set(-0.055 * pickup, 0.07 * pickup, 1.31 * pickup);
+        board.position.set(
+          -0.4 * smoothstep(beach, 0.22, 0.86),
+          (0.69 + 0.022 * swing) * pickup,
+          -0.06 * dip,
+        );
+        for (const [j, tie] of ties.entries()) {
+          tie.rotation.set(
+            0.42 + (1 - stand) * 0.76 + 0.14 * Math.sin(11 * r.elapsed + j),
+            0,
+            (j ? 1 : -1) * 0.31 + 0.18 * Math.sin(7 * r.elapsed + j),
+            "ZXY",
+          );
         }
       }
       // Steering is in travel space; the skeleton lives in board space. When
@@ -613,7 +706,7 @@ export function surfer() {
       const counter = T.MathUtils.clamp(lean - smoothLean, -0.8, 0.8);
       // Feet remain pinned to the deck. Vary the pelvis and shoulder position
       // relative to them for real weight transfer instead of scaling the rig.
-      const weight = smoothLean * 0.137 + counter * 0.095;
+      const weight = smoothLean * (atlas ? 0.168 : 0.137) + counter * 0.095;
       torso.position.set(
         -0.042 + weight + cover * wall * 0.085 + 0.075 * smoothGrab,
         0.85 - 0.4 * tuck + rhythm - 0.035 * smoothGrab,
@@ -632,6 +725,34 @@ export function surfer() {
           twist * 0.23,
         -lean * 0.19 - cover * wall * 0.16,
       );
+      if (atlas) {
+        // Open the chest into the turn. Stay low on pickup and let the
+        // shoulders settle as the board comes to rest against the hip.
+        torso.position.lerp(
+          delta.set(
+            0.025 + 0.027 * swing,
+            0.898 + 0.028 * Math.cos(phase * 2) * stride,
+            0,
+          ),
+          stand,
+        );
+        torso.position.y -= 0.105 * dip;
+        torso.rotation.x =
+          lerp(
+            torso.rotation.x + 0.03 + 0.36 * Math.min(lean, 0),
+            0.085,
+            stand,
+          ) +
+          0.23 * dip;
+        torso.rotation.y = lerp(
+          torso.rotation.y - 0.24 - 0.14 * lean,
+          0.12 * swing,
+          stand,
+        );
+        torso.rotation.z =
+          lerp(torso.rotation.z - 0.12 * lean, 0.035 * swing, stand) +
+          0.12 * dip;
+      }
       torso.updateMatrix();
       head.rotation.set(
         -0.11 - tuck * 0.15 - launch * 0.12 + smoothGrab * 0.19 + brace * 0.08,
@@ -643,11 +764,38 @@ export function surfer() {
           twist * 0.37,
         0.04 + lean * 0.18,
       );
+      if (atlas) {
+        head.rotation.x = lerp(head.rotation.x, -0.065, stand) + 0.22 * dip;
+        head.rotation.y = lerp(head.rotation.y + 0.14 + 0.32 * lean, 0, stand);
+        head.rotation.z *= 1 - stand;
+      }
       for (const l of legs) {
-        hip.set(-l.side * 0.12, -0.046, 0).applyMatrix4(torso.matrix);
+        if (atlas) {
+          const front = l.side === 1;
+          const plant = front
+            ? smoothstep(beach, 0.02, 0.51)
+            : smoothstep(beach, 0.39, 0.91);
+          const lift = Math.sin(Math.PI * plant);
+          const z = l.side * 0.49;
+          l.foot.position.set(
+            lerp(l.side * 0.044, l.side * 0.107, plant) + 0.19 * lift,
+            lerp(
+              deckHeight(z) + 0.015,
+              0.006 + Math.max(0, Math.cos(phase) * l.side) * stride * 0.145,
+              plant,
+            ) +
+              0.163 * lift,
+            lerp(z, l.side * swing * 0.33, plant) + 0.07 * lift,
+          );
+          l.foot.rotation.y = lerp(front ? 1.08 : 1.42, l.side * 0.075, plant);
+        }
+        hip
+          .set(l.side * lerp(-0.12, 0.105, stand), -0.046, 0)
+          .applyMatrix4(torso.matrix);
         ankle.copy(l.foot.position);
         ankle.y += 0.095;
         forwardKnee.set(0.86, 0.19 + 0.15 * tuck, l.side * (0.5 - 0.13 * tuck));
+        if (atlas) forwardKnee.lerp(delta.set(0.08 * l.side, 0.2, 1), stand);
         solve(hip, ankle, forwardKnee, 0.405, 0.409, knee);
         segment(l.thigh, hip, knee);
         segment(l.calf, knee, ankle);
@@ -700,9 +848,22 @@ export function surfer() {
           grabTarget.copy(grip).add(delta.set(-0.026, 0.102, 0.018));
           wrist.lerp(grabTarget, smoothGrab);
         }
+        if (atlas) {
+          if (!airborne) {
+            wrist.x += 0.19 * a.side + 0.11 * lean;
+            wrist.y += 0.13 - 0.26 * lean * a.side;
+          }
+          const carrying = a.side === -1;
+          const goal = carrying
+            ? delta.set(-0.365, 0.715 + 0.022 * swing, 0.045)
+            : delta.set(0.292, 0.765, -0.27 * swing);
+          wrist.lerp(goal, carrying ? smoothstep(beach, 0.1, 0.74) : stand);
+          if (carrying) wrist.y -= dip * 0.315;
+        }
         delta.subVectors(wrist, shoulder).clampLength(0.15, 0.565);
         wrist.copy(shoulder).add(delta);
         elbowAim.set(-0.65, 0.18, -a.side * 0.62);
+        if (atlas) elbowAim.lerp(delta.set(a.side, 0.1, -1), stand);
         solve(shoulder, wrist, elbowAim, 0.287, 0.287, elbow);
         segment(a.upper, shoulder, elbow);
         segment(a.fore, elbow, wrist);

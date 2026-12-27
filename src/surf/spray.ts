@@ -4,7 +4,12 @@ import { surface, type Ride } from "./ride";
 // A fixed pool of water droplets. No per-drop objects, textures, or draw calls.
 // Spray remains a visual consequence of the simulation, never a force on it.
 export const sprayLimit = 160;
-export function createSpray(scene: T.Scene, random = Math.random) {
+export function createSpray(
+  scene: T.Object3D,
+  random = Math.random,
+  depth: (x: number, z: number) => number = () => 1,
+  scale = 1,
+) {
   const positions = new Float32Array(sprayLimit * 3);
   const velocity = new Float32Array(sprayLimit * 3);
   const style = new Float32Array(sprayLimit * 2); // physical size, faded opacity
@@ -60,7 +65,7 @@ export function createSpray(scene: T.Scene, random = Math.random) {
   points.name = "Rail spray droplets";
   points.frustumCulled = false;
   points.onBeforeRender = (renderer) => {
-    pixelScale.value = renderer.getDrawingBufferSize(screen).y * 0.5;
+    pixelScale.value = renderer.getDrawingBufferSize(screen).y * 0.5 * scale;
   };
   scene.add(points);
   let cursor = 0,
@@ -88,7 +93,9 @@ export function createSpray(scene: T.Scene, random = Math.random) {
       for (let a = 0; a < 3; a++) positions[k + a] += velocity[k + a] * dt;
       if (
         positions[k + 1] <=
-        surface(positions[k], positions[k + 2], ride.elapsed).height - 0.035
+        surface(positions[k], positions[k + 2], ride.elapsed).height *
+          depth(positions[k], positions[k + 2]) -
+          0.035
       )
         life[j] = 0;
       style[j * 2 + 1] = Math.min(1, life[j] / (lifetime[j] * 0.65)) * 0.88;
@@ -128,7 +135,8 @@ export function createSpray(scene: T.Scene, random = Math.random) {
       positions[k] = ride.x + dx * along + dz * rail;
       positions[k + 2] = ride.z + dz * along - dx * rail;
       const wave = surface(positions[k], positions[k + 2], ride.elapsed);
-      positions[k + 1] = wave.height + 0.08;
+      const wetness = depth(positions[k], positions[k + 2]);
+      positions[k + 1] = wave.height * wetness + 0.08;
       const force =
         (0.7 +
           pace * 1.3 +
@@ -146,7 +154,7 @@ export function createSpray(scene: T.Scene, random = Math.random) {
       const rise =
         wave.heightRate + wave.dx * velocity[k] + wave.dz * velocity[k + 2];
       velocity[k + 1] =
-        rise +
+        rise * wetness +
         0.54 +
         pace * (1 - railLoad) * 0.48 +
         random() *

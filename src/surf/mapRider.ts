@@ -2,6 +2,7 @@ import * as T from "three";
 import { siteUnit, type Island } from "../layout";
 import { mapBounds } from "../navigation";
 import { boardYaw, newRide, step, surface } from "./ride";
+import { ridingWater, swellHeight, riderScale as unit } from "./mapWater";
 import { surfer } from "./surfer";
 
 // Intersect the radial shoreline used by terrain(). Its sand and grass
@@ -40,7 +41,70 @@ export function shoreHeight(f: number) {
   }
   return 0;
 }
-import { ridingWater, riderScale as unit } from "./mapWater";
+// Pick a navigable channel along the chosen island. Prefer a long clear
+// run framed by other shores, with room for the camera behind the tail.
+export function launchChannel(island: Island, islands: Island[]) {
+  const nearby = islands.filter(
+    (i) =>
+      Math.hypot(i.x - island.x, i.z - island.z) < island.outer + i.outer + 30,
+  );
+  let hasChannel = false;
+  let best = -Infinity,
+    start = newRide(0, 0, 0);
+  // In tight clusters a tangent may be boxed in. Search oblique exits
+  // only when neither direction offers at least ten units of clear water.
+  for (const angle of [1.54, 1.19, 1.82, 0.85, 2.1]) {
+    for (const [px, pz] of island.points) {
+      const d = Math.hypot(px, pz),
+        offset = 1 + 1.85 / d;
+      const x = island.x + px * offset,
+        z = island.z + pz * offset;
+      for (const side of [-1, 1]) {
+        const heading = Math.atan2(px, pz) + side * angle;
+        const dx = Math.sin(heading),
+          dz = Math.cos(heading);
+        let run = 0,
+          left = 0,
+          right = 0;
+        for (let j = -2; j <= 21; j += 0.75) {
+          const u = x + j * dx,
+            v = z + j * dz;
+          let clear = true;
+          for (const i of nearby) {
+            const a = i.x - u,
+              b = i.z - v;
+            if (Math.abs(a) > i.outer + 5 || Math.abs(b) > i.outer + 5)
+              continue;
+            const gap = Math.hypot(a, b) - i.r;
+            if (
+              gap < i.outer - i.r + 1 &&
+              shoreFraction(i, u, v) < 1 + 0.55 / i.r
+            ) {
+              clear = false;
+              break;
+            }
+            if (j > 1 && gap < 4.5) {
+              if (a * dz - b * dx > 0) left++;
+              else right++;
+            }
+          }
+          if (!clear) break;
+          run++;
+        }
+        const clearRun = (run - 1) * 0.75 - 2 >= 10;
+        const score =
+          run + 0.35 * (left + right) + Math.min(left, right) * 0.75;
+        if (clearRun !== hasChannel ? clearRun : score > best) {
+          hasChannel = clearRun;
+          best = score;
+          start = newRide(x / unit, z / unit, heading);
+        }
+      }
+    }
+    if (hasChannel) break;
+  }
+  return start;
+}
 export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
   const model = surfer();
@@ -48,7 +112,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   model.root.scale.setScalar(unit);
   const limits = mapBounds(islands);
   let ride = newRide(0, 0, 0),
+    remountTurn = 0,
     land: Island | undefined,
+    beach = 0,
+    gait = 0,
     phase = 0,
     carry = 0,
     pressure = 0,
@@ -69,21 +136,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       islands.reduce((a, b) =>
         Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b,
       );
-    for (let k = 0; k < island.points.length; k++) {
-      const [px, pz] =
-        island.points[
-          (k + Math.floor(island.points.length / 4)) % island.points.length
-        ];
-      const d = Math.hypot(px, pz),
-        sx = island.x + px * (1 + 0.95 / d),
-        sz = island.z + pz * (1 + 0.95 / d);
-      if (!locate(sx, sz)) {
-        ride = newRide(sx / unit, sz / unit, Math.atan2(px, pz) + Math.PI / 2);
-        break;
-      }
-    }
+    ride = launchChannel(island, islands);
     land = undefined;
-    phase = 0;
+    water.reset();
+    phase = beach = gait = remountTurn = 0;
     pressure = previousRise = 0;
     carry = 0;
     keys.clear();
@@ -117,16 +173,25 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       Number(keys.has("KeyA") || keys.has("ArrowLeft")) -
       Number(keys.has("KeyD") || keys.has("ArrowRight"));
     const tick = 1 / 60;
+    let impact = 0;
     while (carry >= tick) {
       carry -= tick;
       const x = ride.x * unit,
         z = ride.z * unit;
+      beach = T.MathUtils.clamp(
+        beach + (land ? tick / 0.74 : -tick / 0.5),
+        0,
+        1,
+      );
       if (land) {
         ride.elapsed += tick;
+        ride.lean *= Math.exp(-tick * 8);
         ride.heading += steer * tick * 2.65;
         const stride = Number(drive) - Number(reverse);
-        const dx = Math.sin(ride.heading) * stride * tick * 1.55,
-          dz = Math.cos(ride.heading) * stride * tick * 1.55;
+        const walk = T.MathUtils.smoothstep(beach, 0.47, 1);
+        const distance = stride * tick * (0.27 + 0.82 * walk);
+        const dx = Math.sin(ride.heading) * distance,
+          dz = Math.cos(ride.heading) * distance;
         if (
           stride &&
           !blocked(
@@ -140,9 +205,26 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         ) {
           ride.x += dx / unit;
           ride.z += dz / unit;
-          phase += tick * 8 * stride;
-        }
-      } else step(ride, tick, drive, steer, keys.has("Space"), pop);
+          phase += tick * 13 * stride * walk;
+          gait += (walk - gait) * 0.23;
+        } else gait *= 0.76;
+      } else {
+        // More bite as the rail sets. Keep the first few degrees gentle
+        // for small course corrections through the island channels.
+        const grip = 1 + 0.26 * Math.abs(ride.lean) + 0.12 * ride.compression;
+        const event = step(
+          ride,
+          tick,
+          drive,
+          steer,
+          keys.has("Space"),
+          pop,
+          water.sample,
+          grip,
+        );
+        if (event?.kind === "landing" || event?.kind === "wipeout")
+          impact = ride.compression;
+      }
       pop = false;
       ride.x = T.MathUtils.clamp(
         ride.x,
@@ -156,7 +238,19 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       );
       const next = locate(ride.x * unit, ride.z * unit);
       if (next !== land && (!next || ride.air < 0.08)) {
+        // Stepping backward into the sea must carry you away from shore.
+        remountTurn = !next && reverse && !drive ? Math.PI : 0;
+        ride.heading += remountTurn;
         land = next;
+        ride.recovery = ride.vertical = 0;
+        ride.turn = ride.lastArc = ride.direction = 0;
+        ride.grab = false;
+        ride.jumpInputConsumed = keys.has("Space");
+        pressure = previousRise = 0;
+        if (land) {
+          phase = Math.PI / 2;
+          gait = 0;
+        }
         ride.air = ride.spin = ride.charge = ride.compression = 0;
         ride.switchStance = false;
         ride.speed = 3.4;
@@ -166,51 +260,63 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     const x = ride.x * unit,
       z = ride.z * unit,
       w = surface(ride.x, ride.z, ride.elapsed);
-    const depth = water.update(
-      x,
-      z,
-      ride.elapsed,
-      ride.heading,
-      land ? 0 : 1 / (1 + ride.air * 3),
-    );
+    const depth = water.update(ride, !!land, dt, impact);
+    // Sample both ends of the hull. The depth falloff matters as much
+    // as wave slope where the nose is already in the shallows.
+    const pace = T.MathUtils.smoothstep(ride.speed, 2.2, 13);
+    const contact = land ? 0 : 1 - T.MathUtils.smoothstep(ride.air, 0, 0.4);
+    const yaw = boardYaw(ride) + ride.lean * (0.09 + 0.11 * pace) * contact;
+    const dx = Math.sin(yaw),
+      dz = Math.cos(yaw);
+    const at = water.heightAt;
+    const ahead = at(x + dx * 0.34, z + dz * 0.34),
+      behind = at(x - dx * 0.34, z - dz * 0.34);
+    const left = at(x + dz * 0.14, z - dx * 0.14),
+      right = at(x - dz * 0.14, z + dx * 0.14);
+    const waterline = depth * swellHeight * w.height;
+    const bank =
+      ride.lean * (ride.switchStance ? -1 : 1) * (0.24 + 0.16 * pace);
     const height = land
       ? siteUnit(land) * shoreHeight(shoreFraction(land, x, z))
-      : -0.018 + 0.145 * depth * w.height + ride.air * unit;
+      : Math.max(waterline, (ahead + behind) / 2 - 0.018) -
+        0.013 +
+        0.026 * Math.abs(bank) +
+        ride.air * unit;
     model.root.position.set(x, height, z);
-    model.root.rotation.order = "YXZ";
     model.root.rotation.set(
-      land
-        ? 0
-        : -0.453 *
-            depth *
-            (w.dx * Math.sin(ride.heading) + w.dz * Math.cos(ride.heading)),
-      land ? ride.heading : boardYaw(ride),
-      land
-        ? 0
-        : -ride.lean * 0.34 +
-            depth *
-              0.453 *
-              (w.dx * Math.cos(ride.heading) - w.dz * Math.sin(ride.heading)),
+      -Math.atan2(ahead - behind, 0.68) * contact -
+        0.04 * pace * contact -
+        (ride.air ? 0.12 * Math.tanh(ride.vertical) : 0),
+      yaw - remountTurn * T.MathUtils.smoothstep(beach, 0, 1),
+      (Math.atan2(left - right, 0.28) - bank) * contact,
+      "YXZ",
     );
-    if (land) model.walk(phase, drive || reverse);
-    else {
-      // The feet follow the deck. Flex the legs as the rising water loads
-      // it, then straighten progressively when the board clears the crest.
-      const rise =
-        depth *
-        0.145 *
-        (w.heightRate +
-          ride.speed *
-            (w.dx * Math.sin(ride.heading) + w.dz * Math.cos(ride.heading)));
-      const acceleration = (rise - previousRise) / Math.max(1 / 120, dt);
-      previousRise = rise;
-      const target = ride.air
-        ? 0
-        : T.MathUtils.clamp(acceleration * 0.25, -0.1, 0.27);
-      pressure = T.MathUtils.lerp(pressure, target, 1 - Math.exp(-dt * 7));
-      model.pose(ride, keys.has("Space"), dt, 0, 0, pressure);
-    }
-    return { x, z, time: ride.elapsed, heading: ride.heading, wet: !land };
+    const rise =
+      depth *
+      swellHeight *
+      (w.heightRate +
+        ride.speed *
+          (w.dx * Math.sin(ride.heading) + w.dz * Math.cos(ride.heading)));
+    const acceleration = (rise - previousRise) / Math.max(1 / 120, dt);
+    previousRise = rise;
+    const load =
+      contact *
+      T.MathUtils.clamp(
+        acceleration * 0.23 + 0.14 * Math.abs(ride.lean) + 0.09 * w.crest,
+        -0.1,
+        0.34,
+      );
+    pressure = T.MathUtils.lerp(pressure, load, 1 - Math.exp(-dt * 8));
+    model.pose(ride, keys.has("Space"), dt, 0, 0, pressure, beach, phase, gait);
+    return {
+      x,
+      z,
+      height,
+      speed: ride.speed,
+      lean: ride.lean,
+      heading: ride.heading,
+      wet: !land,
+    };
   }
   return {
     root: model.root,

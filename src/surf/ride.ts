@@ -132,6 +132,8 @@ export function step(
   steer: number,
   hold: boolean,
   pop: boolean,
+  sample = surface,
+  railGrip = 1,
 ): RideEvent | undefined {
   if (!Number.isFinite(dt) || dt <= 0) return;
   let event: RideEvent | undefined;
@@ -151,7 +153,7 @@ export function step(
   r.elapsed += dt;
   r.compression *= Math.exp(-8 * dt);
   r.notice = Math.max(0, r.notice - dt);
-  const wave = surface(r.x, r.z, r.elapsed);
+  const wave = sample(r.x, r.z, r.elapsed);
   const vx = Math.sin(r.heading),
     vz = Math.cos(r.heading);
   if (r.recovery > 0) {
@@ -164,10 +166,10 @@ export function step(
     const startClearance = r.air;
     r.grab ||= hold;
     // Keep the ballistic path in world space while the wave passes below.
-    const oldSurface = surface(r.x, r.z, previousTime).height;
+    const oldSurface = sample(r.x, r.z, previousTime).height;
     r.x += vx * r.speed * dt;
     r.z += vz * r.speed * dt;
-    const newSurface = surface(r.x, r.z, r.elapsed).height;
+    const newSurface = sample(r.x, r.z, r.elapsed).height;
     const vertical = r.vertical;
     r.vertical -= 10 * dt;
     // Constant acceleration is known exactly between samples.
@@ -244,7 +246,7 @@ export function step(
       handling.carve *
       (1 - Math.exp(-r.speed / 3.5)) *
       (1 - 0.3 * smooth((r.speed - 8) / 9));
-    const turn = r.lean * turnRate * dt;
+    const turn = r.lean * turnRate * railGrip * dt;
     r.heading += turn;
     if (Math.abs(steer) > 0.5) {
       r.neutralTime = 0;

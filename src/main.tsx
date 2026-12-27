@@ -1177,17 +1177,17 @@ function App({ world }: { world: World }) {
             onClick={() => {if(travel)endTravel(); go(sector === "World" ? "Technology" : "World")}}
             title="Change world view"
           >
-            <svg viewBox={miniBounds} preserveAspectRatio="xMidYMid meet">
-              {miniIslands}
-              <rect
+            <svg viewBox={travel ? "-26 -20 52 32" : miniBounds} preserveAspectRatio="xMidYMid meet">
+              {travel ? <g data-channel="">{miniIslands}</g> : miniIslands}
+              {!travel && <rect
                 data-viewport=""
                 stroke="white"
                 strokeWidth="3"
                 fill="white"
                 fillOpacity=".14"
                 rx="3"
-              />
-              {travel&&<path data-traveller="" d="M0 4 -2.8 -2.8 0 -1.5 2.8 -2.8Z" fill="#ffb452" stroke="#143948" strokeWidth=".9"/>}
+              />}
+              {travel && <path d="M0 -3.5 -2.3 2.6 0 1.6 2.3 2.6Z" fill="#ff9148" stroke="white" strokeWidth=".65"/>}
             </svg>
             <span>
               <Scan />

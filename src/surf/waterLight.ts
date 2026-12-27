@@ -10,7 +10,7 @@ export const waterLight = `
       q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
       return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-    vec3 waterLight(vec3 world,vec2 tilt,float phase,float footprint){
+    vec3 waterLight(vec3 world,vec2 tilt,float phase,float footprint,vec3 eye){
       vec2 p=world.xz;
       // Band-limit the fine surface detail as the perspective footprint
       // grows. Long swells remain geometric; grazing waves don't shimmer.
@@ -20,7 +20,7 @@ export const waterLight = `
                 cos(dot(p,vec2(3.1,.9))+t*2.7))*.011;
       rip*=micro;
       vec3 n=normalize(vec3(-tilt.x-rip.x,1.,-tilt.y-rip.y));
-      vec3 eye=normalize(cameraPosition-world),sun=normalize(vec3(-.4,.36,.84));
+      vec3 sun=normalize(vec3(-.4,.36,.84));
       float fres=pow(1.-max(0.,dot(n,eye)),2.);
       // Cool, deep troughs give way to transmitted teal light at the lip.
       // The reflected sky is analytic: no reflection pass or transparent sorting.
@@ -58,5 +58,8 @@ export const waterLight = `
       float flake=mix(.48,.24+.69*smoothstep(.32,.71,cells),micro);
       c+=vec3(1.,.85,.59)*glint*.45*flake*(1.-foam);
       return c;
+    }
+    vec3 waterLight(vec3 world,vec2 tilt,float phase,float footprint){
+      return waterLight(world,tilt,phase,footprint,normalize(cameraPosition-world));
     }
 `;

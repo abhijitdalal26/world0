@@ -1,3 +1,4 @@
+import { mapCamera } from "./surf/mapCamera";
 import { mapRider } from "./surf/mapRider";
 import { overviewShip } from "./overviewShip";
 import { mapBounds, limitStep, wheelGesture } from "./navigation";
@@ -56,7 +57,7 @@ function remove(obj: T.Object3D) {
   obj.removeFromParent();
   obj.traverse((o) => {
     if (o instanceof T.InstancedMesh) o.dispose();
-    if (o instanceof T.Mesh) {
+    if (o instanceof T.Mesh || o instanceof T.Points) {
       o.geometry.dispose();
       o.material.map?.dispose();
       o.material.dispose();
@@ -157,6 +158,7 @@ export function createView(
     {
       i: Island;
       group: T.Group;
+      shallows?: T.Object3D;
       town?: T.Mesh;
       buildings?: T.Mesh;
       animate?: ReturnType<typeof activity>;
@@ -223,6 +225,9 @@ export function createView(
     anchor: T.Vector3 | undefined;
   let traveller:ReturnType<typeof mapRider>|undefined,travel=false;
   let savedCamera: typeof cam|undefined, detailX=Infinity,detailZ=Infinity;
+  const chase = mapCamera();
+  const obstacles: T.Object3D[] = [];
+  scene.add(chase.sky);
   const probe=new T.Raycaster(),walkOrigin=new T.Vector3(),walkDirection=new T.Vector3();
   function blocked(i:Island,x:number,y:number,z:number,dx:number,dz:number){
     const buildings=stage.get(i.company.id)?.buildings;
@@ -234,15 +239,22 @@ export function createView(
   function stopTravel(){
     if(!travel)return;
     travel=false;traveller!.release();traveller!.root.visible=false;
-    traveller!.water.mesh.visible=false;sea.visible=true;
-    if(savedCamera) aim={...savedCamera};
+    traveller!.water.group.visible=false;sea.visible=true;
+    scene.fog = null;
+    chase.sky.visible = false;
+    if(savedCamera) cam = {...savedCamera};
+    aim = {...cam};
     dirty=true;reportTravel("");
   }
   function startTravel(id:string){
     if(!renderer||travel)return;
-    if(!traveller){traveller=mapRider(islands,reportTravel);scene.add(traveller.root,traveller.water.mesh);
+    if(!traveller){traveller=mapRider(islands,reportTravel);scene.add(traveller.root,traveller.water.group);
+      traveller.water.material.uniforms.haze.value = chase.fog.color;
       traveller.water.material.uniforms.night=light.glow;traveller.water.material.uniforms.warm=light.warm;}
-    traveller.water.mesh.visible=true;sea.visible=false;
+    traveller.water.group.visible=true;sea.visible=false;
+    scene.fog = chase.fog;
+    chase.sky.visible = true;
+    obstacles.length = 0;
     savedCamera={...cam};travel=true;detailX=Infinity;traveller.start(id,cam.x,cam.z);
     cam={...cam,x:traveller.root.position.x,z:traveller.root.position.z,angle:.67,span:w<600?4.7:7.8};
     aim={...cam};dirty=true;canvas.focus({preventScroll:true});
@@ -561,7 +573,8 @@ export function createView(
     renderer?.setPixelRatio(Math.min(devicePixelRatio, 1.75));
     renderer?.setSize(w, h, false);
     renderer?.getDrawingBufferSize(sea.material.uniforms.resolution.value);
-    aimAt(mode, true);
+    if(travel) dirty=true;
+    else aimAt(mode, true);
   }
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(root);
@@ -1078,11 +1091,16 @@ export function createView(
     );
     const candidates: CrowdCandidate[] = [];
     let path = "";
+    if (travel) obstacles.length = 0;
     for (const entry of sorted) {
       const { i, group } = entry;
       const [sx, sy] = project(i.x, 0, i.z);
+      // A turn can reveal either coast. Keep a ring of inexpensive towns
+      // out to the fog line and detailed campuses within riding distance.
+      const shore = travel ? Math.hypot(x-i.x,z-i.z) - i.outer : Infinity;
       const rad = px * i.outer;
-      const show = sx > -rad && sx < w + rad && sy > -rad && sy < h + rad * 1.5;
+      const detailed = travel ? shore < 14 : rad > 34;
+      const show = travel ? shore < chase.fog.far + 3 : sx > -rad && sx < w + rad && sy > -rad && sy < h + rad * 1.5;
       group.visible = show && !distant;
       const radius = px * i.r;
       if (
@@ -1106,9 +1124,12 @@ export function createView(
         const land = terrain(i);
         group.position.copy(land.position);
         group.scale.copy(land.scale);
+        entry.shallows = land.children[1];
         group.add(...[...land.children]);
       }
-      if (renderer && group.visible && rad <= 34 && !entry.town) {
+      // The riding shader draws its own shallows.
+      if (entry.shallows) entry.shallows.visible = !travel;
+      if (renderer && group.visible && !detailed && !entry.town) {
         entry.town = town(i);
         group.add(entry.town);
       }
@@ -1119,7 +1140,7 @@ export function createView(
             .map(([u, v]) => project(i.x + u, 0, i.z + v).join(","))
             .join("L") +
           "Z";
-      if (renderer && group.visible && rad > 34 && !entry.buildings) {
+      if (renderer && group.visible && detailed && !entry.buildings) {
         const hubs: number[][] = [];
         entry.buildings = city(i, hubs);
         entry.buildings.material = light.facades;
@@ -1169,10 +1190,11 @@ export function createView(
         group.add(entry.buildings);
       }
 
-      if (entry.town) entry.town.visible = rad <= 34;
+      if (entry.town) entry.town.visible = !detailed;
       if (entry.buildings) {
-        entry.buildings.visible = rad > 34;
+        entry.buildings.visible = detailed;
       }
+      if (travel && entry.buildings && shore < 3.5) obstacles.push(entry.buildings);
       const focus = routeIDs.includes(i.company.id);
       const active = mode.selected === i.company.id || (travel && Math.hypot(cam.x-i.x,cam.z-i.z)<i.outer+3);
       const campus = entry.buildings;
@@ -1217,6 +1239,7 @@ export function createView(
           })
           .catch(() => console.warn("Using the built-in campus model"));
       }
+      if (travel) continue;
       const [tx, top] = project(
         i.x,
         i.r * (active ? 0.85 : 0.87),
@@ -1312,6 +1335,7 @@ export function createView(
       if (!selected && (!renderer || mode.selected || siteUnit(i) * px < 24))
         continue;
       if (renderer && !group.visible) continue;
+      if (travel && Math.hypot(i.x-x,i.z-z) > i.outer+7) continue;
       const labels =
         selected && !mode.chain && launchStart === null && mode.district < 0;
       standing.show(
@@ -1500,9 +1524,12 @@ export function createView(
     if(travel&&traveller){
       const dt=Math.min(.08,Math.max(0,(now-prev)/1000));
       const player=traveller.update(dt,blocked);
-      aim.x=player.x;aim.z=player.z;
-      const marker=root.querySelector("[data-traveller]");
-      marker?.setAttribute("transform",`translate(${player.x} ${player.z}) rotate(${-player.heading*180/Math.PI})`);
+      aim.x=cam.x=player.x;
+      aim.z=cam.z=player.z;
+      chase.follow(player, w/h, dt, detailX === Infinity, reduced, obstacles);
+      // Rotate the original minimap coastlines around a fixed bow-up marker.
+      const channel = root.querySelector("[data-channel]");
+      channel?.setAttribute("transform", `rotate(${180+player.heading*180/Math.PI}) translate(${-player.x} ${-player.z})`);
 
       cameraOnly=!dirty&&Math.hypot(cam.x-detailX,cam.z-detailZ)<.52;
       if(!cameraOnly){detailX=cam.x;detailZ=cam.z;}
@@ -1576,7 +1603,8 @@ export function createView(
         !(star && launchStart !== null) &&
         !islands.some((i) => Math.hypot(x - i.x, z - i.z) < i.outer + 0.51) &&
         cam.span < 75;
-      b.position.set(x, 0.018, z);
+      const swell = travel && traveller && b.visible ? traveller.water.heightAt(x,z) : 0;
+      b.position.set(x, 0.018+swell, z);
       b.rotation.y = dir > 0 ? 0 : Math.PI;
     });
     if (!star && launchStart !== null) {
@@ -1615,7 +1643,7 @@ export function createView(
     }
     updateWorkers(t);
     room?.update(t);
-    if (shadowDirty) {
+    if (shadowDirty || travel) {
       renderer.shadowMap.enabled = cam.span < 80;
       renderer.shadowMap.needsUpdate = renderer.shadowMap.enabled;
       shadowDirty = false;
@@ -1626,7 +1654,8 @@ export function createView(
       firstRender = false;
       renderer.compile(scene, camera);
     }
-    renderer.render(scene, camera);
+    if (travel) chase.light(light.warm.value, light.glow.value);
+    renderer.render(scene, travel ? chase.camera : camera);
     if (star && mode.district === 2 && launchStart !== null)
       inSpace.render(
         renderer,
@@ -1728,6 +1757,7 @@ export function createView(
       canvas.removeEventListener("webglcontextlost", fallback);
       labels.replaceChildren();
       standing.dispose();
+      traveller?.water.dispose();
       for (const crowd of pool.values()) if (!crowd.g.parent) remove(crowd.g);
       teamObserver.disconnect();
       pool.clear();

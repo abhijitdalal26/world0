@@ -102,7 +102,11 @@ export function sea(scene: T.Scene) {
 // A geometric wake follows the path actually carved (not just the current
 // heading). It is one small transparent pass; the ocean has no history texture
 // or per-pixel loop over the surfer's last positions.
-function railWake(scene: T.Scene, time: { value: number }) {
+export function railWake(
+  scene: T.Object3D,
+  time: { value: number },
+  depth: (x: number, z: number) => number = () => 1,
+) {
   const count = 44,
     lifetime = 2.25;
   const positions = new Float32Array(count * 4 * 3);
@@ -130,7 +134,7 @@ function railWake(scene: T.Scene, time: { value: number }) {
         vec2 p0=position.xz; float h=0.,phase=0.; vec2 slope=vec2(0.);
         ${waveCode}
         stain = detail;
-        gl_Position=projectionMatrix*viewMatrix*vec4(p0.x,h+.055,p0.y,1.);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p0.x,h*position.y+.055,p0.y,1.);
       }`,
       fragmentShader: `
       varying vec3 stain;
@@ -246,6 +250,7 @@ function railWake(scene: T.Scene, time: { value: number }) {
           0,
           (tip ? sz : p.z) - (tip ? dx : p.dx) * offset,
         );
+        pos.setY(k, depth(pos.getX(k), pos.getZ(k)));
         const opacity = Math.min(1, (0.21 + momentum * 0.66) * pressure);
         detail.setXYZ(
           k,

@@ -195,3 +195,31 @@ test("spinning spots the turn and pulls arms in, then opens them on approach", (
       assert.ok(t.braced > t.span + 0.2);
     }
   }));
+
+test("the atlas rider plants the leading foot before picking up the board, then remounts", () =>
+  withCanvas(() => {
+    const model = surfer(),
+      ride = newRide(0, 0, 0);
+    model.mapOutfit();
+    const front = model.root.getObjectByName("rig:front-foot")!;
+    const rear = model.root.getObjectByName("rig:rear-foot")!;
+    const board = model.root.getObjectByName("board:compass")!;
+    function stepOff(progress: number) {
+      ride.elapsed += 1 / 60;
+      model.pose(ride, false, 1 / 60, 0, 0, 0, progress);
+    }
+    stepOff(0);
+    const deck = front.position.clone();
+    stepOff(0.24);
+    assert.ok(front.position.y > deck.y + 0.05 && board.position.y === 0);
+    stepOff(0.51);
+    assert.ok(front.position.y < 0.02 && rear.position.y > 0.1);
+    assert.ok(board.position.y < 0.1);
+    stepOff(0.72);
+    assert.ok(board.position.y > 0.2 && board.position.y < 0.6);
+    stepOff(1);
+    assert.ok(rear.position.y < 0.02 && board.position.y > 0.6);
+    assert.ok(board.rotation.z > 1);
+    stepOff(0);
+    assert.ok(front.position.equals(deck) && board.position.length() === 0);
+  }));
