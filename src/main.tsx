@@ -1,3 +1,4 @@
+import { SurfboardButton, RideControls } from "./surf/MapSurfUI";
 import { startTraffic } from "./traffic";
 import { campusPlan } from "./plots";
 import { teamFor } from "./team";
@@ -74,7 +75,7 @@ import {
   type Company,
 } from "./layout";
 import { figureFor } from "./people";
-import { readVisit, surfLink, visitLink } from "./visitLink";
+import { readVisit, visitLink } from "./visitLink";
 import { createView } from "./scene";
 
 const metric = "value" as const;
@@ -155,6 +156,16 @@ function App({ world }: { world: World }) {
     [term, setTerm] = state(""),
     [full, setFull] = state(false);
   const [immersive, setImmersive] = state(!initial.company);
+  const [travel,setTravel]=state("");
+  const launchOnLoad=useRef(new URL(location.href).searchParams.has("surf"));
+  function endTravel(){
+    view.current?.stopTravel();
+    const url=new URL(location.href);url.searchParams.delete("surf");history.replaceState(history.state,"",url);
+  }
+  function toggleTravel(){
+    if(travel){endTravel();return;}
+    visits.dismiss();setMenu("");setFlat(false);view.current?.startTravel(sel);
+  }
   const menuButton = useRef<HTMLButtonElement>(null);
   const restore = useRef<HTMLButtonElement>(null);
   const previousMode = useRef(immersive);
@@ -341,9 +352,10 @@ function App({ world }: { world: World }) {
         setImmersive(false);
         pickProduct(part);
       },
+      setTravel,
     );
     view.current = v;
-    return () => { v.dispose(); view.current = null; };
+    return () => { v.stopTravel(); v.dispose(); view.current = null; };
   }, [islands]);
   useLayoutEffect(() => view.current?.covered(expanded), [expanded, islands]);
   useLayoutEffect(() => view.current?.lighting(lighting), [lighting, islands]);
@@ -370,9 +382,13 @@ function App({ world }: { world: World }) {
     immersive,
     guest?.photo,
   ]);
+  useLayoutEffect(()=>{
+    if(launchOnLoad.current && view.current && !failed){launchOnLoad.current=false;visits.dismiss();view.current.startTravel(sel);}
+  },[islands,failed]);
   effect(() => {
     function key(e: KeyboardEvent) {
       if (document.querySelector("dialog[open]")) return;
+      if(travel){if(e.key==="Escape")endTravel();return;}
       if (e.key === "Escape") {
         if (menu === "navigation") menuButton.current?.focus();
         if (menu) {
@@ -400,7 +416,7 @@ function App({ world }: { world: World }) {
       document.removeEventListener("pointerdown", away);
       document.removeEventListener("fullscreenchange", size);
     };
-  }, [menu, district, immersive]);
+  }, [menu, district, immersive,travel]);
   effect(() => {
     document.querySelector(".scroll")?.scrollTo(0, 0);
   }, [panel, sel, district]);
@@ -431,7 +447,7 @@ function App({ world }: { world: World }) {
     dialog.current?.showModal();
     setPendingProfile(undefined);
   }, [pendingProfile]);
-  function travel(hit: Destination | { host: Person }) {
+  function navigateToResult(hit: Destination | { host: Person }) {
     if ("host" in hit) {
       setMenu("");
       setQ("");
@@ -521,9 +537,9 @@ function App({ world }: { world: World }) {
     )), [miniCoasts, sector]);
   return (
     <>
-      {immersive && <a className="surfMapLink" href={surfLink(sel)}>≈ Surf</a>}
-      {immersive && visits.welcome && <Welcome dismiss={visits.dismiss} search={() => {setImmersive(false);setMenu("search")}}/>}
-      {immersive && (
+      {!failed && !expanded && <SurfboardButton riding={!!travel} withHeader={!immersive} toggle={toggleTravel}/>}
+      {!travel && immersive && visits.welcome && <Welcome dismiss={visits.dismiss} search={() => {setImmersive(false);setMenu("search")}}/>}
+      {!travel && immersive && (
         <button
           className="restoreMap"
           ref={restore}
@@ -537,7 +553,7 @@ function App({ world }: { world: World }) {
           <Eye />
         </button>
       )}
-      <header hidden={immersive}>
+      <header hidden={immersive||!!travel}>
         <button
           className="home"
           aria-label="World0 home"
@@ -592,7 +608,7 @@ function App({ world }: { world: World }) {
                   );
                 } else if (e.key === "Enter" && results.length) {
                   e.preventDefault();
-                  travel(results[Math.max(0, current)]);
+                  navigateToResult(results[Math.max(0, current)]);
                 }
               }}
             />
@@ -626,7 +642,7 @@ function App({ world }: { world: World }) {
                               place,
                               metric,
                             )[0];
-                            if (hit) travel(hit);
+                            if (hit) navigateToResult(hit);
                           }}
                         >
                           {place}
@@ -651,7 +667,7 @@ function App({ world }: { world: World }) {
                         role="option"
                         aria-selected={index === current}
                         className="row"
-                        onClick={() => travel(hit)}
+                        onClick={() => navigateToResult(hit)}
                       >
                         <img
                           className="brand"
@@ -673,7 +689,7 @@ function App({ world }: { world: World }) {
                       role="option"
                       aria-selected={index === current}
                       className="row"
-                      onClick={() => travel(hit)}
+                      onClick={() => navigateToResult(hit)}
                     >
                       {logo(c)}
                       <div>
@@ -747,7 +763,6 @@ function App({ world }: { world: World }) {
             </button>
           ))}
 
-          <button onClick={() => location.assign(surfLink(sel))}>Surf the islands</button>
           <button onClick={() => open("help")}>
             <CircleHelp />
             Map guide
@@ -789,7 +804,8 @@ function App({ world }: { world: World }) {
         </nav>
       </header>
       <main
-        data-immersive={immersive}
+        data-immersive={immersive||!!travel}
+        data-travel={travel?"active":undefined}
         ref={map}
         className={sel ? "visit" : ""}
       >
@@ -797,6 +813,7 @@ function App({ world }: { world: World }) {
           aria-label="Company world. Drag or use arrow keys to pan. Pinch or wheel to zoom. Page Up and Page Down tilt the view."
           tabIndex={0}
         />
+        {travel && <RideControls status={travel} input={(key,pressed)=>view.current?.travelInput(key,pressed)}/>}
         <svg className="flatMap" aria-hidden>
           <path fill="#8eca74" stroke="#ffe4a2" strokeWidth={3} />
         </svg>
@@ -1152,12 +1169,12 @@ function App({ world }: { world: World }) {
             </button>
           </div>
         </div>
-        {(immersive || !sel) && panel !== "directory" && panel !== "discover" && (
+        {(!!travel || ((immersive || !sel) && panel !== "directory" && panel !== "discover")) && (
           <button
             className={
               "surface miniworld " + (sector === "World" ? "overview" : "")
             }
-            onClick={() => go(sector === "World" ? "Technology" : "World")}
+            onClick={() => {if(travel)endTravel(); go(sector === "World" ? "Technology" : "World")}}
             title="Change world view"
           >
             <svg viewBox={miniBounds} preserveAspectRatio="xMidYMid meet">
@@ -1170,6 +1187,7 @@ function App({ world }: { world: World }) {
                 fillOpacity=".14"
                 rx="3"
               />
+              {travel&&<path data-traveller="" d="M0 4 -2.8 -2.8 0 -1.5 2.8 -2.8Z" fill="#ffb452" stroke="#143948" strokeWidth=".9"/>}
             </svg>
             <span>
               <Scan />
@@ -1462,7 +1480,7 @@ function App({ world }: { world: World }) {
                 </button>
               </div>
               {directoryPeople ? (
-                <PortraitDirectory companies={companies} travel={travel} />
+                <PortraitDirectory companies={companies} travel={navigateToResult} />
               ) : (
                 chooseList
               )}

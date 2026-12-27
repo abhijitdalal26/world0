@@ -362,6 +362,7 @@ export function surfer() {
     0.008,
     sole,
   );
+  const leash = root.children[root.children.length - 1];
   const up = new T.Vector3(0, 1, 0),
     delta = new T.Vector3(),
     hip = new T.Vector3(),
@@ -442,13 +443,106 @@ export function surfer() {
   return {
     root,
     setLoadout,
+    mapOutfit() {
+      setLoadout("kelp", "manta");
+      // A high-visibility surf vest and peaked cap read at atlas scale.
+      torso.scale.set(1.18, 1, 1.12);
+      head.scale.setScalar(1.6);
+      root.traverse((part) => {
+        if (part instanceof T.Mesh) part.castShadow = true;
+      });
+      const vest = material(0xf09048);
+      torso.add(
+        loft(
+          [
+            [0.09, 0.16, 0.119],
+            [0.16, 0.177, 0.124],
+            [0.33, 0.211, 0.141],
+            [0.4, 0.199, 0.13],
+            [0.425, 0.151, 0.106],
+          ],
+          vest,
+        ),
+      );
+      torso.add(
+        loft(
+          [
+            [0.14, 0.178, 0.129],
+            [0.171, 0.181, 0.129],
+          ],
+          panel,
+        ),
+      );
+      oval(head, panel, 0, 0.264, 0.005, 0.137, 0.072, 0.126);
+      const peak = oval(head, trim, 0, 0.25, 0.104, 0.116, 0.013, 0.105);
+      peak.rotation.x = 0.13;
+    },
+    walk(phase: number, moving: boolean) {
+      board.visible = true;
+      leash.visible = false;
+      board.scale.setScalar(0.85);
+      board.rotation.set(0.03, 0.17, 0.89);
+      board.position.set(-0.34, 0.62, 0);
+      const swing = moving ? 1 : 0;
+      torso.position.set(0.02, 0.84 + 0.025 * Math.cos(phase * 2) * swing, 0);
+      torso.rotation.set(0.075, 0.09 * Math.sin(phase) * swing, 0);
+      torso.updateMatrix();
+      head.rotation.set(-0.07, 0, 0);
+      for (const l of legs) {
+        const beat = Math.sin(phase) * l.side * swing;
+        hip.set(l.side * 0.11, -0.045, 0).applyMatrix4(torso.matrix);
+        l.foot.position.set(
+          l.side * 0.1,
+          0.014 + Math.max(0, Math.cos(phase) * l.side) * swing * 0.115,
+          beat * 0.245,
+        );
+        l.foot.rotation.y = l.side * 0.075;
+        ankle.copy(l.foot.position);
+        ankle.y += 0.09;
+        forwardKnee.set(0, 0.2, 1);
+        solve(hip, ankle, forwardKnee, 0.405, 0.409, knee);
+        segment(l.thigh, hip, knee);
+        segment(l.calf, knee, ankle);
+        l.knee.position.copy(knee);
+      }
+      for (const a of arms) {
+        shoulder.set(a.side * 0.178, 0.369, 0.005).applyMatrix4(torso.matrix);
+        wrist.set(
+          a.side * 0.235,
+          0.73,
+          a.side < 0 ? 0.12 : -Math.sin(phase) * 0.19 * swing,
+        );
+        elbowAim.set(a.side, 0.1, -1);
+        solve(shoulder, wrist, elbowAim, 0.287, 0.287, elbow);
+        segment(a.upper, shoulder, elbow);
+        segment(a.fore, elbow, wrist);
+        a.elbow.position.copy(elbow);
+        a.hand.position.copy(wrist);
+        a.hand.quaternion.setFromUnitVectors(
+          up,
+          delta.subVectors(elbow, wrist).normalize(),
+        );
+      }
+    },
     pose(
       r: Ride & { switchStance?: boolean },
       hold: boolean,
       dt: number,
       cover: number,
       wallSide: number,
+      waterLoad = 0,
     ) {
+      if (!leash.visible) {
+        leash.visible = true;
+        board.position.set(0, 0, 0);
+        board.rotation.set(0, 0, 0);
+        board.scale.setScalar(1);
+        for (const l of legs) {
+          const z = l.side * 0.49;
+          l.foot.position.set(l.side * 0.044, deckHeight(z) + 0.015, z);
+          l.foot.rotation.y = l.side === 1 ? 1.08 : 1.42;
+        }
+      }
       // Steering is in travel space; the skeleton lives in board space. When
       // a 180 lands, the same turn must still move the rider into the carve.
       const stance = r.switchStance ? -1 : 1;
@@ -499,6 +593,7 @@ export function surfer() {
       const pace = T.MathUtils.smoothstep(r.speed, 3, 15);
       const groundTuck =
         0.15 +
+        waterLoad +
         0.2 * pace +
         0.61 * r.charge +
         0.22 * Math.abs(lean) +
@@ -518,7 +613,7 @@ export function surfer() {
       const counter = T.MathUtils.clamp(lean - smoothLean, -0.8, 0.8);
       // Feet remain pinned to the deck. Vary the pelvis and shoulder position
       // relative to them for real weight transfer instead of scaling the rig.
-      const weight = smoothLean * 0.105 + counter * 0.105;
+      const weight = smoothLean * 0.137 + counter * 0.095;
       torso.position.set(
         -0.042 + weight + cover * wall * 0.085 + 0.075 * smoothGrab,
         0.85 - 0.4 * tuck + rhythm - 0.035 * smoothGrab,
@@ -546,7 +641,7 @@ export function surfer() {
           counter * 0.22 -
           smoothGrab * 0.12 +
           twist * 0.37,
-        0.04 + lean * 0.13,
+        0.04 + lean * 0.18,
       );
       for (const l of legs) {
         hip.set(-l.side * 0.12, -0.046, 0).applyMatrix4(torso.matrix);

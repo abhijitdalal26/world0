@@ -1,0 +1,96 @@
+.atlasBoard {
+  position: absolute;
+  left: 16px;
+  top: var(--float-top);
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  background: #fffffff2;
+  box-shadow:
+    0 3px 12px #062f4824,
+    inset 0 0 0 1px #ffffffa8;
+  cursor: pointer;
+}
+.atlasBoard.withHeader {
+  top: calc(var(--float-top) + 58px);
+  left: auto;
+  right: 16px;
+}
+.atlasBoard[aria-pressed="true"] {
+  background: #e4f6ed;
+  box-shadow:
+    0 0 0 2px #198e87,
+    0 4px 14px #163f4b33;
+}
+main[data-travel]
+  > :is(
+    .pins,
+    .maptools,
+    .leaderLayer,
+    .employeeLayer,
+    .guestPin,
+    aside,
+    .sectorZone,
+    .shade,
+    .founderPin
+  ) {
+  display: none !important;
+}
+main[data-travel] .miniworld {
+  display: block !important;
+}
+.travelHud {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  border-radius: 14px;
+  background: #fffefaed;
+  padding: 8px 15px;
+  color: #173c45;
+  text-align: center;
+  box-shadow: 0 3px 15px #22444d28;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.travelHud small {
+  display: block;
+  font-size: 11px;
+}
+.travelHud strong {
+  font-size: 13px;
+}
+.travelTouch {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .travelHud {
+    left: auto;
+    right: 8px;
+    transform: none;
+    padding: 6px 8px;
+  }
+  .travelHud small {
+    display: none;
+  }
+  .travelTouch {
+    display: flex;
+    gap: 4px;
+    margin-top: 4px;
+    pointer-events: auto;
+  }
+  .travelTouch button {
+    touch-action: none;
+    user-select: none;
+    padding: 8px;
+    background: #e0f0ef;
+    border-radius: 8px;
+  }
+  .atlasBoard {
+    left: 10px;
+  }
+}

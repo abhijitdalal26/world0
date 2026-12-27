@@ -1,3 +1,4 @@
+import { mapRider } from "./surf/mapRider";
 import { overviewShip } from "./overviewShip";
 import { mapBounds, limitStep, wheelGesture } from "./navigation";
 import { siteUnit, fmt, metricNames, type Company } from "./layout";
@@ -83,6 +84,7 @@ export function createView(
   exitDistrict: () => void,
   showTeam: (id: string) => void,
   inspect: (part: number) => void,
+  reportTravel: (state:string)=>void,
 ) {
   const canvas = root.querySelector("canvas")!;
   const labels = root.querySelector<HTMLElement>("[data-island-labels]")!;
@@ -219,7 +221,34 @@ export function createView(
   let workers: ReturnType<typeof staff> | undefined,
     room: ReturnType<typeof exhibit> | undefined,
     anchor: T.Vector3 | undefined;
+  let traveller:ReturnType<typeof mapRider>|undefined,travel=false;
+  let savedCamera: typeof cam|undefined, detailX=Infinity,detailZ=Infinity;
+  const probe=new T.Raycaster(),walkOrigin=new T.Vector3(),walkDirection=new T.Vector3();
+  function blocked(i:Island,x:number,y:number,z:number,dx:number,dz:number){
+    const buildings=stage.get(i.company.id)?.buildings;
+    if(!buildings)return false;
+    probe.set(walkOrigin.set(x,y,z),walkDirection.set(dx,0,dz).normalize());
+    probe.far=Math.hypot(dx,dz)+.065;
+    return probe.intersectObject(buildings,true).length>0;
+  }
+  function stopTravel(){
+    if(!travel)return;
+    travel=false;traveller!.release();traveller!.root.visible=false;
+    traveller!.water.mesh.visible=false;sea.visible=true;
+    if(savedCamera) aim={...savedCamera};
+    dirty=true;reportTravel("");
+  }
+  function startTravel(id:string){
+    if(!renderer||travel)return;
+    if(!traveller){traveller=mapRider(islands,reportTravel);scene.add(traveller.root,traveller.water.mesh);
+      traveller.water.material.uniforms.night=light.glow;traveller.water.material.uniforms.warm=light.warm;}
+    traveller.water.mesh.visible=true;sea.visible=false;
+    savedCamera={...cam};travel=true;detailX=Infinity;traveller.start(id,cam.x,cam.z);
+    cam={...cam,x:traveller.root.position.x,z:traveller.root.position.z,angle:.67,span:w<600?4.7:7.8};
+    aim={...cam};dirty=true;canvas.focus({preventScroll:true});
+  }
   const fallback = () => {
+    stopTravel();
     renderer = undefined;
     root.classList.add("fallback");
     fail();
@@ -511,6 +540,7 @@ export function createView(
       mode.selected !== m.selected ||
       mode.chain !== m.chain;
     mode = m;
+    if(travel){dirty=true;return;}
     if (backToIsland && scrollExit) {
       scrollExit = false;
       previousIsland = undefined;
@@ -662,6 +692,7 @@ export function createView(
   canvas.addEventListener(
     "pointerdown",
     (e) => {
+      if(travel)return;
       if (!touches.size) aim = { ...cam };
       canvas.setPointerCapture(e.pointerId);
       touches.set(e.pointerId, [e.clientX, e.clientY]);
@@ -673,6 +704,7 @@ export function createView(
   canvas.addEventListener(
     "pointermove",
     (e) => {
+      if(travel)return;
       const prev = touches.get(e.pointerId),
         r = canvas.getBoundingClientRect();
       if (!prev) {
@@ -753,6 +785,7 @@ export function createView(
   root.addEventListener(
     "wheel",
     (e) => {
+      if(travel)return;
       // A pointer over an island label is still over the map, unlike a scrolling panel.
       if (
         e.target !== canvas &&
@@ -787,6 +820,7 @@ export function createView(
   canvas.addEventListener(
     "keydown",
     (e) => {
+      if(travel)return;
       const dirs: Record<string, Pt> = {
         ArrowLeft: [75, 0],
         ArrowRight: [-75, 0],
@@ -806,6 +840,13 @@ export function createView(
     },
     options,
   );
+  const travelKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"]);
+  function travelKey(e:KeyboardEvent){
+    if(!travel||!travelKeys.has(e.code)||e.target instanceof HTMLInputElement)return;
+    e.preventDefault();traveller?.input(e.code,e.type==="keydown");
+  }
+  window.addEventListener("keydown",travelKey,options);window.addEventListener("keyup",travelKey,options);
+  window.addEventListener("blur",()=>traveller?.release(),options);
   const pool = new Map<string, ReturnType<typeof staff>>();
   let active = new Set<string>();
   let focusId = "";
@@ -939,7 +980,7 @@ export function createView(
       button.toggleAttribute("data-below", y < 262);
     });
   }
-  function position() {
+  function position(cameraOnly=false) {
     px = w / cam.span;
     nearby = islands.filter(
       (i) =>
@@ -976,6 +1017,7 @@ export function createView(
         "rotate(" + (-yaw * 180) / Math.PI + " " + x + " " + z + ")",
       );
     }
+    if(cameraOnly)return;
     pin.style.transform = "rotate(" + yaw + "rad)";
     const size = Math.min(55, Math.max(2, cam.span * 0.7));
     sun.position.set(x - 22, 32, z - 14);
@@ -1132,7 +1174,7 @@ export function createView(
         entry.buildings.visible = rad > 34;
       }
       const focus = routeIDs.includes(i.company.id);
-      const active = mode.selected === i.company.id;
+      const active = mode.selected === i.company.id || (travel && Math.hypot(cam.x-i.x,cam.z-i.z)<i.outer+3);
       const campus = entry.buildings;
       if (campus && (active || campus.userData.open === -2)) {
         openBlock(campus, active && showcases.size ? -2 : -1);
@@ -1454,7 +1496,18 @@ export function createView(
         notify?.(elapsed % period);
       }
     }
-    let changed = false;
+    let cameraOnly=false;
+    if(travel&&traveller){
+      const dt=Math.min(.08,Math.max(0,(now-prev)/1000));
+      const player=traveller.update(dt,blocked);
+      aim.x=player.x;aim.z=player.z;
+      const marker=root.querySelector("[data-traveller]");
+      marker?.setAttribute("transform",`translate(${player.x} ${player.z}) rotate(${-player.heading*180/Math.PI})`);
+
+      cameraOnly=!dirty&&Math.hypot(cam.x-detailX,cam.z-detailZ)<.52;
+      if(!cameraOnly){detailX=cam.x;detailZ=cam.z;}
+    }
+    let changed = travel;
     const speed = reduced ? 1 : 1 - Math.exp(-Math.min(now - prev, 55) * 0.013);
     for (const key of Object.keys(aim) as (keyof typeof aim)[]) {
       const diff = aim[key] - cam[key];
@@ -1486,7 +1539,7 @@ export function createView(
     );
     prev = now;
     if (changed || dirty) {
-      position();
+      position(cameraOnly);
       dirty = false;
     }
     if (!renderer) return;
@@ -1586,7 +1639,7 @@ export function createView(
   }
   raf = requestAnimationFrame(frame);
   return {
-    set,
+    set,startTravel,stopTravel,travelInput:(key:string,pressed:boolean)=>traveller?.input(key,pressed),
     // The opaque full profile completely covers the map. Keep the camera
     // and assets mounted, but don't submit any frames until it closes.
     covered(hidden: boolean) {
