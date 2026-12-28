@@ -9,6 +9,7 @@ export function createSpray(
   random = Math.random,
   depth: (x: number, z: number) => number = () => 1,
   scale = 1,
+  night = { value: 0 },
 ) {
   const coastal = scale < 1;
   const positions = new Float32Array(sprayLimit * 3);
@@ -28,7 +29,7 @@ export function createSpray(
   const screen = new T.Vector2(),
     pixelScale = { value: 1 };
   const material = new T.ShaderMaterial({
-    uniforms: { pixelScale, scale: { value: scale } },
+    uniforms: { pixelScale, night, scale: { value: scale } },
     transparent: true,
     depthWrite: false,
     vertexShader: `
@@ -49,6 +50,7 @@ export function createSpray(
         gl_Position=alpha>0.?projectionMatrix*p:vec4(2.,2.,2.,1.);
       }`,
     fragmentShader: `
+      uniform float night;
       varying float alpha;
       varying vec2 axis;
       varying float stretch;
@@ -58,7 +60,7 @@ export function createSpray(
         float a=dot(q,axis), b=dot(q,vec2(axis.y,-axis.x));
         float d=length(vec2(a,b/stretch));
         float edge=1.-smoothstep(.20,1.,d);
-        gl_FragColor=vec4(vec3(.76,.95,.90),alpha*edge);
+        gl_FragColor=vec4(mix(vec3(.76,.95,.90),vec3(.32,.57,.82),night),alpha*edge);
         #include <colorspace_fragment>
       }`,
   });
@@ -120,7 +122,8 @@ export function createSpray(
         : Math.ceil(12 + landing * (coastal ? 52 : 30))
       : 0;
     const dx = Math.sin(ride.heading),
-      dz = Math.cos(ride.heading);
+      dz = Math.cos(ride.heading),
+      yaw = coastal ? ride.lean * (0.09 + 0.11 * pace) : 0;
     for (let n = 0; n < regular + burst; n++) {
       const j = cursor++ % sprayLimit,
         k = j * 3,
@@ -136,14 +139,22 @@ export function createSpray(
       // carves, water peels farther up that side rather than being emitted
       // symmetrically from the same two spots at the tail.
       const pressure = hit ? 1 : 1 - side * ride.lean * 0.62;
-      const rail = side * (0.17 + random() * 0.18),
+      const rail = side * (0.21 + random() * 0.12),
         along = hit
           ? random() * 1.5 - 0.75
           : -1.03 + random() * (0.26 + railLoad * pressure * 0.52);
-      positions[k] = ride.x + dx * along + dz * rail;
-      positions[k + 2] = ride.z + dz * along - dx * rail;
+      // A loaded board points farther into a turn than its velocity.
+      // Move only the launch point with the deck. Shed water keeps its
+      // momentum along the path even after the rider reverses the carve.
+      const offset = rail + along * yaw;
+      positions[k] = ride.x + dx * along + dz * offset;
+      positions[k + 2] = ride.z + dz * along - dx * offset;
       const wave = surface(positions[k], positions[k + 2], ride.elapsed);
       const wetness = depth(positions[k], positions[k + 2]);
+      if (wetness < 0.04) {
+        life[j] = style[j * 2 + 1] = 0;
+        continue;
+      }
       positions[k + 1] = wave.height * wetness + 0.08;
       const force =
         (0.7 +

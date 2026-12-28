@@ -476,13 +476,28 @@ export function krakenHead() {
     new T.Mesh(rock.geometry(), basalt),
     new T.Mesh(fire.geometry(), glow),
   );
-  function update(time: number, health: number, hit: number, warning: boolean) {
+  function update(
+    time: number,
+    health: number,
+    hit: number,
+    warning: boolean,
+    death = -1,
+  ) {
     const rage = 1 - health;
-    const pulse = warning ? 0.5 + 0.5 * sin(15 * time) : 0;
+    const dim = T.MathUtils.smoothstep(death, 0.48, 1.95);
+    const pulse = warning && death < 0 ? 0.5 + 0.5 * sin(15 * time) : 0;
     glow.color.setRGB(1 + 0.4 * pulse, 1 + 0.38 * pulse, 0.94 + 0.52 * pulse);
-    flesh.emissiveIntensity = 0.026 + 0.038 * rage + 0.14 * pulse + 0.75 * hit;
-    skull.scale.y = 1 + 0.015 * sin(2.3 * time) + 0.025 * pulse - 0.035 * hit;
-    skull.rotation.x = 0.018 * sin(1.7 * time) - 0.076 * hit;
+    // The last flare gutters out under the waterline. A short recoil is
+    // followed by a heavier forward slump as the mantle loses tension.
+    glow.color.multiplyScalar((1 - dim * 0.96) * (1 + hit * 0.33));
+    flesh.emissiveIntensity =
+      (0.026 + 0.038 * rage + 0.14 * pulse + 0.75 * hit) * (1 - dim);
+    basalt.color.setScalar(1 - 0.5 * dim);
+    flesh.color.setRGB(1 - dim * 0.62, 1 - dim * 0.37, 1 - dim * 0.22);
+    skull.scale.y =
+      1 + 0.015 * sin(2.3 * time) + 0.025 * pulse - 0.035 * hit - 0.11 * dim;
+    skull.rotation.x =
+      0.018 * sin(1.7 * time) - 0.076 * hit + 0.12 * dim + 0.04 * pulse;
     skull.rotation.z = 0.012 * sin(1.15 * time) + 0.04 * hit * sin(37 * time);
   }
   update(0, 1, 0, false);

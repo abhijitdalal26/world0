@@ -514,6 +514,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       boss.near,
     );
     boss.render(ride);
+    water.material.uniforms.attack.value.copy(boss.water);
     water.material.uniforms.lair.value.set(den.x, den.z, Number(boss.near));
     rideHud.encounter(boss.state);
     rideHud.ability(powers.skillId, powers.cooldown(ride.elapsed));
@@ -651,7 +652,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       cover,
       air: ride.air * unit,
       compression: ride.compression,
-      encounter: boss.near || ridingArm,
+      encounter: boss.near || ridingArm || boss.finale(ride.elapsed) >= 0,
+      finale: boss.finale(ride.elapsed),
       boosting:
         powers.skillId === "manta" ||
         powers.active === "Surge" ||

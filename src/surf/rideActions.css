@@ -177,7 +177,15 @@
   font-weight: 700;
 }
 .krakenHealth b {
+  white-space: nowrap;
   font-size: 15px;
+}
+.krakenHealth b small {
+  display: inline;
+  font-size: .84em;
+  color: #ffc887;
+  padding-left: 3px;
+  font-weight: 800;
 }
 .krakenHealth strong {
   margin-left: auto;

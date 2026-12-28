@@ -125,8 +125,9 @@ function RideGuide({ input }: { input: RideInput }) {
               K brings you to the red kraken beyond Alphabet. Aim at its head
               and fire a board skill or ocean power. Hold Ride into a gold tip
               to surf up the arm. Steer to leave the return current or stay on
-              it to surf beneath an arch. Jump the orange shockwaves. Ride away
-              to leave.
+              it to surf beneath an arch. Jump orange rings, steer through the
+              gaps between purple ink streaks and carve across the turquoise
+              undertow before the next slam. Ride away to leave.
             </dd>
             <dt>Board</dt>
             <dd>
@@ -280,7 +281,14 @@ export function RideControls({
       {boss ? (
         <div className="krakenHealth" role="status">
           <div>
-            <b>Red Kraken</b>
+            <b>
+              Red Kraken{" "}
+              {boss.hp > 0 && (
+                <small>
+                  {boss.hp > 70 ? "I" : boss.hp > 40 ? "II" : "III"}
+                </small>
+              )}
+            </b>
             <span>
               {[1, 2, 3].map((i) => (
                 <Heart key={i} fill={boss.hearts >= i ? "#ff775d" : "none"} />
@@ -293,7 +301,9 @@ export function RideControls({
           </div>
           {boss.cue}
           {(!boss.hp || !boss.hearts) && (
-            <button onClick={() => input("KeyK", true)}>Retry</button>
+            <button onClick={() => input("KeyK", true)}>
+              {boss.hp ? "Retry" : "Replay"}
+            </button>
           )}
         </div>
       ) : (

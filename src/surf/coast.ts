@@ -106,44 +106,53 @@ export function railWake(
   scene: T.Object3D,
   time: { value: number },
   depth?: (x: number, z: number) => number,
+  night = { value: 0 },
 ) {
   const count = 44,
     lifetime = 2.25;
-  const positions = new Float32Array(count * 4 * 3);
-  const details = new Float32Array(count * 4 * 3);
-  const indices = new Uint16Array((count - 1) * 12);
+  // The map adds a short sheet of airborne spray to each foam strip.
+  // Share the same stamps, wave displacement and draw call.
+  const lanes = depth ? 8 : 4;
+  const positions = new Float32Array(count * lanes * 3);
+  const details = new Float32Array(count * lanes * 3);
+  const lift = new T.BufferAttribute(
+    new Float32Array(count * lanes),
+    1,
+  ).setUsage(T.DynamicDrawUsage);
+  const indices = new Uint16Array((count - 1) * 3 * lanes);
   const geometry = new T.BufferGeometry();
   const pos = new T.BufferAttribute(positions, 3).setUsage(T.DynamicDrawUsage);
   const detail = new T.BufferAttribute(details, 3).setUsage(T.DynamicDrawUsage);
   geometry.setAttribute("position", pos);
   geometry.setAttribute("detail", detail);
+  geometry.setAttribute("lift", lift);
   const index = new T.BufferAttribute(indices, 1).setUsage(T.DynamicDrawUsage);
   geometry.setIndex(index);
   geometry.setDrawRange(0, 0);
   const mesh = new T.Mesh(
     geometry,
     new T.ShaderMaterial({
-      uniforms: { t: time },
+      uniforms: { t: time, night },
       defines: depth ? { COASTAL_WASH: 1 } : {},
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
       forceSinglePass: true,
       vertexShader: `
-      uniform float t; attribute vec3 detail; varying vec3 stain;
+      uniform float t; attribute float lift; attribute vec3 detail; varying vec3 stain;
       varying vec2 seaPoint;
       void main(){
         vec2 p0=position.xz; float h=0.,phase=0.; vec2 slope=vec2(0.);
         ${waveCode}
         stain = detail;
         seaPoint = p0;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p0.x,h*position.y+.055,p0.y,1.);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p0.x,h*position.y+.055+lift,p0.y,1.);
       }`,
       fragmentShader: `
       varying vec3 stain;
       #ifdef COASTAL_WASH
         varying vec2 seaPoint;
-        uniform float t;
+        uniform float t,night;
         ${waterNoise}
       #endif
       void main(){
@@ -157,7 +166,9 @@ export function railWake(
         float coverage=1.-smoothstep(.16,.99,edge+.4*(bubbles-.5));
         float lace=1.-smoothstep(.07,.18,abs(bubbles-.5));
         float froth=clamp(.14+.8*clump+.38*lace,0.,1.);
-        gl_FragColor=vec4(mix(vec3(.32,.85,.88),vec3(.91,.99,.98),froth),stain.z*coverage*froth);
+        vec3 foam=mix(vec3(.32,.85,.88),vec3(.91,.99,.98),froth);
+        foam*=mix(vec3(1.),vec3(.27,.48,.73),night);
+        gl_FragColor=vec4(foam,stain.z*coverage*froth);
         #else
         float bell=1.-smoothstep(.25,1.,abs(stain.y));
         float threads=.57+.24*sin(stain.x*11.+stain.y*7.)+.17*cos(stain.y*13.-stain.x*4.);
@@ -178,6 +189,7 @@ export function railWake(
     t: 0,
     pace: 0,
     lean: 0,
+    compression: 0,
     segment: 0,
   }));
   let next = 0,
@@ -193,6 +205,7 @@ export function railWake(
     t: number,
     pace: number,
     lean: number,
+    compression: number,
   ) {
     const p = samples[next];
     p.x = x;
@@ -202,6 +215,7 @@ export function railWake(
     p.t = t;
     p.pace = pace;
     p.lean = lean;
+    p.compression = compression;
     p.segment = segment;
     next = (next + 1) % count;
     length = Math.min(count - 1, length + 1);
@@ -215,6 +229,7 @@ export function railWake(
     speed: number,
     lean: number,
     recovery: number,
+    compression = 0,
   ) => {
     const dx = Math.sin(heading),
       dz = Math.cos(heading);
@@ -237,7 +252,7 @@ export function railWake(
         touchdown ||
         (t - prev.t > 0.045 && Math.hypot(sx - prev.x, sz - prev.z) > 0.22))
     )
-      stamp(sx, sz, dx, dz, t, pace, lean);
+      stamp(sx, sz, dx, dz, t, pace, lean, compression);
     lastT = t;
     wet = grounded;
     let row = 0,
@@ -257,6 +272,11 @@ export function railWake(
       const section = tip ? segment : p.segment;
       const load = tip ? lean : p.lean,
         momentum = tip ? pace : p.pace;
+      const landing = tip ? compression : p.compression;
+      const alongX = tip ? dx : p.dx,
+        alongZ = tip ? dz : p.dz;
+      const centerX = tip ? sx : p.x,
+        centerZ = tip ? sz : p.z;
       for (let lane = 0; lane < 4; lane++) {
         const side = lane < 2 ? -1 : 1,
           edge = lane % 2 === 0 ? -1 : 1;
@@ -267,14 +287,11 @@ export function railWake(
             pressure
           : (0.055 + age * (0.075 + momentum * 0.18)) * pressure;
         const offset = side * (spread + edge * width),
-          k = row * 4 + lane;
-        pos.setXYZ(
-          k,
-          (tip ? sx : p.x) + (tip ? dz : p.dz) * offset,
-          0,
-          (tip ? sz : p.z) - (tip ? dx : p.dx) * offset,
-        );
-        pos.setY(k, depth ? depth(pos.getX(k), pos.getZ(k)) : 1);
+          k = row * lanes + lane;
+        const x = centerX + alongZ * offset,
+          z = centerZ - alongX * offset;
+        const mask = depth ? depth(x, z) : 1;
+        pos.setXYZ(k, x, mask, z);
         const opacity = Math.min(
           1,
           (depth ? 0.34 + momentum * 0.86 : 0.21 + momentum * 0.66) * pressure,
@@ -283,13 +300,44 @@ export function railWake(
           k,
           tip ? t : p.t,
           edge,
-          (1 - age / lifetime) ** 1.3 * opacity,
+          (1 - age / lifetime) ** 1.3 *
+            opacity *
+            T.MathUtils.smoothstep(mask, 0.03, 0.54),
         );
+        if (depth) {
+          // A parcel leaves the outer rail with some forward momentum.
+          // Outward speed decays under drag, while vertical speed reverses
+          // under gravity. Hard landings force water out of both rails.
+          const force = Math.min(
+            1,
+            Math.max(0, -side * load) * momentum + landing,
+          );
+          const flight = 0.17 + 0.48 * force;
+          const u = Math.min(1, age / flight);
+          const rim = edge > 0 ? 1 : 0;
+          const drift = u * (1.55 - 0.55 * u);
+          const fan =
+            side * (0.28 + drift * (0.26 + force * (rim ? 1.96 : 0.51)));
+          const forward = drift * momentum * 0.83;
+          const fx = centerX + alongZ * fan + alongX * forward;
+          const fz = centerZ - alongX * fan + alongZ * forward;
+          const water = u < 1 ? depth(fx, fz) : mask;
+          const top = 4 * u * (1 - u) * force;
+          pos.setXYZ(k + 4, fx, water, fz);
+          lift.setX(k + 4, top * (0.06 + 0.76 * rim));
+          detail.setXYZ(
+            k + 4,
+            tip ? t : p.t,
+            rim,
+            0.85 * force * (1 - u * u) * water,
+          );
+        }
       }
       if (row && section === previousSegment) {
-        for (const lane of [0, 2]) {
-          const a = (row - 1) * 4 + lane,
-            b = a + 4;
+        for (let lane = 0; lane < lanes; lane += 2) {
+          const a = (row - 1) * lanes + lane,
+            b = a + lanes;
+          if (lane >= 4 && !detail.getZ(a) && !detail.getZ(b)) continue;
           indices[written++] = a;
           indices[written++] = b;
           indices[written++] = a + 1;
@@ -301,6 +349,7 @@ export function railWake(
       previousSegment = section;
       row++;
     }
+    if (depth) lift.needsUpdate = true;
     pos.needsUpdate = detail.needsUpdate = index.needsUpdate = true;
     geometry.setDrawRange(0, written);
   };

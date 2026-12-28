@@ -407,3 +407,39 @@ test("batching cuts outfit draws without moving geometry or freezing animated ti
     run({ lean: 1 }, false, 0.3);
     assert.ok(tie.quaternion.angleTo(rest) > 0.1);
   }));
+
+test("atlas surfer counterbalances a bank with the inner palm toward the water", () =>
+  withCanvas(() => {
+    for (const switchStance of [false, true]) {
+      const { model, part, run } = rig();
+      model.mapOutfit();
+      for (const lean of [-1, 1]) {
+        const side = lean * (switchStance ? -1 : 1);
+        model.root.rotation.z = -0.4 * side;
+        run({ speed: 13, switchStance, lean }, false, 2);
+        const inside = part(side > 0 ? "rear-hand" : "front-hand");
+        const outside = part(side > 0 ? "front-hand" : "rear-hand");
+        assert.ok(inside.getWorldDirection(new T.Vector3()).y < -0.75);
+        const high = outside.getWorldPosition(new T.Vector3());
+        const low = inside.getWorldPosition(new T.Vector3());
+        assert.ok(high.y - low.y > 0.55);
+      }
+    }
+  }));
+
+test("the rider crouches over the leading boot up a steep arm without sliding", () =>
+  withCanvas(() => {
+    for (const switchStance of [false, true]) {
+      const { model, part, run } = rig();
+      model.mapOutfit();
+      const travel = switchStance ? -1 : 1;
+      const cruise = run({ speed: 11, switchStance }, false, 1);
+      const lead = part(switchStance ? "rear-foot" : "front-foot");
+      const planted = lead.position.clone();
+      model.root.rotation.x = -0.74 * travel;
+      const ramp = run({}, false, 1);
+      assert.ok((ramp.z - cruise.z) * travel > 0.1);
+      assert.ok(cruise.y - ramp.y > 0.07);
+      assert.ok(lead.position.equals(planted));
+    }
+  }));

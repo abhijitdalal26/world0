@@ -24,7 +24,13 @@ Choose **Boards** during a ride to preview the five shapes and equip one. Press 
 
 Select **1** for a backflip, **2** for a rodeo flip or **3** for an air reverse before a jump, or tap the move. Z, X and C still work. Build speed, hold Space to charge and release. Small hops without enough airtime keep the trick ready for the next jump.
 
-Find the **Red Kraken** past the Alphabet lighthouse, or press **K** to ride directly to its basin. Hold W into one of three golden tips to follow a tentacle up to the crown for 28 damage. Steer out of the return current to take your own line. A power fired while facing the kraken also launches a 14-damage shot. Jump the expanding rings or block with Wave guard. Losing three hearts ends the fight. Ride away to return to free surfing.
+Find the **Red Kraken** past the Alphabet lighthouse, or press **K** to ride directly to its basin. Hold W into one of three golden tips to follow a tentacle up to the crown for 28 damage. Steer out of the return current to take your own line. A power fired while facing the kraken also launches a 14-damage shot. The keeper warns you as the Kraken surfaces. Its attacks speed up at 70 and 40 health.
+
+- **Slam** raises two tentacles. Jump the orange breaker as it reaches your board or block with Wave guard.
+- **Ink fan** marks purple lanes on the water. Carve into a gap before the ink slows you down.
+- **Undertow** pulls the board toward the head. Steer across the spiral and jump the following ring.
+
+Gold ramps protect you while you climb. Losing three hearts leaves the Kraken alive. Press **K** or tap **Retry** for a fresh attempt. A win sends it under the water and reopens the channel. Ride away at any time to return to free surfing.
 
 Ride forward to trigger automatic tricks. At a breaking crest the rider can skim the foam in a floater, launch a straight air, or grab the rail on a faster, steeper approach. Occasional larger sets curl over the channel. Follow the opening to tuck under the lip, then ride clear for a barrel ride. Press **Tricks** to pause, toggle automatic tricks or expand **Ride stats** to see points. Manual jumps still work with assistance enabled.
 

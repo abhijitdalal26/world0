@@ -1,5 +1,11 @@
 import * as T from "three";
-import { shortboard, deckHeight, gripPoint, railPoint, atlasLivery } from "./board";
+import {
+  shortboard,
+  deckHeight,
+  gripPoint,
+  railPoint,
+  atlasLivery,
+} from "./board";
 import { findBoard, findRider } from "./loadout";
 import { riderHand } from "./riderHand";
 import type { Ride } from "./ride";
@@ -377,7 +383,11 @@ export function surfer() {
     wrist = new T.Vector3(),
     bend = new T.Vector3(),
     direction = new T.Vector3(),
-    grabTarget = new T.Vector3();
+    grabTarget = new T.Vector3(),
+    palmAxes = new T.Matrix4(),
+    palmUp = new T.Vector3(),
+    palmAcross = new T.Vector3(),
+    palmNormal = new T.Vector3();
   function segment(mesh: T.Mesh, a: T.Vector3, b: T.Vector3) {
     delta.subVectors(a, b);
     mesh.position.copy(b);
@@ -427,12 +437,13 @@ export function surfer() {
     twist = 0,
     previousSpin = 0,
     impact = 0,
+    settle = 0,
     balancePhase = 0,
     armLoad = 0,
     spread = 1,
     lastElapsed = -1;
   let grip = gripPoint(boardId);
-  const lowerRail = () => railPoint(boardId, 0, .351, Math.PI).x;
+  const lowerRail = () => railPoint(boardId, 0, 0.351, Math.PI).x;
   let carryRail = lowerRail();
   const response = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
   let atlas = false;
@@ -808,7 +819,7 @@ export function surfer() {
         smoothLean = lean;
         smoothGrab = reach;
         smoothSwitch = Number(stance < 0);
-        impact = 0;
+        impact = settle = 0;
         balancePhase = 0;
         armLoad = 0;
         spread = Number(!airborne);
@@ -819,6 +830,10 @@ export function surfer() {
       // Keep the felt impact for a short moment after the physical impulse
       // fades. The rider compresses quickly under load and recovers gradually.
       impact = Math.max(r.compression, impact * Math.exp(-5.2 * dt));
+      // The hips take the impulse first. Let the shoulders and hands
+      // catch up as the knees extend and the board trims forward again.
+      settle += (impact - settle) * response(8, dt);
+      const rebound = atlas ? (settle - impact) * (1 - stand) * (1 - fall) : 0;
       smoothSwitch += (Number(stance < 0) - smoothSwitch) * response(7, dt);
       smoothLean += (lean - smoothLean) * response(5.5, dt);
       smoothGrab +=
@@ -839,6 +854,14 @@ export function surfer() {
       balancePhase += dt * (2.4 + pace * 2.1);
       armLoad += (r.charge - armLoad) * response(17, dt);
       spread += (Number(!airborne) - spread) * response(14, dt);
+      // Up the Kraken's arms and steep wave faces the board pitches
+      // nose-up. Lead with the chest and trail a hand for balance.
+      const climb = atlas
+        ? smoothstep(-root.rotation.x * stance, 0.18, 0.72) *
+          spread *
+          (1 - stand) *
+          (1 - fall)
+        : 0;
       const groundTuck =
         0.15 +
         waterLoad +
@@ -847,7 +870,8 @@ export function surfer() {
         0.22 * Math.abs(lean) +
         0.74 * impact +
         0.52 * cover +
-        0.4 * floater;
+        0.4 * floater +
+        0.24 * climb;
       // Pull the legs in while rotating, release them before contact.
       const coil = atlas ? Math.abs(twist) : 0;
       let airTuck = T.MathUtils.lerp(0.55 + 0.19 * coil, 0.13, launch);
@@ -889,7 +913,15 @@ export function surfer() {
         // the rail releases. Counter-rotate the shoulders before the hips.
         torso.position.z +=
           travel * (0.048 * pace - 0.116 * carve - 0.05 * impact) * spread;
-        torso.position.y -= 0.065 * carve;
+        // On release, drive out of the bottom turn over the front foot.
+        // Only use the unloading edge, so reversing rails never adds a
+        // second squat when the surfer crosses the stringer.
+        const release =
+          Math.max(0, Math.abs(smoothLean) - Math.abs(lean)) * spread;
+        torso.position.z +=
+          travel * (0.19 * release + 0.075 * rebound + 0.12 * climb);
+        torso.position.y += 0.095 * release - 0.065 * carve;
+        torso.rotation.x += 0.18 * rebound + 0.14 * release;
         torso.position.z += travel * 0.115 * floater;
         // Fold around the hips through the inverted part of a rodeo.
         // Keep the feet on the deck and the grabbing hand on the rail.
@@ -927,7 +959,9 @@ export function surfer() {
         );
         torso.rotation.z =
           lerp(
-            torso.rotation.z - 0.12 * lean - 0.12 * travel * carve,
+            torso.rotation.z -
+              0.12 * lean -
+              travel * (0.12 * carve - 0.22 * climb),
             0.043 * support,
             stand,
           ) +
@@ -1037,7 +1071,8 @@ export function surfer() {
               0.006 + flight * stride * (0.156 - 0.071 * step),
               plant,
             ) +
-              0.163 * lift + 0.255 * hop,
+              0.163 * lift +
+              0.255 * hop,
             lerp(z, offset * stride, plant) + 0.07 * lift,
           );
           l.foot.rotation.set(
@@ -1059,6 +1094,11 @@ export function surfer() {
           // mirroring the leading knee out towards the tail.
           forwardKnee.z += travel * (0.25 + 0.25 * carve) * (1 - smoothGrab);
           forwardKnee.y += 0.28 * inversion;
+          forwardKnee.z +=
+            travel *
+            (l.side * travel < 0 ? 0.26 : -0.09) *
+            impact *
+            (1 - stand);
           forwardKnee.lerp(delta.set(-0.08 * l.side, 0.2, 1), stand);
         }
         solve(hip, ankle, forwardKnee, 0.405, 0.409, knee);
@@ -1113,6 +1153,10 @@ export function surfer() {
           grabTarget.copy(grip).add(delta.set(-0.002, 0.105, 0.004));
           wrist.lerp(grabTarget, smoothGrab);
         }
+        const inside = Math.max(0, a.side * lean);
+        const skim = atlas
+          ? inside * carve * (1 - stand) * (1 - fall) * (1 - armLoad)
+          : 0;
         if (atlas) {
           // The free hand fans out above the leading shoulder, giving the
           // grab a distinct silhouette even directly behind the rider.
@@ -1120,9 +1164,14 @@ export function surfer() {
             grabTarget.copy(shoulder).add(delta.set(-0.39, 0.27, 0.28));
             wrist.lerp(grabTarget, smoothGrab);
           }
-          // The inside hand drops toward the foam while the other arm
-          // counterbalances. Sweep the arms back to load a jump.
-          const inside = Math.max(0, a.side * lean);
+          // The inside hand drops toward the foam. Let the outside arm
+          // reach across the board and trail the drop for balance.
+          const outside = Math.max(0, -a.side * lean) * carve;
+          wrist.x += a.side * (0.42 * outside - 0.16 * rebound);
+          wrist.y += 0.1 * outside - 0.23 * rebound - lead * 0.13 * climb;
+          wrist.z +=
+            travel *
+            (0.13 * counter * a.side + 0.16 * rebound + 0.14 * lead * climb);
           wrist.x +=
             (0.235 * a.side +
               0.072 * lean +
@@ -1188,16 +1237,42 @@ export function surfer() {
         a.hand.quaternion
           .copy(a.fore.quaternion)
           .multiply(deltaRotation.setFromEuler(wristRotation));
+        // Turn the inside palm toward the water. Project the fingers along
+        // the rail, with the fingertips trailing slightly behind the wrist.
+        if (skim > 0) {
+          palmNormal.set(
+            -Math.sin(root.rotation.z),
+            -Math.cos(root.rotation.z),
+            0,
+          );
+          palmUp
+            .set(a.side * palmNormal.y, -a.side * palmNormal.x, 0.55 * travel)
+            .normalize();
+          palmAcross.crossVectors(palmUp, palmNormal);
+          palmAxes.makeBasis(palmAcross, palmUp, palmNormal);
+          a.hand.quaternion.slerp(
+            deltaRotation.setFromRotationMatrix(palmAxes),
+            skim * 0.76,
+          );
+        }
         const grasp = a.side === 1 ? smoothGrab : 0;
         const carry =
-          atlas && a.side === -1 ? smoothstep(pickup, 0.27, 0.91) : 0;
+          atlas && a.side === -1
+            ? smoothstep(pickup, 0.27, 0.91) * carryBoard
+            : 0;
         if (grasp > 0) a.hand.quaternion.slerp(grabRotation, grasp);
         if (carry > 0) {
           deltaRotation.copy(board.quaternion).multiply(carryRotation);
           a.hand.quaternion.slerp(deltaRotation, carry);
         }
         const relaxed =
-          0.09 + 0.24 * stand + 0.23 * armLoad + 0.24 * coil - 0.08 * carve;
+          0.12 +
+          0.21 * stand +
+          0.23 * armLoad +
+          0.24 * coil -
+          0.11 * skim +
+          0.085 * settle +
+          0.025 * Math.sin(balancePhase + a.side) * (1 - skim);
         a.flex(lerp(relaxed, 1, Math.max(carry, smoothstep(grasp, 0.46, 1))));
       }
     },

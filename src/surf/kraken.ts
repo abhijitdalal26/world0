@@ -1,3 +1,5 @@
+import { krakenAttacks } from "./krakenAttacks";
+import { krakenFate } from "./krakenFate";
 import * as T from "three";
 import { krakenHead } from "./krakenHead";
 import { krakenArms } from "./krakenArms";
@@ -48,7 +50,15 @@ function sculpture(parent: T.Group) {
   );
   flares.frustumCulled = false;
   parent.add(flares);
-  return { root, head, arms, wave, bolt, flares };
+  return {
+    root,
+    head,
+    arms,
+    wave,
+    bolt,
+    flares,
+    fate: krakenFate(root, head.group, arms.group),
+  };
 }
 export function kraken(parent: T.Group) {
   let model: ReturnType<typeof sculpture> | undefined;
@@ -59,12 +69,11 @@ export function kraken(parent: T.Group) {
     hit = -100,
     hurt = -100,
     bolt = -100,
-    shock = 0,
     near = false,
-    warning = false;
-  let waveAt = Infinity,
-    passed = false,
-    lastCue = "",
+    feedbackAt = -100,
+    feedback = "";
+  const attacks = krakenAttacks();
+  let lastCue = "",
     state: BossState | undefined;
   const path = krakenPath();
   const launch = new T.Vector3(),
@@ -107,7 +116,15 @@ export function kraken(parent: T.Group) {
     progress = Math.min(1, progress + dt / 11);
     loop.getPointAt(progress, current);
     loop.getTangentAt(progress, ahead);
-    const goal = worldPoint(current.x, current.z);
+    // Let the assisted route bow inward during the pull. Steering still
+    // releases the current and hands full control back to the rider.
+    const pull =
+      attacks.kind === "undertow"
+        ? 0.16 *
+          smooth(r.elapsed - attacks.at, -2.3, 0) *
+          (1 - smooth(r.elapsed - attacks.at, 0, 1.2))
+        : 0;
+    const goal = worldPoint(current.x * (1 - pull), current.z * (1 - pull));
     const heading = den.yaw + Math.atan2(ahead.x, ahead.z) - r.heading;
     r.heading +=
       Math.atan2(Math.sin(heading), Math.cos(heading)) * Math.min(1, dt * 8);
@@ -122,9 +139,9 @@ export function kraken(parent: T.Group) {
     hearts = 3;
     start = end = -1;
     hit = hurt = bolt = -100;
-    shock = 0;
-    waveAt = Infinity;
-    passed = warning = near = false;
+    near = false;
+    feedbackAt = -100;
+    attacks.reset();
     state = undefined;
     returning = launched = false;
     path.reset();
@@ -149,6 +166,7 @@ export function kraken(parent: T.Group) {
     lastCue = cue;
     if (!hp) {
       end = time;
+      attacks.reset();
       state = {
         hp,
         hearts,
@@ -180,7 +198,7 @@ export function kraken(parent: T.Group) {
       z = r.z * unit - den.z;
     const dist = Math.hypot(x, z);
     const t = r.elapsed;
-    if (dist > 26) {
+    if (dist > 26 && (hp || t - end > 7)) {
       if (near || start >= 0) reset();
       return;
     }
@@ -188,10 +206,12 @@ export function kraken(parent: T.Group) {
     if (!near && start < 0) return;
     if (start < 0) {
       start = t;
-      waveAt = t + 6;
+      attacks.reset(t);
     }
     if (end >= 0) {
-      if (t - end > 7) state = undefined;
+      if (!hp && t - end > 7) state = undefined;
+      else if (!hp && state && t - end > 3.6 && state.cue === "Kraken defeated")
+        state = { ...state, cue: "Keeper \u00b7 Channel clear" };
       return;
     }
     if (t - bolt >= 0.38 && t - bolt < 0.45 && hit < bolt) {
@@ -210,41 +230,39 @@ export function kraken(parent: T.Group) {
       );
       r.speed = 6;
     }
-    if (t > waveAt + 4.7) {
-      waveAt = t + (hp <= 45 ? 2.8 : 4.5);
-      passed = false;
-    }
-    warning = t > waveAt - 1.8 && t < waveAt;
-    shock = t >= waveAt ? 2.7 + (t - waveAt) * 5 : 0;
-    if (!passed && shock > 0 && dist <= shock) {
-      passed = true;
-      if (!path.mounted && r.air < 0.68 && powers.skillId !== "compass") {
+    const result = attacks.update(
+      r,
+      hp,
+      x,
+      z,
+      path.mounted,
+      powers.skillId === "compass",
+    );
+    if (result) {
+      feedback = result;
+      feedbackAt = t;
+      if (result === "Wave hit" && t - hurt >= 1.8) {
         hurt = t;
         r.speed *= 0.52;
         r.recovery = 0.55;
         hearts--;
-        if (!hearts) end = t;
+        if (hearts === 0) {
+          end = t;
+          attacks.reset();
+        }
       }
     }
-    const cue = !hp
-      ? "Kraken defeated"
-      : !hearts
-        ? "Washed out · K to retry"
-        : t - hurt < 1.1
-          ? "Wave hit"
-          : t - hit < 1.35
-            ? lastCue
-            : path.mounted
-              ? path.crown
-                ? "Crown strike"
-                : "Ride to the crown"
-              : warning || (!passed && shock > 0)
-                ? "Jump the orange ring"
-                : returning
-                  ? "Return current · Steer to exit"
-                  : dist < 6
-                    ? "Turn out to the gold tips"
-                    : "Follow a gold tip or aim a power";
+    let cue = "Follow a gold tip or aim a power";
+    if (!hearts) cue = "Washed out · K to retry";
+    else if (t - feedbackAt < 1) cue = feedback;
+    else if (t - hit < 1.2) cue = lastCue;
+    else if (t - start < 2.1) cue = "Keeper · The channel is blocked!";
+    else if (path.mounted)
+      cue = path.crown ? "Crown strike" : "Ride to the crown";
+    else if (attacks.cue) cue = attacks.cue;
+    else if (t - start < 4.2) cue = "Keeper · Ride the gold tips";
+    else if (returning) cue = "Return current · Steer to exit";
+    else if (dist < 6) cue = "Turn out to the gold tips";
     const seconds = Math.floor((end < 0 ? t : end) - start);
     if (
       !state ||
@@ -261,22 +279,23 @@ export function kraken(parent: T.Group) {
     const t = r.elapsed;
     const m = (model ??= sculpture(parent));
     const { root, head, arms, wave, flares } = m;
-    const exit = end >= 0 ? smooth(t - end, 1.45, 4.45) : 0;
-    const down = exit * 11;
-    root.visible = exit < 1;
+    const death = !hp ? t - end : -1;
+    const warning = attacks.warning,
+      shock = attacks.radius;
+    m.fate.update(t - start, death, !hp);
     if (!root.visible) {
       wave.visible = m.bolt.visible = flares.visible = false;
       return;
     }
-    root.position.y = -down;
+
     const flash = 1 - smooth(t - hit, 0, 0.55);
-    head.update(t, hp / 100, flash, warning);
-    arms.update(t, warning, flash);
-    wave.visible = end < 0 && (warning || shock > 0);
+    head.update(t, hp / 100, flash, warning, death);
+    arms.update(t, warning, flash, death, attacks.at - t, attacks.kind);
+    wave.visible = end < 0 && attacks.kind !== "ink" && (warning || shock > 0);
     if (wave.visible) {
       wave.position.set(den.x, 0.26, den.z);
       const radius = warning ? 3.6 + 0.16 * Math.sin(t * 16) : shock;
-      wave.scale.set(radius, radius, 14);
+      wave.scale.set(radius, radius, 8);
       wave.material.opacity = warning
         ? 0.55 + 0.4 * Math.sin(t * 15)
         : clamp((25 - radius) * 0.33, 0, 1);
@@ -325,7 +344,11 @@ export function kraken(parent: T.Group) {
       if (!was && path.crown) strike(r.elapsed, 28, "Crown strike");
     },
     get warning() {
-      return warning && end < 0;
+      return attacks.warning && end < 0;
+    },
+    water: attacks.water,
+    finale(time: number) {
+      return !hp && state ? time - end : -1;
     },
     get state() {
       return state;

@@ -28,7 +28,8 @@ export function ridingWater(islands: Island[]) {
   const bounds = new T.Vector2(),
     rider = new T.Vector4(),
     travel = new T.Vector4(),
-    splash = new T.Vector4();
+    splash = new T.Vector4(),
+    splashAxis = new T.Vector2();
   const geometry = new T.PlaneGeometry(2, 2, 128, 128);
   geometry.rotateX(-Math.PI / 2);
   const pos = geometry.attributes.position;
@@ -45,11 +46,13 @@ export function ridingWater(islands: Island[]) {
     uniforms: {
       haze: { value: new T.Color(0xc6eaf4) },
       lair: { value: new T.Vector3() },
+      attack: { value: new T.Vector4() },
       depthMask: { value: tex },
       origin: { value: bounds },
       rider: { value: rider },
       travel: { value: travel },
       splash: { value: splash },
+      splashAxis: { value: splashAxis },
       t: { value: 0 },
       night: { value: 0 },
       warm: { value: 0 },
@@ -70,7 +73,7 @@ export function ridingWater(islands: Island[]) {
     `,
     fragmentShader: `
       uniform sampler2D depthMask; uniform vec2 origin;
-      uniform vec3 haze,lair;uniform vec4 rider,travel,splash;uniform float t,night,warm;varying vec3 world;varying vec2 tilt;
+      uniform vec3 haze,lair;uniform vec4 attack;uniform vec4 rider,travel,splash;uniform vec2 splashAxis;uniform float t,night,warm;varying vec3 world;varying vec2 tilt;
       varying float wet,phase,swell;${waterLight}
       void main(){
         vec3 at=world/${riderScale};at.y=world.y/${swellHeight};
@@ -112,20 +115,32 @@ export function ridingWater(islands: Island[]) {
         // Trail the actual velocity even when the board lands switch.
         float aft=-dot(d,travel.xy);
         float side=dot(d,vec2(travel.y,-travel.x));
-        float load=1.-travel.z*sign(side)*.64;
-        float churn=1.-smoothstep(.01,.095*load,abs(abs(side)-(.080+aft*.115+.025*(grain-.5))));
-        float wash=churn*smoothstep(.045,.24,aft)*(1.-smoothstep(.31,.60,aft));
+        // The tail yaws out in a carve, but the wake continues along the
+        // path. Blend back from the deck outline into the departing foam.
+        float railOffset=side+aft*travel.z*(.09+.11*travel.w);
+        float keel=mix(railOffset,side,smoothstep(.19,.53,aft));
+        float load=1.-travel.z*sign(keel)*.64;
+        float span=.108+max(0.,aft-.19)*.165+.025*(grain-.5);
+        float churn=1.-smoothstep(.01,.095*load,abs(abs(keel)-span));
+        float wash=churn*smoothstep(-.19,.13,aft)*(1.-smoothstep(.31,.60,aft));
         float turbulence=travel.w*load*(.32+.68*smoothstep(.2,.75,grain+ripple*.2));
         c=mix(c,vec3(.82,.98,.96),min(1.,wash*turbulence));
         // Leave a short-lived, broken whitewater ring at the real point
         // of contact. The rider can accelerate away from it immediately.
         float age=t-splash.z;
         if(splash.w>0. && age>=0. && age<.85){
-          float radius=length(world.xz-splash.xy)+.10*(grain-.5);
-          float ring=.12+age*(.54+splash.w*.66);
+          // A board lands lengthwise. Start from its actual footprint
+          // and let the displaced water peel out across both rails.
+          vec2 delta=world.xz-splash.xy;
+          float along=dot(delta,splashAxis);
+          float across=dot(delta,vec2(splashAxis.y,-splashAxis.x));
+          float hull=.245*(1.-smoothstep(.0,.56,age));
+          vec2 q=vec2(max(0.,abs(along)-hull),across);
+          float radius=length(q)+(.056+.16*age)*(grain-.5);
+          float ring=.092+age*(.65+splash.w*.86-.62*age);
           float rim=1.-smoothstep(.012,.10+.07*age,abs(radius-ring));
           float boil=1.-smoothstep(.04,ring+.09,radius);
-          float energy=splash.w*(1.-smoothstep(.08,.85,age));
+          float energy=splash.w*(1.-smoothstep(.08,.85,age))*smoothstep(.03,.54,wet);
           float foam=min(1.,rim+boil*(1.-smoothstep(0.,.61,age)));
           c=mix(c,vec3(.86,.98,.96),energy*foam*(.35+.65*smoothstep(.18,.70,ripple)));
         }
@@ -144,6 +159,32 @@ export function ridingWater(islands: Island[]) {
         }
         c=mix(c,c*vec3(1.12,.77,.61),warm*.65);
         c=mix(c,c*vec3(.12,.17,.36),night*.89);
+        // attack = pattern, front radius, locked bearing, time since impact
+        if(attack.x>0.){
+          vec2 delta=world.xz-lair.xy;
+          float d=length(delta);
+          float a=atan(delta.x,delta.y)-attack.z;
+          float edge=d-attack.y;
+          float crest=1.-smoothstep(.025,.52,abs(edge+.18*(grain-.5)));
+          float fade=1.-smoothstep(22.,26.,d);
+          if(attack.x==2.){
+            float lane=cos(8.*a);
+            float band=smoothstep(.18,.54,lane+.12*(grain-.5));
+            float outline=1.-smoothstep(.01,.18,abs(lane-.38));
+            float trail=smoothstep(-2.,0.,edge);
+            c=mix(c,vec3(.045,.009,.11),fade*band*trail*.88);
+            c+=vec3(.55,.19,.91)*fade*trail*(outline*.67+band*(crest+grain*.24));
+          }else{
+            if(attack.x==3. && attack.w<0.){
+              float curl=sin(a*5.+d*1.62+t*6.+.6*grain);
+              c=mix(c,vec3(.13,.94,.88),fade*smoothstep(.72,1.,curl)*(.23+.53*grain));
+            }
+            if(attack.y>0.){
+              float foam=smoothstep(-1.5,0.,edge)*(1.-step(0.,edge))*grain;
+              c=mix(c,vec3(1.,.91,.7),fade*min(1.,crest+foam));
+            }
+          }
+        }
         c=mix(c,haze,smoothstep(8.,34.,distance(cameraPosition,world)));
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
@@ -217,8 +258,8 @@ export function ridingWater(islands: Island[]) {
   effects.scale.set(riderScale, swellHeight, riderScale);
   const depth = (x: number, z: number) =>
     depthAt(x * riderScale, z * riderScale);
-  const wake = railWake(effects, material.uniforms.t, depth);
-  const spray = createSpray(effects, Math.random, depth, riderScale);
+  const wake = railWake(effects, material.uniforms.t, depth, material.uniforms.night);
+  const spray = createSpray(effects, Math.random, depth, riderScale, material.uniforms.night);
   return {
     group,
     material,
@@ -279,8 +320,10 @@ export function ridingWater(islands: Island[]) {
         ride.lean,
         contact ? 0.24 + 0.76 * T.MathUtils.smoothstep(ride.speed, 2.2, 12) : 0,
       );
-      if (!land && impact > 0)
+      if (!land && impact > 0) {
         splash.set(x, z, ride.elapsed, ride.recovery ? 1 : 0.3 + 0.52 * impact);
+        splashAxis.set(travel.x, travel.y);
+      }
       wake(
         ride.x,
         ride.z,
@@ -290,6 +333,7 @@ export function ridingWater(islands: Island[]) {
         ride.speed,
         ride.lean,
         land ? 1 : ride.recovery,
+        ride.compression,
       );
       if (land) spray.clear();
       else spray.update(ride, dt, impact);

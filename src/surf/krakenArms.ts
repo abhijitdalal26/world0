@@ -1,4 +1,6 @@
 import * as T from "three";
+import type { Attack } from "./krakenAttacks";
+import { krakenSpray } from "./krakenFate";
 
 const ARMS = 8;
 const STEPS = 36;
@@ -153,6 +155,7 @@ type Sample = (index: number, t: number, time: number, out: T.Vector4) => void;
 
 export function krakenArms(sample: Sample) {
   const group = new T.Group();
+  const splash = krakenSpray(group, 186);
   const tube = new T.BufferGeometry();
   const count = ARMS * LENGTH * ROW;
   const position = new T.BufferAttribute(
@@ -257,17 +260,77 @@ export function krakenArms(sample: Sample) {
     mesh.setMatrixAt(mesh.count++, matrix);
   }
 
-  function update(time: number, warning: boolean, hit: number) {
+  function update(
+    time: number,
+    warning: boolean,
+    hit: number,
+    death = -1,
+    timeToImpact = Infinity,
+    attack: Attack = "slam",
+  ) {
+    const smooth = T.MathUtils.smoothstep;
+    const impact = death < 0 ? -timeToImpact : -Infinity;
+    // Raise the two free tips, then snap down at the shockwave's release.
+    // Deforming only the last third leaves the return arch navigable.
+    const lift =
+      3.1 * smooth(impact, -1.53, -0.34) -
+      6.5 * smooth(impact, -0.34, 0.02) +
+      3.4 * smooth(impact, 0.24, 1.28);
+    const gather =
+      smooth(impact, -2.2, -0.12) * (1 - smooth(impact, -0.12, 0.65));
+    const fan = smooth(impact, -0.26, 0.19) * (1 - smooth(impact, 0.19, 1.12));
+    splash(attack === "slam" ? impact : -1, true);
     const pulse = 0.5 + 0.5 * Math.sin(time * 14);
     const flash = T.MathUtils.clamp(hit, 0, 1);
     skin.emissiveIntensity = 0.19 + (warning ? 0.5 * pulse : 0) + flash * 1.4;
-    amber.color.setRGB(1, 0.3 + pulse * 0.55, 0.02 + pulse * 0.13);
+    if (attack === "ink") amber.color.setRGB(0.58 + pulse * 0.36, 0.11, 1);
+    else if (attack === "undertow")
+      amber.color.setRGB(0.1, 0.54 + pulse * 0.44, 1);
+    else amber.color.setRGB(1, 0.3 + pulse * 0.55, 0.02 + pulse * 0.13);
     cups.count = spikes.count = rings.count = 0;
-    rings.visible = warning;
+    rings.visible = warning && death < 0;
 
     for (let arm = 0, v = 0; arm < ARMS; arm++) {
-      for (let j = 0; j <= STEPS; j++)
-        sample(arm, j / STEPS, time, arm < 3 ? path[j] : raw[j]);
+      const points = arm < 3 ? path : raw;
+      for (let j = 0; j <= STEPS; j++) {
+        const u = j / STEPS;
+        const p = points[j];
+        sample(arm, u, time, p);
+        // Keep the boarding ends steady while the shoulder rises.
+        if (death < 0) {
+          if (arm < 3) p.y -= group.position.y * smooth(u, 0.08, 0.7);
+          else if (attack === "ink" && arm < 7) {
+            // Pinch toward the mantle, then fan out along the ink lanes.
+            const reach = smooth(u, 0.48, 1);
+            p.x += Math.sign(p.x) * reach * (2.9 * fan - 3.2 * gather);
+            p.y += reach * (1.74 * gather - 1.8 * fan);
+          } else if (attack === "undertow" && gather > 0) {
+            // Turn all free tips with the inward spiral on the water.
+            const pull = gather * smooth(u, 0.49, 1);
+            const x = p.x,
+              z = p.z,
+              a = 0.48 * pull;
+            p.x = (x * Math.cos(a) + z * Math.sin(a)) * (1 - 0.22 * pull);
+            p.z = (z * Math.cos(a) - x * Math.sin(a)) * (1 - 0.22 * pull);
+            p.y -= 1.4 * pull;
+          } else if (attack === "slam" && (arm === 3 || arm === 4)) {
+            p.y += lift * smooth(u, 0.63, 0.95);
+          }
+        } else {
+          // The last contraction runs outward from each socket. Arches
+          // buckle first, then the tips sweep sideways into the vortex.
+          const beat = death - 0.14 * ((arm * 5) % 8) - 0.44 * u;
+          const spasm = Math.sin(Math.PI * smooth(beat, 0, 0.94));
+          const fold = smooth(beat, 0.42, 2.5) * u;
+          p.y +=
+            u * spasm * (arm < 3 ? 1.05 : 2.65) - fold * (3 + Math.max(p.y, 0));
+          const angle = fold * 0.57;
+          const x = p.x,
+            z = p.z;
+          p.x = (x * Math.cos(angle) + z * Math.sin(angle)) * (1 - 0.49 * fold);
+          p.z = (z * Math.cos(angle) - x * Math.sin(angle)) * (1 - 0.49 * fold);
+        }
+      }
       // Space the cross-sections by distance on the curling arms. Together
       // with the wider tangent sample below, this keeps the rings from
       // folding over each other where a curl doubles back. Keep the ramps

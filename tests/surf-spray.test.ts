@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as T from "three";
+import { railWake } from "../src/surf/coast";
 import { createSpray, sprayLimit } from "../src/surf/spray";
 import { newRide, surface } from "../src/surf/ride";
 
@@ -134,4 +135,48 @@ test("atlas wipeouts spread around the rider while clean landings throw two rail
     fall = measure(0.85);
   assert.ok(fall.count > clean.count && fall.count <= sprayLimit);
   assert.ok(fall.forward > clean.forward + 1);
+});
+
+test("atlas spray rises from the outside rail, collapses and leaves no sheet on dry ground", () => {
+  const trace = (lean: number, compression: number, wet = 1) => {
+    const scene = new T.Scene();
+    const wake = railWake(scene, { value: 0 }, () => wet);
+    const g = (scene.getObjectByName("Carved rail wash") as T.Mesh).geometry;
+    for (let i = 0; i <= 12; ++i)
+      wake(0, i * 0.75, i / 20, 0, 0, 15, lean, 0, compression);
+    assert.equal(scene.children.length, 1);
+    const lift = [0, 0];
+    const measure = () => {
+      lift.fill(0);
+      for (let j = 0; j < g.drawRange.count; ++j) {
+        const i = g.index!.getX(j);
+        if (!g.attributes.detail.getZ(i)) continue;
+        const side = Number(g.attributes.position.getX(i) > 0);
+        lift[side] = Math.max(lift[side], g.attributes.lift.getX(i));
+      }
+      return [...lift];
+    };
+    const loaded = measure();
+    wake(0, 22, 1.4, 0, 1, 15, 0, 0);
+    assert.deepEqual(measure(), [0, 0]);
+    return loaded;
+  };
+  const left = trace(1, 0);
+  assert.ok(left[0] > 0.6 && left[1] === 0);
+  assert.deepEqual(trace(-1, 0), left.reverse());
+  assert.ok(trace(0, 1).every((value) => value > 0.6));
+  assert.deepEqual(trace(1, 1, 0), [0, 0]);
+});
+
+test("dry sand absorbs new droplets even on a high-speed landing", () => {
+  const scene = new T.Scene();
+  const spray = createSpray(
+    scene,
+    () => 0.5,
+    () => 0,
+    0.32,
+  );
+  spray.update({ ...newRide(0, 0, 0), speed: 13 }, 1 / 60, 1);
+  const g = (scene.children[0] as T.Points).geometry;
+  assert.ok(g.attributes.droplet.array.every((v) => v === 0));
 });

@@ -1,7 +1,9 @@
 import * as T from "three";
+import { den } from "./krakenPath";
 import type { mapRider } from "./mapRider";
 
-type Player = ReturnType<ReturnType<typeof mapRider>["update"]>;
+type Frame = ReturnType<ReturnType<typeof mapRider>["update"]>;
+type Player = Omit<Frame, "finale"> & { finale?: number };
 
 // The atlas keeps its own orthographic camera, including its screen-space
 // overlays. Only the rider looks through this lens.
@@ -225,11 +227,33 @@ export function mapCamera() {
     camera.position.lerp(target, 1 - clearance);
     const look = T.MathUtils.lerp(0.91, size * 1.4, onFoot);
     const facing = yaw + orbit * onFoot;
-    camera.lookAt(
+    target.set(
       p.x + Math.sin(facing) * look,
       base + T.MathUtils.lerp(0.34 + arena * 0.61, size * 1.12, onFoot),
       p.z + Math.cos(facing) * look,
     );
+    if (!reduced && p.finale != null && p.finale >= 0) {
+      // Swing wide on the launch side to keep the escaping board and mantle in frame.
+      const blend =
+        T.MathUtils.smoothstep(p.finale, 0, 1.65) *
+        (1 - T.MathUtils.smoothstep(p.finale, 3.9, 5.9));
+      const dx = p.x - den.x,
+        dz = p.z - den.z;
+      const span = Math.hypot(dx, dz);
+      const wide = (9 + span * 0.51) / Math.min(1, Math.max(0.52, aspect));
+      shoulder.set(den.x + dx * 0.5, 1.6 + p.height * 0.42, den.z + dz * 0.5);
+      target.lerp(shoulder, blend);
+      // Clear the curling rear arm before settling beside the falling head.
+      const sideAngle = den.yaw - 0.43;
+      const overhead = 1 - T.MathUtils.smoothstep(p.finale, 1.4, 2.8);
+      eye.set(
+        shoulder.x + Math.cos(sideAngle) * wide,
+        shoulder.y + wide * 0.48 + 6 * overhead,
+        shoulder.z - Math.sin(sideAngle) * wide,
+      );
+      camera.position.lerp(eye, blend);
+    }
+    camera.lookAt(target);
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
   }
