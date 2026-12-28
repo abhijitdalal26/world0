@@ -1,5 +1,4 @@
-// Only sound effects: a small original mono-noise buffer shaped by the ride.
-// No soundtrack, audio downloads, sample assets or device microphone access.
+import { creatureSamples, type CreatureSound } from "./encounterAudio";
 export type SurfSoundFrame = {
   speed: number;
   air: number;
@@ -8,7 +7,34 @@ export type SurfSoundFrame = {
   crest: number;
   cover: number;
 };
-export type SurfSoundCue = "takeoff" | "splash" | "cutback";
+// Filter frequency, gain, onset, decay, optional ending frequency.
+const effectsBank: Record<string, [number, number, number, number, number?]> = {
+  splash: [920, 0.51, 0.018, 0.38],
+  takeoff: [1880, 0.3, 0.023, 0.16],
+  cutback: [1250, 0.28, 0.032, 0.23],
+  step: [510, 0.25, 0.009, 0.15],
+  pickup: [1100, 0.39, 0.022, 0.32, 4900],
+  power: [380, 0.63, 0.08, 0.64, 3000],
+  warning: [270, 0.85, 0.24, 1.24, 1650],
+  slam: [670, 0.94, 0.03, 0.88, 94],
+  impact: [1800, 0.92, 0.012, 0.48, 130],
+  crash: [940, 0.88, 0.035, 0.84, 260],
+  grind: [2550, 0.49, 0.06, 0.69, 610],
+  spin: [870, 0.37, 0.12, 0.48, 3100],
+};
+export type SurfSoundCue =
+  | "takeoff"
+  | "splash"
+  | "cutback"
+  | "step"
+  | "pickup"
+  | "power"
+  | "warning"
+  | "slam"
+  | "impact"
+  | "crash"
+  | "grind"
+  | "spin";
 
 const unit = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -90,22 +116,19 @@ export function buildSurfEffects(context: BaseAudioContext) {
   }
   function cue(kind: SurfSoundCue, force = 1) {
     const now = context.currentTime;
-    if (!audible || bursts.size >= 2 || now - lastBurst < 0.085) return;
+    const priority = ["warning", "slam", "impact", "crash"].includes(kind);
+    if (!audible || bursts.size >= 5 || (!priority && now - lastBurst < 0.065))
+      return;
     lastBurst = now;
     const intensity = 0.45 + 0.55 * unit(force);
-    const [freq, peak, attack, duration] =
-      kind === "splash"
-        ? [920, 0.51, 0.018, 0.38]
-        : kind === "takeoff"
-          ? [1880, 0.3, 0.023, 0.16]
-          : [1250, 0.28, 0.032, 0.23];
+    const [freq, peak, attack, duration, end = freq * 0.52] = effectsBank[kind];
     const noise = context.createBufferSource(),
       tone = context.createBiquadFilter(),
       envelope = context.createGain();
     tone.type = "bandpass";
-    tone.Q.value = 0.55;
+    tone.Q.value = kind === "pickup" || kind === "warning" ? 4 : 0.55;
     tone.frequency.setValueAtTime(freq, now);
-    tone.frequency.exponentialRampToValueAtTime(freq * 0.52, now + duration);
+    tone.frequency.exponentialRampToValueAtTime(end, now + duration);
     envelope.gain.setValueAtTime(0.0001, now);
     envelope.gain.exponentialRampToValueAtTime(peak * intensity, now + attack);
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
@@ -120,10 +143,12 @@ export function buildSurfEffects(context: BaseAudioContext) {
     bursts.set(noise, done);
     noise.onended = done;
     // Diversify the transients without another sound file/noise allocation.
-    noise.start(now, (++serial * 0.618) % 2.1, duration);
+    noise.start(now, (++serial * 0.618) % 1.65, duration);
     noise.stop(now + duration);
   }
+  const samples = creatureSamples(context, master);
   function mute() {
+    samples.mute();
     audible = false;
     master.gain.cancelScheduledValues(context.currentTime);
     // Reset the intrinsic gain as well as its timeline before suspending.
@@ -145,6 +170,7 @@ export function buildSurfEffects(context: BaseAudioContext) {
   return {
     update,
     cue,
+    sample: samples.play,
     play() {
       if (!connected) {
         master.connect(context.destination);
@@ -235,6 +261,9 @@ export function createSurfSound(options: SurfSoundOptions) {
     },
     update(frame: SurfSoundFrame) {
       if (active && context?.state === "running") effects?.update(frame);
+    },
+    sample(name: CreatureSound) {
+      if (active && context?.state === "running") void effects?.sample(name);
     },
     cue(kind: SurfSoundCue, force?: number) {
       if (active && context?.state === "running") effects?.cue(kind, force);

@@ -324,6 +324,9 @@ export function kraken(parent: T.Group) {
       if (was && !path.mounted && end < 0) launched = true;
       if (!was && path.crown) strike(r.elapsed, 28, "Crown strike");
     },
+    get warning() {
+      return warning && end < 0;
+    },
     get state() {
       return state;
     },

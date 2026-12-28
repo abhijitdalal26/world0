@@ -114,6 +114,12 @@ function RideGuide({ input }: { input: RideInput }) {
             Show ocean pickups
           </label>
           <dl>
+            <dt>Movement</dt>
+            <dd>
+              Use WASD or the arrow keys. S slows the board or walks backward.
+              Hold Shift to run forward on land. Escape closes this guide or
+              exits the ride.
+            </dd>
             <dt>Kraken</dt>
             <dd>
               K brings you to the red kraken beyond Alphabet. Aim at its head
@@ -124,7 +130,7 @@ function RideGuide({ input }: { input: RideInput }) {
             </dd>
             <dt>Board</dt>
             <dd>
-              Press F or tap your board skill. It recharges in 10 seconds.{" "}
+              Press Q or tap your board skill. It recharges in 10 seconds.{" "}
               {boardSkills[hud.board].description}
             </dd>
             <dt>Power</dt>
@@ -142,7 +148,7 @@ function RideGuide({ input }: { input: RideInput }) {
             <dd>Launch off the water. Try selecting a flip before takeoff.</dd>
             <dt>Aerials</dt>
             <dd>
-              Choose Z for a backflip, X for a rodeo flip or C for an air
+              Choose 1 for a backflip, 2 for a rodeo flip or 3 for an air
               reverse. On touch, tap the trick name. Charge a full jump at
               speed. Tap again to cancel.
             </dd>
@@ -303,7 +309,11 @@ export function RideControls({
       )}
       <div className="rideTools">
         {!surfing && (
-          <button title="Center walking camera" aria-label="Center walking camera" onClick={() => input("Center", true)}>
+          <button
+            title="Center walking camera"
+            aria-label="Center walking camera"
+            onClick={() => input("Center", true)}
+          >
             <Crosshair />
           </button>
         )}
@@ -317,7 +327,7 @@ export function RideControls({
           <LightIcon />
         </button>
         <button
-          title="Island Current · Music"
+          title="Adaptive soundtrack · Music"
           aria-label="Surf music"
           aria-pressed={hud.music}
           onClick={() => input("Music", true)}
@@ -343,14 +353,14 @@ export function RideControls({
               aria-label={ability.name}
               disabled={hud.cooldown > 0}
               data-active={!!hud.skill}
-              onClick={() => input("KeyF", true)}
+              onClick={() => input("KeyQ", true)}
             >
               <Zap />{" "}
               {hud.blocked && !hud.stored ? "Find open water" : ability.name}
               {hud.cooldown > 0 ? (
                 <span>{hud.cooldown}s</span>
               ) : (
-                <kbd className="rideKeyboard">F</kbd>
+                <kbd className="rideKeyboard">Q</kbd>
               )}
             </button>
             {power && (
@@ -377,9 +387,9 @@ export function RideControls({
                   key={move}
                   aria-label={move}
                   aria-pressed={hud.armed === move}
-                  onClick={() => input("Key" + "ZXC"[i], true)}
+                  onClick={() => input("Digit" + (i + 1), true)}
                 >
-                  <kbd className="rideKeyboard">{"ZXC"[i]}</kbd>
+                  <kbd className="rideKeyboard">{i + 1}</kbd>
                   {move}
                 </button>
               ),
@@ -416,11 +426,12 @@ export function RideControls({
           <kbd>D</kbd> Steer
           {surfing ? (
             <>
-              <kbd>Space</kbd> Hold, release to jump
+              <kbd>S</kbd> Brake <kbd>Space</kbd> Charge jump
             </>
           ) : (
             <>
-              <kbd>S</kbd> Back <kbd>Drag</kbd> Look <kbd>Scroll</kbd> Zoom
+              <kbd>S</kbd> Back <kbd>Shift</kbd> Run <kbd>Drag</kbd> Look{" "}
+              <kbd>Scroll</kbd> Zoom
             </>
           )}
         </div>

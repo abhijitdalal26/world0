@@ -936,9 +936,10 @@ export function createView(
     },
     options,
   );
-  const travelKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","KeyE","KeyZ","KeyX","KeyC","KeyF","KeyK"]);
+  const travelKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","KeyE","KeyZ","KeyX","KeyC","KeyF","KeyK","KeyQ","Digit1","Digit2","Digit3","ShiftLeft","ShiftRight"]);
   function travelKey(e:KeyboardEvent){
-    if(!travel||readingTricks||!travelKeys.has(e.code)||e.target instanceof HTMLInputElement)return;
+    if (!travel || readingTricks || !travelKeys.has(e.code)) return;
+    if (e.type === "keydown" && (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement)) return;
     e.preventDefault();if(!e.repeat)traveller?.input(e.code,e.type==="keydown");
   }
   window.addEventListener("keydown",travelKey,options);window.addEventListener("keyup",travelKey,options);

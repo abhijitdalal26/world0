@@ -9,6 +9,7 @@ import { powerRun } from "./powers";
 import { powerVisuals } from "./powerVisuals";
 import { findBoard } from "./loadout";
 import { waveTricks } from "./waveTricks";
+import { encounterAudio } from "./encounterAudio";
 import { rideMusic } from "./rideMusic";
 import { rideHud } from "./rideScore";
 import { createSurfSound } from "./sound";
@@ -128,6 +129,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   const powers = powerRun();
   const showPowers = powerVisuals(water.group, unit);
   const moves: Record<string, Aerial> = {
+    Digit1: "Backflip",
+    Digit2: "Rodeo flip",
+    Digit3: "Air reverse",
     KeyZ: "Backflip",
     KeyX: "Rodeo flip",
     KeyC: "Air reverse",
@@ -145,6 +149,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     createContext: () => new AudioContext(),
     onFailure: () => rideHud.setSound(false),
   });
+  const foley = encounterAudio(sound.cue, sound.sample);
   const model = surfer();
   model.mapOutfit();
   batchOutfit(model.root);
@@ -212,6 +217,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     rideHud.reset();
     powers.reset();
     boss.reset();
+    foley.reset();
     skill = false;
     air.reset();
     activate = false;
@@ -228,10 +234,13 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     model.root.position.set(ride.x * unit, 0, ride.z * unit);
   }
   function input(code: string, down: boolean) {
+    if (down && code !== "Music") music.resume();
+    if (down && code !== "Sound") sound.resume();
     if (down && code === "KeyK") {
       if (boss.near) return;
       ride = newRide(0, 0, 0, ride.boardId);
       boss.enter(ride);
+      foley.reset();
       land = undefined;
       beach = phase = gait = carry = remountTurn = 0;
       pressure = previousRise = 0;
@@ -246,7 +255,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       status("Surfing");
       return;
     }
-    if (code === "KeyF") {
+    if (code === "KeyQ" || code === "KeyF") {
       if (down && !land && !boss.path.mounted) skill = true;
       return;
     }
@@ -270,7 +279,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       if (down) music.toggle();
       return;
     }
-    if (down) music.resume();
+
     if (code === "Sound") {
       if (down) {
         const enabled = !rideHud.getSnapshot().sound;
@@ -280,7 +289,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       }
       return;
     }
-    if (down && rideHud.getSnapshot().sound) sound.resume();
+
     if (down) keys.add(code);
     else {
       if (code === "Space" && keys.has(code)) pop = true;
@@ -317,8 +326,12 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         ride.heading += steer * tick * 2.65;
         const stride = Number(drive) - Number(reverse);
         const walk = T.MathUtils.smoothstep(beach, 0.47, 1);
+        const pace =
+          stride > 0 && (keys.has("ShiftLeft") || keys.has("ShiftRight"))
+            ? 1.5
+            : 1;
         const distance =
-          (stride * tick * (0.27 + 0.82 * walk) * shoreScale) / unit;
+          (stride * pace * tick * (0.27 + 0.82 * walk) * shoreScale) / unit;
         const movement =
           stride &&
           streets.move(
@@ -333,8 +346,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           ride.x += movement.x / unit;
           ride.z += movement.z / unit;
           phase +=
-            (tick * 13 * stride * walk * movement.length()) /
+            (tick * 13 * pace * stride * walk * movement.length()) /
             Math.abs(distance);
+          foley.walk(phase);
           gait += (walk - gait) * 0.23;
         } else gait *= 0.76;
       } else {
@@ -360,7 +374,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           boss.shoot(ride);
           if (used && ride.boardId === "vector") rideHud.arm("Rodeo flip");
           tricks.reset(ride.elapsed);
-          sound.cue("takeoff", 1);
+          sound.cue("power", 1);
         }
         activate = false;
         const gliding =
@@ -369,6 +383,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         const grounded = !ride.air;
         const hud = rideHud.getSnapshot();
         const charge = ride.charge;
+        if (reverse && !ride.air)
+          ride.speed = Math.max(2.2, ride.speed - tick * 11);
         const manual = keys.has("Space") || pop;
         // Inside the tube the trailing hand helps keep pace with the lip.
         if (grounded && water.barrel.cover > 0 && ride.speed > 8)
@@ -412,7 +428,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           sound.cue("takeoff", ride.vertical / 7);
         }
         if (ride.air && !gliding) {
+          const spinning = air.move;
           air.update(ride, project, hud.armed, tricks.move === "Air grab");
+          if (!spinning && air.move) sound.cue("spin");
           if (air.move && hud.armed) rideHud.arm();
         }
         if (
@@ -422,7 +440,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
             hud.pickups && (!boss.near || !!boss.state?.returning),
           )
         )
-          sound.cue("cutback", 0.92);
+          sound.cue("pickup", 0.92);
       }
       if (!land) {
         const mounted = boss.path.mounted;
@@ -432,7 +450,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           tricks.reset(ride.elapsed);
           air.reset();
           event = undefined;
-          sound.cue("cutback", 0.9);
+          sound.cue("grind", 0.9);
         }
       }
       pop = false;
@@ -597,6 +615,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       ride.spin,
       ride.grab,
     );
+    music.update(moonlight.value, cover, !!land, boss.warning, boss.state);
+    foley.update(boss.state, boss.warning);
     if (rideHud.getSnapshot().sound) {
       sound.update({
         speed: land ? 0 : ride.speed,

@@ -16,19 +16,19 @@ World0 (pronounced *World Zero*) turns more than 400 companies into a 3D archipe
 
 ## Surf the company islands
 
-Select the surfboard icon to ride directly on the 3D map. Hold W to move, A or D to steer, and hold and release Space to jump. On a touch screen, use the ride controls. The chase camera follows the board through turns and rises on land. The minimap rotates around your heading, with the local coastlines ahead of you at the top.
+Select the surfboard icon to ride directly on the 3D map. Hold W to move, A or D to steer, and hold and release Space to jump. S brakes on water and walks backward on land. Hold Shift to run forward on foot. Arrow keys also work. On a touch screen, use the ride controls. The chase camera follows the board through turns and rises on land. The minimap rotates around your heading, with the local coastlines ahead of you at the top.
 
 Surf mode spaces the island centers 25% farther apart to open up the ocean between beaches. Island sizes, shorelines and bearings stay the same. Leaving surf mode restores the original atlas spacing.
 
-Choose **Boards** during a ride to preview the five shapes and equip one. Press **F** or tap its skill for Wave guard (Compass), Fin dash (Manta), Sky sail (Aurora), Spring tide (Daybreak), or Rodeo rush (Vector). They share a ten-second recharge. Ride into a glowing pickup to store High jump, Glide or Surge separately. Activate it with **E** or tap it. You can hide pickups in Tricks.
+Choose **Boards** during a ride to preview the five shapes and equip one. Press **Q** (or F) or tap its skill for Wave guard (Compass), Fin dash (Manta), Sky sail (Aurora), Spring tide (Daybreak), or Rodeo rush (Vector). They share a ten-second recharge. Ride into a glowing pickup to store High jump, Glide or Surge separately. Activate it with **E** or tap it. You can hide pickups in Tricks.
 
-Select **Z** for a backflip, **X** for a rodeo flip or **C** for an air reverse before a jump, or tap the move. Build speed, hold Space to charge and release. Small hops without enough airtime keep the trick ready for the next jump.
+Select **1** for a backflip, **2** for a rodeo flip or **3** for an air reverse before a jump, or tap the move. Z, X and C still work. Build speed, hold Space to charge and release. Small hops without enough airtime keep the trick ready for the next jump.
 
 Find the **Red Kraken** past the Alphabet lighthouse, or press **K** to ride directly to its basin. Hold W into one of three golden tips to follow a tentacle up to the crown for 28 damage. Steer out of the return current to take your own line. A power fired while facing the kraken also launches a 14-damage shot. Jump the expanding rings or block with Wave guard. Losing three hearts ends the fight. Ride away to return to free surfing.
 
 Ride forward to trigger automatic tricks. At a breaking crest the rider can skim the foam in a floater, launch a straight air, or grab the rail on a faster, steeper approach. Occasional larger sets curl over the channel. Follow the opening to tuck under the lip, then ride clear for a barrel ride. Press **Tricks** to pause, toggle automatic tricks or expand **Ride stats** to see points. Manual jumps still work with assistance enabled.
 
-The minimap keeps nearby island names upright. Look for the single lighthouse on Alphabet Island. Use the moon button while riding to see its rotating beam. The lighting button cycles through Night, Day, Sunset and Auto. The music note streams *Island Current*, an original instrumental made with Sound. Music and water effects start off and have independent switches.
+The minimap keeps nearby island names upright. Look for the single lighthouse on Alphabet Island. Use the moon button while riding to see its rotating beam. The lighting button cycles through Night, Day, Sunset and Auto. The music note enables *Island Current* by day, *Night Drift* at night, *Undertow* in battle and *Beacon* on victory. Sound generated the original tracks, Kraken roar and sinking splash. The speaker enables surf, footsteps, tricks, powers and combat cues. Both switches start off and work independently.
 
 Steer in the air to spin, or hold Space again in the air to grab the board. Release the turn when the half-turn or full-turn indicator appears. To do a cutback, carve a wide turn at speed and reverse it. The sound button enables the surf and wind effects.
 

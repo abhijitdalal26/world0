@@ -726,7 +726,7 @@ function App({ world }: { world: World }) {
             </div>
           )}
         </div>
-        <Soundtrack />
+        {!travel && <Soundtrack />}
         <button
           data-pop
           className="menuToggle"
@@ -812,7 +812,7 @@ function App({ world }: { world: World }) {
         className={sel ? "visit" : ""}
       >
         <canvas
-          aria-label={travel ? "Surf the islands. W moves, A and D steer. Hold and release Space to jump, or S to step back on land. Escape ends the ride." : "Company world. Drag or use arrow keys to pan. Pinch or wheel to zoom. Page Up and Page Down tilt the view."}
+          aria-label={travel ? "Surf the islands. W moves, A and D steer. Hold and release Space to jump, S to brake or walk back, Shift to run on land. Q uses the board skill, E uses a pickup and 1 through 3 choose tricks. Escape ends the ride." : "Company world. Drag or use arrow keys to pan. Pinch or wheel to zoom. Page Up and Page Down tilt the view."}
           tabIndex={0}
         />
         {travel && <RideControls status={travel} lighting={lighting} setLighting={setLighting} input={(key,pressed)=>view.current?.travelInput(key,pressed)}/>}
