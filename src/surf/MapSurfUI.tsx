@@ -113,7 +113,23 @@ function RideGuide({ input }: { input: RideInput }) {
             />
             Show ocean pickups
           </label>
+          <button
+            className="stormRide"
+            disabled={hud.storm}
+            onClick={() => {
+              setOpen(false);
+              input("Storm", true);
+            }}
+          >
+            {hud.storm ? "Storm in progress" : "Ride a storm"}
+          </button>
           <dl>
+            <dt>Storms</dt>
+            <dd>
+              Storms pass through occasionally. Run with the wind for speed and
+              expect steeper launches. The Kraken basin stays sheltered from the
+              bigger waves.
+            </dd>
             <dt>Movement</dt>
             <dd>
               Use WASD or the arrow keys. S slows the board or walks backward.

@@ -32,6 +32,8 @@ Find the **Red Kraken** past the Alphabet lighthouse, or press **K** to ride dir
 
 Gold ramps protect you while you climb. Losing three hearts leaves the Kraken alive. Press **K** or tap **Retry** for a fresh attempt. A win sends it under the water and reopens the channel. Ride away at any time to return to free surfing.
 
+Thunderstorms roll in after 90 to 150 seconds of riding. Each lasts 48 seconds, followed by 150 to 270 seconds of calm. Ride with the gusts for speed and watch for bigger barrels in open water. Choose **Tricks** then **Ride a storm** to bring one in early. Enable **Surf sounds** for rain and delayed thunder. Reduced motion hides rain streaks and lightning flashes.
+
 Ride forward to trigger automatic tricks. At a breaking crest the rider can skim the foam in a floater, launch a straight air, or grab the rail on a faster, steeper approach. Watch for larger sets in open channels. Follow the opening for at least 0.55 seconds and keep driving as you exit into deep water for a brief burst of speed. A pair of dolphins sometimes breaches alongside you in clear water. Press **Tricks** to pause, toggle automatic tricks or expand **Ride stats** to see points. Manual jumps still work with assistance enabled.
 
 The minimap keeps nearby island names upright. Look for the single lighthouse on Alphabet Island. Use the moon button while riding to see its rotating beam. The lighting button cycles through Night, Day, Sunset and Auto. The music note enables *Island Current* by day, *Night Drift* at night, *Undertow* in battle and *Beacon* on victory. Sound generated the original tracks, Kraken roar and sinking splash. The speaker enables surf, footsteps, tricks, powers and combat cues. Both switches start off and work independently.

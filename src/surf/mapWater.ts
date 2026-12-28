@@ -45,6 +45,7 @@ export function ridingWater(islands: Island[]) {
     pos.setXYZ(j, spacing(pos.getX(j)), 0, spacing(pos.getZ(j)));
   const material = new T.ShaderMaterial({
     uniforms: {
+      storm: { value: new T.Vector3(0, 0, 1) },
       haze: { value: new T.Color(0xc6eaf4) },
       lair: { value: new T.Vector3() },
       attack: { value: new T.Vector4() },
@@ -59,7 +60,7 @@ export function ridingWater(islands: Island[]) {
       warm: { value: 0 },
     },
     vertexShader: `
-      uniform sampler2D depthMask; uniform vec2 origin; uniform vec4 rider; uniform float t;varying vec3 world;
+      uniform sampler2D depthMask; uniform vec2 origin; uniform vec4 rider; uniform vec3 storm; uniform float t;varying vec3 world;
       varying float wet,phase,swell;varying vec2 tilt;
       void main(){world=(modelMatrix*vec4(position,1.)).xyz;vec2 p0=world.xz/${riderScale};
         float h=0.;vec2 slope=vec2(0.);${waveCode}
@@ -69,12 +70,13 @@ export function ridingWater(islands: Island[]) {
         float nearRide=1.-smoothstep(9.,12.,distance(world.xz,rider.xy));
         swell=wet*nearRide;
         wet=mix(1.,wet,nearRide);
+        swell*=storm.z;
         world.y=h*${swellHeight}*swell;tilt=slope*${swellHeight / riderScale}*swell;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}
     `,
     fragmentShader: `
       uniform sampler2D depthMask; uniform vec2 origin;
-      uniform vec3 haze,lair;uniform vec4 attack;uniform vec4 rider,travel,splash;uniform vec2 splashAxis;uniform float t,night,warm;varying vec3 world;varying vec2 tilt;
+      uniform vec3 haze,lair,storm;uniform vec4 attack;uniform vec4 rider,travel,splash;uniform vec2 splashAxis;uniform float t,night,warm;varying vec3 world;varying vec2 tilt;
       varying float wet,phase,swell;${waterLight}
       void main(){
         vec3 at=world/${riderScale};at.y=world.y/${swellHeight};
@@ -91,8 +93,12 @@ export function ridingWater(islands: Island[]) {
         // the long swell forward as filtered shading, never moving the
         // actual waterline where the island mask no longer has coverage.
         vec2 grade=tilt;
+        if(storm.x>0.){
+          // Wind streaks on the face and short, broken glints from rainfall.
+          grade+=storm.x*(wind*.14+.046*detail*chopSlope(windUV*vec2(2.,5.)+vec2(-2.,.1)*t));
+        }
         float wavePhase=phase;
-        float strength=swell;
+        float strength=swell/storm.z;
         float farSea=smoothstep(9.,12.,distance(world.xz,rider.xy));
         if(farSea>0.){
           vec2 k=vec2(${kx},${kz}),bendK=vec2(${sweep.x},${sweep.z});
@@ -101,7 +107,7 @@ export function ridingWater(islands: Island[]) {
           float shape=sin(wavePhase);
           float level=farSea*(1.-smoothstep(.55,3.2,footprint));
           vec2 direction=k+${sweep.amplitude}*cos(bend)*bendK;
-          grade+=direction*${(amplitude * swellHeight) / riderScale}*level*cos(wavePhase)*(1.+.72*shape);
+          grade+=storm.z*direction*${(amplitude * swellHeight) / riderScale}*level*cos(wavePhase)*(1.+.72*shape);
           at.y+=level*${amplitude}*(shape-.18+.36*shape*shape);
           strength+=level*.63;
         }
@@ -180,6 +186,12 @@ export function ridingWater(islands: Island[]) {
           float foam=min(1.,rim+boil*(1.-smoothstep(0.,.61,age)));
           c=mix(c,vec3(.86,.98,.96),energy*foam*(.35+.65*smoothstep(.18,.70,ripple)));
         }
+        if(storm.x>0.){
+          vec3 dark=c*vec3(.46,.57,.65)+vec3(.009,.018,.023);
+          float spindrift=smoothstep(.66,.98,sin(wavePhase))*smoothstep(.46,.78,grain*.63+ripple*.37);
+          dark=mix(dark,vec3(.63,.8,.85),spindrift*strength*.68);
+          c=mix(c,dark,storm.x);
+        }
         if(lair.z>0.){
           vec2 local=world.xz-lair.xy;
           float radius=length(local);
@@ -195,6 +207,7 @@ export function ridingWater(islands: Island[]) {
         }
         c=mix(c,c*vec3(1.12,.77,.61),warm*.65);
         c=mix(c,c*vec3(.12,.17,.36),night*.89);
+        c+=storm.y*vec3(.13,.18,.23)*(.27+grain*.63);
         // attack = pattern, front radius, locked bearing, time since impact
         if(attack.x>0.){
           vec2 delta=world.xz-lair.xy;
@@ -309,6 +322,13 @@ export function ridingWater(islands: Island[]) {
   );
   const footShade = new T.Vector4();
   return {
+    weather(strength: number, flash: number, factor: number) {
+      material.uniforms.storm.value.set(strength, flash, factor);
+      effects.scale.y = swellHeight * factor;
+    },
+    get amplitude() {
+      return effects.scale.y;
+    },
     footShade,
     group,
     material,
@@ -321,7 +341,7 @@ export function ridingWater(islands: Island[]) {
       prepare(x * riderScale, z * riderScale);
       const w = surface(x, z, t),
         wet = depth(x, z),
-        scale = (wet * swellHeight) / riderScale;
+        scale = (wet * effects.scale.y) / riderScale;
       w.height *= scale;
       w.heightRate *= scale;
       w.dx *= scale;
@@ -338,7 +358,7 @@ export function ridingWater(islands: Island[]) {
       return (
         surface(x / riderScale, z / riderScale, material.uniforms.t.value)
           .height *
-        swellHeight *
+        effects.scale.y *
         wet *
         near
       );

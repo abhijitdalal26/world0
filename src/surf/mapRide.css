@@ -367,3 +367,15 @@ main[data-travel] canvas {
   height: 18px;
   accent-color: #36ccab;
 }
+
+#ride-guide button.stormRide {
+  display: flex;
+  width: 100%;
+  margin-top: 12px;
+  background: #184959;
+  color: #d4fcff;
+  border: 1px solid #80d7de77;
+}
+#ride-guide button.stormRide:disabled {
+  opacity: 0.7;
+}

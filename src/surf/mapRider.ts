@@ -2,6 +2,7 @@ import { beachCarry, pedestrianScale, type streetWalk } from "./streetWalk";
 import * as T from "three";
 import { siteUnit, type Island } from "../layout";
 import { mapBounds } from "../navigation";
+import { swellScale, weatherCycle } from "./weather";
 import { dolphins } from "./dolphins";
 import { aerials, type Aerial } from "./aerials";
 import { den } from "./krakenPath";
@@ -15,7 +16,7 @@ import { rideMusic } from "./rideMusic";
 import { rideHud } from "./rideScore";
 import { createSurfSound } from "./sound";
 import { boardYaw, newRide, step, surface, type RideEvent } from "./ride";
-import { ridingWater, swellHeight, riderScale as unit } from "./mapWater";
+import { ridingWater, riderScale as unit } from "./mapWater";
 import { batchOutfit } from "./rigBatch";
 import { surfer } from "./surfer";
 
@@ -125,6 +126,7 @@ export function launchChannel(island: Island, islands: Island[]) {
 }
 export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
+  const climate = weatherCycle();
   const pod = dolphins(water.group, water.depthAt, water.heightAt);
   const tricks = waveTricks();
   const air = aerials();
@@ -143,7 +145,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   const boss = kraken(water.group);
   const wet = (x: number, z: number) => water.depthAt(x * unit, z * unit);
   const project = (x: number, z: number, t: number) => ({
-    height: (surface(x, z, t).height * wet(x, z) * swellHeight) / unit,
+    height: (surface(x, z, t).height * wet(x, z) * water.amplitude) / unit,
   });
   const music = rideMusic(rideHud.setMusic);
   const sound = createSurfSound({
@@ -223,6 +225,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     water.reset();
     pod.reset();
     rideHud.reset();
+    climate.reset();
     powers.reset();
     boss.reset();
     foley.reset();
@@ -244,6 +247,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   function input(code: string, down: boolean) {
     if (down && code !== "Music") music.resume();
     if (down && code !== "Sound") sound.resume();
+    if (down && code === "Storm") {
+      climate.preview();
+      return;
+    }
     if (down && code === "KeyK") {
       if (boss.near) return;
       ride = newRide(0, 0, 0, ride.boardId);
@@ -305,7 +312,24 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       keys.delete(code);
     }
   }
-  function update(dt: number, streets: ReturnType<typeof streetWalk>) {
+  function update(
+    dt: number,
+    streets: ReturnType<typeof streetWalk>,
+    reduced = false,
+  ) {
+    const weather = climate.update(dt, ride.heading, reduced);
+    // Keep the marked shockwaves and ramp approaches predictable in the basin.
+    const exposed = T.MathUtils.smoothstep(
+      Math.hypot(ride.x * unit - den.x, ride.z * unit - den.z),
+      21,
+      30,
+    );
+    water.weather(
+      weather.strength,
+      weather.flash,
+      swellScale(weather.strength * exposed),
+    );
+    rideHud.setStorm(weather.active);
     carry += Math.min(0.09, dt);
     const drive = keys.has("KeyW") || keys.has("ArrowUp"),
       reverse = keys.has("KeyS") || keys.has("ArrowDown");
@@ -394,6 +418,21 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         const charge = ride.charge;
         if (reverse && !ride.air)
           ride.speed = Math.max(2.2, ride.speed - tick * 11);
+        if (
+          grounded &&
+          drive &&
+          !reverse &&
+          !ride.recovery &&
+          weather.gust > 0
+        ) {
+          const wind =
+            0.81 * Math.sin(ride.heading) - 0.586 * Math.cos(ride.heading);
+          ride.speed = T.MathUtils.clamp(
+            ride.speed + tick * weather.gust * exposed * wind * 2.1,
+            2.2,
+            17,
+          );
+        }
         const manual = keys.has("Space") || pop;
         if (
           grounded &&
@@ -536,7 +575,15 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     );
     const encounter = boss.near || ridingArm || boss.finale(ride.elapsed) >= 0;
     if (!previousBoost && water.barrel.exitBoost) sound.cue("power", 0.7);
-    if (pod.update(ride, !!land || encounter || water.barrel.cover > 0.2))
+    if (
+      pod.update(
+        ride,
+        !!land ||
+          encounter ||
+          weather.strength > 0.35 ||
+          water.barrel.cover > 0.2,
+      )
+    )
       sound.cue("splash", 0.58);
     boss.render(ride);
     water.material.uniforms.attack.value.copy(boss.water);
@@ -600,7 +647,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       behind = at(x - dx * 0.34, z - dz * 0.34);
     const left = at(x + dz * 0.14, z - dx * 0.14),
       right = at(x - dz * 0.14, z + dx * 0.14);
-    const waterline = depth * swellHeight * w.height;
+    const waterline = depth * water.amplitude * w.height;
     const bank =
       ride.lean * (ride.switchStance ? -1 : 1) * (0.24 + 0.16 * pace);
     const fraction = land ? shoreFraction(land, x, z) : 1;
@@ -643,7 +690,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       );
     const rise =
       depth *
-      swellHeight *
+      water.amplitude *
       (w.heightRate +
         ride.speed *
           (w.dx * Math.sin(ride.heading) + w.dz * Math.cos(ride.heading)));
@@ -668,6 +715,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     foley.update(boss.state, boss.warning);
     if (rideHud.getSnapshot().sound) {
       sound.update({
+        weather,
         speed: land ? 0 : ride.speed,
         lean: land ? 0 : ride.lean,
         air: ride.air,
@@ -705,6 +753,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       recovery: ride.recovery,
       wallSide: side,
       waterline: water.heightAt,
+      weather,
       finale: boss.finale(ride.elapsed),
       boosting:
         barrelBoost ||
@@ -719,6 +768,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     };
   }
   return {
+    weather: climate.frame,
     root: model.root,
     water,
     start: locateStart,

@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { newRide } from "../src/surf/ride";
 import { mapBarrel } from "../src/surf/mapBarrel";
 import { riderScale, swellHeight } from "../src/surf/mapWater";
-import { ShaderMaterial } from "three";
+import { ShaderMaterial, Vector3 } from "three";
 
-function wave(depth = 1) {
+function wave(depth = 1, scale = 1) {
   const tube = mapBarrel(
-    new ShaderMaterial(),
+    new ShaderMaterial({
+      uniforms: { storm: { value: new Vector3(0, 0, scale) } },
+    }),
     () => depth,
     riderScale,
     swellHeight,
@@ -139,4 +141,14 @@ test("aerials, interrupted lines and dismounts do not earn a tube burst", () => 
     advance(3.56, interruption === "land");
     assert.equal(tube.state.exitBoost, 0);
   }
+});
+
+test("storm sets lift the first open-water barrel while preserving the ride line", () => {
+  const calm = wave(),
+    storm = wave(1, 1.54);
+  calm.advance(1.35);
+  storm.advance(1.35);
+  assert.equal(calm.tube.state.big, false);
+  assert.equal(storm.tube.state.big, true);
+  assert.ok(storm.advance(3.2) > 0.6);
 });

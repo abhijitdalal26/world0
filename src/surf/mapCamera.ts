@@ -1,10 +1,13 @@
 import * as T from "three";
 import { den } from "./krakenPath";
+import { coastalRain, stormShader } from "./stormSky";
+import type { WeatherFrame } from "./weather";
 import type { mapRider } from "./mapRider";
 
 type Frame = ReturnType<ReturnType<typeof mapRider>["update"]>;
 type Extras = "finale" | "vertical" | "recovery" | "waterline" | "wallSide";
-type Player = Omit<Frame, Extras> & Partial<Pick<Frame, Extras>>;
+type Player = Omit<Frame, Extras | "weather"> &
+  Partial<Pick<Frame, Extras>> & { weather?: WeatherFrame };
 
 // The atlas keeps its own orthographic camera, including its screen-space
 // overlays. Only the rider looks through this lens.
@@ -17,7 +20,10 @@ export function mapCamera() {
     twilight = new T.Color(0x604788),
     zenith = new T.Color(0x070e27),
     high = new T.Color(),
-    day = fog.color.clone();
+    day = fog.color.clone(),
+    mist = new T.Color(0x6b879c),
+    darkMist = new T.Color(0x12213b),
+    stormHaze = new T.Color();
   // One mipmapped noise tile feeds both cloud layers. Keep the sky in
   // world space so carving and jumping never move the horizon.
   const cells = new Uint8Array(128 * 128);
@@ -39,6 +45,10 @@ export function mapCamera() {
       depthWrite: false,
       uniforms: {
         field: { value: field },
+        storm: { value: 0 },
+        flash: { value: 0 },
+        strike: { value: 0 },
+        bearing: { value: new T.Vector2(0, 1) },
         drift: { value: 0 },
         horizon: { value: fog.color },
         high: { value: high },
@@ -55,6 +65,7 @@ export function mapCamera() {
         vec2 f=fract(q);
         return texture2D(field,(floor(q)+f*f*(3.-2.*f)+.5)/128.).r;
       }
+      ${stormShader}
       void main(){
         vec3 dir=normalize(ray);
         // Keep the glow fixed in world space on the water's glint bearing.
@@ -98,6 +109,7 @@ export function mapCamera() {
         vaporLight=mix(vaporLight,vec3(.018,.035,.079)*(.42+rim),moon);
         sky=mix(sky,vaporLight,fade*(.9*mass+.19*veil*(1.-mass))*
               (.55+.45*smoothstep(.02,.15,r)));
+        if(storm>.001)sky=overcast(sky,dir,uv,vapor,drift);
         gl_FragColor=vec4(sky,1.);
         #include <colorspace_fragment>
       }`,
@@ -106,6 +118,8 @@ export function mapCamera() {
   // Let opaque buildings, foliage and waves reject hidden sky fragments.
   sky.renderOrder = 2;
   sky.visible = false;
+  const rain = coastalRain();
+  sky.add(rain);
   let orbit = 0,
     elevation = 0,
     zoom = 1,
@@ -313,13 +327,33 @@ export function mapCamera() {
     camera.lookAt(target);
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
-    if (!reduced) sky.material.uniforms.drift.value += dt * 0.027;
+    const u = sky.material.uniforms,
+      weather = p.weather;
+    const storm = weather?.strength ?? 0;
+    u.storm.value = storm;
+    u.flash.value = !reduced && weather ? weather.flash : 0;
+    u.strike.value = weather?.bolt ?? 0;
+    if (weather)
+      u.bearing.value.set(Math.sin(weather.bearing), Math.cos(weather.bearing));
+    if (!reduced) u.drift.value += dt * (0.027 + storm * 0.21);
+    const amount = T.MathUtils.smoothstep(storm, 0.16, 0.88);
+    rain.visible = !reduced && amount > 0;
+    if (rain.visible) {
+      rain.material.uniforms.clock.value = weather?.time ?? 0;
+      rain.material.uniforms.amount.value =
+        amount * (1 + 0.6 * (weather?.gust ?? 0)) * (1 - 0.62 * p.cover);
+      rain.geometry.instanceCount = Math.ceil(3200 * amount);
+    }
   }
   function light(warm: number, glow: number) {
     sky.material.uniforms.sunset.value = warm;
     sky.material.uniforms.moon.value = glow;
     fog.color.copy(day).lerp(dusk, warm).lerp(night, glow);
 
+    const u = sky.material.uniforms;
+    stormHaze.copy(mist).lerp(darkMist, glow);
+    fog.color.lerp(stormHaze, u.storm.value);
+    rain.material.uniforms.moon.value = glow;
     high.copy(blue).lerp(twilight, warm).lerp(zenith, glow);
   }
   return {

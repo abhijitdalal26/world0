@@ -38,8 +38,10 @@ export function mapBarrel(
     3,
   ).setUsage(T.DynamicDrawUsage);
   geometry.setAttribute("section", sections);
+  const storm = ocean.uniforms.storm ?? { value: new T.Vector3(0, 0, 1) };
   const mat = new T.ShaderMaterial({
     uniforms: {
+      storm,
       t: ocean.uniforms.t,
       depthMask: ocean.uniforms.depthMask,
       origin: ocean.uniforms.origin,
@@ -61,7 +63,7 @@ export function mapBarrel(
       uniform vec4 rider;
       uniform sampler2D depthMask;
       uniform float t;
-      uniform vec3 profile;
+      uniform vec3 profile,storm;
       varying vec3 world;
       varying vec2 sheet;
       varying float rise;
@@ -89,13 +91,13 @@ export function mapBarrel(
         float wet=texture2D(depthMask,(point-origin)/${windowSize.toFixed(1)}+.5).r;
         float nearRide=1.-smoothstep(9.,12.,distance(point,rider.xy));
         rise=p.y*profile.x*energy*smoothstep(.23,.86,wet)*nearRide-.045;
-        world=vec3(point.x,h*${height}*wet*nearRide+rise,point.y);
+        world=vec3(point.x,h*${height}*storm.z*wet*nearRide+rise,point.y);
         sheet=vec2(uv.x*profile.z,u);
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
     fragmentShader: `
       uniform float t,warm,night;
-      uniform vec3 haze,target;
+      uniform vec3 haze,target,storm;
       varying vec3 world;
       varying vec2 sheet;
       varying float rise;
@@ -141,6 +143,8 @@ export function mapBarrel(
         }
         base*=mix(vec3(1.),vec3(1.12,.77,.61),warm*.65);
         base*=mix(vec3(1.),vec3(.12,.17,.36),night*.89);
+        base*=mix(vec3(1.),vec3(.48,.61,.72),storm.x);
+        base+=storm.y*vec3(.08,.14,.17);
         base=mix(base,haze,smoothstep(8.,34.,dist));
         gl_FragColor=vec4(base,opacity*.96);
         #include <colorspace_fragment>
@@ -167,7 +171,7 @@ export function mapBarrel(
       depthWrite: false,
       vertexShader: `
       uniform float t,pixelHeight;
-      uniform vec3 profile;
+      uniform vec3 profile,storm;
       uniform vec2 across,origin;
       uniform vec4 rider;
       uniform sampler2D depthMask;
@@ -183,7 +187,7 @@ export function mapBarrel(
         ${waveCode}
         float wet=texture2D(depthMask,(point-origin)/${windowSize.toFixed(1)}+.5).r;
         float rise=profile.x*(.72*energy+.45*position.y*age-.94*age*age);
-        vec3 world=vec3(point.x,h*${height}*wet+rise,point.y);
+        vec3 world=vec3(point.x,h*${height}*storm.z*wet+rise,point.y);
         vec4 eye=viewMatrix*vec4(world,1.);
         alpha=smoothstep(.78,.93,energy)*smoothstep(.68,.94,wet)
               *(1.-smoothstep(6.,9.,distance(point,rider.xy)))
@@ -279,9 +283,11 @@ export function mapBarrel(
       start.set(x, z).addScaledVector(tangent, 5.84);
       born = t;
       const slot = sequence++ % heights.length;
-      const peak = open ? heights[slot] : Math.min(1, heights[slot]);
+      const peak = open
+        ? Math.min(1.96, heights[slot] + (0.57 * (storm.value.z - 1)) / 0.54)
+        : Math.min(1, heights[slot]);
       profile.set(peak, 1 + 0.39 * (peak - 1), 15 + 8 * (peak - 1));
-      next = t + spacing[slot];
+      next = t + spacing[slot] * (1 - 0.52 * (storm.value.z - 1));
       rewarded = false;
       inside = 0;
     }
@@ -306,7 +312,9 @@ export function mapBarrel(
     const sea = surface(ride.x, ride.z, t);
     target.set(
       x,
-      sea.height * height * depth(x, z) + ride.air * scale + 0.29,
+      sea.height * height * storm.value.z * depth(x, z) +
+        ride.air * scale +
+        0.29,
       z,
     );
     let maxEnergy = 0;

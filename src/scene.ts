@@ -151,8 +151,8 @@ export function createView(
   const inSpace = spaceView();
   scene.add(camera);
   const sun = new T.DirectionalLight(0xfff5df, 2.15);
-  const ambient = new T.HemisphereLight(0xf5fbff, 0xd7e5f5, 1.84);
-  const light = illumination(sun, ambient);
+  const skyLight = new T.HemisphereLight(0xf5fbff, 0xd7e5f5, 1.84);
+  const light = illumination(sun, skyLight);
   const sea = ocean();
   const regions = shelves(islands);
   regions.material.uniforms.night = light.glow;
@@ -337,7 +337,7 @@ export function createView(
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.00032;
     sun.shadow.normalBias = 0.009;
-    scene.add(sea, sun, sun.target, ambient);
+    scene.add(sea, sun, sun.target, skyLight);
   } catch {
     fallback();
   }
@@ -1637,7 +1637,7 @@ export function createView(
     let cameraOnly=false;
     if(travel&&traveller){
       const dt=Math.min(.08,Math.max(0,(now-prev)/1000));
-      const player=traveller.update(dt, streets);
+      const player=traveller.update(dt, streets, reduced);
       // Clear the last footprint from the shadow map when remounting.
       if (walking && player.wet) {
         touches.clear();
@@ -1684,6 +1684,13 @@ export function createView(
       Math.min(0.15, (now - prev) / 1000),
       reduced,
     );
+    if (travel && traveller) {
+      const {strength,flash}=traveller.weather;
+      sun.intensity *= 1 - .76*strength + .24*flash;
+      skyLight.intensity *= 1 - .24*strength + .28*flash;
+      sun.color.b += .16*strength;
+      skyLight.color.r *= 1-.18*strength;
+    }
     prev = now;
     if (changed || dirty) {
       position(cameraOnly);

@@ -26,6 +26,7 @@ const empty = {
   sound: false,
   music: false,
   automatic: true,
+  storm: false,
   board: "compass" as BoardId,
   pickups: true,
   cooldown: 0,
@@ -236,6 +237,9 @@ export function createRideScore() {
         blocked !== state.blocked
       )
         publish({ stored, active, seconds, blocked });
+    },
+    setStorm(storm: boolean) {
+      if (storm !== state.storm) publish({ storm });
     },
     setAutomatic: (automatic: boolean) => publish({ automatic }),
     setMove(move: string) {

@@ -1,5 +1,7 @@
 import { creatureSamples, type CreatureSound } from "./encounterAudio";
+import type { WeatherFrame } from "./weather";
 export type SurfSoundFrame = {
+  weather?: WeatherFrame;
   speed: number;
   air: number;
   lean: number;
@@ -18,6 +20,7 @@ const effectsBank: Record<string, [number, number, number, number, number?]> = {
   warning: [270, 0.85, 0.24, 1.24, 1650],
   slam: [670, 0.94, 0.03, 0.88, 94],
   impact: [1800, 0.92, 0.012, 0.48, 130],
+  thunder: [340, 1.9, 0.055, 3.9, 49],
   crash: [940, 0.88, 0.035, 0.84, 260],
   grind: [2550, 0.49, 0.06, 0.69, 610],
   spin: [870, 0.37, 0.12, 0.48, 3100],
@@ -32,6 +35,7 @@ export type SurfSoundCue =
   | "warning"
   | "slam"
   | "impact"
+  | "thunder"
   | "crash"
   | "grind"
   | "spin";
@@ -44,6 +48,7 @@ export function surfMix(frame: SurfSoundFrame) {
   const contact = frame.recovery > 0 ? 0.28 : 1 - airborne;
   const rail = Math.abs(frame.lean) * pace * contact;
   const tube = unit(frame.cover);
+  const gust = frame.weather?.gust ?? 0;
   return {
     wash:
       (0.068 + pace * 0.31 + unit(frame.crest) * 0.07 + rail * 0.08) * contact +
@@ -52,8 +57,13 @@ export function surfMix(frame: SurfSoundFrame) {
       (420 + pace * 640 + rail * 280) *
       (1 - tube * 0.35) *
       (frame.recovery ? 0.39 : 1),
-    wind: (0.028 + pace * 0.22 + airborne * 0.07) * (1 - tube * 0.64),
-    windHz: (800 + pace * 1050 + airborne * 480) * (frame.recovery ? 0.26 : 1),
+    rain:
+      (frame.weather?.strength ?? 0) * (0.18 + 0.09 * gust) * (1 - tube * 0.6),
+    wind:
+      (0.028 + 0.33 * gust + pace * 0.22 + airborne * 0.07) * (1 - tube * 0.64),
+    windHz:
+      (800 - 370 * gust + pace * 1050 + airborne * 480) *
+      (frame.recovery ? 0.26 : 1),
   };
 }
 
@@ -97,7 +107,9 @@ export function buildSurfEffects(context: BaseAudioContext) {
     return { tone, gain };
   };
   const wash = layer(530, 0.53),
-    wind = layer(1460, 0.67);
+    wind = layer(1460, 0.67),
+    rain = layer(4700, 0.55);
+  let heard: number | undefined;
   const bursts = new Map<AudioBufferSourceNode, () => void>();
   let connected = false,
     audible = false,
@@ -116,10 +128,16 @@ export function buildSurfEffects(context: BaseAudioContext) {
     set(wash.tone.frequency, m.washHz);
     set(wind.gain.gain, m.wind);
     set(wind.tone.frequency, m.windHz);
+    set(rain.gain.gain, m.rain);
+    const thunder = frame.weather?.thunder;
+    if (thunder && heard !== undefined && thunder > heard) cue("thunder");
+    heard = thunder;
   }
   function cue(kind: SurfSoundCue, force = 1) {
     const now = context.currentTime;
-    const priority = ["warning", "slam", "impact", "crash"].includes(kind);
+    const priority = ["warning", "slam", "impact", "crash", "thunder"].includes(
+      kind,
+    );
     if (!audible || bursts.size >= 5 || (!priority && now - lastBurst < 0.065))
       return;
     lastBurst = now;
@@ -136,6 +154,14 @@ export function buildSurfEffects(context: BaseAudioContext) {
     envelope.gain.exponentialRampToValueAtTime(peak * intensity, now + attack);
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     noise.buffer = buffer;
+    if (kind === "thunder") {
+      noise.loop = true;
+      noise.playbackRate.value = 0.45;
+      tone.type = "lowpass";
+      envelope.gain.exponentialRampToValueAtTime(0.95, now + 0.22);
+      envelope.gain.exponentialRampToValueAtTime(1.36, now + 0.51);
+      envelope.gain.exponentialRampToValueAtTime(0.52, now + 1.48);
+    }
     noise.connect(tone).connect(envelope).connect(master);
     const done = () => {
       bursts.delete(noise);
@@ -165,6 +191,7 @@ export function buildSurfEffects(context: BaseAudioContext) {
       done();
     }
     lastBurst = -Infinity;
+    heard = undefined;
     if (connected) {
       master.disconnect(context.destination);
       connected = false;
@@ -196,6 +223,8 @@ export function buildSurfEffects(context: BaseAudioContext) {
       wash.gain.disconnect();
       wind.tone.disconnect();
       wind.gain.disconnect();
+      rain.tone.disconnect();
+      rain.gain.disconnect();
       master.disconnect();
     },
   };
