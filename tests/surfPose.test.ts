@@ -4,6 +4,7 @@ import * as T from "three";
 import { BOARDS, RIDERS } from "../src/surf/loadout";
 import { gripPoint } from "../src/surf/board";
 import { newRide, type Ride } from "../src/surf/ride";
+import { batchOutfit } from "../src/surf/rigBatch";
 import { surfer } from "../src/surf/surfer";
 
 function withCanvas(run: () => void) {
@@ -249,6 +250,69 @@ test("atlas grab holds the rail with one hand while the other rises above the sh
     }
   }));
 
+test("atlas carves look through the turn, load the tail and lower the inside hand in either stance", () =>
+  withCanvas(() => {
+    for (const switchStance of [false, true]) {
+      const { model, part, run } = rig();
+      model.mapOutfit();
+      const travel = switchStance ? -1 : 1;
+      const cruise = run({ speed: 12, switchStance }, false, 1);
+      const front = part("front-foot").position.clone();
+      const rear = part("rear-foot").position.clone();
+      for (const lean of [-1, 1]) {
+        const side = lean * travel;
+        const carve = run({ lean }, false, 1);
+        const gaze = part("head").getWorldDirection(new T.Vector3());
+        assert.ok(gaze.z * travel > 0.8 && gaze.x * side > 0.2);
+        assert.ok((cruise.z - carve.z) * travel > 0.08);
+        assert.ok(cruise.y - carve.y > 0.1);
+        assert.ok(
+          (part("front-hand").position.y - part("rear-hand").position.y) *
+            side >
+            0.35,
+        );
+        assert.ok(part("front-foot").position.equals(front));
+        assert.ok(part("rear-foot").position.equals(rear));
+      }
+    }
+  }));
+
+test("beach strides keep the supporting boot still on the sand and fingers around the lower rail", () =>
+  withCanvas(() => {
+    const { model, part } = rig();
+    model.mapOutfit();
+    const ride = newRide(0, 0, 0);
+    const board = model.root.getObjectByName("board:compass")!;
+    for (const direction of [1, -1]) {
+      const contacts = new Map<string, number>();
+      for (let tick = 0; tick < 30; tick++) {
+        const elapsed = tick / 60;
+        const phase = direction * elapsed * 13;
+        ride.elapsed += 1 / 60;
+        model.pose(ride, false, 1 / 60, 0, 0, 0, 1, phase, 1);
+        model.root.updateMatrixWorld();
+        const fingers = board.worldToLocal(
+          part("front-hand").localToWorld(new T.Vector3(0, -0.105, 0.003)),
+        );
+        assert.ok(
+          Math.abs(fingers.x + 0.35) < 0.05 && Math.abs(fingers.y) < 0.06,
+        );
+        for (const name of ["front-foot", "rear-foot"]) {
+          const foot = part(name);
+          assert.ok(Math.abs(part(name + ":calf").scale.y - 0.409) < 0.01);
+          if (foot.position.y > 0.007) {
+            contacts.delete(name);
+            continue;
+          }
+          const z = direction * elapsed * 1.09 + foot.position.z * 0.32;
+          assert.ok(Math.abs(z - (contacts.get(name) ?? z)) < 0.001);
+          contacts.set(name, z);
+        }
+        assert.ok(contacts.size > 0);
+      }
+    }
+  }));
+
 test("a missed landing submerges the body and frees the board before a controlled remount", () =>
   withCanvas(() => {
     const { model, run, part } = rig();
@@ -273,4 +337,40 @@ test("a missed landing submerges the body and frees the board before a controlle
     assert.equal(board.position.length(), 0);
     assert.equal(board.rotation.z, 0);
     assert.ok(part("front-foot").position.equals(planted));
+  }));
+
+test("batching cuts outfit draws without moving geometry or freezing animated ties", () =>
+  withCanvas(() => {
+    const { model, run } = rig();
+    model.mapOutfit();
+    run({ speed: 9 }, false, 0.5);
+    const inspect = () => {
+      const bounds = new T.Box3(),
+        point = new T.Vector3();
+      let draws = 0,
+        triangles = 0;
+      model.root.traverseVisible((part) => {
+        if (!(part instanceof T.Mesh)) return;
+        const pos = part.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++)
+          bounds.expandByPoint(
+            point.fromBufferAttribute(pos, i).applyMatrix4(part.matrixWorld),
+          );
+        draws++;
+        triangles += (part.geometry.index?.count ?? pos.count) / 3;
+      });
+      return { draws, triangles, bounds };
+    };
+    const before = inspect();
+    batchOutfit(model.root);
+    model.root.updateMatrixWorld();
+    const after = inspect();
+    assert.ok(after.draws < before.draws * 0.7);
+    assert.equal(after.triangles, before.triangles);
+    assert.ok(after.bounds.min.distanceTo(before.bounds.min) < 1e-5);
+    assert.ok(after.bounds.max.distanceTo(before.bounds.max) < 1e-5);
+    const tie = model.root.getObjectByName("rig:tie")!;
+    const rest = tie.quaternion.clone();
+    run({ lean: 1 }, false, 0.3);
+    assert.ok(tie.quaternion.angleTo(rest) > 0.1);
   }));

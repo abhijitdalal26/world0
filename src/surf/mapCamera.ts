@@ -8,9 +8,10 @@ type Player = ReturnType<ReturnType<typeof mapRider>["update"]>;
 export function mapCamera() {
   const camera = new T.PerspectiveCamera(54, 1, 0.035, 85);
   const fog = new T.Fog(0xc6eaf4, 7, 34);
-  const blue = new T.Color(0x2e9be1),
+  const blue = new T.Color(0x157bd8),
     dusk = new T.Color(0xffc39b),
-    night = new T.Color(0x29476e),
+    night = new T.Color(0x102045),
+    zenith = new T.Color(0x070e27),
     high = new T.Color(),
     day = fog.color.clone();
   const sky = new T.Mesh(
@@ -18,13 +19,40 @@ export function mapCamera() {
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: { horizon: { value: fog.color }, high: { value: high } },
+      uniforms: {
+        horizon: { value: fog.color },
+        high: { value: high },
+        sunset: { value: 0 },
+        moon: { value: 0 },
+      },
       vertexShader: `varying vec3 ray;
       void main(){ ray=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: `varying vec3 ray;uniform vec3 horizon,high;
+      uniform float sunset,moon;
       void main(){
-        float elevation=normalize(ray).y;
-        gl_FragColor=vec4(mix(horizon,high,smoothstep(0.,.26,elevation)),1.);
+        vec3 dir=normalize(ray);
+        // Keep the glow fixed in world space on the water's glint bearing.
+        vec3 axis=normalize(vec3(-.4, .128-.076*sunset, .84));
+        float r=length(dir-axis);
+        float haze=smoothstep(0.,.045,dir.y);
+        vec3 tint=mix(vec3(1.,.84,.55),vec3(1.,.43,.15),sunset);
+        tint=mix(tint,vec3(.41,.68,1.),moon);
+        vec3 sky=mix(horizon,high,smoothstep(-.016,.226,dir.y));
+        sky+=tint*haze*(1.-.74*moon)*(.27*exp(-4.*r)+.67*exp(-25.*r));
+        float disc=1.-smoothstep(.021,.0235,r);
+        sky=mix(sky,mix(vec3(1.,1.,.91),vec3(.78,.9,1.),moon),disc*haze);
+        if(moon>.01){
+          // Angular coordinates anchor stars to the horizon through turns.
+          vec2 p=vec2(atan(dir.z,dir.x)*.15915494*224.,dir.y*36.);
+          vec3 seed=fract(floor(p).xyx*vec3(.1031,.103,.0973));
+          seed+=dot(seed,seed.yzx+33.33);
+          vec3 h=fract((seed.xxy+seed.yzz)*seed.zyx);
+          float star=length(fract(p)-.22-.56*h.xy);
+          float size=clamp(fwidth(dir.y)*36.,.027,.15);
+          sky+=vec3(.67,.81,1.)*smoothstep(.78,1.,h.z)*moon*haze*
+               (1.-smoothstep(.006,.028+size,star));
+        }
+        gl_FragColor=vec4(sky,1.);
         #include <colorspace_fragment>
       }`,
     }),
@@ -57,7 +85,8 @@ export function mapCamera() {
     clouds.setMatrixAt(i, puff.matrix);
   }
   sky.add(clouds);
-  sky.renderOrder = -10;
+  // Let opaque buildings, foliage and waves reject hidden sky fragments.
+  sky.renderOrder = 2;
   sky.visible = false;
   let yaw = 0,
     base = 0,
@@ -66,6 +95,7 @@ export function mapCamera() {
     lift = 0,
     offset = 0,
     flight = 0,
+    tube = 0,
     boost = 0,
     impact = 0;
   const target = new T.Vector3(),
@@ -92,11 +122,13 @@ export function mapCamera() {
     flight +=
       ((reduced ? 0 : T.MathUtils.smoothstep(p.air, 0, 0.6)) - flight) *
       ease(6);
+    tube += ((reduced ? 0 : p.cover) - tube) * ease(5);
     boost += (Number(p.boosting && !reduced) - boost) * ease(3);
     impact += ((reduced ? 0 : p.compression) - impact) * ease(14);
     base += (p.height - 0.21 * p.air - base) * ease(p.wet ? 5 : 10);
     camera.aspect = aspect;
-    camera.fov = 52 + speed * 5 + boost * 3 + Math.max(0, 1 - aspect) * 19;
+    camera.fov =
+      52 + speed * 5 + boost * 3 + 4 * tube + Math.max(0, 1 - aspect) * 19;
     camera.updateProjectionMatrix();
     // A small quartering offset separates the two feet and exposes the deck.
     // Ease across the tail on heel-side turns so the board still points
@@ -104,11 +136,11 @@ export function mapCamera() {
     const bias =
       (0.24 + 0.21 * Math.min(0, p.lean)) * (1 - onFoot) * Math.min(1, aspect);
     offset += (bias - offset) * ease(5);
-    const angle = yaw - offset - 0.18 * flight * Math.min(1, aspect);
-    const back = 2.25 + 0.28 * speed + 0.34 * onFoot + 0.2 * flight;
+    const angle = yaw - offset * (1 - tube) - 0.18 * flight * Math.min(1, aspect);
+    const back = 2.25 + 0.28 * speed + 0.34 * onFoot + 0.2 * flight - 0.31 * tube;
     const dx = Math.sin(angle),
       dz = Math.cos(angle);
-    const y = base + 1.42 + 0.73 * onFoot - 0.1 * impact - 0.08 * boost;
+    const y = base + 1.42 + 0.73 * onFoot - 0.1 * impact - 0.08 * boost - 0.54 * tube;
     target.set(p.x, p.height + 0.23, p.z);
     dir.set(-dx * back, y - target.y, -dz * back);
     ray.far = dir.length();
@@ -128,9 +160,11 @@ export function mapCamera() {
     sky.position.copy(camera.position);
   }
   function light(warm: number, glow: number) {
+    sky.material.uniforms.sunset.value = warm;
+    sky.material.uniforms.moon.value = glow;
     fog.color.copy(day).lerp(dusk, warm).lerp(night, glow);
     cloudMat.emissive.setHex(0x8fa9bc).multiplyScalar(0.72 * (1 - glow));
-    high.copy(blue).lerp(night, glow);
+    high.copy(blue).lerp(zenith, glow);
   }
   return { camera, fog, sky, follow, light };
 }

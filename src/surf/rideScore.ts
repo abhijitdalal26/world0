@@ -14,6 +14,10 @@ const empty = {
   wipeout: false,
   offAxis: false,
   sound: false,
+  music: false,
+  automatic: true,
+  move: "",
+  barrel: "",
   air: "",
 };
 
@@ -39,17 +43,25 @@ export function createRideScore() {
     chain = 0,
     deadline = 0,
     boostEnd = 0,
-    clearAt = 0;
+    clearAt = 0,
+    inside = 0,
+    barrelUntil = 0;
   const listeners = new Set<() => void>();
   function publish(patch: Partial<typeof empty>) {
     state = { ...state, ...patch };
     for (const listener of listeners) listener();
   }
   function reset() {
+    inside = barrelUntil = 0;
     chain = deadline = boostEnd = clearAt = 0;
-    publish({ ...empty, best: Math.max(readBest(), state.best) });
+    publish({
+      ...empty,
+      automatic: state.automatic,
+      best: Math.max(readBest(), state.best),
+    });
   }
   function endChain() {
+    inside = barrelUntil = 0;
     chain = deadline = boostEnd = clearAt = 0;
     publish({
       combo: 0,
@@ -58,6 +70,7 @@ export function createRideScore() {
       points: 0,
       wipeout: false,
       charge: 0,
+      barrel: "",
       air: "",
       offAxis: false,
     });
@@ -103,6 +116,26 @@ export function createRideScore() {
           : trickName(event.halfTurns, event.grab),
     });
   }
+  // Only sustained forward motion in the opening counts. A wave
+  // passing over a stationary board or a wipeout can't earn an exit.
+  function tube(time: number, dt: number, cover: number, moving: boolean) {
+    let barrel = state.barrel;
+    if (!moving) {
+      inside = barrelUntil = 0;
+      barrel = "";
+    } else if (cover > 0.35) {
+      inside += dt;
+      if (inside >= 0.1) barrel = "In the barrel";
+    } else {
+      if (inside >= 0.55) {
+        barrelUntil = time + 1.6;
+        barrel = "Barrel ride";
+      }
+      inside = 0;
+      if (time >= barrelUntil) barrel = "";
+    }
+    if (barrel !== state.barrel) publish({ barrel });
+  }
   function frame(
     time: number,
     load: number,
@@ -145,6 +178,12 @@ export function createRideScore() {
     record,
     frame,
     endChain,
+    tube,
+    setAutomatic: (automatic: boolean) => publish({ automatic }),
+    setMove(move: string) {
+      if (state.move !== move) publish({ move });
+    },
+    setMusic: (music: boolean) => publish({ music }),
     boosting: (time: number) => time < boostEnd,
     setSound: (sound: boolean) => publish({ sound }),
     getSnapshot: () => state,

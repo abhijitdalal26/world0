@@ -810,7 +810,7 @@ export function city(i: Island, hubs: number[][] = []) {
   box(0.16, -0.12, end + 1, 0.95, 0.11, 0.36, "#c69560");
   for (let j = 0; j < 4; j++)
     box(-0.16 + j * 0.2, -0.025, end + 1, 0.087, 0.12, 0.096, "#805841");
-  // Waterfront navigation beacon or an offshore wind farm.
+  // Offshore wind farm. The lighthouse belongs to Alphabet alone.
   if (
     tenants.has(8) ||
     ["MSFT", "TSM", "005930.KS"].includes(id) ||
@@ -818,15 +818,6 @@ export function city(i: Island, hubs: number[][] = []) {
   ) {
     turbine(-2.94, 1.15);
     turbine(-2.94, 0.17);
-  } else {
-    const a = id === "AAPL" ? -1 : 1,
-      x = a * 3.06,
-      z = 2.1;
-    solid(drum, x, 0.25, z, 0.31, 0.55, 0.31, "#ffffff");
-    solid(drum, x, 0.32, z, 0.318, 0.128, 0.318, "#df4930");
-    solid(drum, x, 0.551, z, 0.4, 0.08, 0.4, "#253e55");
-    solid(drum, x, 0.678, z, 0.23, 0.2, 0.23, "#ffdf68");
-    solid(pine, x, 0.85, z, 0.4, 0.2, 0.4, "#e4523c");
   }
   // A timber promenade connects the garden and the wharf.
   box(0, 0.034, 3.05, 1.17, 0.067, 1.12, "#a9744a");

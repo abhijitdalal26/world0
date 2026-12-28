@@ -1,6 +1,7 @@
 import * as T from "three";
 import { siteUnit, type Island } from "../layout";
 import { riderScale as scale } from "./mapWater";
+import { beachPalms } from "./beachPalms";
 import { gulls } from "./gulls";
 import "./coastGuide.css";
 
@@ -13,7 +14,8 @@ export function coastGuide(root: HTMLElement, scene: T.Scene) {
   const shores: { x: number; z: number; r: number }[] = [];
   const fly = gulls(birds, shores);
   birds.scale.setScalar(scale);
-  scene.add(birds);
+  const palms = beachPalms();
+  scene.add(birds, palms.mesh);
   const labels = Array.from({ length: 2 }, () => {
     const tag = document.createElement("div");
     tag.className = "rideCoast";
@@ -25,6 +27,10 @@ export function coastGuide(root: HTMLElement, scene: T.Scene) {
   let time = 0;
   let localIslands: Island[] = [];
   function hide() {
+    palms.mesh.visible = false;
+    hideBearings();
+  }
+  function hideBearings() {
     birds.visible = false;
     labels.forEach((tag) => (tag.hidden = true));
   }
@@ -38,13 +44,14 @@ export function coastGuide(root: HTMLElement, scene: T.Scene) {
     reset: boolean,
     reduced: boolean,
   ) {
+    if (!reduced) time += dt;
+    palms.update(nearby, p.x, p.z, time);
     if (!p.wet) {
-      hide();
+      hideBearings();
       return;
     }
     birds.visible = !reduced;
     if (!reduced) {
-      time += dt;
       if (localIslands !== nearby) {
         localIslands = nearby;
         shores.length = 0;

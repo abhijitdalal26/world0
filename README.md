@@ -18,9 +18,15 @@ World0 (pronounced *World Zero*) turns more than 400 companies into a 3D archipe
 
 Select the surfboard icon to ride directly on the 3D map. Hold W to move, A or D to steer, and hold and release Space to jump. On a touch screen, use the ride controls. The chase camera follows the board through turns and rises on land. The minimap rotates around your heading, with the local coastlines ahead of you at the top.
 
-Open **Tricks** to pause and see the controls. Steer in the air to spin, or hold Space again in the air to grab the board. Release the turn when the half-turn or full-turn indicator appears. To do a cutback, carve a wide turn at speed and reverse it. The sound button enables the surf and wind effects.
+Surf mode spaces the island centers 25% farther apart to open up the ocean between beaches. Island sizes, shorelines and bearings stay the same. Leaving surf mode restores the original atlas spacing.
 
-Link tricks less than six seconds apart to multiply points up to 3x. Every third trick gives four seconds of extra acceleration while holding W or Forward. Wiping out or stepping ashore ends the combo and boost. Your score carries across beaches, and your best score is saved in this browser when storage is available.
+Ride forward to trigger automatic tricks. At a breaking crest the rider can skim the foam in a floater, launch a straight air, or grab the rail on a faster, steeper approach. Occasional larger sets curl over the channel. Follow the opening to tuck under the lip, then ride clear for a barrel ride. Press **Tricks** to pause, toggle automatic tricks or expand **Ride stats** to see points. Manual jumps still work with assistance enabled.
+
+The minimap keeps nearby island names upright. Look for the single lighthouse on Alphabet Island. Use the moon button while riding to see its rotating beam. The lighting button cycles through Night, Day, Sunset and Auto. The music note streams *Island Current*, an original instrumental made with Sound. Music and water effects start off and have independent switches.
+
+Steer in the air to spin, or hold Space again in the air to grab the board. Release the turn when the half-turn or full-turn indicator appears. To do a cutback, carve a wide turn at speed and reverse it. The sound button enables the surf and wind effects.
+
+Link aerial landings and cutbacks less than six seconds apart to multiply points up to 3x. Every third linked landing or cutback gives four seconds of extra acceleration while holding W or Forward. Wiping out or stepping ashore ends the combo and boost. Your score carries across beaches, and your best score is saved in this browser when storage is available.
 
 Cross a beach to dismount and carry the board. Walk with W, steer with A/D, and use S to step backward. Walk into the water to surf again. Backing into the water turns the board out to sea. Select the board icon again or press Escape to resume map exploration.
 

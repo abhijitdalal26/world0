@@ -1,13 +1,15 @@
 import * as T from "three";
+import { mapBarrel } from "./mapBarrel";
 import { railWake } from "./coast";
 import { createSpray } from "./spray";
 import { boardYaw, surface, type Ride } from "./ride";
 import type { Island } from "../layout";
 import { waveCode } from "./waveShader";
+import { wetSand } from "./wetSand";
 import { waterLight } from "./waterLight";
 
 export const riderScale = 0.32;
-export const swellHeight = 0.2;
+export const swellHeight = 0.235;
 const windowSize = 40,
   pixels = 256;
 export function ridingWater(islands: Island[]) {
@@ -52,46 +54,57 @@ export function ridingWater(islands: Island[]) {
       warm: { value: 0 },
     },
     vertexShader: `
-      uniform sampler2D depthMask; uniform vec2 origin; uniform float t;varying vec3 world;
-      varying float wet,phase;varying vec2 tilt;
+      uniform sampler2D depthMask; uniform vec2 origin; uniform vec4 rider; uniform float t;varying vec3 world;
+      varying float wet,phase,swell;varying vec2 tilt;
       void main(){world=(modelMatrix*vec4(position,1.)).xyz;vec2 p0=world.xz/${riderScale};
         float h=0.;vec2 slope=vec2(0.);${waveCode}
         wet=texture2D(depthMask,(world.xz-origin)/${windowSize.toFixed(1)}+.5).r;
-        float nearRide=1.-smoothstep(9.,12.,max(abs(position.x),abs(position.z)));
+        // Fade geometry around the unsnapped rider. Keep dry ground at
+        // zero height even while the shore colour fades in the distance.
+        float nearRide=1.-smoothstep(9.,12.,distance(world.xz,rider.xy));
+        swell=wet*nearRide;
         wet=mix(1.,wet,nearRide);
-        world.y=h*${swellHeight}*wet*nearRide;tilt=slope*${swellHeight / riderScale}*wet*nearRide;
+        world.y=h*${swellHeight}*swell;tilt=slope*${swellHeight / riderScale}*swell;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}
     `,
     fragmentShader: `
+      uniform sampler2D depthMask; uniform vec2 origin;
       uniform vec3 haze;uniform vec4 rider,travel,splash;uniform float t,night,warm;varying vec3 world;varying vec2 tilt;
-      varying float wet,phase;${waterLight}
+      varying float wet,phase,swell;${waterLight}
       void main(){
         vec3 at=world/${riderScale};at.y=world.y/${swellHeight};
-        float footprint=length(fwidth(at.xz));
-        vec3 c=waterLight(at,tilt,phase,footprint,normalize(cameraPosition-world));
-        // Wind streaks and small broken reflections make speed readable
-        // even in the smooth trough between two foam lines.
-        float grain=noise(at.xz*vec2(2.4,5.2)+vec2(t*.42,t*.86));
-        float ripple=noise(at.xz*vec2(1.3,6.4)+vec2(grain,t*.83));
-        float nearby=1.-smoothstep(4.,13.,distance(cameraPosition,world));
-        c*=mix(vec3(1.),vec3(.56,.94,1.13),nearby*(1.-smoothstep(.45,.82,c.r)));
-        c+=nearby*(.045*(grain-.5)+.18*smoothstep(.72,.93,ripple))*vec3(.6,.97,1.);
-        // Drag tendrils down the back of each passing crest. Along-crest
-        // detail varies slowly, while the lip travels with the wave phase.
-        float crest=sin(phase);
-        float detail=nearby*(1.-smoothstep(.08,.49,footprint));
-        if(crest>.48 && detail>0.){
-          vec2 uv=vec2(dot(at.xz,vec2(.912,-.410)),phase*6.2);
-          float roll=noise(uv*vec2(.7,1.6)+vec2(t*.4,0.));
-          float fleck=noise(uv*vec2(6.,8.)+vec2(t*.25,roll*2.));
-          float threads=1.-smoothstep(.04,.17,abs(fleck-.49));
-          float froth=smoothstep(.66,.98,crest+.21*(roll-.5));
-          float back=smoothstep(-.15,.34,cos(phase));
-          float lace=threads*froth*(.23+.65*back);
-          c=mix(c,vec3(.022,.45,.46),detail*froth*(1.-threads)*(.25+.27*roll));
-          c=mix(c,vec3(.89,.99,.97),detail*(lace+.10*froth));
+        float footprint=max(length(dFdx(at.xz)),length(dFdy(at.xz)));
+        float detail=1.-smoothstep(.035,.19,footprint);
+        vec3 eye=normalize(cameraPosition-world);
+        // Two skewed wind fields break up the reflection, and drive
+        // turbulence at the board, without painting streaks on the water.
+        vec2 windUV=mat2(.91,.414,-.414,.91)*at.xz;
+        float grain=noise(windUV*vec2(1.65,3.78)+vec2(t*.38,-t*.87));
+        float ripple=noise(at.xz*vec2(3.6,6.1)+vec2(grain-t*.49,t*.94));
+        vec2 wind=(vec2(grain,ripple)-.5)*detail;
+        // Approximate the island silhouette along a short reflected ray.
+        // The existing shore mask gives green occlusion in the lee of
+        // each island, fading before the edge of the local depth window.
+        vec3 ray=reflect(-eye,normalize(vec3(-tilt.x,1.,-tilt.y)));
+        vec2 probe=world.xz+ray.xz*clamp(.58/max(.1,ray.y),.5,1.96)+wind*.62;
+        float coast=1.-texture2D(depthMask,(probe-origin)/${windowSize.toFixed(1)}+.5).r;
+        coast*=1.-smoothstep(7.,11.,distance(world.xz,rider.xy));
+        vec3 c=waterLight(at,tilt,phase,footprint,eye,wind,swell,coast);
+        if(wet<1.){
+          // Light scattered from sand in the shallows. The run-up surges
+          // with each passing swell, leaving fragments behind as it ebbs.
+          float surge=.5+.5*sin(phase);
+          float sand=1.-smoothstep(.02,.87,wet);
+          vec3 shoal=mix(vec3(.02,.48,.57),vec3(.28,.74,.6),sand*sand);
+          c=mix(c,shoal,(1.-wet)*(.78+.14*wind.x));
+          float grains=noise(at.xz*vec2(14.,16.)+vec2(ripple,t*.58));
+          float bubbles=.41*grain+.29*ripple+.30*mix(.5,grains,detail);
+          float runup=wet-.27+.16*surge+.29*(bubbles-.5);
+          float edge=1.-smoothstep(.022,.062,abs(runup));
+          float wash=(1.-smoothstep(.02,.36,abs(runup)))*smoothstep(.49,.595,bubbles);
+          float swash=clamp(edge*(.35+.69*bubbles)+wash,0.,1.);
+          c=mix(c,vec3(.84,.99,.96),swash);
         }
-        float shallows=(1.-wet);c=mix(c,vec3(.095,.61,.61),shallows*.79);
         vec2 d=world.xz-rider.xy,dir=vec2(sin(rider.z),cos(rider.z));
         vec2 b=vec2(dot(d,dir),dot(d,vec2(dir.y,-dir.x)));
         c*=1.-.39*rider.w*exp(-dot(b/vec2(.47,.135),b/vec2(.47,.135)));
@@ -115,9 +128,6 @@ export function ridingWater(islands: Island[]) {
           float foam=min(1.,rim+boil*(1.-smoothstep(0.,.61,age)));
           c=mix(c,vec3(.86,.98,.96),energy*foam*(.35+.65*smoothstep(.18,.70,ripple)));
         }
-        float lace=noise(at.xz*vec2(3.,4.)+t*.6);
-        float swash=abs(wet-.17-.055*sin(t*2.+lace*5.));
-        c=mix(c,vec3(.81,.98,.93),(1.-smoothstep(.01,.11,swash))*(.27+.62*lace));
         c=mix(c,c*vec3(1.12,.77,.61),warm*.65);
         c=mix(c,c*vec3(.12,.17,.36),night*.89);
         c=mix(c,haze,smoothstep(8.,34.,distance(cameraPosition,world)));
@@ -128,6 +138,8 @@ export function ridingWater(islands: Island[]) {
   const mesh = new T.Mesh(geometry, material);
   mesh.name = "Atlas coastal water";
   mesh.frustumCulled = false;
+  // Fill the depth buffer with opaque land before shading the open water.
+  mesh.renderOrder = 1;
   function prepare(x: number, z: number) {
     if (Math.abs(x - ox) < 6 && Math.abs(z - oz) < 6) return;
     ox = Math.round(x / 6) * 6;
@@ -180,7 +192,14 @@ export function ridingWater(islands: Island[]) {
   }
   const group = new T.Group(),
     effects = new T.Group();
-  group.add(mesh, effects);
+  const tube = mapBarrel(
+    material,
+    depthAt,
+    riderScale,
+    swellHeight,
+    windowSize,
+  );
+  group.add(mesh, effects, tube.mesh);
   effects.scale.set(riderScale, swellHeight, riderScale);
   const depth = (x: number, z: number) =>
     depthAt(x * riderScale, z * riderScale);
@@ -189,6 +208,8 @@ export function ridingWater(islands: Island[]) {
   return {
     group,
     material,
+    barrel: tube.state,
+    beach: wetSand(material.uniforms.t, riderScale),
     depthAt,
     // Physics runs in board lengths. Convert the same displaced water
     // used by the shader into those units for wave drive and takeoff.
@@ -206,13 +227,10 @@ export function ridingWater(islands: Island[]) {
       return w;
     },
     heightAt(x: number, z: number) {
-      const distance = Math.max(
-        Math.abs(x - mesh.position.x),
-        Math.abs(z - mesh.position.z),
-      );
+      const distance = Math.hypot(x - rider.x, z - rider.y);
       if (distance >= 12) return 0;
       const near = 1 - T.MathUtils.smoothstep(distance, 9, 12);
-      const wet = T.MathUtils.lerp(1, depthAt(x, z), near);
+      const wet = depthAt(x, z);
       return (
         surface(x / riderScale, z / riderScale, material.uniforms.t.value)
           .height *
@@ -223,6 +241,7 @@ export function ridingWater(islands: Island[]) {
     },
     dispose: () => tex.dispose(),
     reset() {
+      tube.reset();
       spray.clear();
       splash.set(0, 0, 0, 0);
     },
@@ -238,6 +257,7 @@ export function ridingWater(islands: Island[]) {
       );
       material.uniforms.t.value = ride.elapsed;
       rider.set(x, z, boardYaw(ride), land ? 0 : 1 / (1 + ride.air * 3));
+      tube.update(ride, land);
       const contact = !land && !ride.air && !ride.recovery;
       travel.set(
         Math.sin(ride.heading),

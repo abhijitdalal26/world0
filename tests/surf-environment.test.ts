@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as T from "three";
-import { ridingWater, riderScale } from "../src/surf/mapWater";
-import { newRide } from "../src/surf/ride";
+import { ridingWater, riderScale, swellHeight } from "../src/surf/mapWater";
+import { newRide, surface } from "../src/surf/ride";
 import { coast, sea } from "../src/surf/coast";
 import { mapIslands, type World } from "../src/layout";
 
@@ -131,7 +131,10 @@ test("takeoff leaves an aging wake, but a landing starts a disconnected wash", (
   assert.equal(g.drawRange.count, 0);
 });
 
-test("atlas wake follows travel when riding switch and touchdown foam stays at contact", () => {
+function withDepthMask(
+  value: number,
+  run: (water: ReturnType<typeof ridingWater>) => void,
+) {
   const documentBefore = Object.getOwnPropertyDescriptor(
     globalThis,
     "document",
@@ -139,7 +142,7 @@ test("atlas wake follows travel when riding switch and touchdown foam stays at c
   const brush = {
     fillRect() {},
     getImageData: () => ({
-      data: new Uint8ClampedArray(256 * 256 * 4).fill(255),
+      data: new Uint8ClampedArray(256 * 256 * 4).fill(value),
     }),
   };
   Object.defineProperty(globalThis, "document", {
@@ -148,6 +151,48 @@ test("atlas wake follows travel when riding switch and touchdown foam stays at c
   });
   try {
     const water = ridingWater([]);
+    try {
+      run(water);
+    } finally {
+      water.dispose();
+    }
+  } finally {
+    if (documentBefore)
+      Object.defineProperty(globalThis, "document", documentBefore);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
+}
+
+test("board, boats and falling spray share the same swell through a mask recenter", () => {
+  for (const channel of [0, 128, 255]) {
+    withDepthMask(channel, (water) => {
+      const wet = channel / 255;
+      const ride = newRide(0, -1, 0);
+      const effects = water.group.children[1];
+      assert.equal(effects.scale.y, swellHeight);
+      for (const x of [0, 5.99, 6.01, 12.18]) {
+        ride.x = x / riderScale;
+        ride.elapsed += 0.37;
+        const z = ride.z * riderScale;
+        water.update(ride, false, 1 / 60, 0);
+        const board = water.sample(ride.x, ride.z, ride.elapsed);
+        const sea = surface(ride.x, ride.z, ride.elapsed);
+        const expected = sea.height * wet * swellHeight;
+        assert.ok(Math.abs(board.height * riderScale - expected) < 1e-9);
+        assert.ok(Math.abs(water.heightAt(x, z) - expected) < 1e-9);
+        const distant = surface((x + 10.5) / riderScale, ride.z, ride.elapsed);
+        // Halfway through the fade the swell halves, even if the
+        // sampling grid has snapped. Dry ground stays dry at all ranges.
+        const half = distant.height * wet * swellHeight * 0.5;
+        assert.ok(Math.abs(water.heightAt(x + 10.5, z) - half) < 1e-9);
+        assert.equal(water.heightAt(x + 9, z + 9), 0);
+      }
+    });
+  }
+});
+
+test("atlas wake follows travel when riding switch and touchdown foam stays at contact", () => {
+  withDepthMask(255, (water) => {
     const ride = {
       ...newRide(0, 8, 0),
       switchStance: true,
@@ -170,10 +215,5 @@ test("atlas wake follows travel when riding switch and touchdown foam stays at c
     assert.ok(splash.value.equals(initial));
     water.reset();
     assert.equal(splash.value.w, 0);
-    water.dispose();
-  } finally {
-    if (documentBefore)
-      Object.defineProperty(globalThis, "document", documentBefore);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
+  });
 });

@@ -1,0 +1,31 @@
+main[data-travel] .miniworld [data-island-names] {
+  pointer-events: none;
+  text-anchor: middle;
+  fill: #0b3244;
+  font-weight: 780;
+  paint-order: stroke fill;
+  stroke: #fffff5;
+  stroke-width: 0.95;
+  stroke-linejoin: round;
+}
+
+/* Keep the heading-up chart large enough for names without changing the
+   world overview or the map button outside a ride. */
+main[data-travel][data-immersive] .miniworld {
+  width: 166px;
+  padding: 4px;
+}
+main[data-travel][data-immersive] .miniworld > svg:first-child {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 52 / 32;
+}
+
+@media (pointer: coarse), (max-width: 719px) {
+  main[data-travel][data-immersive] .miniworld {
+    width: 110px;
+  }
+  main[data-travel] .miniworld [data-island-names] {
+    stroke-width: 1.25;
+  }
+}

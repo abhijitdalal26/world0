@@ -1,10 +1,13 @@
 import * as T from "three";
 import { siteUnit, type Island } from "../layout";
 import { mapBounds } from "../navigation";
+import { waveTricks } from "./waveTricks";
+import { rideMusic } from "./rideMusic";
 import { rideHud } from "./rideScore";
 import { createSurfSound } from "./sound";
 import { boardYaw, newRide, step, surface, type RideEvent } from "./ride";
 import { ridingWater, swellHeight, riderScale as unit } from "./mapWater";
+import { batchOutfit } from "./rigBatch";
 import { surfer } from "./surfer";
 
 // Intersect the radial shoreline used by terrain(). Its sand and grass
@@ -46,6 +49,7 @@ export function shoreHeight(f: number) {
 // Pick a navigable channel along the chosen island. Prefer a long clear
 // run framed by other shores, with room for the camera behind the tail.
 export function launchChannel(island: Island, islands: Island[]) {
+  const framingRange = 5.25;
   const nearby = islands.filter(
     (i) =>
       Math.hypot(i.x - island.x, i.z - island.z) < island.outer + i.outer + 30,
@@ -58,7 +62,7 @@ export function launchChannel(island: Island, islands: Island[]) {
   for (const angle of [1.54, 1.19, 1.82, 0.85, 2.1]) {
     for (const [px, pz] of island.points) {
       const d = Math.hypot(px, pz),
-        offset = 1 + 1.85 / d;
+        offset = 1 + 3.5 / d;
       const x = island.x + px * offset,
         z = island.z + pz * offset;
       for (const side of [-1, 1]) {
@@ -75,7 +79,10 @@ export function launchChannel(island: Island, islands: Island[]) {
           for (const i of nearby) {
             const a = i.x - u,
               b = i.z - v;
-            if (Math.abs(a) > i.outer + 5 || Math.abs(b) > i.outer + 5)
+            if (
+              Math.abs(a) > i.outer + framingRange ||
+              Math.abs(b) > i.outer + framingRange
+            )
               continue;
             const gap = Math.hypot(a, b) - i.r;
             if (
@@ -85,7 +92,7 @@ export function launchChannel(island: Island, islands: Island[]) {
               clear = false;
               break;
             }
-            if (j > 1 && gap < 4.5) {
+            if (j > 1 && gap < framingRange) {
               if (a * dz - b * dx > 0) left++;
               else right++;
             }
@@ -109,6 +116,9 @@ export function launchChannel(island: Island, islands: Island[]) {
 }
 export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
+  const tricks = waveTricks();
+  const wet = (x: number, z: number) => water.depthAt(x * unit, z * unit);
+  const music = rideMusic(rideHud.setMusic);
   const sound = createSurfSound({
     enabled: false,
     createContext: () => new AudioContext(),
@@ -116,6 +126,34 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   });
   const model = surfer();
   model.mapOutfit();
+  batchOutfit(model.root);
+  // Keep the rider legible against the dark water without adding lights or
+  // changing the atlas palette. Vertex colors preserve the outfit pattern.
+  const moonlight = { value: 0 };
+  model.root.traverseVisible((part) => {
+    if (!(
+      part instanceof T.Mesh && part.material instanceof T.MeshStandardMaterial
+    ))
+      return;
+    part.material.onBeforeCompile = (shader) => {
+      shader.uniforms.moonlight = moonlight;
+      shader.fragmentShader =
+        "uniform float moonlight;\n" +
+        shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `float rim = 1. - max(0.,dot(normal,normalize(vViewPosition)));
+          outgoingLight += moonlight * (diffuseColor.rgb * .15 + vec3(.08,.16,.24)*rim*rim);
+          #include <opaque_fragment>`,
+        );
+    };
+  });
+  // The water shader supplies the moving contact shadow at sea. Only
+  // rasterize the articulated silhouette into the map shadow on land.
+  function castOnLand(enabled: boolean) {
+    model.root.traverse((part) => {
+      if (part instanceof T.Mesh) part.castShadow = enabled;
+    });
+  }
   model.root.scale.setScalar(unit);
   const limits = mapBounds(islands);
   let ride = newRide(0, 0, 0),
@@ -145,8 +183,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       );
     ride = launchChannel(island, islands);
     land = undefined;
+    castOnLand(false);
     water.reset();
     rideHud.reset();
+    tricks.reset(0);
     phase = beach = gait = remountTurn = 0;
     pressure = previousRise = 0;
     carry = 0;
@@ -157,6 +197,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     model.root.position.set(ride.x * unit, 0, ride.z * unit);
   }
   function input(code: string, down: boolean) {
+    if (code === "Music") {
+      if (down) music.toggle();
+      return;
+    }
+    if (down) music.resume();
     if (code === "Sound") {
       if (down) {
         const enabled = !rideHud.getSnapshot().sound;
@@ -241,16 +286,31 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         )
           ride.speed = Math.min(17, ride.speed + tick * 4.5);
         const grounded = !ride.air;
+        const manual = keys.has("Space") || pop;
+        // Inside the tube the trailing hand helps keep pace with the lip.
+        if (grounded && water.barrel.cover > 0 && ride.speed > 8)
+          ride.speed -= tick * 1.25 * water.barrel.cover;
+        if (!grounded && tricks.move && manual) tricks.reset(ride.elapsed);
         event = step(
           ride,
           tick,
           drive,
-          steer,
+          !grounded && tricks.move ? 0 : steer,
           keys.has("Space"),
           pop,
           water.sample,
           grip,
         );
+        if (grounded && !event) {
+          tricks.update(
+            ride,
+            drive && rideHud.getSnapshot().automatic,
+            manual,
+            water.barrel.cover > 0.03 || water.barrel.approaching,
+            water.sample,
+            wet,
+          );
+        } else if (event) tricks.land(ride.elapsed);
         if (grounded && ride.air) sound.cue("takeoff", ride.vertical / 7);
       }
       pop = false;
@@ -270,6 +330,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         remountTurn = !next && reverse && !drive ? Math.PI : 0;
         ride.heading += remountTurn;
         land = next;
+        tricks.reset(ride.elapsed);
+        castOnLand(!!land);
         ride.recovery = ride.vertical = 0;
         ride.turn = ride.lastArc = ride.direction = 0;
         ride.grab = false;
@@ -299,11 +361,28 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       z = ride.z * unit,
       w = surface(ride.x, ride.z, ride.elapsed);
     const depth = water.update(ride, !!land, dt, impact);
+    const { cover, side } = water.barrel;
+    moonlight.value = water.material.uniforms.night.value;
+    rideHud.tube(
+      ride.elapsed,
+      dt,
+      cover,
+      !land && !ride.recovery && !ride.air && ride.speed > 3,
+    );
+    rideHud.setMove(tricks.move ?? "");
+    // Slide over crumbling foam with a light nose and weight forward.
+    const float = tricks.floatPose(ride.elapsed);
     // Sample both ends of the hull. The depth falloff matters as much
     // as wave slope where the nose is already in the shallows.
     const pace = T.MathUtils.smoothstep(ride.speed, 2.2, 13);
     const contact = land ? 0 : 1 - T.MathUtils.smoothstep(ride.air, 0, 0.4);
-    const yaw = boardYaw(ride) + ride.lean * (0.09 + 0.11 * pace) * contact;
+    const yaw =
+      boardYaw(ride) +
+      float *
+        0.21 *
+        (w.swellX * Math.cos(ride.heading) -
+          w.swellZ * Math.sin(ride.heading)) +
+      ride.lean * (0.09 + 0.11 * pace) * contact;
     const dx = Math.sin(yaw),
       dz = Math.cos(yaw);
     const at = water.heightAt;
@@ -323,6 +402,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     model.root.position.set(x, height, z);
     model.root.rotation.set(
       -Math.atan2(ahead - behind, 0.68) * contact -
+        0.088 * float -
         0.04 * pace * contact -
         (ride.air ? 0.12 * Math.tanh(ride.vertical) : 0),
       yaw - remountTurn * T.MathUtils.smoothstep(beach, 0, 1),
@@ -359,14 +439,26 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         air: ride.air,
         recovery: ride.recovery,
         crest: land ? 0 : w.crest * depth,
-        cover: 0,
+        cover,
       });
     }
-    model.pose(ride, keys.has("Space"), dt, 0, 0, pressure, beach, phase, gait);
+    model.pose(
+      ride,
+      keys.has("Space") || tricks.move === "Air grab",
+      dt,
+      cover,
+      side,
+      pressure,
+      beach,
+      phase,
+      gait,
+      float,
+    );
     return {
       x,
       z,
       height,
+      cover,
       air: ride.air * unit,
       compression: ride.compression,
       boosting: drive && rideHud.boosting(ride.elapsed),
@@ -382,12 +474,17 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     start: locateStart,
     input,
     update,
-    resumeSound: sound.resume,
+    resumeSound() {
+      sound.resume();
+      music.resume();
+    },
     stopSound() {
+      music.stop();
       sound.setEnabled(false);
       rideHud.setSound(false);
     },
     release() {
+      music.pause();
       sound.pause();
       keys.clear();
       pop = false;

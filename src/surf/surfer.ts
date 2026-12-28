@@ -405,7 +405,10 @@ export function surfer() {
       );
   }
   const forwardKnee = new T.Vector3(),
-    elbowAim = new T.Vector3();
+    elbowAim = new T.Vector3(),
+    gaze = new T.Euler(0, 0, 0, "YXZ"),
+    deltaRotation = new T.Quaternion(),
+    neck = new T.Quaternion();
   let smoothTuck = 0.22,
     smoothLean = 0,
     smoothGrab = 0,
@@ -413,6 +416,9 @@ export function surfer() {
     twist = 0,
     previousSpin = 0,
     impact = 0,
+    balancePhase = 0,
+    armLoad = 0,
+    spread = 1,
     lastElapsed = -1;
   let grip = gripPoint(boardId);
   const response = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
@@ -676,6 +682,7 @@ export function surfer() {
           8,
         );
         tie.position.set(0.012 * side, 0.204, -0.173);
+        tie.name = "rig:tie";
         head.add(tie);
         ties.push(tie);
       }
@@ -693,13 +700,18 @@ export function surfer() {
       beach = 0,
       phase = 0,
       stride = 0,
+      floater = 0,
     ) {
       // Unweight the leading foot, step clear, then draw the near rail
       // under the arm. Run the same motion in reverse on re-entry.
       const stand = smoothstep(beach, 0.14, 0.94);
-      const pickup = smoothstep(beach, 0.42, 0.99);
+      const pickup = smoothstep(beach, 0.46, 1);
       const swing = Math.sin(phase) * stride;
+      const support = -Math.cos(phase) * stride;
+      const bounce = Math.cos(phase * 2) * stride;
       const dip = Math.sin(stand * Math.PI);
+      const stoop =
+        smoothstep(beach, 0.2, 0.51) * (1 - smoothstep(beach, 0.56, 0.93));
       // In a missed landing the rider slips heel-side, then catches
       // the displaced rail to climb back on. Drive the whole sequence
       // from physics recovery so a restart cannot leave a stale pose.
@@ -711,23 +723,17 @@ export function surfer() {
       if (atlas) {
         leash.visible = beach < 0.25 && fall < 0.12;
         board.rotation.set(
-          -0.055 * pickup - 0.11 * fall,
-          0.07 * pickup + 0.2 * fall,
-          1.31 * pickup + 0.42 * fall,
+          (-0.072 + 0.036 * swing) * pickup - 0.11 * fall,
+          (0.07 + 0.045 * support) * pickup + 0.2 * fall,
+          (1.84 + 0.045 * support) * pickup + 0.42 * fall,
         );
         board.position.set(
-          -0.4 * smoothstep(beach, 0.22, 0.86) + 0.46 * fall,
-          (0.69 + 0.022 * swing) * pickup,
-          -0.06 * dip + 0.08 * fall,
+          -0.535 * smoothstep(beach, 0.26, 0.46) +
+            (0.122 - 0.028 * support) * pickup +
+            0.46 * fall,
+          (1.015 + 0.028 * bounce) * pickup,
+          -0.06 * dip + 0.08 * fall + 0.05 * swing * pickup,
         );
-        for (const [j, tie] of ties.entries()) {
-          tie.rotation.set(
-            0.42 + (1 - stand) * 0.76 + 0.14 * Math.sin(11 * r.elapsed + j),
-            0,
-            (j ? 1 : -1) * 0.31 + 0.18 * Math.sin(7 * r.elapsed + j),
-            "ZXY",
-          );
-        }
       }
       // Steering is in travel space; the skeleton lives in board space. When
       // a 180 lands, the same turn must still move the rider into the carve.
@@ -755,6 +761,9 @@ export function surfer() {
         smoothGrab = reach;
         smoothSwitch = Number(stance < 0);
         impact = 0;
+        balancePhase = 0;
+        armLoad = 0;
+        spread = Number(!airborne);
         twist = 0;
         previousSpin = r.spin;
       }
@@ -777,6 +786,11 @@ export function surfer() {
         (1 - smoothGrab);
       twist += (spinning - twist) * response(spinning ? 12 : 16, dt);
       const pace = T.MathUtils.smoothstep(r.speed, 3, 15);
+      // Integrate the rhythm. Multiplying elapsed time by a changing speed
+      // makes breathing jitter after a long ride.
+      balancePhase += dt * (2.4 + pace * 2.1);
+      armLoad += (r.charge - armLoad) * response(17, dt);
+      spread += (Number(!airborne) - spread) * response(14, dt);
       const groundTuck =
         0.15 +
         waterLoad +
@@ -784,7 +798,8 @@ export function surfer() {
         0.61 * r.charge +
         0.22 * Math.abs(lean) +
         0.74 * impact +
-        0.52 * cover;
+        0.52 * cover +
+        0.4 * floater;
       // Pull the legs in while rotating, release them before contact.
       const coil = atlas ? Math.abs(twist) : 0;
       let airTuck = T.MathUtils.lerp(0.55 + 0.19 * coil, 0.13, launch);
@@ -795,13 +810,13 @@ export function surfer() {
       smoothTuck += (target - smoothTuck) * response(rate, dt);
       const tuck = smoothTuck;
       const rhythm =
-        Math.sin(r.elapsed * (2.4 + pace * 2.1)) *
-        0.009 *
-        (airborne ? 0 : 1 - impact);
+        Math.sin(balancePhase) * 0.009 * (airborne ? 0 : 1 - impact);
       const counter = T.MathUtils.clamp(lean - smoothLean, -0.8, 0.8);
       // Feet remain pinned to the deck. Vary the pelvis and shoulder position
       // relative to them for real weight transfer instead of scaling the rig.
       const weight = smoothLean * (atlas ? 0.168 : 0.137) + counter * 0.095;
+      const carve = smoothstep(Math.abs(smoothLean), 0.2, 0.94) * spread;
+      const travel = 1 - 2 * smoothSwitch;
       torso.position.set(
         -0.042 + weight + cover * wall * 0.085 + 0.075 * smoothGrab,
         0.85 - 0.4 * tuck + rhythm - 0.035 * smoothGrab,
@@ -821,32 +836,51 @@ export function surfer() {
         -lean * 0.19 - cover * wall * 0.16,
       );
       if (atlas) {
-        // Open the chest into the turn. Stay low on pickup and let the
-        // shoulders settle as the board comes to rest against the hip.
+        // Set the tail into the wave, then drive over the front knee as
+        // the rail releases. Counter-rotate the shoulders before the hips.
+        torso.position.z +=
+          travel * (0.048 * pace - 0.116 * carve - 0.05 * impact) * spread;
+        torso.position.y -= 0.065 * carve;
+        torso.position.z += travel * 0.115 * floater;
+        torso.rotation.x += 0.14 * floater;
         torso.position.lerp(
           delta.set(
-            0.025 + 0.027 * swing,
-            0.898 + 0.028 * Math.cos(phase * 2) * stride,
+            0.025 - 0.035 * support,
+            0.892 -
+              0.035 * stride +
+              0.032 * bounce +
+              0.006 * Math.sin(balancePhase),
             0,
           ),
           stand,
         );
-        torso.position.y -= 0.105 * dip;
+        torso.position.y -= 0.105 * dip + 0.155 * stoop;
         torso.rotation.x =
           lerp(
-            torso.rotation.x + 0.03 + 0.36 * Math.min(lean, 0),
-            0.085,
+            torso.rotation.x + 0.03 + 0.51 * Math.min(lean, 0) * spread,
+            0.085 + 0.093 * stride,
             stand,
           ) +
           0.23 * dip;
         torso.rotation.y = lerp(
-          torso.rotation.y - 0.24 - 0.14 * lean + 0.16 * twist,
-          0.12 * swing,
+          lerp(
+            torso.rotation.y - 0.24 - 0.14 * lean + 0.16 * twist,
+            Math.PI / 2 -
+              0.63 * travel +
+              (0.23 * lean + 0.22 * counter) * travel,
+            spread,
+          ),
+          -0.14 * swing,
           stand,
         );
         torso.rotation.z =
-          lerp(torso.rotation.z - 0.12 * lean, 0.035 * swing, stand) +
-          0.12 * dip;
+          lerp(
+            torso.rotation.z - 0.12 * lean - 0.12 * travel * carve,
+            0.043 * support,
+            stand,
+          ) +
+          0.12 * dip +
+          0.56 * stoop;
         if (fall > 0) {
           torso.position.lerp(delta.set(-0.24, -0.155, -0.08), fall);
           torso.rotation.x = lerp(torso.rotation.x, 0.92, fall);
@@ -876,35 +910,103 @@ export function surfer() {
           fall,
         );
         head.rotation.y = lerp(head.rotation.y + 0.19 * twist, -0.26, fall);
+        // Spot the exit independently of board roll. Keep a little bank
+        // in the gaze while the legs absorb the changing wave slope.
+        gaze.set(
+          lerp(
+            0.08 + 0.09 * tuck - 0.6 * root.rotation.x * travel,
+            0.04,
+            stand,
+          ) +
+            0.38 * dip,
+          lerp(
+            Math.PI / 2 - travel * (1.47 - 0.39 * lean - 0.29 * counter),
+            0,
+            stand,
+          ),
+          -0.65 * root.rotation.z * travel * (1 - stand),
+        );
+        neck
+          .copy(torso.quaternion)
+          .invert()
+          .multiply(deltaRotation.setFromEuler(gaze));
+        head.quaternion.slerp(neck, Math.max(spread, stand) * (1 - fall));
+        // Fabric trails the change of heading, rises in the slipstream
+        // and settles against the shoulders once the rider steps ashore.
+        for (let j = 0; j < ties.length; j++) {
+          const flutter = Math.sin(11 * r.elapsed + j * 1.7);
+          ties[j].rotation.set(
+            lerp(
+              0.81 +
+                0.52 * pace -
+                0.29 * Math.tanh(r.vertical * 0.5) +
+                0.28 * impact,
+              0.29 + 0.34 * stride + 0.14 * bounce,
+              stand,
+            ) +
+              flutter * (0.055 + 0.15 * pace),
+            0,
+            (j ? 1 : -1) * 0.29 -
+              0.43 * smoothLean * travel -
+              0.42 * twist +
+              0.095 * Math.sin(7 * r.elapsed + j),
+            "ZXY",
+          );
+        }
       }
       for (const l of legs) {
         if (atlas) {
           const front = l.side === 1;
           const plant = front
             ? smoothstep(beach, 0.02, 0.51)
-            : smoothstep(beach, 0.39, 0.91);
+            : smoothstep(beach, 0.31, 0.91);
           const lift = Math.sin(Math.PI * plant);
           const z = l.side * 0.49;
+          // During contact the boot travels back at the map's walking
+          // speed (1.09 units/s, 0.32 units/m, 13 rad/s). Match the slope
+          // at either end of the swing so the toe rolls off without a snap.
+          const step = l.side * Math.sin(phase);
+          const flight = Math.max(0, l.side * Math.cos(phase));
+          const reach = 1.09 / (0.32 * 13);
+          const offset =
+            flight > 0
+              ? step * reach * (Math.PI / 2 + flight)
+              : Math.asin(step) * reach;
           l.foot.position.set(
-            lerp(l.side * 0.044, l.side * 0.107, plant) + 0.19 * lift,
             lerp(
-              deckHeight(z) + 0.015,
-              0.006 + Math.max(0, Math.cos(phase) * l.side) * stride * 0.145,
+              l.side * 0.044,
+              -l.side * 0.107,
+              front ? smoothstep(beach, 0.37, 0.51) : plant,
+            ) +
+              0.19 * lift,
+            lerp(
+              deckHeight(z) + (front ? 0.002 : 0.014),
+              0.006 + flight * stride * (0.156 - 0.071 * step),
               plant,
             ) +
               0.163 * lift,
-            lerp(z, l.side * swing * 0.33, plant) + 0.07 * lift,
+            lerp(z, offset * stride, plant) + 0.07 * lift,
           );
-          l.foot.rotation.y = lerp(front ? 1.08 : 1.42, l.side * 0.075, plant);
+          l.foot.rotation.set(
+            0.23 * lift + flight * stride * plant * (0.29 - 0.55 * step),
+            lerp(front ? 1.08 : 1.42, -l.side * 0.075, plant),
+            0,
+            "YXZ",
+          );
           l.foot.position.lerp(delta.set(-0.405, -0.695, l.side * 0.26), fall);
         }
-        hip
-          .set(l.side * lerp(-0.12, 0.105, stand), -0.046, 0)
-          .applyMatrix4(torso.matrix);
-        ankle.copy(l.foot.position);
-        ankle.y += 0.095;
+        hip.set(-l.side * 0.12, -0.046, 0).applyMatrix4(torso.matrix);
+        ankle
+          .set(0, 0.095, 0)
+          .applyQuaternion(l.foot.quaternion)
+          .add(l.foot.position);
         forwardKnee.set(0.86, 0.19 + 0.15 * tuck, l.side * (0.5 - 0.13 * tuck));
-        if (atlas) forwardKnee.lerp(delta.set(0.08 * l.side, 0.2, 1), stand);
+        if (atlas) {
+          // The trailing knee folds towards the stringer instead of
+          // mirroring the leading knee out towards the tail.
+          forwardKnee.z += travel * (0.25 + 0.25 * carve) * (1 - smoothGrab);
+          forwardKnee.lerp(delta.set(-0.08 * l.side, 0.2, 1), stand);
+        }
         solve(hip, ankle, forwardKnee, 0.405, 0.409, knee);
         segment(l.thigh, hip, knee);
         segment(l.calf, knee, ankle);
@@ -964,16 +1066,39 @@ export function surfer() {
             grabTarget.copy(shoulder).add(delta.set(-0.39, 0.27, 0.28));
             wrist.lerp(grabTarget, smoothGrab);
           }
-          if (!airborne) {
-            wrist.x += 0.19 * a.side + 0.11 * lean;
-            wrist.y += 0.13 - 0.26 * lean * a.side;
-          }
+          // The inside hand drops toward the foam while the other arm
+          // counterbalances. Sweep the arms back to load a jump.
+          const inside = Math.max(0, a.side * lean);
+          wrist.x +=
+            (0.235 * a.side +
+              0.072 * lean +
+              0.033 * Math.sin(balancePhase + a.side)) *
+            spread;
+          wrist.y += (0.145 - 0.31 * lean * a.side - 0.105 * armLoad) * spread;
+          wrist.y += 0.26 * floater - 0.185 * inside * carve;
+          wrist.z -= a.side * 0.14 * floater;
+          wrist.z += 0.18 * a.side * inside * carve - 0.27 * armLoad * travel;
           const carrying = a.side === -1;
-          const goal = carrying
-            ? delta.set(-0.365, 0.715 + 0.022 * swing, 0.045)
-            : delta.set(0.292, 0.765, -0.27 * swing);
-          wrist.lerp(goal, carrying ? smoothstep(beach, 0.1, 0.74) : stand);
-          if (carrying) wrist.y -= dip * 0.315;
+          // Lift the near rail first and slip the palm under the hull
+          // as the board turns upright under the arm.
+          if (carrying && beach > 0.28) {
+            const cradle = smoothstep(pickup, 0.28, 0.94);
+            const curl = Math.sin(Math.PI * smoothstep(pickup, 0.065, 0.41));
+            delta
+              .set(
+                lerp(0.3, -0.268, cradle) + 0.09 * curl,
+                0.113 - 0.197 * smoothstep(pickup, 0.11, 0.35) + 0.036 * cradle,
+                0.045,
+              )
+              .applyQuaternion(board.quaternion)
+              .add(board.position);
+            wrist.lerp(delta, smoothstep(beach, 0.28, 0.54));
+          } else if (!carrying && stand > 0) {
+            wrist.lerp(
+              delta.set(0.292, 0.765 + 0.09 * swing * swing, 0.34 * swing),
+              stand,
+            );
+          }
           if (fall > 0) {
             // Hands straddle the board's midpoint on the dipped rail.
             grabTarget

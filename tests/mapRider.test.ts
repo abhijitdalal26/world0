@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { Vector3 } from "three";
 import { mapIslands, type Island } from "../src/layout";
+import { surfIslands } from "../src/surf/channels";
 import { mapCamera } from "../src/surf/mapCamera";
 import { riderScale } from "../src/surf/mapWater";
 import {
@@ -30,7 +31,7 @@ test("a beach uses its original polygon, including its narrow side", () => {
 });
 
 test("a launch keeps the full board in a clear channel even in tight clusters", () => {
-  const map = mapIslands(JSON.parse(readFileSync("public/world.json", "utf8")));
+  const map = surfIslands(mapIslands(JSON.parse(readFileSync("public/world.json", "utf8"))));
   for (const id of ["AAPL", "NVDA", "RBLX", "TEAM", "OMU.JO", "NET", "G.MI"]) {
     const island = map.find((i) => i.company.id === id)!;
     const start = launchChannel(island, map);
@@ -63,6 +64,7 @@ test("the rider stays below center with a view ahead across aspect ratios and be
       wet: true,
       air: 0,
       compression: 0,
+      cover: 0,
       boosting: false,
     };
     for (let frame = 0; frame < 150; frame++) {

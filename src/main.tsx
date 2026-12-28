@@ -1,4 +1,5 @@
 import { SurfboardButton, RideControls } from "./surf/MapSurfUI";
+import "./surf/channelLabels.css";
 import { startTraffic } from "./traffic";
 import { campusPlan } from "./plots";
 import { teamFor } from "./team";
@@ -813,7 +814,7 @@ function App({ world }: { world: World }) {
           aria-label={travel ? "Surf the islands. W moves, A and D steer. Hold and release Space to jump, or S to step back on land. Escape ends the ride." : "Company world. Drag or use arrow keys to pan. Pinch or wheel to zoom. Page Up and Page Down tilt the view."}
           tabIndex={0}
         />
-        {travel && <RideControls status={travel} input={(key,pressed)=>view.current?.travelInput(key,pressed)}/>}
+        {travel && <RideControls status={travel} lighting={lighting} setLighting={setLighting} input={(key,pressed)=>view.current?.travelInput(key,pressed)}/>}
         <svg className="flatMap" aria-hidden>
           <path fill="#8eca74" stroke="#ffe4a2" strokeWidth={3} />
         </svg>
@@ -1178,7 +1179,12 @@ function App({ world }: { world: World }) {
             title="Change world view"
           >
             <svg viewBox={travel ? "-26 -20 52 32" : miniBounds} preserveAspectRatio="xMidYMid meet">
-              {travel ? <g data-channel="">{miniIslands}</g> : miniIslands}
+              {travel ? (
+                <g data-channel="" stroke="#d3efc2" strokeWidth=".84">
+                  <path fill="#a4dcb0"/>
+                  <path fill="#ffe497"/>
+                </g>
+              ) : miniIslands}
               {!travel && <rect
                 data-viewport=""
                 stroke="white"
@@ -1187,6 +1193,7 @@ function App({ world }: { world: World }) {
                 fillOpacity=".14"
                 rx="3"
               />}
+              {travel && <g data-island-names=""/>}
               {travel && <path d="M0 -3.5 -2.3 2.6 0 1.6 2.3 2.6Z" fill="#ff9148" stroke="white" strokeWidth=".65"/>}
             </svg>
             <span>

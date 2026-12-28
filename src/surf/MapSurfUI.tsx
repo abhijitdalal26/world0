@@ -3,12 +3,18 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  Trophy,
+  Moon,
+  Sun,
+  Music,
+  Music2,
+  Clock3,
+  Sunset,
   Volume2,
   VolumeX,
   X,
   Zap,
 } from "lucide-react";
+import type { Lighting } from "../lighting";
 import { rideHud } from "./rideScore";
 import "./mapRide.css";
 export function SurfboardButton({
@@ -45,6 +51,7 @@ export function SurfboardButton({
   );
 }
 function RideGuide({ input }: { input: RideInput }) {
+  const hud = useSyncExternalStore(rideHud.subscribe, rideHud.getSnapshot);
   const [open, setVisible] = useState(false);
   function setOpen(show: boolean) {
     input("Guide", show);
@@ -81,7 +88,25 @@ function RideGuide({ input }: { input: RideInput }) {
       {open && (
         <div id="ride-guide">
           <b>Surf tricks</b> <span className="ridePaused">Paused</span>
+          <label className="rideAssist">
+            <input
+              type="checkbox"
+              checked={hud.automatic}
+              onChange={(e) => rideHud.setAutomatic(e.target.checked)}
+            />
+            Automatic tricks
+          </label>
           <dl>
+            <dt>Auto</dt>
+            <dd>
+              Ride forward. Skim a breaking crest for a floater or hit a steep
+              lip at speed for an air. Jump manually any time.
+            </dd>
+            <dt>Barrel</dt>
+            <dd>
+              When a big wave curls, steer along the opening. Stay under the lip
+              and ride out.
+            </dd>
             <dt>Jump</dt>
             <dd>
               Hold <span className="rideKeyboard">Space</span>
@@ -98,9 +123,14 @@ function RideGuide({ input }: { input: RideInput }) {
             <dd>Carve a wide turn at speed, then turn hard the other way.</dd>
           </dl>
           <p>
-            Chain three tricks, each within six seconds of the last. Keep moving
-            forward for a four-second speed boost.
+            Link three aerial landings or cutbacks less than six seconds apart.
+            Keep riding forward for a four-second speed boost.
           </p>
+          <details>
+            <summary>Ride stats</summary>
+            Score {hud.score.toLocaleString()} &middot; Best{" "}
+            {hud.best.toLocaleString()}
+          </details>
         </div>
       )}
     </div>
@@ -150,58 +180,61 @@ function RidePad({
 
 export function RideControls({
   status,
+  lighting,
+  setLighting,
   input,
 }: {
   status: string;
+  lighting: Lighting;
+  setLighting: (value: Lighting) => void;
   input: RideInput;
 }) {
   const hud = useSyncExternalStore(rideHud.subscribe, rideHud.getSnapshot);
   const surfing = status === "Surfing";
-  const trick = hud.air || hud.message;
+  const trick = hud.move || hud.air || hud.barrel || hud.message;
+  const next = (
+    { Auto: "Night", Night: "Day", Day: "Sunset", Sunset: "Auto" } as const
+  )[lighting];
+  const LightIcon = { Night: Moon, Day: Sun, Auto: Clock3, Sunset }[next];
   return (
     <div className="travelHud">
       <div className="rideReadout">
-        <div className="rideScore">
-          <div>
-            <span>Score</span>
-            {hud.score.toLocaleString()}
-          </div>
-          <div>
-            <span>
-              <Trophy /> Best
-            </span>
-            {hud.best.toLocaleString()}
-          </div>
-        </div>
         <div className="rideFeedback" role="status" aria-atomic="true">
           {trick && (
             <div
-              key={hud.air ? "air" : hud.message}
+              key={hud.air ? "air" : trick}
               className={
                 hud.offAxis || (hud.wipeout && !hud.air) ? "rideMiss" : ""
               }
             >
               {trick}
-              {!hud.air && hud.points > 0 && (
-                <b>+{hud.points.toLocaleString()}</b>
-              )}
             </div>
           )}
         </div>
-        {hud.combo > 1 && (
+        {hud.boost > 0 && (
           <div className="rideCombo">
-            {hud.combo}× combo
-            {hud.boost > 0 && (
-              <span>
-                <Zap /> Boost {hud.boost}s
-              </span>
-            )}
+            <Zap /> Boost {hud.boost}s
           </div>
         )}
       </div>
 
       <div className="rideTools">
         <RideGuide input={input} />
+        <button
+          title={`Lighting · ${lighting}. Switch to ${next}`}
+          aria-label={`Switch to ${next}`}
+          onClick={() => setLighting(next)}
+        >
+          <LightIcon />
+        </button>
+        <button
+          title="Island Current · Music"
+          aria-label="Surf music"
+          aria-pressed={hud.music}
+          onClick={() => input("Music", true)}
+        >
+          {hud.music ? <Music2 /> : <Music />}
+        </button>
         <button
           title="Surf sounds"
           aria-label="Surf sounds"

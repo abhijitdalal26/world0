@@ -1,5 +1,8 @@
+import { lighthouse } from "./lighthouse";
+import { updateChannelLabels } from "./surf/channelLabels";
 import { coastGuide } from "./surf/coastGuide";
 import { mapCamera } from "./surf/mapCamera";
+import { oceanSpacing, surfIslands } from "./surf/channels";
 import { mapRider } from "./surf/mapRider";
 import { overviewShip } from "./overviewShip";
 import { mapBounds, limitStep, wheelGesture } from "./navigation";
@@ -80,7 +83,7 @@ type Options = {
 };
 export function createView(
   root: HTMLElement,
-  islands: Island[],
+  atlas: Island[],
   choose: (id: string) => void,
   fail: () => void,
   exitDistrict: () => void,
@@ -88,6 +91,8 @@ export function createView(
   inspect: (part: number) => void,
   reportTravel: (state:string)=>void,
 ) {
+  let islands = atlas;
+  let riding: Island[] | undefined;
   const canvas = root.querySelector("canvas")!;
   const labels = root.querySelector<HTMLElement>("[data-island-labels]")!;
   // Create each interactive pin once, the first time it fits on screen.
@@ -160,6 +165,7 @@ export function createView(
       i: Island;
       group: T.Group;
       shallows?: T.Object3D;
+      ground?: { mesh: T.Mesh; paint: T.Material | T.Material[] };
       town?: T.Mesh;
       buildings?: T.Mesh;
       animate?: ReturnType<typeof activity>;
@@ -228,8 +234,38 @@ export function createView(
   let savedCamera: typeof cam|undefined, detailX=Infinity,detailZ=Infinity;
   const chase = mapCamera();
   const obstacles: T.Object3D[] = [];
+  let updateLighthouse: ReturnType<typeof lighthouse> | undefined;
   let guide: ReturnType<typeof coastGuide> | undefined;
   let readingTricks = false;
+  let walking = false;
+  // Cache a padded, local patch of coastline. Only two paths rotate under
+  // the marker, even when the atlas contains hundreds of islands.
+  const outlines = new WeakMap<Island, string>();
+  let chart: Element | null = null, chartX = Infinity, chartZ = Infinity;
+  function updateChannel(x: number, z: number, heading: number) {
+    const channel = root.querySelector("[data-channel]");
+    if (!channel) return;
+    if (chart !== channel || Math.hypot(x - chartX, z - chartZ) > 4) {
+      const paths = ["", ""];
+      for (const i of islands) {
+        // The furthest rotating corner is hypot(26,20) from the player.
+        if (Math.hypot(i.x - x, i.z - z) > i.outer + 38) continue;
+        let path = outlines.get(i);
+        if (!path) {
+          path = "M" + i.points.map(([u,v]) => (i.x + u) + "," + (i.z + v)).join(" ") + "Z";
+          outlines.set(i, path);
+        }
+        paths[Number(i.company.sector === mode.sector)] += path;
+      }
+      channel.children[0].setAttribute("d", paths[0]);
+      channel.children[1].setAttribute("d", paths[1]);
+      chart = channel;
+      chartX = x;
+      chartZ = z;
+    }
+    updateChannelLabels(root.querySelector<SVGGElement>("[data-island-names]"), nearby, x, z, heading);
+    channel.setAttribute("transform", `rotate(${180+heading*180/Math.PI}) translate(${-x} ${-z})`);
+  }
   scene.add(chase.sky);
   const probe=new T.Raycaster(),walkOrigin=new T.Vector3(),walkDirection=new T.Vector3();
   function blocked(i:Island,x:number,y:number,z:number,dx:number,dz:number){
@@ -239,9 +275,22 @@ export function createView(
     probe.far=Math.hypot(dx,dz)+.065;
     return probe.intersectObject(buildings,true).length>0;
   }
+  // The coastline, town and landmarks share an island-local origin.
+  // Move their root and the independent crowd cache together on mode changes.
+  function placeIslands(layout: Island[]) {
+    islands = layout;
+    for (const i of islands) {
+      const entry = stage.get(i.company.id)!;
+      entry.i = i;
+      entry.group.position.set(i.x, 0, i.z);
+      pool.get(i.company.id)?.g.position.set(i.x, 0, i.z);
+    }
+    nearby = [];
+    shadowDirty = true;
+  }
   function stopTravel(){
     if(!travel)return;
-    readingTricks = travel = false;
+    walking = readingTricks = travel = false;
     traveller!.release();
     traveller!.stopSound();
     traveller!.root.visible = false;
@@ -249,12 +298,15 @@ export function createView(
     scene.fog = null;
     chase.sky.visible = false;
     guide?.hide();
+    placeIslands(atlas);
+    chart = null;
     if(savedCamera) cam = {...savedCamera};
     aim = {...cam};
     dirty=true;reportTravel("");
   }
   function startTravel(id:string){
     if(!renderer||travel)return;
+    placeIslands(riding ??= surfIslands(atlas));
     if(!traveller){traveller=mapRider(islands,reportTravel);scene.add(traveller.root,traveller.water.group);
       traveller.water.material.uniforms.haze.value = chase.fog.color;
       traveller.water.material.uniforms.night=light.glow;traveller.water.material.uniforms.warm=light.warm;}
@@ -263,7 +315,7 @@ export function createView(
     chase.sky.visible = true;
     guide ??= coastGuide(root,scene);
     obstacles.length = 0;
-    savedCamera={...cam};travel=true;detailX=Infinity;traveller.start(id,cam.x,cam.z);
+    savedCamera={...cam};travel=true;detailX=Infinity;traveller.start(id,cam.x*oceanSpacing,cam.z*oceanSpacing);
     cam={...cam,x:traveller.root.position.x,z:traveller.root.position.z,angle:.67,span:w<600?4.7:7.8};
     aim={...cam};dirty=true;canvas.focus({preventScroll:true});
   }
@@ -1113,7 +1165,9 @@ export function createView(
       // out to the fog line and detailed campuses within riding distance.
       const shore = travel ? Math.hypot(x-i.x,z-i.z) - i.outer : Infinity;
       const rad = px * i.outer;
-      const detailed = travel ? shore < 14 : rad > 34;
+      // Keep the lighthouse visible from the far side of the channel.
+      const detailRange = i.company.id === "GOOG" ? 24 : 14;
+      const detailed = travel ? shore < detailRange : rad > 34;
       const show = travel ? shore < chase.fog.far + 3 : sx > -rad && sx < w + rad && sy > -rad && sy < h + rad * 1.5;
       group.visible = show && !distant;
       const radius = px * i.r;
@@ -1138,11 +1192,15 @@ export function createView(
         const land = terrain(i);
         group.position.copy(land.position);
         group.scale.copy(land.scale);
+        const mesh = land.children[0] as T.Mesh;
+        entry.ground = { mesh, paint: mesh.material };
         entry.shallows = land.children[1];
         group.add(...[...land.children]);
       }
       // The riding shader draws its own shallows.
       if (entry.shallows) entry.shallows.visible = !travel;
+      if (entry.ground && group.visible)
+        entry.ground.mesh.material = travel ? traveller!.water.beach : entry.ground.paint;
       if (renderer && group.visible && !detailed && !entry.town) {
         entry.town = town(i);
         group.add(entry.town);
@@ -1157,6 +1215,7 @@ export function createView(
       if (renderer && group.visible && detailed && !entry.buildings) {
         const hubs: number[][] = [];
         entry.buildings = city(i, hubs);
+        if (i.company.id === "GOOG") updateLighthouse = lighthouse(entry.buildings);
         entry.buildings.material = light.facades;
         entry.animate = activity(entry.buildings, i, hubs);
         if (i.company.id === "SPCX") {
@@ -1330,7 +1389,7 @@ export function createView(
     if (!renderer) mapArea.firstElementChild?.setAttribute("d", path);
     syncCrowds(candidates);
     employeeLayer.hidden =
-      !renderer || mode.district !== -1 || launchStart !== null || !focusId;
+      travel || !renderer || mode.district !== -1 || launchStart !== null || !focusId;
     occupied.length = 0;
     if (!mode.selected)
       for (const [x, y, width, height] of boxes)
@@ -1341,6 +1400,9 @@ export function createView(
       pin.hidden = true;
       pin.classList.remove("standingPin");
     }
+    // Atlas portrait figures and screen-space labels are intentionally
+    // oversized for the overhead view. Keep ordinary workers on the coast.
+    if (travel) return;
     // Geometry follows the visible island, not the panel or label layout.
     for (const { i, group } of sorted) {
       const selected = i.company.id === mode.selected;
@@ -1349,7 +1411,6 @@ export function createView(
       if (!selected && (!renderer || mode.selected || siteUnit(i) * px < 24))
         continue;
       if (renderer && !group.visible) continue;
-      if (travel && Math.hypot(i.x-x,i.z-z) > i.outer+7) continue;
       const labels =
         selected && !mode.chain && launchStart === null && mode.district < 0;
       standing.show(
@@ -1542,13 +1603,14 @@ export function createView(
     if(travel&&traveller){
       const dt=Math.min(.08,Math.max(0,(now-prev)/1000));
       const player=traveller.update(dt,blocked);
+      // Clear the last footprint from the shadow map when remounting.
+      if (walking && player.wet) shadowDirty = true;
+      walking = !player.wet;
       aim.x=cam.x=player.x;
       aim.z=cam.z=player.z;
       chase.follow(player, w/h, dt, detailX === Infinity, reduced, obstacles);
       guide?.update(chase.camera,nearby,player,w,h,dt,detailX===Infinity,reduced);
-      // Rotate the original minimap coastlines around a fixed bow-up marker.
-      const channel = root.querySelector("[data-channel]");
-      channel?.setAttribute("transform", `rotate(${180+player.heading*180/Math.PI}) translate(${-player.x} ${-player.z})`);
+      updateChannel(player.x, player.z, player.heading);
 
       cameraOnly=!dirty&&Math.hypot(cam.x-detailX,cam.z-detailZ)<.52;
       if(!cameraOnly){detailX=cam.x;detailZ=cam.z;}
@@ -1590,6 +1652,7 @@ export function createView(
     }
     if (!renderer) return;
     const t = reduced ? 10 : now / 1000;
+    updateLighthouse?.(t, light.glow.value);
     sea.material.uniforms.time.value = t;
     sea.material.uniforms.span.value = cam.span;
     regions.material.uniforms.opacity.value = T.MathUtils.smoothstep(
@@ -1620,7 +1683,10 @@ export function createView(
         z = ((k * 9.75) % 28) - 14 + Math.round(cam.z / 28) * 28;
       b.visible =
         !(star && launchStart !== null) &&
-        !islands.some((i) => Math.hypot(x - i.x, z - i.z) < i.outer + 0.51) &&
+        !islands.some((i) => {
+          const dx = x - i.x, dz = z - i.z, radius = i.outer + 0.51;
+          return dx * dx + dz * dz < radius * radius;
+        }) &&
         cam.span < 75;
       const swell = travel && traveller && b.visible ? traveller.water.heightAt(x,z) : 0;
       b.position.set(x, 0.018+swell, z);
@@ -1662,7 +1728,9 @@ export function createView(
     }
     updateWorkers(t);
     room?.update(t);
-    if (shadowDirty || travel) {
+    // position() invalidates the shadow map as each new stretch of coast
+    // comes into view. Only the walking rider needs a live shadow every frame.
+    if (shadowDirty || walking) {
       renderer.shadowMap.enabled = cam.span < 80;
       renderer.shadowMap.needsUpdate = renderer.shadowMap.enabled;
       shadowDirty = false;
@@ -1786,6 +1854,7 @@ export function createView(
       standing.dispose();
       guide?.dispose();
       traveller?.stopSound();
+      traveller?.water.beach.dispose();
       traveller?.water.dispose();
       for (const crowd of pool.values()) if (!crowd.g.parent) remove(crowd.g);
       teamObserver.disconnect();
