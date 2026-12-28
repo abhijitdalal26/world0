@@ -3,13 +3,13 @@ import { Check, Layers, X } from "lucide-react";
 import * as T from "three";
 import { boardSkills } from "./powers";
 import { atlasLivery, shortboard } from "./board";
-import { BOARDS, findBoard, type BoardId } from "./loadout";
+import { trophyBoard, BOARDS, findBoard, type BoardId } from "./loadout";
 
 // Render the same geometry and artwork as the playable boards. Do this once,
 // only when the rack is opened, with no extra render loop during a ride.
 const portraits = new Map<BoardId, string>();
-function shootBoards() {
-  if (portraits.size === BOARDS.length) return;
+function shootBoards(lineup: readonly ReturnType<typeof findBoard>[]) {
+  if (lineup.every((b) => portraits.has(b.id))) return;
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
   try {
     renderer.setSize(220, 660, false);
@@ -21,7 +21,8 @@ function shootBoards() {
     const sun = new T.DirectionalLight(0xfff8ef, 2.1);
     sun.position.set(-3, 4, 3);
     scene.add(sun, new T.HemisphereLight(0xf6fdff, 0xafd9ff, 1.95));
-    for (const preset of BOARDS) {
+    for (const preset of lineup) {
+      if (portraits.has(preset.id)) continue;
       const board = shortboard(preset.id);
       atlasLivery(board);
       const center = new T.Box3()
@@ -49,19 +50,22 @@ function shootBoards() {
 type Input = (key: string, down: boolean) => void;
 export function BoardRack({
   equipped,
+  trophy,
   input,
 }: {
   equipped: BoardId;
+  trophy: boolean;
   input: Input;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [selection, select] = useState(equipped);
   const [open, setOpen] = useState(false);
   const board = findBoard(selection);
+  const lineup = trophy ? [...BOARDS, trophyBoard] : BOARDS;
   const toggle = useRef<HTMLButtonElement>(null);
   function show() {
     try {
-      shootBoards();
+      shootBoards(lineup);
     } catch {
       /* Keep the text picker usable on low-memory GPUs. */
     }
@@ -121,8 +125,13 @@ export function BoardRack({
                 <X />
               </button>
             </div>
-            <div className="rackLineup">
-              {BOARDS.map((b) => (
+            <div
+              className="rackLineup"
+              style={{
+                gridTemplateColumns: "repeat(" + lineup.length + ",1fr)",
+              }}
+            >
+              {lineup.map((b) => (
                 <button
                   key={b.id}
                   aria-label={b.label}

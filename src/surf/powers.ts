@@ -1,3 +1,5 @@
+import { worldPoint } from "./krakenPath";
+import { riderScale } from "./mapWater";
 import type { BoardId } from "./loadout";
 import type { Ride } from "./ride";
 
@@ -5,6 +7,10 @@ export const boardSkills: Record<
   BoardId,
   { name: string; description: string }
 > = {
+  abyss: {
+    name: "Crown dive",
+    description: "Launch a high leap with five seconds of wave protection.",
+  },
   compass: {
     name: "Wave guard",
     description: "Block shockwaves and steady landings for 5 seconds.",
@@ -25,9 +31,29 @@ export const boardSkills: Record<
 };
 
 export const powers = ["High jump", "Glide", "Surge"] as const;
-export type Power = (typeof powers)[number];
+type OceanPower = (typeof powers)[number];
+export type ArenaPower = "Lightning" | "Aegis" | "Blast";
+export type Power = OceanPower | ArenaPower;
+export function isArenaPower(kind: Power | undefined): kind is ArenaPower {
+  return kind === "Lightning" || kind === "Aegis" || kind === "Blast";
+}
+
+// Station coordinates use the same local frame as the arm tips and return
+// current. Only the board simulation works in unscaled ride coordinates.
+function station(kind: ArenaPower, x: number, z: number, cooldown: number) {
+  const point = worldPoint(x, z);
+  return {
+    kind,
+    x: point.x / riderScale,
+    z: point.z / riderScale,
+    cooldown,
+    readyAt: 0,
+    ready: true,
+  };
+}
+
 type Depth = (x: number, z: number) => number;
-type Pickup = { x: number; z: number; kind: Power; born: number };
+type Pickup = { x: number; z: number; kind: OceanPower; born: number };
 
 // All distances here use the same units as step(), including the lookahead
 // that checks the channel before committing to a takeoff.
@@ -40,6 +66,13 @@ function clearRun(r: Ride, wet: Depth, length: number, heading = r.heading) {
 }
 
 export function powerRun() {
+  const stations = [
+    station("Lightning", 0, 16.9, 10),
+    station("Aegis", -9, -0.6, 12),
+    station("Blast", 8.4, 11.6, 8),
+  ];
+  const inactive: typeof stations = [];
+  let inArena = false;
   let pickup: Pickup | undefined;
   let stored: Power | undefined;
   let active: Power | undefined;
@@ -51,6 +84,7 @@ export function powerRun() {
   let skillEnd = 0,
     readyAt = 0;
   function reset() {
+    inArena = false;
     pickup = stored = active = undefined;
     skillId = undefined;
     readyAt = skillEnd = 0;
@@ -58,6 +92,38 @@ export function powerRun() {
     next = 4.5;
   }
   reset();
+  function enterArena() {
+    const carry = stored;
+    reset();
+    if (!isArenaPower(carry)) stored = carry;
+  }
+  function collectArena(r: Ride, enabled: boolean, canCollect = true) {
+    if (!enabled) {
+      if (inArena) {
+        if (isArenaPower(stored)) stored = undefined;
+        if (isArenaPower(active)) active = undefined;
+        inArena = false;
+      }
+      return false;
+    }
+    if (!inArena) {
+      inArena = true;
+      pickup = undefined;
+      for (const s of stations) s.readyAt = r.elapsed;
+    }
+    for (const s of stations) s.ready = r.elapsed >= s.readyAt;
+    if (!canCollect || stored || active || r.recovery || r.air >= 2.5)
+      return false;
+    for (const s of stations) {
+      if (!s.ready || Math.hypot(s.x - r.x, s.z - r.z) > 1.2 / riderScale)
+        continue;
+      stored = s.kind;
+      s.readyAt = r.elapsed + s.cooldown;
+      s.ready = false;
+      return true;
+    }
+    return false;
+  }
   function beach(time: number) {
     active = pickup = undefined;
     skillId = undefined;
@@ -130,7 +196,12 @@ export function powerRun() {
     if (r.elapsed < readyAt || r.recovery || r.air) return false;
     const id = r.boardId;
     if (id !== "compass" && id !== "manta") {
-      const impulse = id === "daybreak" ? 11.5 : id === "vector" ? 8.8 : 7.5;
+      const impulse =
+        id === "daybreak" || id === "abyss"
+          ? 11.5
+          : id === "vector"
+            ? 8.8
+            : 7.5;
       if (!launch(r, wet, covered, impulse, id === "aurora")) return false;
     }
     warning = 0;
@@ -141,7 +212,16 @@ export function powerRun() {
   }
 
   function activate(r: Ride, wet: Depth, covered: boolean) {
-    if (!stored || r.air || r.recovery) return false;
+    if (!stored || r.recovery) return false;
+    if (isArenaPower(stored)) {
+      // Firing a station power never changes takeoff velocity or cancels a trick.
+      active = stored;
+      stored = undefined;
+      end = r.elapsed + (active === "Aegis" ? 5 : 0.85);
+      warning = 0;
+      return true;
+    }
+    if (r.air) return false;
     if (stored !== "Surge") {
       if (
         !launch(
@@ -166,12 +246,16 @@ export function powerRun() {
   function advance(r: Ride, dt: number, steer: number, wet: Depth) {
     if (
       active &&
-      (r.recovery || (active === "Surge" ? r.elapsed >= end : !r.air))
+      (r.recovery ||
+        (active === "Surge" || isArenaPower(active)
+          ? r.elapsed >= end
+          : !r.air))
     ) {
       active = undefined;
       next = r.elapsed + 1.5;
     }
-    const timed = skillId === "manta" || skillId === "compass";
+    const timed =
+      skillId === "manta" || skillId === "compass" || skillId === "abyss";
     if (r.recovery || (timed ? r.elapsed >= skillEnd : !r.air))
       skillId = undefined;
     if (!r.air && (skillId === "manta" || active === "Surge")) {
@@ -194,6 +278,11 @@ export function powerRun() {
   return {
     reset,
     beach,
+    enterArena,
+    collectArena,
+    get beacons() {
+      return inArena ? stations : inactive;
+    },
     collect,
     activate,
     skill,

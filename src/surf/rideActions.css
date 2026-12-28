@@ -308,3 +308,123 @@
     padding: 0 6px;
   }
 }
+
+.ridePower[data-power="Lightning"] {
+  background: #86bbff;
+}
+.ridePower[data-power="Blast"] {
+  background: #ff8950;
+}
+.ridePower[data-power="Aegis"] {
+  background: #59ffd2;
+}
+.krakenHealth {
+  --tone: #ffaf6d;
+}
+.krakenHealth[data-phase="Ink veil"] {
+  --tone: #d6a2ff;
+}
+.krakenHealth[data-phase="Maelstrom"] {
+  --tone: #60ffde;
+}
+.krakenHealth[data-phase="Crown exposed"],
+.krakenHealth[data-phase="Channel clear"] {
+  --tone: #ffdf74;
+}
+.krakenHealth > div:first-of-type {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+}
+.krakenHealth b small {
+  color: var(--tone);
+}
+.krakenBar {
+  position: relative;
+}
+.krakenBar div {
+  background: linear-gradient(90deg, #ff462c, var(--tone));
+}
+.krakenBar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 40%,
+    #291b2d 40% calc(40% + 2px),
+    transparent 0 70%,
+    #291b2d 70% calc(70% + 2px),
+    transparent 0
+  );
+}
+.phaseCall {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  text-align: center;
+  pointer-events: none;
+  color: white;
+  text-shadow:
+    0 2px 6px #001733,
+    0 1px 2px #001733;
+  animation: phaseCall 2.6s both;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #03132aaa 23% 77%,
+    transparent
+  );
+  padding: 7px 38px;
+}
+.phaseCall small {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--tone);
+  font-size: 10px;
+  font-weight: 800;
+}
+.phaseCall strong {
+  font-size: clamp(19px, 3vw, 32px);
+  letter-spacing: -0.035em;
+  font-weight: 850;
+}
+.phaseCall em {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffdf91;
+  font-style: normal;
+  font-weight: 700;
+  margin-top: 4px;
+}
+[data-phase="Channel clear"] .phaseCall {
+  animation-duration: 6.6s;
+}
+@keyframes phaseCall {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  79% {
+    opacity: 1;
+  }
+}
+@media (max-height: 490px) {
+  .krakenHealth .phaseCall {
+    padding: 3px 20px;
+    /* Anchor to the top toolbar, clear of the horizon and the crown. */
+    top: calc(var(--float-top) + 48px + var(--rideEdge) - 100dvh + 100%);
+  }
+}
+@media (max-width: 420px) {
+  .phaseCall {
+    padding-inline: 18px;
+  }
+}

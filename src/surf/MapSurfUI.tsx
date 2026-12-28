@@ -8,6 +8,9 @@ import {
 } from "react";
 import {
   Swords,
+  Shield,
+  Bomb,
+  Crown,
   Heart,
   BookOpen,
   Crosshair,
@@ -159,7 +162,15 @@ function RideGuide({ input }: { input: RideInput }) {
               to leave the return current or stay on it to surf beneath an arch.
               Jump orange rings, steer through the gaps between purple ink
               streaks and carve across the turquoise undertow before the next
-              slam. Ride away to leave.
+              slam. When the crown is exposed, ride a gold tip to finish the
+              fight and unlock the Abyss Crown board. Ride away to leave.
+            </dd>
+            <dt>Battle pickups</dt>
+            <dd>
+              Surf through a bright marker and press E or tap the power. Blue
+              Lightning targets the Kraken. Orange Blast sends out a shockwave.
+              Green Aegis protects you for five seconds. Dim markers refill in 8
+              to 12 seconds.
             </dd>
             <dt>Board</dt>
             <dd>
@@ -363,7 +374,28 @@ export function RideControls({
   const power = hud.stored ?? hud.active;
   const ability = boardSkills[hud.skill ?? hud.board];
   const boss = hud.boss;
-  const Icon = power === "Surge" ? Zap : power === "Glide" ? Wind : ChevronsUp;
+  const Icon =
+    power === "Aegis"
+      ? Shield
+      : power === "Blast"
+        ? Bomb
+        : power === "Lightning" || power === "Surge"
+          ? Zap
+          : power === "Glide"
+            ? Wind
+            : ChevronsUp;
+  const phase =
+    !boss || !boss.hearts
+      ? ""
+      : !boss.hp
+        ? "Channel clear"
+        : boss.vulnerable
+          ? "Crown exposed"
+          : boss.hp > 70
+            ? "Breakwater"
+            : boss.hp > 40
+              ? "Ink veil"
+              : "Maelstrom";
   const trick = hud.move || hud.air || hud.barrel || hud.message;
   const next = (
     { Auto: "Night", Night: "Day", Day: "Sunset", Sunset: "Auto" } as const
@@ -392,7 +424,28 @@ export function RideControls({
       </div>
 
       {boss ? (
-        <div className="krakenHealth" role="status">
+        <div className="krakenHealth" role="status" data-phase={phase}>
+          {phase && (
+            <section className="phaseCall" key={phase}>
+              <small>
+                {!boss.hp
+                  ? "Red Kraken defeated"
+                  : boss.vulnerable
+                    ? "Final strike"
+                    : boss.hp > 70
+                      ? "The Red Kraken"
+                      : boss.hp > 40
+                        ? "Phase II"
+                        : "Phase III"}
+              </small>
+              <strong>{phase}</strong>
+              {!boss.hp && (
+                <em>
+                  <Crown /> Abyss Crown unlocked in Boards
+                </em>
+              )}
+            </section>
+          )}
           <div>
             <b>
               Red Kraken{" "}
@@ -440,7 +493,7 @@ export function RideControls({
             <Crosshair />
           </button>
         )}
-        <BoardRack equipped={hud.board} input={input} />
+        <BoardRack trophy={hud.trophy} equipped={hud.board} input={input} />
         <RideGuide input={input} />
         <button
           title={`Lighting · ${lighting}. Switch to ${next}`}

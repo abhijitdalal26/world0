@@ -1,4 +1,5 @@
 import * as T from "three";
+import type { BossState } from "./kraken";
 import { den } from "./krakenPath";
 import { coastalRain, stormShader } from "./stormSky";
 import type { WeatherFrame } from "./weather";
@@ -6,8 +7,8 @@ import type { mapRider } from "./mapRider";
 
 type Frame = ReturnType<ReturnType<typeof mapRider>["update"]>;
 type Extras = "finale" | "vertical" | "recovery" | "waterline" | "wallSide";
-type Player = Omit<Frame, Extras | "weather"> &
-  Partial<Pick<Frame, Extras>> & { weather?: WeatherFrame };
+type Player = Omit<Frame, Extras | "weather" | "boss"> &
+  Partial<Pick<Frame, Extras>> & { weather?: WeatherFrame; boss?: BossState };
 
 // The atlas keeps its own orthographic camera, including its screen-space
 // overlays. Only the rider looks through this lens.
@@ -147,6 +148,7 @@ export function mapCamera(
     tube = 0,
     boost = 0,
     arena = 0,
+    entry = 0,
     impact = 0;
   const target = new T.Vector3(),
     shoulder = new T.Vector3(),
@@ -183,6 +185,18 @@ export function mapCamera(
     const size = p.size;
     camera.near = Math.min(0.035, size * 0.14);
     arena += (Number(!!p.encounter) - arena) * ease(4);
+    // Ease out to a water-level establishing shot as the mantle surfaces.
+    // The angle stays tied to steering. Turning away or taking the ramp
+    // releases the shot before it can obscure the deck.
+    entry = p.boss ? (reset ? 0 : entry) + dt : 0;
+    const toward = Math.atan2(den.x - p.x, den.z - p.z);
+    const reveal =
+      !reduced && p.boss && p.boss.seconds < 4
+        ? T.MathUtils.smoothstep(entry, 0, 0.85) *
+          (1 - T.MathUtils.smoothstep(entry, 1.34, 3.3)) *
+          T.MathUtils.smoothstep(Math.cos(toward - p.heading), 0.58, 0.96) *
+          T.MathUtils.smoothstep(Math.hypot(p.x - den.x, p.z - den.z), 10, 15)
+        : 0;
     // Teleporting to the den after several complete turns must never spin
     // the camera through those turns again. Always take the short arc.
     const delta = p.heading - yaw;
@@ -222,6 +236,7 @@ export function mapCamera(
     camera.fov =
       52 +
       arena * 14 +
+      reveal * 6 +
       speed * 5 +
       boost * 5 +
       flight * (1 - arena) * 3 +
@@ -235,7 +250,8 @@ export function mapCamera(
     offset += (bias - offset) * ease(5);
     const angle =
       yaw +
-      orbit * onFoot -
+      orbit * onFoot +
+      0.24 * reveal * Math.min(1, aspect) -
       (1 - 0.91 * arena) *
         (offset * (1 - tube) +
           0.34 * flight * Math.min(1, aspect) +
@@ -243,6 +259,7 @@ export function mapCamera(
     const back = T.MathUtils.lerp(
       2.04 +
         arena * 1.51 +
+        1.68 * reveal +
         0.28 * speed +
         (0.58 - 0.38 * arena) * flight -
         0.31 * tube * Math.min(1, aspect) +
@@ -258,6 +275,7 @@ export function mapCamera(
       T.MathUtils.lerp(
         1.17 +
           arena * (0.69 + 1.2 * T.MathUtils.smoothstep(p.height, 2, 6)) -
+          0.67 * reveal -
           0.1 * impact -
           0.08 * boost -
           0.49 * tube -
@@ -299,7 +317,12 @@ export function mapCamera(
       p.x + Math.sin(facing) * look,
       base +
         T.MathUtils.lerp(
-          0.385 + arena * 0.565 + 0.105 * arc - 0.16 * wash - 0.085 * tube,
+          0.385 +
+            arena * 0.565 +
+            0.29 * reveal +
+            0.105 * arc -
+            0.16 * wash -
+            0.085 * tube,
           size * 1.12,
           onFoot,
         ),

@@ -6,7 +6,7 @@ import { krakenArms } from "./krakenArms";
 import { armSample, den, krakenPath, worldPoint } from "./krakenPath";
 import { riderScale as unit } from "./mapWater";
 import type { Ride } from "./ride";
-import type { powerRun } from "./powers";
+import type { Power, powerRun } from "./powers";
 
 export type BossState = {
   hp: number;
@@ -14,6 +14,7 @@ export type BossState = {
   hearts: number;
   seconds: number;
   returning: boolean;
+  vulnerable?: boolean;
 };
 const clamp = T.MathUtils.clamp;
 const smooth = T.MathUtils.smoothstep;
@@ -41,7 +42,24 @@ function sculpture(parent: T.Group, compact: boolean) {
     new T.OctahedronGeometry(0.25),
     new T.MeshBasicMaterial({ color: 0xfffaac }),
   );
-  parent.add(wave, bolt);
+  const thunder = new T.InstancedMesh(
+    new T.CylinderGeometry(1, 1, 1, 5, 1, true),
+    new T.MeshBasicMaterial({ color: 0xd6fcff, fog: false }),
+    24,
+  );
+  thunder.frustumCulled = false;
+  thunder.visible = false;
+  const blast = new T.Mesh(
+    new T.TorusGeometry(1, 0.042, 5, 64),
+    new T.MeshBasicMaterial({
+      color: 0xffb14d,
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
+  blast.visible = false;
+  parent.add(wave, bolt, thunder, blast);
   wave.visible = bolt.visible = false;
   const flares = new T.InstancedMesh(
     new T.OctahedronGeometry(0.08),
@@ -56,6 +74,8 @@ function sculpture(parent: T.Group, compact: boolean) {
     arms,
     wave,
     bolt,
+    thunder,
+    blast,
     flares,
     fate: krakenFate(root, head.group, arms.group, compact),
   };
@@ -76,13 +96,22 @@ export function kraken(
     near = false,
     feedbackAt = -100,
     feedback = "";
+  let shot: Power | undefined;
+  let queued: Power | undefined;
+  let inFlight = false;
+  let impactColor = 0xffb241;
+  const vulnerable = () => hp > 0 && hp <= 12 && hearts > 0;
   const attacks = krakenAttacks();
   let lastCue = "",
     state: BossState | undefined;
   const path = krakenPath();
   const launch = new T.Vector3(),
     point = new T.Vector3(),
-    ember = new T.Object3D();
+    ember = new T.Object3D(),
+    arcStart = new T.Vector3(),
+    arcEnd = new T.Vector3(),
+    axis = new T.Vector3(0, 1, 0),
+    segment = new T.Vector3();
   const entrance = worldPoint(0, 19);
   // A current sweeps around the back, under the raised left arm and back
   // to the mouth of the central ramp. Steering releases it at any point.
@@ -143,6 +172,8 @@ export function kraken(
     hearts = 3;
     start = end = -1;
     hit = hurt = bolt = -100;
+    shot = queued = undefined;
+    inFlight = false;
     near = false;
     feedbackAt = -100;
     attacks.reset();
@@ -152,6 +183,8 @@ export function kraken(
     if (model)
       model.root.visible =
         model.wave.visible =
+        model.thunder.visible =
+        model.blast.visible =
         model.bolt.visible =
         model.flares.visible =
           false;
@@ -163,9 +196,14 @@ export function kraken(
     r.heading = den.yaw + Math.PI;
     r.speed = 5;
   }
-  function strike(time: number, damage: number, cue: string) {
+  function strike(time: number, damage: number, cue: string, crown = false) {
     if (!hp || !hearts) return;
-    hp = Math.max(0, hp - damage);
+    // Expose a final target even if a single heavy hit would be lethal.
+    if (crown && vulnerable()) hp = 0;
+    else hp = Math.max(1, hp - damage);
+    if (crown) hearts = Math.min(3, hearts + 1);
+    if (vulnerable()) attacks.reset();
+    impactColor = !crown && shot === "Lightning" ? 0x63e5ff : 0xffb241;
     hit = time;
     lastCue = cue;
     if (!hp) {
@@ -176,20 +214,31 @@ export function kraken(
         hearts,
         seconds: Math.floor(time - start),
         cue: "Kraken defeated",
+        vulnerable: false,
         returning: false,
       };
     }
   }
-  function shoot(r: Ride) {
-    if (start < 0 || end >= 0 || r.elapsed - bolt < 2 || r.elapsed - hit < 0.55)
+  function shoot(r: Ride, power?: Power) {
+    if (power === "Aegis" || vulnerable()) return;
+    const area = power === "Lightning" || power === "Blast";
+    if (start < 0 || end >= 0) return;
+    // Don't overwrite a board shot that's still travelling to the head.
+    if (area && r.elapsed - bolt < 0.4) {
+      queued = power;
       return;
+    }
+    if (!area && (r.elapsed - bolt < 2 || r.elapsed - hit < 0.55)) return;
     const dx = den.x - r.x * unit,
       dz = den.z - r.z * unit;
     if (
+      !area &&
       dx * Math.sin(r.heading) + dz * Math.cos(r.heading) <
-      0.42 * Math.hypot(dx, dz)
+        0.42 * Math.hypot(dx, dz)
     )
       return;
+    inFlight = true;
+    shot = power;
     bolt = r.elapsed;
     launch.set(r.x * unit, 0.52 + r.air * unit, r.z * unit);
   }
@@ -218,9 +267,17 @@ export function kraken(
         state = { ...state, cue: "Keeper \u00b7 Channel clear" };
       return;
     }
-    if (t - bolt >= 0.38 && t - bolt < 0.45 && hit < bolt) {
-      strike(t, 14, "Power hit");
+    if (inFlight && t - bolt >= 0.38 && !vulnerable()) {
+      inFlight = false;
+      if (shot === "Lightning") strike(t, 22, "Lightning strike");
+      else if (shot === "Blast") strike(t, 18, "Blast hit");
+      else strike(t, 14, "Power hit");
       if (!hp) return;
+    }
+    if (queued && t - bolt >= 0.4) {
+      const power = queued;
+      queued = undefined;
+      shoot(r, power);
     }
     if (!returning && !path.mounted && drive && hp > 0 && dist > 9)
       path.catchTip(r);
@@ -234,14 +291,18 @@ export function kraken(
       );
       r.speed = 6;
     }
-    const result = attacks.update(
-      r,
-      hp,
-      x,
-      z,
-      path.mounted,
-      powers.skillId === "compass",
-    );
+    const result = vulnerable()
+      ? undefined
+      : attacks.update(
+          r,
+          hp,
+          x,
+          z,
+          path.mounted,
+          powers.skillId === "compass" ||
+            powers.skillId === "abyss" ||
+            powers.active === "Aegis",
+        );
     if (result) {
       feedback = result;
       feedbackAt = t;
@@ -258,6 +319,10 @@ export function kraken(
     }
     let cue = "Follow a gold tip or aim a power";
     if (!hearts) cue = compact ? "Washed out" : "Washed out · K to retry";
+    else if (vulnerable())
+      cue = path.mounted
+        ? "Finish on the crown"
+        : "Crown exposed · Ride a gold tip";
     else if (t - feedbackAt < 1) cue = feedback;
     else if (t - hit < 1.2) cue = lastCue;
     else if (t - start < 2.1) cue = "Keeper · The channel is blocked!";
@@ -276,7 +341,7 @@ export function kraken(
       state.seconds !== seconds ||
       state.returning !== returning
     )
-      state = { hp, cue, hearts, seconds, returning };
+      state = { hp, cue, hearts, seconds, returning, vulnerable: vulnerable() };
   }
   function render(r: Ride) {
     if (start < 0) return;
@@ -288,14 +353,29 @@ export function kraken(
       shock = attacks.radius;
     m.fate.update(t - start, death, !hp);
     if (!root.visible) {
-      wave.visible = m.bolt.visible = flares.visible = false;
+      wave.visible =
+        m.bolt.visible =
+        m.blast.visible =
+        m.thunder.visible =
+        flares.visible =
+          false;
       return;
     }
 
     const flash = 1 - smooth(t - hit, 0, 0.55);
-    if (head.group.visible) head.update(t, hp / 100, flash, warning, death);
+    if (head.group.visible)
+      head.update(t, hp / 100, flash, warning, death, vulnerable());
     if (arms.group.visible)
-      arms.update(t, warning, flash, death, attacks.at - t, attacks.kind);
+      arms.update(
+        t,
+        warning,
+        flash,
+        death,
+        attacks.at - t,
+        attacks.kind,
+        hp / 100,
+        vulnerable(),
+      );
     wave.visible = end < 0 && attacks.kind !== "ink" && (warning || shock > 0);
     if (wave.visible) {
       wave.position.set(den.x, 0.26, den.z);
@@ -306,13 +386,48 @@ export function kraken(
         : clamp((25 - radius) * 0.33, 0, 1);
     }
     const u = clamp((t - bolt) / 0.38, 0, 1);
-    m.bolt.visible = u < 1;
-    if (u < 1) {
+    m.thunder.visible = shot === "Lightning" && t - bolt < 0.58;
+    if (m.thunder.visible) {
+      // Three branching channels converge at the crown. Freeze the bends
+      // for each discharge so the silhouette is legible on slower displays.
+      const width = 0.09 * (1 - smooth(t - bolt, 0.38, 0.58));
+      for (let branch = 0; branch < 3; branch++) {
+        arcStart.set(den.x, 6.58, den.z);
+        for (let i = 1; i <= 8; i++) {
+          const seed = bolt + branch * 22 + i * 87;
+          arcEnd.set(
+            den.x + (branch - 1) * i * 0.47 + Math.sin(seed) * 0.68,
+            6.58 + i * 1.32,
+            den.z + Math.cos(seed * 2.3) * 0.74,
+          );
+          segment.subVectors(arcEnd, arcStart);
+          ember.position.lerpVectors(arcStart, arcEnd, 0.5);
+          const radius = branch === 1 ? width : width * 0.54;
+          ember.scale.set(radius, segment.length() + radius, radius);
+          ember.quaternion.setFromUnitVectors(axis, segment.normalize());
+          ember.updateMatrix();
+          m.thunder.setMatrixAt(branch * 8 + i - 1, ember.matrix);
+          arcStart.copy(arcEnd);
+        }
+      }
+      m.thunder.instanceMatrix.needsUpdate = true;
+    }
+    m.blast.visible = shot === "Blast" && t - bolt < 0.65;
+    if (m.blast.visible) {
+      point.set(den.x, 3, den.z);
+      m.blast.position.lerpVectors(launch, point, u);
+      m.blast.lookAt(u < 1 ? point : launch);
+      m.blast.scale.setScalar(0.25 + 6.5 * (t - bolt));
+      m.blast.material.opacity = 1 - smooth(t - bolt, 0.38, 0.65);
+    }
+    m.bolt.visible = u < 1 && !m.thunder.visible;
+    if (m.bolt.visible) {
       m.bolt.position.lerpVectors(launch, point.set(den.x, 3, den.z), u);
       m.bolt.position.y += 1.7 * Math.sin(u * Math.PI);
     }
     flares.visible = flash > 0;
     if (flash) {
+      flares.material.color.set(impactColor);
       for (let i = 0; i < flares.count; i++) {
         const a = i * 2.4,
           d = 3 + (1 - flash) * (i % 5);
@@ -346,7 +461,7 @@ export function kraken(
       const was = path.crown;
       path.rideRail(r, dt, steer, drive, drop);
       if (was && !path.mounted && end < 0) launched = true;
-      if (!was && path.crown) strike(r.elapsed, 28, "Crown strike");
+      if (!was && path.crown) strike(r.elapsed, 28, "Crown strike", true);
     },
     get warning() {
       return attacks.warning && end < 0;

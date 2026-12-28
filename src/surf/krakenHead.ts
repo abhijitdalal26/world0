@@ -476,24 +476,84 @@ export function krakenHead(compact = false) {
     new T.Mesh(rock.geometry(), basalt),
     new T.Mesh(fire.geometry(), glow),
   );
+  // Basalt splits along the shoulders in two stages. Sweep the horns
+  // outward, keeping the center of the crown open for the rider's vault.
+  const fins = surface();
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const a = side * (0.96 + i * 0.42);
+      const base = mantle(a, 5.24 + 0.48 * sin(i * 1.3));
+      const length = 1.3 + 0.84 * sin(i * 1.35 + 0.44);
+      fins.patch(8, 5, (u, v) => {
+        const p = base.clone();
+        const angle = u * tau;
+        const width = (1 - v) * (0.45 + 0.11 * cos(4 * angle));
+        const reach = (0.72 - 0.35 * v) * length * v + width * cos(angle);
+        const rake = width * sin(angle) + side * v * v * 0.51;
+        p.x += sin(a) * reach + cos(a) * rake;
+        p.y += length * (v - 0.18);
+        p.z += cos(a) * reach - sin(a) * rake;
+        const hot = u === 0.25 || u === 0.75;
+        return [
+          p,
+          v === 1 ? 0xffefab : hot ? 0xff6014 : v > 0.6 ? 0xb42617 : 0x371528,
+        ];
+      });
+    }
+  }
+  const horns = new T.Mesh(
+    fins.geometry(),
+    new T.MeshBasicMaterial({
+      vertexColors: true,
+      side: T.DoubleSide,
+    }),
+  );
+  skull.add(horns);
+  let previousTime = 0,
+    eruption = 0;
   function update(
     time: number,
     health: number,
     hit: number,
     warning: boolean,
     death = -1,
+    vulnerable = false,
   ) {
+    const dt = Math.min(0.1, Math.max(0, time - previousTime));
+    previousTime = time;
+    if (health > 0.7) eruption = 0;
+    else
+      eruption = T.MathUtils.lerp(
+        eruption,
+        health <= 0.4 ? 1 : 0.54,
+        1 - Math.exp(-dt * 4.3),
+      );
     const rage = 1 - health;
     const dim = T.MathUtils.smoothstep(death, 0.48, 1.95);
     const pulse = warning && death < 0 ? 0.5 + 0.5 * sin(15 * time) : 0;
     glow.color.setRGB(1 + 0.4 * pulse, 1 + 0.38 * pulse, 0.94 + 0.52 * pulse);
     // The last flare gutters out under the waterline. A short recoil is
     // followed by a heavier forward slump as the mantle loses tension.
-    glow.color.multiplyScalar((1 - dim * 0.96) * (1 + hit * 0.33));
+    glow.color.multiplyScalar(
+      (1 - dim * 0.96) * (1 + hit * 0.33 + 0.47 * eruption),
+    );
+    const exposed = vulnerable && death < 0 ? 0.75 + 0.25 * sin(time * 4.4) : 0;
+    const reach = eruption * (1 - dim) * (1 - exposed * 0.77);
+    horns.visible = reach > 0.03;
+    horns.scale.set(0.78 + reach * 0.22, reach, 0.78 + reach * 0.22);
+    horns.position.y = 4.96 * (1 - reach);
+    horns.material.color.setRGB(1, 0.58 + 0.44 * eruption, 0.91);
+    basalt.emissive
+      .setRGB(0.34 * eruption + exposed, 0.04 * eruption + exposed * 0.47, 0.01)
+      .multiplyScalar(1 - dim);
     flesh.emissiveIntensity =
       (0.026 + 0.038 * rage + 0.14 * pulse + 0.75 * hit) * (1 - dim);
     basalt.color.setScalar(1 - 0.5 * dim);
-    flesh.color.setRGB(1 - dim * 0.62, 1 - dim * 0.37, 1 - dim * 0.22);
+    flesh.color.setRGB(
+      1 - dim * 0.62 - eruption * 0.28,
+      1 - dim * 0.37 - eruption * 0.53,
+      1 - dim * 0.22,
+    );
     skull.scale.y =
       1 + 0.015 * sin(2.3 * time) + 0.025 * pulse - 0.035 * hit - 0.11 * dim;
     skull.rotation.x =

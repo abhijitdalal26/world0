@@ -1188,6 +1188,9 @@ function App({ world }: { world: World }) {
                     <circle r="2.95" fill="#b52d1d" stroke="#ffd08e" strokeWidth=".62"/>
                     <path d="M0 1V14 M-1 0L-11 6 M1 0L11 6" fill="none" stroke="#ffb257" strokeLinecap="round" strokeWidth=".85"/>
                   </g>
+                  <g data-beacons="" stroke="#092334" strokeWidth=".6">
+                    {[0,1,2].map(id=><circle key={id} r="1.75" opacity="0"/>)}
+                  </g>
                 </g>
               ) : miniIslands}
               {!travel && <rect

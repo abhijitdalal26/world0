@@ -142,8 +142,26 @@ export const BOARDS = [
     },
   },
 ] as const satisfies readonly BoardPreset[];
-export type BoardId = (typeof BOARDS)[number]["id"];
+// The original five remain available in both surf modes.
+export const trophyBoard = {
+  id: "abyss",
+  label: "Abyss Crown",
+  accent: "#ffc867",
+  style: "Kraken trophy",
+  description: "A split-tail board with quick turns and high lift.",
+  strength: "Fast carving and high jumps",
+  tradeoff: "A narrow landing window outside the guard.",
+  handling: {
+    paddle: 1.04,
+    drag: 1,
+    carve: 1.15,
+    response: 1.08,
+    lift: 1.1,
+    landingWindow: 0.86,
+  },
+} as const satisfies BoardPreset;
+export type BoardId = (typeof BOARDS)[number]["id"] | "abyss";
 export const findRider = (id: string) =>
   RIDERS.find((r) => r.id === id) ?? RIDERS[0];
 export const findBoard = (id: string) =>
-  BOARDS.find((b) => b.id === id) ?? BOARDS[0];
+  id === "abyss" ? trophyBoard : (BOARDS.find((b) => b.id === id) ?? BOARDS[0]);

@@ -53,6 +53,11 @@ export function railPoint(
   const rim = Math.cos(angle),
     tail = Math.pow(1 - u, 8);
   switch (id) {
+    case "abyss":
+      return {
+        x: width * rim * (1 + 0.28 * tail),
+        z: z + 0.19 * tail * (1 - Math.abs(rim)) + 0.14 * Math.max(0, z - 0.6),
+      };
     case "manta": {
       const shoulder = T.MathUtils.smoothstep(u, 0.61, 0.94);
       return {
@@ -121,6 +126,7 @@ export function gripPoint(id: BoardId): T.Vector3 {
 
 type Brush = CanvasRenderingContext2D;
 const finishes = {
+  abyss: { rail: "#ffd078", ink: "#17122c", fin: "#ff462e" },
   compass: { rail: "#ffb934", ink: "#102b46", fin: "#ff693f" },
   manta: { rail: "#43e8bf", ink: "#043942", fin: "#ffd472" },
   aurora: { rail: "#c995ff", ink: "#211a47", fin: "#78fff0" },
@@ -152,6 +158,42 @@ function paintFace(g: Brush, id: BoardId, bottom: boolean) {
   };
   rect(ink);
   switch (id) {
+    case "abyss": {
+      // Mirrored gold inlay around a scarlet mantle and curling arms.
+      g.save();
+      g.translate(256, bottom ? 620 : 405);
+      if (bottom) g.scale(1.25, 1.25);
+      for (const side of [-1, 1]) {
+        g.save();
+        g.scale(side, 1);
+        poly(rail, 0, -310, 98, -140, 76, -136, 0, -257);
+        poly(fin, 0, -218, 104, -77, 114, 48, 49, 106, 0, 110);
+        poly("#8b1532", 0, -215, 46, -45, 0, 81);
+        poly(ink, 12, 4, 102, -19, 79, 38, 27, 28);
+        disk(rail, 55, 11, 13);
+        disk(ink, 55, 11, 6);
+        for (let i = 0; i < 4; i++) {
+          g.beginPath();
+          g.moveTo(14 + i * 23, 65);
+          g.bezierCurveTo(
+            12 + i * 75,
+            236,
+            -5 + i * 42,
+            262 + i * 190,
+            32 + i * 58,
+            467 + i * 160,
+          );
+          g.strokeStyle = i % 2 ? rail : fin;
+          g.lineWidth = 15 - i * 2;
+          g.stroke();
+        }
+        g.restore();
+      }
+      g.restore();
+      poly(fin, 0, 1180, 256, 1375, 512, 1180, 512, 1536, 0, 1536);
+      poly(rail, 0, 1210, 256, 1405, 512, 1210, 512, 1230, 256, 1425, 0, 1230);
+      break;
+    }
     case "compass": {
       // Enamel compass, with alternating port and starboard facets.
       const slash = (c: string, y: number, h: number) =>

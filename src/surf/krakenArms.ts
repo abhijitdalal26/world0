@@ -265,6 +265,9 @@ export function krakenArms(sample: Sample, compact = false) {
     mesh.setMatrixAt(mesh.count++, matrix);
   }
 
+  let previousTime = 0,
+    phase = 0,
+    spent = 0;
   function update(
     time: number,
     warning: boolean,
@@ -272,7 +275,26 @@ export function krakenArms(sample: Sample, compact = false) {
     death = -1,
     timeToImpact = Infinity,
     attack: Attack = "slam",
+    health = 1,
+    vulnerable = false,
   ) {
+    const dt = Math.min(0.1, Math.max(0, time - previousTime));
+    previousTime = time;
+    if (health > 0.7) phase = 0;
+    else
+      phase = T.MathUtils.lerp(
+        phase,
+        health <= 0.4 ? 2 : 1,
+        1 - Math.exp(-dt * 4),
+      );
+    const rage = phase * (1 - T.MathUtils.smoothstep(death, 0.25, 2.2));
+    const ink = Math.min(1, rage);
+    const heat = Math.max(0, rage - 1);
+    spent = vulnerable
+      ? T.MathUtils.lerp(spent, 1, 1 - Math.exp(-dt * 3))
+      : death < 0
+        ? 0
+        : spent;
     const smooth = T.MathUtils.smoothstep;
     const impact = death < 0 ? -timeToImpact : -Infinity;
     // Raise the two free tips, then snap down at the shockwave's release.
@@ -288,6 +310,16 @@ export function krakenArms(sample: Sample, compact = false) {
     const pulse = 0.5 + 0.5 * Math.sin(time * 14);
     const flash = T.MathUtils.clamp(hit, 0, 1);
     skin.emissiveIntensity = 0.19 + (warning ? 0.5 * pulse : 0) + flash * 1.4;
+    spikes.material.emissive.setRGB(
+      0.14 * ink + 0.68 * heat,
+      0.12 * heat,
+      0.35 * ink * (1 - heat),
+    );
+    cups.material.emissive.setRGB(
+      ink * 0.16 + 0.26 * heat,
+      0.09 * heat,
+      0.19 * ink * (1 - heat),
+    );
     if (attack === "ink") amber.color.setRGB(0.58 + pulse * 0.36, 0.11, 1);
     else if (attack === "undertow")
       amber.color.setRGB(0.1, 0.54 + pulse * 0.44, 1);
@@ -303,6 +335,20 @@ export function krakenArms(sample: Sample, compact = false) {
         sample(arm, u, time, p);
         // Keep the boarding ends steady while the shoulder rises.
         if (death < 0) {
+          // Open the rear curls for the ink fan. In the last phase
+          // they spiral above the mantle, then sag when the crown cracks.
+          // Preserve the first three arms and the return route under 3/4.
+          if (arm >= 5) {
+            const tip = smooth(u, 0.32, 1);
+            const wave = Math.sin(2.6 * time + u * 6.3 + arm * 1.7);
+            p.y +=
+              tip *
+              T.MathUtils.lerp(1.28 * ink + heat * (1.05 + wave), -5.4, spent);
+            p.x +=
+              tip *
+              (arm % 2 ? -1 : 1) *
+              (ink * 1.38 - heat * (2.9 + wave * 1.6));
+          }
           if (arm < 3) p.y -= group.position.y * smooth(u, 0.08, 0.7);
           else if (attack === "ink" && arm < 7) {
             // Pinch toward the mantle, then fan out along the ink lanes.
@@ -400,7 +446,12 @@ export function krakenArms(sample: Sample, compact = false) {
         if (j % 2 === 0 && j < STEPS) {
           const angle = arm < 3 ? 1.16 : 0.72 + 0.3 * Math.sin(j + arm);
           const size = p.w * (0.35 + 0.14 * Math.cos(j * 0.57 + arm));
-          attach(spikes, j % 4 ? angle : -angle, p.w, size);
+          attach(
+            spikes,
+            j % 4 ? angle : -angle,
+            p.w,
+            size * (arm < 3 ? 1 : 1 + 0.57 * rage),
+          );
         }
         if (warning && (j === 9 || j === 19 || j === 29)) {
           matrix

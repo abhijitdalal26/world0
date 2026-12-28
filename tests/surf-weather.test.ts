@@ -57,3 +57,13 @@ test("gusts bring wind and rain, muffled inside a barrel", () => {
   assert.ok(storm.rain > tube.rain && tube.rain > 0);
   assert.ok(storm.wind > tube.wind);
 });
+
+test("a win clears the storm without restarting lightning", () => {
+  const weather = weatherCycle(() => 0);
+  weather.preview();
+  weather.update(10, 0);
+  weather.calm();
+  assert.equal(weather.update(2.5, 0).strength, 0.5);
+  assert.equal(weather.update(2.5, 0).active, false);
+  assert.equal(weather.update(15, 0).bolt, 1);
+});

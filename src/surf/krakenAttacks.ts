@@ -15,9 +15,18 @@ export function krakenAttacks() {
     passed = false,
     warned = false,
     radius = 0;
-  let previous = 0;
+  let previous = 0,
+    phase = 1;
+  // Lock each warning to a single attack. Health changes select the next
+  // pattern only after the current wave has crossed the entire basin.
+  const patterns: Attack[][] = [
+    ["slam"],
+    ["ink", "slam"],
+    ["undertow", "slam", "ink", "undertow"],
+  ];
   function reset(t = Infinity) {
     previous = t;
+    phase = 1;
     at = t + 6;
     kind = "slam";
     count = radius = 0;
@@ -36,14 +45,12 @@ export function krakenAttacks() {
       dt = Math.min(0.08, t - previous);
     previous = t;
     if (t > at + 4.7) {
-      count++;
-      kind =
-        count % 2 === 0
-          ? "slam"
-          : hp <= 40 || count % 4 === 3
-            ? "undertow"
-            : "ink";
-      at = t + (hp <= 40 ? 2.4 : hp <= 70 ? 3 : 3.6);
+      const nextPhase = hp <= 40 ? 3 : hp <= 70 ? 2 : 1;
+      if (phase !== nextPhase) count = 0;
+      phase = nextPhase;
+      const pattern = patterns[phase - 1];
+      kind = pattern[count++ % pattern.length];
+      at = t + (phase === 3 ? 2.4 : phase === 2 ? 3 : 3.6);
       passed = false;
     }
     const lead = kind === "undertow" ? 2.3 : 1.8;
@@ -60,7 +67,7 @@ export function krakenAttacks() {
     );
     const exposed = !safe && !guard && r.air < 0.68;
     if (warned && kind === "undertow" && exposed && distance > 4) {
-      const pull = (dt * 2.2 * (1 + age / lead)) / (distance * riderScale);
+      const pull = (dt * 2.8 * (1 + age / lead)) / (distance * riderScale);
       r.x -= x * pull;
       r.z -= z * pull;
     }

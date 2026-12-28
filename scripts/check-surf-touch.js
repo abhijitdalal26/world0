@@ -73,6 +73,12 @@ async (preview) => {
       null,
       { timeout: 3500 },
     );
+    await button("Use Lightning").tap({ timeout: 2500 });
+    await page.waitForFunction(
+      () => document.querySelector(".krakenBar div")?.style.width === "64%",
+      null,
+      { timeout: 3500 },
+    );
     const hp = await page
       .locator(".krakenBar div")
       .evaluate((el) => el.style.width);
@@ -93,8 +99,8 @@ async (preview) => {
       .evaluate((el) => el.style.width);
     if (parseFloat(after) >= parseFloat(hp) || errors.length)
       throw new Error(JSON.stringify({ hp, after, errors }));
-    return { afterSkill: hp, afterCrown: after, errors };
+    return { afterSkillAndLightning: hp, afterCrown: after, errors };
   } finally {
     await context.close();
   }
-};
+}

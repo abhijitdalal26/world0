@@ -95,7 +95,12 @@ export function krakenFate(
     );
     burst(dying ? after - 2.2 : age - 0.14, false);
 
+    // When the head breaks the waterline a crest races out from the
+    // center, crossing the inward spiral. Reuse part of the wake budget.
     const t = dying ? after : age;
+    const collapse = dying
+      ? smooth(t, 2.28, 2.8) * (1 - smooth(t, 4.18, 5.45))
+      : 0;
     const opacity = dying
       ? smooth(t, 0.2, 2.3) * (1 - smooth(t, 4.75, 6.9))
       : smooth(t, 0, 0.51) * (1 - smooth(t, 1.12, 2.8));
@@ -105,15 +110,29 @@ export function krakenFate(
     for (let i = 0; i < wake.count; i++) {
       const u = (i * 0.618034 + t * 0.245) % 1;
       const angle = (2 * PI * (i % 5)) / 5 + 4 * u + 0.16 * sin(i * 21) + t;
-      const radius = (dying ? 7 - 6.8 * u : 2.3 + 4 * u) + 0.4 * cos(i * 11);
+      const crest = i % 3 === 0 ? collapse : 0;
+      const radius =
+        T.MathUtils.lerp(
+          dying ? 7 - 6.8 * u : 2.3 + 4 * u,
+          2.32 + (t - 2.28) * 3.5,
+          crest,
+        ) +
+        0.4 * cos(i * 11);
       const size = (0.066 + 0.045 * cos(i * 8.3)) * sin(PI * u);
       bubble.position.set(
         radius * sin(angle),
-        0.055 + 0.055 * sin(t * 7 + i),
+        0.055 +
+          0.055 * sin(t * 7 + i) +
+          crest * (0.17 + 0.09 * cos(i * 15 + t * 9)),
         radius * cos(angle),
       );
       bubble.rotation.y = angle;
-      if (i % 4) bubble.scale.set(size * 4, size * 0.61, size * 1.29);
+      if (i % 4)
+        bubble.scale.set(
+          size * (4 + 2 * crest),
+          size * (0.61 + crest),
+          size * 1.29,
+        );
       else bubble.scale.setScalar(size);
       bubble.updateMatrix();
       wake.setMatrixAt(i, bubble.matrix);

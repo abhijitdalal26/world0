@@ -105,9 +105,13 @@ export function rideMusic(onChange: (playing: boolean) => void) {
           ? 0.15
           : cover > 0.35
             ? 0.12
-            : boss?.hp && boss.hp <= 45
-              ? 0.31
-              : 0.255;
+            : boss?.vulnerable && boss.hp
+              ? 0.16
+              : boss?.hp && boss.hp <= 40
+                ? 0.31
+                : boss?.hp && boss.hp <= 70
+                  ? 0.28
+                  : 0.255;
       if (volume !== level) {
         volume = level;
         if (ctx && gain)

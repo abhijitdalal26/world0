@@ -24,7 +24,11 @@ Choose **Boards** during a ride to preview the five shapes and equip one. Press 
 
 Select **1** for a backflip, **2** for a rodeo flip or **3** for an air reverse before a jump, or tap the move. Z, X and C still work. Build speed, hold Space to charge and release. Small hops without enough airtime keep the trick ready for the next jump.
 
-Find the **Red Kraken** past the Alphabet lighthouse, or press **K** to ride directly to its basin. Hold W into one of three golden tips to follow a tentacle up to the crown for 28 damage. Steer out of the return current to take your own line. A power fired while facing the kraken also launches a 14-damage shot. The keeper warns you as the Kraken surfaces. Its attacks speed up at 70 and 40 health.
+Surf past the Alphabet lighthouse to trigger the **Red Kraken** encounter, or press **K** to enter with your stored ocean power. In Breakwater, jump the slam. At 70 HP, Ink veil adds lanes of ink. At 40 HP, Maelstrom adds undertow and faster attacks. Existing warnings finish before the pattern changes.
+
+Ride through a colored beacon to collect one power. Press **E** or tap its name to activate. Blue Lightning deals 22 damage and returns after 10 seconds. Orange Blast deals 18 and returns after 8 seconds. Green Aegis blocks attacks for 5 seconds and returns after 12. Each timer starts at collection. Dim dots on the minimap show recharging sites. These battle pickups are separate from the ocean pickup setting and expire when the encounter ends.
+
+Aim a board skill or ocean power at the head for a 14-damage shot. Hold Forward into a gold tip to ride up a tentacle for 28 damage and recover one heart. Steer to leave the return current. At 12 HP or less, attacks stop and only a final crown ride can finish the fight. Victory unlocks **Abyss Crown** in Boards on this browser. Its Crown dive combines a high jump with five seconds of protection.
 
 - **Slam** raises two tentacles. Jump the orange breaker as it reaches your board or block with Wave guard.
 - **Ink fan** marks purple lanes on the water. Carve into a gap before the ink slows you down.

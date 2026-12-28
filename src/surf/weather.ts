@@ -44,8 +44,18 @@ export function weatherCycle(random = Math.random) {
       frame.thunder =
       frame.bolt =
         0;
+    clearing = -Infinity;
     frame.active = false;
     schedule(90 + random() * 60);
+  }
+  let clearing = -Infinity,
+    peak = 0;
+  function calm() {
+    if (frame.active) {
+      clearing = frame.time;
+      peak = frame.strength;
+      schedule(150 + random() * 120);
+    }
   }
   reset();
   function preview() {
@@ -58,6 +68,10 @@ export function weatherCycle(random = Math.random) {
     const age = t - onset;
     frame.active = age >= 0;
     frame.strength = smooth(age, 0, 10) * (1 - smooth(age, 34, stormDuration));
+    if (t - clearing < 5) {
+      frame.active = true;
+      frame.strength = peak * (1 - smooth(t - clearing, 0, 5));
+    }
     frame.gust =
       frame.strength *
       (0.55 + 0.27 * Math.sin(t * 1.26) + 0.18 * Math.sin(t * 2.31));
@@ -75,7 +89,7 @@ export function weatherCycle(random = Math.random) {
     frame.flash = reduced ? 0 : Math.exp(-5 * (t - last));
     return frame;
   }
-  return { reset, preview, update, frame };
+  return { reset, preview, update, frame, calm };
 }
 
 export function swellScale(strength: number) {

@@ -262,7 +262,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       pressure = previousRise = 0;
       pop = skill = activate = false;
       castOnLand(false);
-      powers.reset();
+      powers.enterArena();
       tricks.reset(0);
       water.reset();
       air.reset();
@@ -277,6 +277,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     }
     if (down && code.startsWith("Board:")) {
       const board = findBoard(code.slice(6));
+      if (board.id === "abyss" && !rideHud.getSnapshot().trophy) return;
       ride.boardId = board.id;
       rideHud.setBoard(board.id);
       model.setBoard(board.id).traverseVisible(shade);
@@ -404,7 +405,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           used ||
           (activate && powers.activate(ride, wet, water.barrel.cover > 0.05))
         ) {
-          boss.shoot(ride);
+          boss.shoot(ride, used ? undefined : powers.active);
           if (used && ride.boardId === "vector") rideHud.arm("Rodeo flip");
           tricks.reset(ride.elapsed);
           sound.cue("power", 1);
@@ -492,19 +493,22 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           if (!spinning && air.move) sound.cue("spin");
           if (air.move && hud.armed) rideHud.arm();
         }
-        if (
-          powers.collect(
-            ride,
-            wet,
-            hud.pickups && (!boss.near || !!boss.state?.returning),
-          )
-        )
+        if (powers.collect(ride, wet, hud.pickups && !boss.state))
           sound.cue("pickup", 0.92);
       }
       if (!land) {
         const mounted = boss.path.mounted;
         boss.follow(ride, steer, tick);
         boss.update(ride, powers, drive);
+        const fight = boss.state;
+        if (
+          powers.collectArena(
+            ride,
+            !!fight?.hp && !!fight.hearts,
+            !boss.path.mounted,
+          )
+        )
+          sound.cue("pickup", 0.92);
         if (!mounted && boss.path.mounted) {
           tricks.reset(ride.elapsed);
           air.reset();
@@ -571,9 +575,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       !!land || ridingArm,
       dt,
       impact,
-      boss.near,
+      !!boss.state,
     );
-    const encounter = boss.near || ridingArm || boss.finale(ride.elapsed) >= 0;
+    const encounter = !!boss.state || ridingArm;
     if (!previousBoost && water.barrel.exitBoost) sound.cue("power", 0.7);
     if (
       pod.update(
@@ -588,6 +592,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     boss.render(ride);
     water.material.uniforms.attack.value.copy(boss.water);
     water.material.uniforms.lair.value.set(den.x, den.z, Number(boss.near));
+    if (boss.state?.hp === 0 && rideHud.getSnapshot().boss?.hp !== 0)
+      climate.calm();
     rideHud.encounter(boss.state, ridingArm);
     rideHud.ability(powers.skillId, powers.cooldown(ride.elapsed));
     const { cover, side } = water.barrel;
@@ -754,6 +760,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       wallSide: side,
       waterline: water.heightAt,
       weather,
+      boss: boss.state,
       finale: boss.finale(ride.elapsed),
       boosting:
         barrelBoost ||
@@ -768,6 +775,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     };
   }
   return {
+    get beacons() {
+      return powers.beacons;
+    },
     weather: climate.frame,
     root: model.root,
     water,

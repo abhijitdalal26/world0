@@ -5,9 +5,18 @@ import { findBoard, type BoardId } from "./loadout";
 import type { RideEvent } from "./ride";
 
 const boardKey = "world0.surf.board";
+const trophyKey = "world0.surf.abyss";
+function earnedTrophy() {
+  try {
+    return localStorage.getItem(trophyKey) === "1";
+  } catch {
+    return false;
+  }
+}
 function savedBoard(): BoardId {
   try {
-    return findBoard(localStorage.getItem(boardKey) ?? "").id;
+    const id = findBoard(localStorage.getItem(boardKey) ?? "").id;
+    return id === "abyss" && !earnedTrophy() ? "compass" : id;
   } catch {
     return "compass";
   }
@@ -28,6 +37,7 @@ const empty = {
   automatic: true,
   storm: false,
   onArm: false,
+  trophy: false,
   board: "compass" as BoardId,
   pickups: true,
   cooldown: 0,
@@ -61,7 +71,7 @@ function trickName(turns: number, grab: boolean) {
 // The simulation owns elapsed time. Only publish visible changes to React,
 // even when a slow display runs several physics ticks between frames.
 export function createRideScore() {
-  let state = { ...empty, board: savedBoard() },
+  let state = { ...empty, board: savedBoard(), trophy: earnedTrophy() },
     chain = 0,
     deadline = 0,
     boostEnd = 0,
@@ -81,6 +91,7 @@ export function createRideScore() {
       automatic: state.automatic,
       pickups: state.pickups,
       board: state.board,
+      trophy: state.trophy,
       best: Math.max(readBest(), state.best),
     });
   }
@@ -215,6 +226,14 @@ export function createRideScore() {
       publish({ board });
     },
     encounter(boss?: BossState, onArm = false) {
+      if (boss?.hp === 0 && !state.trophy) {
+        try {
+          localStorage.setItem(trophyKey, "1");
+        } catch {
+          /* Keep it for the session. */
+        }
+        publish({ trophy: true });
+      }
       if (boss !== state.boss || onArm !== state.onArm)
         publish({ boss, onArm });
     },

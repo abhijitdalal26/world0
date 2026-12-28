@@ -1,3 +1,4 @@
+import { riderScale } from "./surf/mapWater";
 import { mobileResolution } from "./surf/mobileResolution";
 import { pedestrianScale, streetWalk } from "./surf/streetWalk";
 import { den } from "./surf/krakenPath";
@@ -266,6 +267,23 @@ export function createView(
       chart = channel;
       chartX = x;
       chartZ = z;
+    }
+    const markers = channel.querySelector("[data-beacons]");
+    if (markers && traveller) {
+      const beacons = traveller.beacons;
+      if (beacons.length || markers.hasAttribute("data-active")) {
+        markers.toggleAttribute("data-active", !!beacons.length);
+        for (let i = 0; i < markers.children.length; i++) {
+          const dot = markers.children[i], site = beacons[i];
+          const opacity = !site ? "0" : site.ready ? "1" : ".35";
+          if (dot.getAttribute("opacity") === opacity) continue;
+          dot.setAttribute("opacity", opacity);
+          if (!site) continue;
+          dot.setAttribute("cx", String(site.x * riderScale));
+          dot.setAttribute("cy", String(site.z * riderScale));
+          dot.setAttribute("fill", site.kind === "Aegis" ? "#59ffd2" : site.kind === "Blast" ? "#ff8950" : "#86bbff");
+        }
+      }
     }
     updateChannelLabels(root.querySelector<SVGGElement>("[data-island-names]"), nearby, x, z, heading);
     channel.setAttribute("transform", `rotate(${180+heading*180/Math.PI}) translate(${-x} ${-z})`);
