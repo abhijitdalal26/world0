@@ -24,7 +24,7 @@ Choose **Boards** during a ride to preview the five shapes and equip one. Press 
 
 Select **1** for a backflip, **2** for a rodeo flip or **3** for an air reverse before a jump, or tap the move. Z, X and C still work. Build speed, hold Space to charge and release. Small hops without enough airtime keep the trick ready for the next jump.
 
-Surf east from Apple Island and follow the red minimap arrow into deep water to trigger the **Red Kraken** encounter, or press **K** to enter with your stored ocean power. In Breakwater, jump the slam. At 70 HP, Ink veil adds lanes of ink. At 40 HP, Maelstrom adds undertow and faster attacks. Existing warnings finish before the pattern changes.
+Surf east from Apple Island and follow the red minimap arrow into deep water to trigger the **Red Kraken** encounter, or press **K** to enter with your stored ocean power. In Breakwater, jump the slam. At 70 HP, Ink veil adds lanes of ink. At 40 HP, Maelstrom adds undertow and faster attacks. Existing warnings finish before the pattern changes. Clouds gather on entry, then rain and lightning intensify as the Kraken loses health. The sky is darkest at the exposed crown. Winning clears the sky over five seconds. Retreating lets the original weather resume.
 
 Ride through a colored beacon to collect one power. Press **E** or tap its name to activate. Blue Lightning deals 22 damage and returns after 10 seconds. Orange Blast deals 18 and returns after 8 seconds. Green Aegis blocks attacks for 5 seconds and returns after 12. Each timer starts at collection. Dim dots on the minimap show recharging sites. These battle pickups are separate from the ocean pickup setting and expire when the encounter ends.
 

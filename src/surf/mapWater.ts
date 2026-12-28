@@ -82,6 +82,7 @@ export function ridingWater(
     uniforms: {
       waterTile: { value: tile },
       storm: { value: new T.Vector3(0, 0, 1) },
+      darkness: { value: 0 },
       haze: { value: new T.Color(0xc6eaf4) },
       lair: { value: new T.Vector3() },
       attack: { value: new T.Vector4() },
@@ -112,7 +113,7 @@ export function ridingWater(
     `,
     fragmentShader: `
       uniform sampler2D depthMask; uniform vec2 origin;
-      uniform vec3 haze,lair,storm;uniform vec4 attack;uniform vec4 rider,travel,splash;uniform vec2 splashAxis;uniform float t,night,warm;varying vec3 world;varying vec2 tilt;
+      uniform vec3 haze,lair,storm;uniform vec4 attack;uniform vec4 rider,travel,splash;uniform vec2 splashAxis;uniform float t,night,warm,darkness;varying vec3 world;varying vec2 tilt;
       varying float wet,phase,swell;${waterLight}
       void main(){
         vec3 at=world/${riderScale};at.y=world.y/${swellHeight};
@@ -246,6 +247,7 @@ export function ridingWater(
         }
         c=mix(c,c*vec3(1.12,.77,.61),warm*.65);
         c=mix(c,c*vec3(.12,.17,.36),night*.89);
+        c*=mix(vec3(1.),vec3(.12,.19,.35),darkness*(1.-.65*night));
         c+=storm.y*vec3(.13,.18,.23)*(.27+grain*.63);
         // attack = pattern, front radius, locked bearing, time since impact
         if(attack.x>0.){
@@ -361,7 +363,8 @@ export function ridingWater(
   );
   const footShade = new T.Vector4();
   return {
-    weather(strength: number, flash: number, factor: number) {
+    weather(strength: number, flash: number, factor: number, darkness = 0) {
+      material.uniforms.darkness.value = darkness;
       material.uniforms.storm.value.set(strength, flash, factor);
       effects.scale.y = swellHeight * factor;
     },

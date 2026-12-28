@@ -49,6 +49,7 @@ export function mapCamera(
       uniforms: {
         field: { value: field },
         storm: { value: 0 },
+        darkness: { value: 0 },
         flash: { value: 0 },
         strike: { value: 0 },
         bearing: { value: new T.Vector2(0, 1) },
@@ -356,6 +357,7 @@ export function mapCamera(
       weather = p.weather;
     const storm = weather?.strength ?? 0;
     u.storm.value = storm;
+    u.darkness.value = weather?.darkness ?? 0;
     u.flash.value = !reduced && weather ? weather.flash : 0;
     u.strike.value = weather?.bolt ?? 0;
     if (weather)
@@ -380,6 +382,7 @@ export function mapCamera(
     const u = sky.material.uniforms;
     stormHaze.copy(mist).lerp(darkMist, glow);
     fog.color.lerp(stormHaze, u.storm.value);
+    fog.color.lerp(darkMist, 0.92 * u.darkness.value);
     rain.material.uniforms.moon.value = glow;
     high.copy(blue).lerp(twilight, warm).lerp(zenith, glow);
   }

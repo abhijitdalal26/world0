@@ -67,3 +67,57 @@ test("a win clears the storm without restarting lightning", () => {
   assert.equal(weather.update(2.5, 0).active, false);
   assert.equal(weather.update(15, 0).bolt, 1);
 });
+
+test("the Kraken gathers clouds, rain and lightning as health falls", () => {
+  const w = weatherCycle(() => 0);
+  const phase = (hp: number) => ({ ...w.update(5, 0, false, hp) });
+  const start = phase(100),
+    ink = phase(70),
+    storm = phase(40),
+    final = phase(1);
+  assert.ok(
+    start.strength > 0 &&
+      start.strength < ink.strength &&
+      ink.strength < storm.strength,
+  );
+  assert.ok(start.darkness < ink.darkness && ink.darkness < storm.darkness);
+  assert.equal(final.darkness, 1);
+  assert.ok(final.bolt > 0 && final.thunder > 0);
+  w.calm();
+  assert.equal(w.update(2.5, 0).darkness, 0.5);
+  assert.equal(w.update(2.5, 0).darkness, 0);
+  assert.equal(w.frame.active, false);
+});
+
+test("retreat or defeat fades the den without clearing an existing squall", () => {
+  const w = weatherCycle(() => 0);
+  w.preview();
+  w.update(10, 0, true, 20);
+  for (let i = 0; i < 90; i++)
+    assert.equal(w.update(0.1, 0, true, 20).flash, 0);
+  assert.equal(w.frame.darkness > 0, true);
+  w.update(6, 0);
+  assert.equal(w.frame.darkness, 0);
+  assert.equal(w.frame.strength, 1);
+  w.update(23, 0);
+  assert.equal(w.frame.active, false);
+});
+
+test("a long fight sustains its own storm without doubling lightning", () => {
+  const w = weatherCycle(() => 0);
+  let prev = -Infinity,
+    bolt = 0;
+  for (let i = 0; i < 1600; i++) {
+    const f = w.update(0.1, 0, false, 10);
+    if (i > 60) assert.equal(f.strength, 1);
+    if (f.bolt > bolt) {
+      assert.ok(f.time - prev >= 4);
+      prev = f.time;
+      bolt = f.bolt;
+    }
+    assert.ok(f.bolt - f.thunder <= 1);
+  }
+  assert.ok(bolt > 20);
+  w.reset();
+  assert.equal(w.frame.darkness, 0);
+});

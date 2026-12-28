@@ -1731,9 +1731,9 @@ export function createView(
       reduced,
     );
     if (travel && traveller) {
-      const {strength,flash}=traveller.weather;
+      const {strength,flash,darkness}=traveller.weather;
       sun.intensity *= 1 - .76*strength + .24*flash;
-      skyLight.intensity *= 1 - .24*strength + .28*flash;
+      skyLight.intensity *= 1 - .24*strength - .16*darkness + .28*flash;
       sun.color.b += .16*strength;
       skyLight.color.r *= 1-.18*strength;
     }

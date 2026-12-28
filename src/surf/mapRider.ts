@@ -318,7 +318,13 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     streets: ReturnType<typeof streetWalk>,
     reduced = false,
   ) {
-    const weather = climate.update(dt, ride.heading, reduced);
+    const fight = boss.state;
+    const weather = climate.update(
+      dt,
+      ride.heading,
+      reduced,
+      fight?.hearts ? fight.hp : 0,
+    );
     // Keep the marked shockwaves and ramp approaches predictable in the basin.
     const exposed = T.MathUtils.smoothstep(
       Math.hypot(ride.x * unit - den.x, ride.z * unit - den.z),
@@ -329,6 +335,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       weather.strength,
       weather.flash,
       swellScale(weather.strength * exposed),
+      weather.darkness,
     );
     rideHud.setStorm(weather.active);
     carry += Math.min(0.09, dt);

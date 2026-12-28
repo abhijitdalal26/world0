@@ -3,7 +3,7 @@ import * as T from "three";
 // Sample the same noise tile as the fair-weather sky. The branching paths
 // stay fixed in angular space for the duration of a discharge.
 export const stormShader = `
-  uniform float storm, flash, strike;
+  uniform float storm, flash, strike, darkness;
   uniform vec2 bearing;
   float fork(float x,float y,float seed,float width){
     float p=cell(vec2(y*33.,seed))-.5;
@@ -26,6 +26,8 @@ export const stormShader = `
     bank*=mix(1.,.11,moon)*(.82+.35*vapor);
     bank=mix(horizon,bank,smoothstep(.002,.092,dir.y));
     vec3 result=mix(sky,bank,storm*(.8+.2*smoothstep(.12,.35,density)));
+    // Keep the horizon matched to the sea as daylight drains from the clouds.
+    result*=mix(vec3(1.),vec3(.055,.085,.18),darkness*smoothstep(.002,.11,dir.y)*(1.-.65*moon));
     if(flash>.001){
       float along=dot(dir.xz,bearing);
       float x=dot(dir.xz,vec2(bearing.y,-bearing.x));
