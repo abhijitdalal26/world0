@@ -152,7 +152,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   const boss = kraken(water.group);
   const wet = (x: number, z: number) => water.depthAt(x * unit, z * unit);
   const project = (x: number, z: number, t: number) => ({
-    height: (surface(x, z, t).height * wet(x, z) * water.amplitude) / unit,
+    height:
+      (surface(x, z, t).height * wet(x, z) * water.amplitude +
+        water.slamAt(x * unit, z * unit, t).height) /
+      unit,
   });
   const music = rideMusic(rideHud.setMusic);
   const sound = createSurfSound({
@@ -513,6 +516,14 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
               ride.vertical,
               5.8 * findBoard(ride.boardId).handling.lift,
             );
+          // Redirect a charged pop up the approaching wall. Limit the steep
+          // lip's inherited vertical speed to avoid launching out of the den.
+          if (pop && boss.launchWindow)
+            ride.vertical = T.MathUtils.clamp(
+              ride.vertical,
+              7 + 5.8 * charge,
+              13.5,
+            );
           sound.cue("takeoff", ride.vertical / 7);
         }
         if (ride.air && !gliding) {
@@ -528,6 +539,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         const mounted = boss.path.mounted;
         boss.follow(ride, steer, tick);
         boss.update(ride, powers, drive);
+        water.material.uniforms.attack.value.copy(boss.water);
+        water.material.uniforms.lair.value.set(den.x, den.z, Number(boss.near));
+        water.syncSlam(ride.elapsed);
         const fight = boss.state;
         if (
           powers.collectArena(
@@ -618,8 +632,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     )
       sound.cue("splash", 0.58);
     boss.render(ride);
-    water.material.uniforms.attack.value.copy(boss.water);
-    water.material.uniforms.lair.value.set(den.x, den.z, Number(boss.near));
+
     if (boss.state?.hp === 0 && rideHud.getSnapshot().boss?.hp !== 0)
       climate.calm();
     rideHud.encounter(boss.state, ridingArm);
@@ -681,7 +694,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       behind = at(x - dx * 0.34, z - dz * 0.34);
     const left = at(x + dz * 0.14, z - dx * 0.14),
       right = at(x - dz * 0.14, z + dx * 0.14);
-    const waterline = depth * water.amplitude * w.height;
+    const slam = water.slamAt(x, z);
+    const waterline = depth * water.amplitude * w.height + slam.height;
     const bank =
       ride.lean * (ride.switchStance ? -1 : 1) * (0.24 + 0.16 * pace);
     const fraction = land ? shoreFraction(land, x, z) : 1;
@@ -723,11 +737,15 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         boss.path.blend,
       );
     const rise =
+      slam.heightRate +
+      ride.speed *
+        unit *
+        (slam.dx * Math.sin(ride.heading) + slam.dz * Math.cos(ride.heading)) +
       depth *
-      water.amplitude *
-      (w.heightRate +
-        ride.speed *
-          (w.dx * Math.sin(ride.heading) + w.dz * Math.cos(ride.heading)));
+        water.amplitude *
+        (w.heightRate +
+          ride.speed *
+            (w.dx * Math.sin(ride.heading) + w.dz * Math.cos(ride.heading)));
     const acceleration = (rise - previousRise) / Math.max(1 / 120, dt);
     previousRise = rise;
     const load =

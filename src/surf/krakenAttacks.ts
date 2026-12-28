@@ -1,3 +1,4 @@
+import { slamDistance, slamGap } from "./slamWave";
 import { Vector4 } from "three";
 import type { Ride } from "./ride";
 import { riderScale } from "./mapWater";
@@ -12,9 +13,12 @@ export function krakenAttacks() {
     count = 0,
     kind: Attack = "slam",
     angle = 0,
+    locked = false,
     passed = false,
     warned = false,
-    radius = 0;
+    radius = 0,
+    arrival = Infinity,
+    inGap = false;
   let previous = 0,
     phase = 1;
   // Lock each warning to a single attack. Health changes select the next
@@ -30,7 +34,9 @@ export function krakenAttacks() {
     at = t + 6;
     kind = "slam";
     count = radius = 0;
-    passed = warned = false;
+    arrival = Infinity;
+    inGap = false;
+    passed = warned = locked = false;
     water.set(0, 0, 0, 0);
   }
   function update(
@@ -44,23 +50,41 @@ export function krakenAttacks() {
     const t = r.elapsed,
       dt = Math.min(0.08, t - previous);
     previous = t;
-    if (t > at + 4.7) {
+    if (t > at + (kind === "slam" ? 5.6 : 4.7)) {
       const nextPhase = hp <= 40 ? 3 : hp <= 70 ? 2 : 1;
       if (phase !== nextPhase) count = 0;
       phase = nextPhase;
       const pattern = patterns[phase - 1];
       kind = pattern[count++ % pattern.length];
       at = t + (phase === 3 ? 2.4 : phase === 2 ? 3 : 3.6);
-      passed = false;
+      passed = locked = false;
     }
     const lead = kind === "undertow" ? 2.3 : 1.8;
     const age = t - at;
-    if (!warned && age >= -lead) angle = Math.atan2(x, z);
+    if (!locked && age >= -lead) {
+      angle = Math.atan2(x, z);
+      locked = true;
+    }
     warned = age >= -lead && age < 0;
-    radius = age >= 0 ? 2.7 + age * 5 : 0;
-    const distance = Math.hypot(x, z);
+    const slam = kind === "slam";
+    radius = age >= 0 ? (slam ? age * 6 : 2.7 + age * 5) : 0;
+    const distance = slam ? slamDistance(x, z) : Math.hypot(x, z);
+    arrival = Infinity;
+    inGap = false;
+    if (slam && (warned || age >= 0) && !passed) {
+      // Project a short distance along the actual course. A rider heading
+      // into the crest needs the release cue sooner than one running away.
+      const step = r.speed * riderScale * 0.15;
+      const next = slamDistance(
+        x + step * Math.sin(r.heading),
+        z + step * Math.cos(r.heading),
+      );
+      const closing = Math.max(1, 6 - (next - distance) / 0.15);
+      arrival = (distance - radius) / closing + Math.max(0, -age);
+      inGap = slamGap(x, z, angle);
+    }
     water.set(
-      warned || radius ? (kind === "slam" ? 1 : kind === "ink" ? 2 : 3) : 0,
+      warned || age >= 0 ? (kind === "slam" ? 1 : kind === "ink" ? 2 : 3) : 0,
       radius,
       angle,
       age,
@@ -76,6 +100,10 @@ export function krakenAttacks() {
     if (safe) return;
     if (guard) return "Blocked";
     if (!exposed) return "Cleared";
+    if (slam && inGap) {
+      r.speed = Math.min(17, r.speed + 2.6);
+      return "Surfed through";
+    }
     // Match the eight open channels between the painted ink streaks.
     if (kind === "ink") {
       if (Math.cos(8 * (Math.atan2(x, z) - angle)) < 0.38) return "Clear lane";
@@ -91,6 +119,9 @@ export function krakenAttacks() {
     get kind() {
       return kind;
     },
+    get launchWindow() {
+      return kind === "slam" && !passed && arrival <= 0.85 && arrival > 0;
+    },
     get warning() {
       return warned;
     },
@@ -101,11 +132,17 @@ export function krakenAttacks() {
       return radius;
     },
     get cue() {
-      if (!warned && (!radius || passed)) return "";
+      if (!water.x || passed) return "";
+      if (kind === "slam") {
+        if (inGap) return "Hold the teal line";
+        if (arrival <= 0.75) return "Jump now!";
+        if (warned) return "Tentacle slam \u00b7 Hold jump";
+        return "Jump or ride the teal gap";
+      }
       if (kind === "ink") return "Ink fan · Steer between streaks";
       if (kind === "undertow" && warned)
         return "Undertow · Carve across the pull";
-      return warned ? "Slam · Charge your jump" : "Jump the orange ring";
+      return "Jump the orange ring";
     },
   };
 }

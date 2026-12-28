@@ -1,3 +1,4 @@
+import { slamSplash } from "./slamSplash";
 import { krakenAttacks } from "./krakenAttacks";
 import { krakenFate } from "./krakenFate";
 import * as T from "three";
@@ -67,6 +68,7 @@ function sculpture(parent: T.Group, compact: boolean) {
     thunder,
     blast,
     flares,
+    splash: slamSplash(root, compact),
     fate: krakenFate(root, head.group, arms.group, compact),
   };
 }
@@ -340,6 +342,7 @@ export function kraken(
     const death = !hp ? t - end : -1;
     const warning = attacks.warning;
     m.fate.update(t - start, death, !hp);
+    m.splash(attacks.kind === "slam" && end < 0 ? t - attacks.at : -1);
     if (!root.visible) {
       m.bolt.visible =
         m.blast.visible =
@@ -443,6 +446,9 @@ export function kraken(
     },
     get warning() {
       return attacks.warning && end < 0;
+    },
+    get launchWindow() {
+      return attacks.launchWindow;
     },
     water: attacks.water,
     finale(time: number) {

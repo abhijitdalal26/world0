@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Attack } from "./krakenAttacks";
-import { krakenSpray } from "./krakenFate";
+import { poseSlam } from "./slamMotion";
 
 const ARMS = 8;
 const STEPS = 36;
@@ -160,7 +160,6 @@ export function krakenArms(sample: Sample, compact = false) {
   const SIDES = compact ? 14 : 20;
   const ROW = SIDES + 1;
   const group = new T.Group();
-  const splash = krakenSpray(group, compact ? 112 : 186);
   const tube = new T.BufferGeometry();
   const count = ARMS * LENGTH * ROW;
   const position = new T.BufferAttribute(
@@ -297,16 +296,9 @@ export function krakenArms(sample: Sample, compact = false) {
         : spent;
     const smooth = T.MathUtils.smoothstep;
     const impact = death < 0 ? -timeToImpact : -Infinity;
-    // Raise the two free tips, then snap down at the shockwave's release.
-    // Deforming only the last third leaves the return arch navigable.
-    const lift =
-      3.1 * smooth(impact, -1.53, -0.34) -
-      6.5 * smooth(impact, -0.34, 0.02) +
-      3.4 * smooth(impact, 0.24, 1.28);
     const gather =
       smooth(impact, -2.2, -0.12) * (1 - smooth(impact, -0.12, 0.65));
     const fan = smooth(impact, -0.26, 0.19) * (1 - smooth(impact, 0.19, 1.12));
-    splash(attack === "slam" ? impact : -1, true);
     const pulse = 0.5 + 0.5 * Math.sin(time * 14);
     const flash = T.MathUtils.clamp(hit, 0, 1);
     skin.emissiveIntensity = 0.19 + (warning ? 0.5 * pulse : 0) + flash * 1.4;
@@ -365,7 +357,7 @@ export function krakenArms(sample: Sample, compact = false) {
             p.z = (z * Math.cos(a) - x * Math.sin(a)) * (1 - 0.22 * pull);
             p.y -= 1.4 * pull;
           } else if (attack === "slam" && (arm === 3 || arm === 4)) {
-            p.y += lift * smooth(u, 0.63, 0.95);
+            poseSlam(p, arm === 3 ? -1 : 1, u, impact);
           }
         } else {
           // The last contraction runs outward from each socket. Arches

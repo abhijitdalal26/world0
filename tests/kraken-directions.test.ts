@@ -13,7 +13,7 @@ test("ink tracks lock before impact and leave a navigable lane", () => {
     const r = newRide(0, 0, 0),
       a = krakenAttacks();
     a.reset(0);
-    r.elapsed = 11;
+    r.elapsed = 12;
     a.update(r, 70, 0, 10, false, false);
     r.elapsed = a.at - 1;
     a.update(r, 70, 0, 10, false, false);
@@ -38,7 +38,7 @@ test("undertow pulls inward but leaves riders on the arm alone", () => {
   const a = krakenAttacks(),
     r = newRide(0, 10, 0);
   a.reset(0);
-  r.elapsed = 11;
+  r.elapsed = 12;
   a.update(r, 32, 0, 10, false, false);
   assert.equal(a.kind, "undertow");
   r.elapsed = a.at - 0.8;
@@ -72,6 +72,8 @@ test("victory cancels attacks and returns to open water after the finale", () =>
     p = powerRun();
   b.enter(r);
   for (let i = 0; i < 8; i++) {
+    // Account for recovery between shots without moving the test rider.
+    r.recovery = Math.max(0, r.recovery - (i * 2.2 - r.elapsed));
     r.elapsed = i * 2.2;
     b.update(r, p, false);
     b.shoot(r);
@@ -114,13 +116,13 @@ test("phase changes preserve active warnings, then switch patterns", () => {
     a.update(r, hp, 0, 10, false, false);
     return a.kind;
   };
-  assert.equal(advance(11, 71), "slam");
+  assert.equal(advance(12, 71), "slam");
   assert.equal(advance(a.at - 0.5, 70), "slam");
-  assert.equal(advance(a.at + 4.8, 70), "ink");
+  assert.equal(advance(a.at + 5.7, 70), "ink");
   assert.equal(advance(a.at + 4.8, 41), "slam");
-  assert.equal(advance(a.at + 4.8, 40), "undertow");
+  assert.equal(advance(a.at + 5.7, 40), "undertow");
   assert.equal(advance(a.at + 4.8, 40), "slam");
-  assert.equal(advance(a.at + 4.8, 40), "ink");
+  assert.equal(advance(a.at + 5.7, 40), "ink");
 });
 
 test("arena weapons hit from any bearing and Aegis intercepts the slam", () => {
@@ -193,4 +195,37 @@ test("a station shot follows a board shot even when triggered in quick successio
   r.elapsed = 0.85;
   b.update(r, p, false);
   assert.equal(b.state?.hp, 64);
+});
+
+test("the first impact front rewards jumping or threading a gap once per slam", () => {
+  for (const action of ["jump", "surf", "miss", "guard"]) {
+    const attack = krakenAttacks(),
+      r = newRide(0, 0, 0);
+    attack.reset(0);
+    r.elapsed = 4.4;
+    attack.update(r, 100, -19, 0, false, false);
+    assert.ok(attack.warning);
+    const a = action === "surf" ? Math.PI / 8 : 0;
+    const x = -19 * Math.cos(a),
+      z = 19 * Math.sin(a);
+    const results: string[] = [];
+    const before = r.speed;
+    for (let i = 0; i <= 300; i++) {
+      r.elapsed = 6 + i / 60;
+      if (action === "jump" && attack.launchWindow) r.air = 1;
+      const event = attack.update(r, 100, x, z, false, action === "guard");
+      if (!i) assert.equal(attack.water.x, 1);
+      if (event) results.push(event);
+    }
+    assert.deepEqual(results, [
+      action === "jump"
+        ? "Cleared"
+        : action === "surf"
+          ? "Surfed through"
+          : action === "guard"
+            ? "Blocked"
+            : "Wave hit",
+    ]);
+    if (action === "surf") assert.ok(r.speed > before);
+  }
 });

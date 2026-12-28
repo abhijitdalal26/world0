@@ -4,6 +4,13 @@ import { railWake } from "./coast";
 import { createSpray } from "./spray";
 import { boardYaw, surface, swells, sweep, type Ride } from "./ride";
 import type { Island } from "../layout";
+import {
+  flatSlam,
+  slamSurface,
+  slamShader,
+  slamVertex,
+  slamFragment,
+} from "./slamWave";
 import { waveCode } from "./waveShader";
 import { wetSand } from "./wetSand";
 import { waterLight } from "./waterLight";
@@ -97,6 +104,9 @@ export function ridingWater(
       warm: { value: 0 },
     },
     vertexShader: `
+      uniform vec3 lair;
+      uniform vec4 attack;
+      ${slamShader}
       uniform sampler2D depthMask; uniform vec2 origin; uniform vec4 rider; uniform vec3 storm; uniform float t;varying vec3 world;
       varying float wet,phase,swell;varying vec2 tilt;
       void main(){world=(modelMatrix*vec4(position,1.)).xyz;vec2 p0=world.xz/${riderScale};
@@ -109,9 +119,11 @@ export function ridingWater(
         wet=mix(1.,wet,nearRide);
         swell*=storm.z;
         world.y=h*${swellHeight}*swell;tilt=slope*${swellHeight / riderScale}*swell;
+        ${slamVertex}
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}
     `,
     fragmentShader: `
+      ${slamShader}
       uniform sampler2D depthMask; uniform vec2 origin;
       uniform vec3 haze,lair,storm;uniform vec4 attack;uniform vec4 rider,travel,splash;uniform vec2 splashAxis;uniform float t,night,warm,darkness;varying vec3 world;varying vec2 tilt;
       varying float wet,phase,swell;${waterLight}
@@ -263,7 +275,9 @@ export function ridingWater(
           float edge=d-attack.y;
           float crest=1.-smoothstep(.025,.52,abs(edge+.18*(grain-.5)));
           float fade=1.-smoothstep(22.,26.,d);
-          if(attack.x==2.){
+          if(attack.x==1.){
+            ${slamFragment}
+          }else if(attack.x==2.){
             float lane=cos(8.*a);
             float band=smoothstep(.18,.54,lane+.12*(grain-.5));
             float outline=1.-smoothstep(.01,.18,abs(lane-.38));
@@ -375,6 +389,18 @@ export function ridingWater(
     material.uniforms.night,
   );
   const footShade = new T.Vector4();
+  let attackTime = 0;
+  function slamAt(x: number, z: number, t = attackTime) {
+    const attack = material.uniforms.attack.value;
+    if (attack.x !== 1) return flatSlam;
+    const center = material.uniforms.lair.value;
+    return slamSurface(
+      x - center.x,
+      z - center.y,
+      attack.w + (t - attackTime),
+      attack.z,
+    );
+  }
   return {
     weather(strength: number, flash: number, factor: number, darkness = 0) {
       material.uniforms.darkness.value = darkness;
@@ -384,6 +410,12 @@ export function ridingWater(
     get amplitude() {
       return effects.scale.y;
     },
+    // The rider samples both ends of each physics tick during flight.
+    // Anchor forecasts to the simulation time of the last attack uniform.
+    syncSlam(time: number) {
+      attackTime = time;
+    },
+    slamAt,
     footShade,
     group,
     material,
@@ -403,6 +435,11 @@ export function ridingWater(
       w.dz *= scale;
       w.crest *= wet;
       w.faceDrive *= wet;
+      const impact = slamAt(x * riderScale, z * riderScale, t);
+      w.height += impact.height / riderScale;
+      w.heightRate += impact.heightRate / riderScale;
+      w.dx += impact.dx;
+      w.dz += impact.dz;
       return w;
     },
     heightAt(x: number, z: number) {
@@ -413,9 +450,10 @@ export function ridingWater(
       return (
         surface(x / riderScale, z / riderScale, material.uniforms.t.value)
           .height *
-        effects.scale.y *
-        wet *
-        near
+          effects.scale.y *
+          wet *
+          near +
+        slamAt(x, z).height * near
       );
     },
     dispose: () => {
@@ -423,6 +461,7 @@ export function ridingWater(
       tile?.dispose();
     },
     reset() {
+      material.uniforms.attack.value.set(0, 0, 0, 0);
       tube.reset();
       spray.clear();
       splash.set(0, 0, 0, 0);

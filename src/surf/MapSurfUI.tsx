@@ -160,11 +160,13 @@ function RideGuide({ input }: { input: RideInput }) {
               board skill or ocean power. Hold Forward into a gold tip to surf
               up the arm. Stay on for a crown strike or jump off early. Skills
               and tricks return when you leave the arm. Steer to leave the
-              return current or stay on it to surf beneath an arch. Jump orange
-              rings, steer through the gaps between purple ink streaks and carve
-              across the turquoise undertow before the next slam. When the crown
-              is exposed, ride a gold tip to finish the fight and unlock the
-              Abyss Crown board. Ride away to leave.
+              return current or stay on it to surf beneath an arch. When the
+              tentacles lift, hold Jump or Space. Release on the jump cue to
+              clear the orange crest, or carve through a teal gap for speed.
+              Steer through the gaps between purple ink streaks and carve across
+              the turquoise undertow before the next slam. When the crown is
+              exposed, ride a gold tip to finish the fight and unlock the Abyss
+              Crown board. Ride away to leave.
             </dd>
             <dt>Battle pickups</dt>
             <dd>
