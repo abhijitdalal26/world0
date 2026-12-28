@@ -88,6 +88,17 @@ export function mapCamera() {
   // Let opaque buildings, foliage and waves reject hidden sky fragments.
   sky.renderOrder = 2;
   sky.visible = false;
+  let orbit = 0,
+    elevation = 0,
+    zoom = 1,
+    clearance = 1;
+  function lookAround(dx: number, dy: number) {
+    orbit -= dx * 0.007;
+    elevation = T.MathUtils.clamp(elevation + dy * 0.005, -0.32, 0.72);
+  }
+  function zoomStreet(delta: number) {
+    zoom = T.MathUtils.clamp(zoom * Math.exp(delta * 0.001), 0.65, 2);
+  }
   let yaw = 0,
     base = 0,
     onFoot = 0,
@@ -99,9 +110,24 @@ export function mapCamera() {
     boost = 0,
     impact = 0;
   const target = new T.Vector3(),
+    shoulder = new T.Vector3(),
+    eye = new T.Vector3(),
     ray = new T.Raycaster(),
     dir = new T.Vector3();
   const hits: T.Intersection[] = [];
+  function obstruction(
+    from: T.Vector3,
+    obstacles: T.Object3D[],
+    margin: number,
+  ) {
+    ray.far = dir.subVectors(eye, from).length();
+    ray.set(from, dir.normalize());
+    hits.length = 0;
+    ray.intersectObjects(obstacles, true, hits);
+    return hits.length
+      ? Math.max(0.01, (hits[0].distance - margin) / ray.far)
+      : 1;
+  }
   function follow(
     p: Player,
     aspect: number,
@@ -111,6 +137,12 @@ export function mapCamera() {
     obstacles: T.Object3D[],
   ) {
     const ease = (rate: number) => (reset ? 1 : -Math.expm1(-rate * dt));
+    if (reset || p.wet) {
+      orbit = elevation = 0;
+      zoom = 1;
+    }
+    const size = p.size;
+    camera.near = Math.min(0.035, size * 0.14);
     yaw += (p.heading - yaw) * ease(p.wet ? 4.9 : 8);
     onFoot += (Number(!p.wet) - onFoot) * ease(4);
     speed +=
@@ -136,25 +168,54 @@ export function mapCamera() {
     const bias =
       (0.24 + 0.21 * Math.min(0, p.lean)) * (1 - onFoot) * Math.min(1, aspect);
     offset += (bias - offset) * ease(5);
-    const angle = yaw - offset * (1 - tube) - 0.18 * flight * Math.min(1, aspect);
-    const back = 2.25 + 0.28 * speed + 0.34 * onFoot + 0.2 * flight - 0.31 * tube;
+    const angle =
+      yaw +
+      orbit * onFoot -
+      offset * (1 - tube) -
+      0.18 * flight * Math.min(1, aspect);
+    const back = T.MathUtils.lerp(
+      2.25 + 0.28 * speed + 0.2 * flight - 0.31 * tube,
+      size * 7 * zoom * Math.cos(elevation),
+      onFoot,
+    );
     const dx = Math.sin(angle),
       dz = Math.cos(angle);
-    const y = base + 1.42 + 0.73 * onFoot - 0.1 * impact - 0.08 * boost - 0.54 * tube;
-    target.set(p.x, p.height + 0.23, p.z);
-    dir.set(-dx * back, y - target.y, -dz * back);
-    ray.far = dir.length();
-    ray.set(target, dir.normalize());
-    hits.length = 0;
-    ray.intersectObjects(obstacles, true, hits);
-    const rise = hits.length ? 1.65 : 0;
+    const y =
+      base +
+      T.MathUtils.lerp(
+        1.42 - 0.1 * impact - 0.08 * boost - 0.54 * tube,
+        size * (1.22 + zoom * (1.84 + 7 * Math.sin(elevation))),
+        onFoot,
+      );
+    target.set(
+      p.x,
+      p.height + T.MathUtils.lerp(0.23, size * 1.24, onFoot),
+      p.z,
+    );
+    eye.set(p.x - dx * back, y, p.z - dz * back);
+    const center = obstruction(target, obstacles, size * 0.3);
+    let limit = p.wet ? 1 : center;
+    // A branch can cover a shoulder even with a clear line to the spine.
+    // Skip both extra probes once the camera is already in close-up.
+    if (!p.wet && obstacles.length) {
+      for (let side = -1; side <= 1 && limit * zoom >= 0.4; side += 2) {
+        const width = side * size * 0.29;
+        shoulder.set(p.x + dz * width, target.y + size * 0.2, p.z - dx * width);
+        limit = Math.min(limit, obstruction(shoulder, obstacles, size * 0.3));
+      }
+    }
+    clearance = Math.min(limit, clearance + (limit - clearance) * ease(7));
+    const rise = center < 1 && p.wet ? 1.65 : 0;
     lift += (rise - lift) * ease(rise ? 13 : 3);
-    camera.position.set(p.x - dx * back, y + lift, p.z - dz * back);
-    const look = 0.91 - 0.48 * onFoot;
+    camera.position.copy(eye);
+    camera.position.y += lift;
+    camera.position.lerp(target, 1 - clearance);
+    const look = T.MathUtils.lerp(0.91, size * 1.4, onFoot);
+    const facing = yaw + orbit * onFoot;
     camera.lookAt(
-      p.x + Math.sin(yaw) * look,
-      base + 0.34,
-      p.z + Math.cos(yaw) * look,
+      p.x + Math.sin(facing) * look,
+      base + T.MathUtils.lerp(0.34, size * 1.12, onFoot),
+      p.z + Math.cos(facing) * look,
     );
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
@@ -166,5 +227,20 @@ export function mapCamera() {
     cloudMat.emissive.setHex(0x8fa9bc).multiplyScalar(0.72 * (1 - glow));
     high.copy(blue).lerp(zenith, glow);
   }
-  return { camera, fog, sky, follow, light };
+  return {
+    camera,
+    fog,
+    sky,
+    follow,
+    light,
+    lookAround,
+    zoomStreet,
+    recenter() {
+      orbit = elevation = 0;
+      zoom = 1;
+    },
+    get closeUp() {
+      return clearance * zoom < 0.4;
+    },
+  };
 }

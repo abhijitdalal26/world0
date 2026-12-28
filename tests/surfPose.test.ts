@@ -225,6 +225,25 @@ test("the atlas rider plants the leading foot before picking up the board, then 
     assert.ok(front.position.equals(deck) && board.position.length() === 0);
   }));
 
+test("the surfer hops off, stows the board inland and remounts on return", () =>
+  withCanvas(() => {
+    const { model, part } = rig();
+    model.mapOutfit();
+    const ride = newRide(0, 0, 0);
+    const board = model.root.getObjectByName("board:compass")!;
+    const pose = (beach: number, carry: number) =>
+      model.pose(ride, false, 1 / 60, 0, 0, 0, beach, Math.PI / 2, 1, 0, carry);
+    for (const carry of [1, 0, 1]) {
+      pose(1, carry);
+      assert.equal(board.visible, carry === 1);
+    }
+    pose(0.25, 1);
+    for (const foot of ["front-foot", "rear-foot"])
+      assert.ok(part(foot).position.y > 0.22);
+    pose(0, 1);
+    assert.equal(board.position.length(), 0);
+  }));
+
 test("atlas grab holds the rail with one hand while the other rises above the shoulder", () =>
   withCanvas(() => {
     const { model, run, part } = rig();

@@ -1,3 +1,4 @@
+import { pedestrianScale, streetWalk } from "./surf/streetWalk";
 import { lighthouse } from "./lighthouse";
 import { updateChannelLabels } from "./surf/channelLabels";
 import { coastGuide } from "./surf/coastGuide";
@@ -267,14 +268,7 @@ export function createView(
     channel.setAttribute("transform", `rotate(${180+heading*180/Math.PI}) translate(${-x} ${-z})`);
   }
   scene.add(chase.sky);
-  const probe=new T.Raycaster(),walkOrigin=new T.Vector3(),walkDirection=new T.Vector3();
-  function blocked(i:Island,x:number,y:number,z:number,dx:number,dz:number){
-    const buildings=stage.get(i.company.id)?.buildings;
-    if(!buildings)return false;
-    probe.set(walkOrigin.set(x,y,z),walkDirection.set(dx,0,dz).normalize());
-    probe.far=Math.hypot(dx,dz)+.065;
-    return probe.intersectObject(buildings,true).length>0;
-  }
+  const streets = streetWalk((i) => stage.get(i.company.id)?.buildings);
   // The coastline, town and landmarks share an island-local origin.
   // Move their root and the independent crowd cache together on mode changes.
   function placeIslands(layout: Island[]) {
@@ -300,6 +294,7 @@ export function createView(
     guide?.hide();
     placeIslands(atlas);
     chart = null;
+    touches.clear();
     if(savedCamera) cam = {...savedCamera};
     aim = {...cam};
     dirty=true;reportTravel("");
@@ -765,7 +760,13 @@ export function createView(
   canvas.addEventListener(
     "pointerdown",
     (e) => {
-      if(travel)return;
+      if (travel) {
+        if (walking && !readingTricks) {
+          canvas.setPointerCapture(e.pointerId);
+          touches.set(e.pointerId, [e.clientX, e.clientY]);
+        }
+        return;
+      }
       if (!touches.size) aim = { ...cam };
       canvas.setPointerCapture(e.pointerId);
       touches.set(e.pointerId, [e.clientX, e.clientY]);
@@ -777,7 +778,22 @@ export function createView(
   canvas.addEventListener(
     "pointermove",
     (e) => {
-      if(travel)return;
+      if (travel) {
+        const last = touches.get(e.pointerId);
+        if (walking && !readingTricks && last) {
+          if (touches.size === 1) {
+            chase.lookAround(e.clientX - last[0], e.clientY - last[1]);
+          } else {
+            const pair = [...touches.entries()].find(([id]) => id !== e.pointerId)![1];
+            const before = Math.hypot(last[0] - pair[0], last[1] - pair[1]);
+            const after = Math.hypot(e.clientX - pair[0], e.clientY - pair[1]);
+            if (Math.min(before, after) > 8)
+              chase.zoomStreet(1000 * Math.log(before / after));
+          }
+          touches.set(e.pointerId, [e.clientX, e.clientY]);
+        }
+        return;
+      }
       const prev = touches.get(e.pointerId),
         r = canvas.getBoundingClientRect();
       if (!prev) {
@@ -817,7 +833,7 @@ export function createView(
   canvas.addEventListener(
     "pointerup",
     (e) => {
-      if (!touches.delete(e.pointerId)) return;
+      if (!touches.delete(e.pointerId) || travel) return;
       canvas.style.cursor = "grab";
       if (!moved && e.button === 0) {
         const r = canvas.getBoundingClientRect(),
@@ -858,7 +874,13 @@ export function createView(
   root.addEventListener(
     "wheel",
     (e) => {
-      if(travel)return;
+      if (travel) {
+        if (walking && !readingTricks && e.target === canvas) {
+          e.preventDefault();
+          chase.zoomStreet(e.deltaY);
+        }
+        return;
+      }
       // A pointer over an island label is still over the map, unlike a scrolling panel.
       if (
         e.target !== canvas &&
@@ -975,6 +997,15 @@ export function createView(
   let shortcuts: number[] = [];
   const localPoint = new T.Vector3();
   function updateWorkers(t: number) {
+    if (travel) {
+      for (const id of active) {
+        const island = byId(id);
+        // Staff models are about 0.32 campus units tall at map scale.
+        const scale = (1.8 * pedestrianScale(island)) / (0.32 * siteUnit(island));
+        pool.get(id)!.update(t, -1, scale);
+      }
+      return;
+    }
     for (const id of active) if (id !== focusId) pool.get(id)!.update(t);
     if (!workers) return;
     if (
@@ -1602,13 +1633,17 @@ export function createView(
     let cameraOnly=false;
     if(travel&&traveller){
       const dt=Math.min(.08,Math.max(0,(now-prev)/1000));
-      const player=traveller.update(dt,blocked);
+      const player=traveller.update(dt, streets);
       // Clear the last footprint from the shadow map when remounting.
-      if (walking && player.wet) shadowDirty = true;
+      if (walking && player.wet) {
+        touches.clear();
+        shadowDirty = true;
+      }
       walking = !player.wet;
       aim.x=cam.x=player.x;
       aim.z=cam.z=player.z;
       chase.follow(player, w/h, dt, detailX === Infinity, reduced, obstacles);
+      traveller.root.visible = !walking || !chase.closeUp;
       guide?.update(chase.camera,nearby,player,w,h,dt,detailX===Infinity,reduced);
       updateChannel(player.x, player.z, player.heading);
 
@@ -1762,6 +1797,8 @@ export function createView(
         readingTricks = pressed;
         if (pressed) traveller?.release();
         else traveller?.resumeSound();
+      } else if (!readingTricks && key === "Center") {
+        if (walking) chase.recenter();
       } else if (!readingTricks) traveller?.input(key, pressed);
     },
     // The opaque full profile completely covers the map. Keep the camera

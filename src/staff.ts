@@ -142,7 +142,7 @@ export function staff(i: Island) {
   return {
     g,
     targets,
-    update(t: number, hold = -1) {
+    update(t: number, hold = -1, bodyScale = 1) {
       guide?.(t);
       // Queue behind a stopped worker. A little slack between neighbors
       // lets the rest of the ring move, without overtaking or snapping on release.
@@ -163,7 +163,8 @@ export function staff(i: Island) {
           paths[(k + 1) % count].paused - slack,
         );
       }
-      paths.forEach(({ start, speed, scale, phase, paused }, k) => {
+      paths.forEach(({ start, speed, scale: base, phase, paused }, k) => {
+        const scale = base * bodyScale;
         const clock = t - paused;
         // Each person follows the promenade rather than pacing in place.
         const distance =
@@ -221,7 +222,7 @@ export function staff(i: Island) {
       });
       // The walking lanes stay clear of the desks at the waterfront.
       const perSide = Math.ceil(seatCount / 2);
-      const scale = Math.min(0.8, 1.9 / perSide);
+      const scale = bodyScale * Math.min(0.8, 1.9 / perSide);
       for (let k = 0; k < seatCount; k++) {
         const s = k % 2 ? 1 : -1;
         const x = s * 1.98,

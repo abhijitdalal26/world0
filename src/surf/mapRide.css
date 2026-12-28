@@ -317,6 +317,10 @@ main[data-travel] canvas {
   }
 }
 @media (max-width: 410px) {
+  .rideTools button {
+    min-width: 40px;
+    min-height: 42px;
+  }
   .rideTools button[aria-expanded] {
     padding: 0 10px;
   }

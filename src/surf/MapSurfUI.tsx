@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   BookOpen,
+  Crosshair,
   ChevronLeft,
   ChevronRight,
   Moon,
@@ -219,6 +220,11 @@ export function RideControls({
       </div>
 
       <div className="rideTools">
+        {!surfing && (
+          <button title="Center walking camera" aria-label="Center walking camera" onClick={() => input("Center", true)}>
+            <Crosshair />
+          </button>
+        )}
         <RideGuide input={input} />
         <button
           title={`Lighting · ${lighting}. Switch to ${next}`}
@@ -271,7 +277,7 @@ export function RideControls({
             </>
           ) : (
             <>
-              <kbd>S</kbd> Back
+              <kbd>S</kbd> Back <kbd>Drag</kbd> Look <kbd>Scroll</kbd> Zoom
             </>
           )}
         </div>

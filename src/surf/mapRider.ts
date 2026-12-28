@@ -1,3 +1,4 @@
+import { beachCarry, pedestrianScale, type streetWalk } from "./streetWalk";
 import * as T from "three";
 import { siteUnit, type Island } from "../layout";
 import { mapBounds } from "../navigation";
@@ -166,6 +167,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     pressure = 0,
     previousRise = 0,
     pop = false;
+  let shoreScale = unit;
   const keys = new Set<string>();
   function locate(x: number, z: number) {
     return islands.find(
@@ -182,6 +184,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b,
       );
     ride = launchChannel(island, islands);
+    shoreScale = unit;
     land = undefined;
     castOnLand(false);
     water.reset();
@@ -218,17 +221,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       keys.delete(code);
     }
   }
-  function update(
-    dt: number,
-    blocked: (
-      island: Island,
-      x: number,
-      y: number,
-      z: number,
-      dx: number,
-      dz: number,
-    ) => boolean,
-  ) {
+  function update(dt: number, streets: ReturnType<typeof streetWalk>) {
     carry += Math.min(0.09, dt);
     const drive = keys.has("KeyW") || keys.has("ArrowUp"),
       reverse = keys.has("KeyS") || keys.has("ArrowDown");
@@ -253,23 +246,24 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         ride.heading += steer * tick * 2.65;
         const stride = Number(drive) - Number(reverse);
         const walk = T.MathUtils.smoothstep(beach, 0.47, 1);
-        const distance = stride * tick * (0.27 + 0.82 * walk);
-        const dx = Math.sin(ride.heading) * distance,
-          dz = Math.cos(ride.heading) * distance;
-        if (
+        const distance =
+          (stride * tick * (0.27 + 0.82 * walk) * shoreScale) / unit;
+        const movement =
           stride &&
-          !blocked(
+          streets.move(
             land,
             x,
-            siteUnit(land) * shoreHeight(shoreFraction(land, x, z)) + 0.14,
+            siteUnit(land) * shoreHeight(shoreFraction(land, x, z)),
             z,
-            dx,
-            dz,
-          )
-        ) {
-          ride.x += dx / unit;
-          ride.z += dz / unit;
-          phase += tick * 13 * stride * walk;
+            Math.sin(ride.heading) * distance,
+            Math.cos(ride.heading) * distance,
+          );
+        if (movement && movement.lengthSq()) {
+          ride.x += movement.x / unit;
+          ride.z += movement.z / unit;
+          phase +=
+            (tick * 13 * stride * walk * movement.length()) /
+            Math.abs(distance);
           gait += (walk - gait) * 0.23;
         } else gait *= 0.76;
       } else {
@@ -296,8 +290,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           tick,
           drive,
           !grounded && tricks.move ? 0 : steer,
-          keys.has("Space"),
-          pop,
+          !beach && keys.has("Space"),
+          !beach && pop,
           water.sample,
           grip,
         );
@@ -305,7 +299,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           tricks.update(
             ride,
             drive && rideHud.getSnapshot().automatic,
-            manual,
+            manual || beach > 0,
             water.barrel.cover > 0.03 || water.barrel.approaching,
             water.sample,
             wet,
@@ -330,6 +324,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         remountTurn = !next && reverse && !drive ? Math.PI : 0;
         ride.heading += remountTurn;
         land = next;
+        if (land) shoreScale = pedestrianScale(land);
         tricks.reset(ride.elapsed);
         castOnLand(!!land);
         ride.recovery = ride.vertical = 0;
@@ -393,12 +388,19 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     const waterline = depth * swellHeight * w.height;
     const bank =
       ride.lean * (ride.switchStance ? -1 : 1) * (0.24 + 0.16 * pace);
+    const fraction = land ? shoreFraction(land, x, z) : 1;
     const height = land
-      ? siteUnit(land) * shoreHeight(shoreFraction(land, x, z))
+      ? streets.floor(land, x, siteUnit(land) * shoreHeight(fraction), z)
       : Math.max(waterline, (ahead + behind) / 2 - 0.018) -
         0.013 +
         0.026 * Math.abs(bank) +
         ride.air * unit;
+    const size = T.MathUtils.lerp(
+      unit,
+      shoreScale,
+      T.MathUtils.smoothstep(beach, 0, 1),
+    );
+    model.root.scale.setScalar(size);
     model.root.position.set(x, height, z);
     model.root.rotation.set(
       -Math.atan2(ahead - behind, 0.68) * contact -
@@ -453,6 +455,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       phase,
       gait,
       float,
+      beachCarry(fraction),
     );
     return {
       x,
@@ -466,6 +469,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       lean: ride.lean,
       heading: ride.heading,
       wet: !land,
+      size,
     };
   }
   return {

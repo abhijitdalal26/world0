@@ -448,6 +448,7 @@ export function surfer() {
   }
   let atlas = false;
   const ties: T.Mesh[] = [];
+  const deckMaterials = new Set<T.Material>();
   const { lerp, smoothstep } = T.MathUtils;
   return {
     root,
@@ -457,6 +458,14 @@ export function surfer() {
       atlas = true;
       setLoadout("kelp", "compass");
       atlasLivery(board);
+      board.traverse((node) => {
+        if (node instanceof T.Mesh) {
+          for (const mat of [node.material].flat()) {
+            mat.alphaHash = true;
+            deckMaterials.add(mat);
+          }
+        }
+      });
       neoprene.color.setHex(0x102440);
       panel.color.setHex(0x174463);
       skin.color.setHex(0xc47b52);
@@ -701,11 +710,16 @@ export function surfer() {
       phase = 0,
       stride = 0,
       floater = 0,
+      carryBoard = 1,
     ) {
       // Unweight the leading foot, step clear, then draw the near rail
       // under the arm. Run the same motion in reverse on re-entry.
       const stand = smoothstep(beach, 0.14, 0.94);
       const pickup = smoothstep(beach, 0.46, 1);
+      // Both directions pass through the same airborne pose. Use the
+      // transition phase so turning back midway cannot restart the hop.
+      const hopTime = T.MathUtils.clamp((beach - 0.045) / 0.42, 0, 1);
+      const hop = atlas ? 4 * hopTime * (1 - hopTime) : 0;
       const swing = Math.sin(phase) * stride;
       const support = -Math.cos(phase) * stride;
       const bounce = Math.cos(phase * 2) * stride;
@@ -721,6 +735,9 @@ export function surfer() {
             smoothstep(r.recovery, 0, 0.51)
           : 0;
       if (atlas) {
+        const opacity = lerp(1, carryBoard, pickup);
+        board.visible = opacity > 0.001;
+        for (const material of deckMaterials) material.opacity = opacity;
         leash.visible = beach < 0.25 && fall < 0.12;
         board.rotation.set(
           (-0.072 + 0.036 * swing) * pickup - 0.11 * fall,
@@ -854,7 +871,7 @@ export function surfer() {
           ),
           stand,
         );
-        torso.position.y -= 0.105 * dip + 0.155 * stoop;
+        torso.position.y += 0.245 * hop - 0.105 * dip - 0.155 * stoop;
         torso.rotation.x =
           lerp(
             torso.rotation.x + 0.03 + 0.51 * Math.min(lean, 0) * spread,
@@ -984,7 +1001,7 @@ export function surfer() {
               0.006 + flight * stride * (0.156 - 0.071 * step),
               plant,
             ) +
-              0.163 * lift,
+              0.163 * lift + 0.255 * hop,
             lerp(z, offset * stride, plant) + 0.07 * lift,
           );
           l.foot.rotation.set(
@@ -1099,6 +1116,13 @@ export function surfer() {
               stand,
             );
           }
+          if (carrying && carryBoard < 1) {
+            wrist.lerp(
+              delta.set(-0.292, 0.765 + 0.09 * swing * swing, -0.34 * swing),
+              stand * (1 - carryBoard),
+            );
+          }
+          wrist.y += hop * 0.16;
           if (fall > 0) {
             // Hands straddle the board's midpoint on the dipped rail.
             grabTarget
