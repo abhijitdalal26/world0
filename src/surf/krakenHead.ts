@@ -74,7 +74,7 @@ function face(x: number, y: number, depth: number) {
   return new V(x, y, z + depth);
 }
 
-export function krakenHead() {
+export function krakenHead(compact = false) {
   const group = new T.Group(),
     skull = new T.Group();
   group.add(skull);
@@ -89,7 +89,7 @@ export function krakenHead() {
 
   const red = new T.Color(0xb3292a),
     bright = new T.Color(0xe34126);
-  skin.patch(96, 54, (u, v) => {
+  skin.patch(compact ? 72 : 96, compact ? 40 : 54, (u, v) => {
     const a = tau * u,
       y = 6.6 - 7.5 * (1 - v) ** 1.45;
     const p = mantle(a, y);
@@ -164,7 +164,7 @@ export function krakenHead() {
       [2.83, 5.87, 0.58],
     ])
       spike(side * a, y, s, 0.24 * side);
-    for (let i = 0; i < 39; i++) {
+    for (let i = 0; i < (compact ? 22 : 39); i++) {
       const y = 3.75 + 2.45 * random(),
         a = (y < 4.8 ? 0.82 : 0.2) + random() * 2.23;
       spike(side * a, y, 0.08 + random() ** 2 * 0.19, 0.24 * side);
@@ -277,8 +277,8 @@ export function krakenHead() {
   ) {
     const color = new T.Color(tint);
     skin.patch(
-      22,
-      10,
+      compact ? 16 : 22,
+      compact ? 8 : 10,
       (u, v) => {
         const [x, y, z] = path(u),
           [nx, ny] = path(u + 0.001);
@@ -309,7 +309,7 @@ export function krakenHead() {
     const x = (u: number) => 0.13 + 1.51 * u;
     // The glowing aperture is a curved wedge under a heavy diagonal lid.
     fire.patch(
-      36,
+      compact ? 24 : 36,
       16,
       (u, v) => {
         const y = T.MathUtils.lerp(bottom(u), top(u), v);
@@ -419,7 +419,7 @@ export function krakenHead() {
   // A downturned gape, with individually rounded interlocking teeth.
   const lip = (x: number) => 2.14 - 0.43 * x * x - 0.56 * x ** 6;
   const jaw = (x: number) => 1.39 - 0.25 * x * x;
-  skin.patch(40, 6, (u, v) => {
+  skin.patch(compact ? 28 : 40, 6, (u, v) => {
     const x = u * 2 - 1;
     return [face(x, T.MathUtils.lerp(jaw(x), lip(x), v), 0.18), 0x210b12];
   });
@@ -427,7 +427,7 @@ export function krakenHead() {
     const count = upper ? 8 : 7;
     for (let i = 0; i < count; i++) {
       const span = 1.62 / count;
-      skin.patch(8, 6, (u, v) => {
+      skin.patch(compact ? 6 : 8, compact ? 4 : 6, (u, v) => {
         const x = -0.81 + span * (i + u),
           edge = Math.pow(2 * u - 1, 4);
         const line = 1.755 - 0.34 * x * x;

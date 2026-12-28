@@ -5,11 +5,19 @@ import { lipStart, lipTop, swells } from "./ride";
 const [, kx, kz] = swells[0];
 const k = Math.hypot(kx, kz);
 export const waterNoise = `
+    #ifdef WATER_TILE
+    uniform sampler2D waterTile;
+    vec4 corners(vec2 i){return texture2D(waterTile,(i+.5)/128.);}
+    #else
     // Arithmetic lattice hash: no per-corner trigonometry in the noise fields.
     float hash(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
       q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    vec4 corners(vec2 i){
+      return vec4(hash(i),hash(i+vec2(1,0)),hash(i+vec2(0,1)),hash(i+1.));}
+    #endif
     float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+      vec4 v=corners(i);
+      return mix(mix(v.x,v.y,f.x),mix(v.z,v.w,f.x),f.y);}
 `;
 export const waterLight = `
     ${waterNoise}
@@ -17,8 +25,8 @@ export const waterLight = `
     // gradient of a single noise sample rather than differencing three.
     vec2 chopSlope(vec2 p){
       vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);
-      float a=hash(i),b=hash(i+vec2(1,0)),c=hash(i+vec2(0,1)),d=hash(i+1.);
-      return 6.*f*(1.-f)*vec2(mix(b-a,d-c,u.y),mix(c-a,d-b,u.x));
+      vec4 v=corners(i);
+      return 6.*f*(1.-f)*vec2(mix(v.y-v.x,v.w-v.z,u.y),mix(v.z-v.x,v.w-v.y,u.x));
     }
     vec3 waterLight(vec3 world,vec2 tilt,float phase,float footprint,vec3 eye,
                     vec2 wind,float swell,float coast,float sunset,float moon){

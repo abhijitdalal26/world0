@@ -40,7 +40,9 @@ export function mapBarrel(
   geometry.setAttribute("section", sections);
   const storm = ocean.uniforms.storm ?? { value: new T.Vector3(0, 0, 1) };
   const mat = new T.ShaderMaterial({
+    defines: ocean.defines.WATER_TILE ? { WATER_TILE: 1 } : {},
     uniforms: {
+      waterTile: ocean.uniforms.waterTile,
       storm,
       t: ocean.uniforms.t,
       depthMask: ocean.uniforms.depthMask,

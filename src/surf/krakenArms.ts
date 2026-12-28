@@ -4,18 +4,17 @@ import { krakenSpray } from "./krakenFate";
 
 const ARMS = 8;
 const STEPS = 36;
-const SIDES = 20;
 const DOME = 3;
-const ROW = SIDES + 1;
 const LENGTH = STEPS + DOME + 1;
 
 // One atlas for the riding surfaces and the wild arms. The seams are on
 // the underside, hidden between the rows of suckers.
-function skinAtlas() {
+function skinAtlas(compact: boolean) {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 1024;
+  canvas.width = canvas.height = compact ? 512 : 1024;
   const c = canvas.getContext("2d")!;
+  if (compact) c.scale(0.5, 0.5);
   let seed = 178;
   function random() {
     seed = (seed * 16807) % 2147483647;
@@ -34,7 +33,7 @@ function skinAtlas() {
     red.addColorStop(1, "#e8846f");
     c.fillStyle = red;
     c.fillRect(-256, 0, 512, 1024);
-    for (let i = 0; i < 3900; i++) {
+    for (let i = 0; i < (compact ? 1600 : 3900); i++) {
       const size = 0.7 + 10 * random() ** 4;
       c.fillStyle = i % 3 ? "#54001629" : "#ffa86840";
       c.beginPath();
@@ -111,12 +110,12 @@ function skinAtlas() {
   }
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = compact ? 2 : 4;
   return texture;
 }
 
 // The rim curls inward around a recessed, darker throat.
-function sucker() {
+function sucker(compact: boolean) {
   const profile = [
     [0.78, -0.34, 0xb63730],
     [1, 0.28, 0xe96650],
@@ -125,9 +124,11 @@ function sucker() {
     [0.31, 0.22, 0xb93d36],
     [0, 0.1, 0x661a24],
   ];
+  // Preserve the outer rim and the dark recess, with fewer rings on small screens.
+  if (compact) profile.splice(2, 1);
   const geometry = new T.LatheGeometry(
     profile.map(([x, y]) => new T.Vector2(x, y)),
-    10,
+    compact ? 6 : 10,
   );
   const colors = new Float32Array(geometry.attributes.position.count * 3);
   for (let i = 0; i < colors.length / 3; i++) {
@@ -153,9 +154,13 @@ function basalt() {
 
 type Sample = (index: number, t: number, time: number, out: T.Vector4) => void;
 
-export function krakenArms(sample: Sample) {
+export function krakenArms(sample: Sample, compact = false) {
+  // Keep all 36 samples along every rail. Only simplify the cross section,
+  // with an even side count so the board still touches the top vertex.
+  const SIDES = compact ? 14 : 20;
+  const ROW = SIDES + 1;
   const group = new T.Group();
-  const splash = krakenSpray(group, 186);
+  const splash = krakenSpray(group, compact ? 112 : 186);
   const tube = new T.BufferGeometry();
   const count = ARMS * LENGTH * ROW;
   const position = new T.BufferAttribute(
@@ -184,7 +189,7 @@ export function krakenArms(sample: Sample) {
   tube.setAttribute("position", position);
   tube.setAttribute("normal", normal);
   tube.setAttribute("uv", uv);
-  const map = skinAtlas();
+  const map = skinAtlas(compact);
   const skin = new T.MeshStandardMaterial({
     map,
     color: map ? 0xffffff : 0xb3292a,
@@ -194,7 +199,7 @@ export function krakenArms(sample: Sample) {
   });
   const body = new T.Mesh(tube, skin);
   const cups = new T.InstancedMesh(
-    sucker(),
+    sucker(compact),
     new T.MeshStandardMaterial({
       vertexColors: true,
       roughness: 0.38,
@@ -212,7 +217,7 @@ export function krakenArms(sample: Sample) {
   );
   const amber = new T.MeshBasicMaterial({ color: 0xffb124 });
   const rings = new T.InstancedMesh(
-    new T.TorusGeometry(1.02, 0.047, 6, 24),
+    new T.TorusGeometry(1.02, 0.047, compact ? 4 : 6, compact ? 16 : 24),
     amber,
     ARMS * 3,
   );
@@ -371,12 +376,15 @@ export function krakenArms(sample: Sample) {
         const width = Math.cos(cap);
         const depth = Math.sin(cap);
         center.set(p.x, p.y, p.z).addScaledVector(tangent, p.w * depth);
-        for (const { x, y } of angles) {
-          radial.copy(up).multiplyScalar(y).addScaledVector(side, x);
-          at.copy(center).addScaledVector(radial, p.w * width);
-          position.setXYZ(v, at.x, at.y, at.z);
-          radial.multiplyScalar(width).addScaledVector(tangent, depth);
-          normal.setXYZ(v++, radial.x, radial.y, radial.z);
+        // The spherical cap's normal is also the offset from the final
+        // path point. On the shaft, width is one and depth is zero.
+        for (let k = 0; k < ROW; k++) {
+          const { x, y } = angles[k];
+          const nx = (up.x * y + side.x * x) * width + tangent.x * depth;
+          const ny = (up.y * y + side.y * x) * width + tangent.y * depth;
+          const nz = (up.z * y + side.z * x) * width + tangent.z * depth;
+          position.setXYZ(v, p.x + nx * p.w, p.y + ny * p.w, p.z + nz * p.w);
+          normal.setXYZ(v++, nx, ny, nz);
         }
         if (j < 2 || j > STEPS) continue;
         if (j % 3 === 0) {

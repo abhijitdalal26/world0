@@ -17,19 +17,19 @@ export type BossState = {
 };
 const clamp = T.MathUtils.clamp;
 const smooth = T.MathUtils.smoothstep;
-function sculpture(parent: T.Group) {
+function sculpture(parent: T.Group, compact: boolean) {
   const root = new T.Group();
   parent.add(root);
   root.position.set(den.x, 0, den.z);
   root.rotation.y = den.yaw;
-  const head = krakenHead(),
-    arms = krakenArms(armSample);
+  const head = krakenHead(compact),
+    arms = krakenArms(armSample, compact);
   root.add(head.group, arms.group);
   root.traverse((child) => {
     if (child instanceof T.Mesh) child.material.fog = false;
   });
   const wave = new T.Mesh(
-    new T.TorusGeometry(1, 0.014, 8, 128),
+    new T.TorusGeometry(1, 0.014, compact ? 5 : 8, compact ? 80 : 128),
     new T.MeshBasicMaterial({
       color: 0xff953d,
       transparent: true,
@@ -57,10 +57,14 @@ function sculpture(parent: T.Group) {
     wave,
     bolt,
     flares,
-    fate: krakenFate(root, head.group, arms.group),
+    fate: krakenFate(root, head.group, arms.group, compact),
   };
 }
-export function kraken(parent: T.Group) {
+export function kraken(
+  parent: T.Group,
+  compact = typeof matchMedia !== "undefined" &&
+    matchMedia("(pointer: coarse)").matches,
+) {
   let model: ReturnType<typeof sculpture> | undefined;
   let hp = 100,
     hearts = 3,
@@ -253,7 +257,7 @@ export function kraken(parent: T.Group) {
       }
     }
     let cue = "Follow a gold tip or aim a power";
-    if (!hearts) cue = "Washed out · K to retry";
+    if (!hearts) cue = compact ? "Washed out" : "Washed out · K to retry";
     else if (t - feedbackAt < 1) cue = feedback;
     else if (t - hit < 1.2) cue = lastCue;
     else if (t - start < 2.1) cue = "Keeper · The channel is blocked!";
@@ -277,7 +281,7 @@ export function kraken(parent: T.Group) {
   function render(r: Ride) {
     if (start < 0) return;
     const t = r.elapsed;
-    const m = (model ??= sculpture(parent));
+    const m = (model ??= sculpture(parent, compact));
     const { root, head, arms, wave, flares } = m;
     const death = !hp ? t - end : -1;
     const warning = attacks.warning,
@@ -289,8 +293,9 @@ export function kraken(parent: T.Group) {
     }
 
     const flash = 1 - smooth(t - hit, 0, 0.55);
-    head.update(t, hp / 100, flash, warning, death);
-    arms.update(t, warning, flash, death, attacks.at - t, attacks.kind);
+    if (head.group.visible) head.update(t, hp / 100, flash, warning, death);
+    if (arms.group.visible)
+      arms.update(t, warning, flash, death, attacks.at - t, attacks.kind);
     wave.visible = end < 0 && attacks.kind !== "ink" && (warning || shock > 0);
     if (wave.visible) {
       wave.position.set(den.x, 0.26, den.z);

@@ -11,7 +11,9 @@ type Player = Omit<Frame, Extras | "weather"> &
 
 // The atlas keeps its own orthographic camera, including its screen-space
 // overlays. Only the rider looks through this lens.
-export function mapCamera() {
+export function mapCamera(
+  compact = globalThis.matchMedia?.("(pointer: coarse)").matches ?? false,
+) {
   const camera = new T.PerspectiveCamera(54, 1, 0.035, 85);
   const fog = new T.Fog(0xb9e4f1, 9, 34);
   const blue = new T.Color(0x1363b0),
@@ -118,7 +120,7 @@ export function mapCamera() {
   // Let opaque buildings, foliage and waves reject hidden sky fragments.
   sky.renderOrder = 2;
   sky.visible = false;
-  const rain = coastalRain();
+  const rain = coastalRain(compact);
   sky.add(rain);
   let orbit = 0,
     elevation = 0,
@@ -342,7 +344,9 @@ export function mapCamera() {
       rain.material.uniforms.clock.value = weather?.time ?? 0;
       rain.material.uniforms.amount.value =
         amount * (1 + 0.6 * (weather?.gust ?? 0)) * (1 - 0.62 * p.cover);
-      rain.geometry.instanceCount = Math.ceil(3200 * amount);
+      rain.geometry.instanceCount = Math.ceil(
+        rain.geometry.getAttribute("drop").count * amount,
+      );
     }
   }
   function light(warm: number, glow: number) {

@@ -13,7 +13,35 @@ export const swellHeight = 0.235;
 const [amplitude, kx, kz, speed] = swells[0];
 const windowSize = 40,
   pixels = 256;
-export function ridingWater(islands: Island[]) {
+// One 64 KiB nearest-filtered lookup supplies all four lattice corners
+// to both value noise and its analytic slopes, including across the seam.
+function noiseTile() {
+  const size = 128;
+  const bytes = new Uint8Array(size * size * 4);
+  let seed = 9173;
+  for (let i = 0; i < bytes.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    bytes[i] = seed >>> 24;
+  }
+  const cell = (x: number, y: number) => 4 * ((x % size) + size * (y % size));
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const i = cell(x, y);
+      bytes[i + 1] = bytes[cell(x + 1, y)];
+      bytes[i + 2] = bytes[cell(x, y + 1)];
+      bytes[i + 3] = bytes[cell(x + 1, y + 1)];
+    }
+  const tile = new T.DataTexture(bytes, size, size);
+  tile.wrapS = tile.wrapT = T.RepeatWrapping;
+  tile.needsUpdate = true;
+  return tile;
+}
+
+export function ridingWater(
+  islands: Island[],
+  compact = globalThis.matchMedia?.("(pointer: coarse)").matches ?? false,
+) {
+  const tile = compact ? noiseTile() : null;
   // A local depth mask is drawn from the exact atlas shorelines. Share its
   // bilinear samples with the board so both settle onto the same beach.
   const stamp = document.createElement("canvas");
@@ -31,11 +59,17 @@ export function ridingWater(islands: Island[]) {
     travel = new T.Vector4(),
     splash = new T.Vector4(),
     splashAxis = new T.Vector2();
-  const geometry = new T.PlaneGeometry(2, 2, 128, 128);
+  // Keep the same central 40 cells on phones. Skip alternate rows
+  // beyond them until the six horizon strips on either side.
+  const segments = compact ? 92 : 128;
+  const geometry = new T.PlaneGeometry(2, 2, segments, segments);
   geometry.rotateX(-Math.PI / 2);
   const pos = geometry.attributes.position;
   function spacing(n: number) {
-    const v = Math.abs(n);
+    const index = Math.round((Math.abs(n) * segments) / 2);
+    const v =
+      (compact && index > 20 ? Math.min(2 * index - 20, index + 18) : index) /
+      64;
     return (
       Math.sign(n) *
       (v < 0.9 ? v * 14 : 12.6 + Math.pow((v - 0.9) * 10, 3) * 1600)
@@ -44,7 +78,9 @@ export function ridingWater(islands: Island[]) {
   for (let j = 0; j < pos.count; j++)
     pos.setXYZ(j, spacing(pos.getX(j)), 0, spacing(pos.getZ(j)));
   const material = new T.ShaderMaterial({
+    defines: compact ? { WATER_TILE: 1 } : {},
     uniforms: {
+      waterTile: { value: tile },
       storm: { value: new T.Vector3(0, 0, 1) },
       haze: { value: new T.Color(0xc6eaf4) },
       lair: { value: new T.Vector3() },
@@ -93,7 +129,7 @@ export function ridingWater(islands: Island[]) {
         // the long swell forward as filtered shading, never moving the
         // actual waterline where the island mask no longer has coverage.
         vec2 grade=tilt;
-        if(storm.x>0.){
+        if(storm.x>0. && detail>0.){
           // Wind streaks on the face and short, broken glints from rainfall.
           grade+=storm.x*(wind*.14+.046*detail*chopSlope(windUV*vec2(2.,5.)+vec2(-2.,.1)*t));
         }
@@ -141,6 +177,8 @@ export function ridingWater(islands: Island[]) {
           float swash=clamp(edge*(.35+.69*bubbles)+wash,0.,1.);
           c=mix(c,vec3(.84,.99,.96),swash);
         }
+        // Bound the rail and rider shading to their actual footprint.
+        if(distance(world.xz,rider.xy)<1.6){
         vec2 d=world.xz-rider.xy,dir=vec2(sin(rider.z),cos(rider.z));
         vec2 b=vec2(dot(d,dir),dot(d,vec2(dir.y,-dir.x)));
         // Narrow contact under the rail and softer rider shadow away from
@@ -167,6 +205,7 @@ export function ridingWater(islands: Island[]) {
           float bubbles=smoothstep(.21,.67,spray+.19*(ripple-.5));
           c=mix(c,vec3(.82,.98,.96),min(1.,wash*turbulence*(.15+1.4*bubbles)));
         }
+        }
         // Leave a short-lived, broken whitewater ring at the real point
         // of contact. The rider can accelerate away from it immediately.
         float age=t-splash.z;
@@ -192,7 +231,7 @@ export function ridingWater(islands: Island[]) {
           dark=mix(dark,vec3(.63,.8,.85),spindrift*strength*.68);
           c=mix(c,dark,storm.x);
         }
-        if(lair.z>0.){
+        if(lair.z>0. && distance(world.xz,lair.xy)<7.){
           vec2 local=world.xz-lair.xy;
           float radius=length(local);
           float shade=1.-smoothstep(2.,7.,radius);
@@ -363,7 +402,10 @@ export function ridingWater(islands: Island[]) {
         near
       );
     },
-    dispose: () => tex.dispose(),
+    dispose: () => {
+      tex.dispose();
+      tile?.dispose();
+    },
     reset() {
       tube.reset();
       spray.clear();
@@ -379,7 +421,7 @@ export function ridingWater(islands: Island[]) {
       const x = ride.x * riderScale,
         z = ride.z * riderScale;
       prepare(x, z);
-      const cell = 28 / 128;
+      const cell = compact ? 28 / 64 : 28 / 128;
       mesh.position.set(
         Math.round(x / cell) * cell,
         0,

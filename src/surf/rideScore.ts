@@ -27,6 +27,7 @@ const empty = {
   music: false,
   automatic: true,
   storm: false,
+  onArm: false,
   board: "compass" as BoardId,
   pickups: true,
   cooldown: 0,
@@ -213,8 +214,9 @@ export function createRideScore() {
       }
       publish({ board });
     },
-    encounter(boss?: BossState) {
-      if (boss !== state.boss) publish({ boss });
+    encounter(boss?: BossState, onArm = false) {
+      if (boss !== state.boss || onArm !== state.onArm)
+        publish({ boss, onArm });
     },
     ability(skill: BoardId | undefined, cooldown: number) {
       if (state.cooldown !== cooldown || state.skill !== skill)

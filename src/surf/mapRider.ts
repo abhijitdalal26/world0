@@ -588,7 +588,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     boss.render(ride);
     water.material.uniforms.attack.value.copy(boss.water);
     water.material.uniforms.lair.value.set(den.x, den.z, Number(boss.near));
-    rideHud.encounter(boss.state);
+    rideHud.encounter(boss.state, ridingArm);
     rideHud.ability(powers.skillId, powers.cooldown(ride.elapsed));
     const { cover, side } = water.barrel;
     moonlight.value = water.material.uniforms.night.value;

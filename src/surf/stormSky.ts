@@ -62,14 +62,16 @@ export const stormShader = `
 // The sky follows the camera. Wrap streaks in a small volume in world
 // space so turns and jumps move the camera through the rain. A single
 // instanced draw does all the work, with no particle simulation on the CPU.
-export function coastalRain() {
+export function coastalRain(compact = false) {
   const g = new T.InstancedBufferGeometry();
   g.setAttribute(
     "position",
     new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3),
   );
   g.setIndex([0, 1, 2, 0, 2, 3]);
-  const seeds = new Float32Array(3200 * 4);
+  // On phones place the same density of drops in a tighter volume.
+  // Avoid drawing the distant, nearly transparent streaks.
+  const seeds = new Float32Array((compact ? 1600 : 3200) * 4);
   let seed = 7021;
   for (let i = 0; i < seeds.length; i++) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -88,7 +90,7 @@ export function coastalRain() {
       varying vec2 shape;
       varying float opacity;
       void main(){
-        vec3 span=vec3(12.,8.,12.);
+        vec3 span=${compact ? "vec3(9.,7.,9.)" : "vec3(12.,8.,12.)"};
         vec3 velocity=vec3(2.3,-6.5,-1.66)*(.81+.39*drop.w);
         vec3 relative=(fract(drop.xyz+(velocity*clock-cameraPosition)/span)-.5)*span;
         vec3 viewVel=mat3(viewMatrix)*velocity;
@@ -99,8 +101,8 @@ export function coastalRain() {
         pos.xy+=lateral*position.x*(.001+.00135*max(0.,-center.z));
         gl_Position=projectionMatrix*vec4(pos,1.);
         shape=position.xy;
-        opacity=amount*(.12+.25*drop.w)*smoothstep(.72,1.7,-center.z)*
-          (1.-smoothstep(4.,6.,length(relative)));
+        opacity=amount*${compact ? "1.4" : "1."}*(.12+.25*drop.w)*smoothstep(.72,1.7,-center.z)*
+          (1.-smoothstep(${compact ? "3.,4.5" : "4.,6."},length(relative)));
       }
     `,
     fragmentShader: `

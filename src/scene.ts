@@ -1,3 +1,4 @@
+import { mobileResolution } from "./surf/mobileResolution";
 import { pedestrianScale, streetWalk } from "./surf/streetWalk";
 import { den } from "./surf/krakenPath";
 import { lighthouse } from "./lighthouse";
@@ -234,6 +235,7 @@ export function createView(
     anchor: T.Vector3 | undefined;
   let traveller:ReturnType<typeof mapRider>|undefined,travel=false;
   let savedCamera: typeof cam|undefined, detailX=Infinity,detailZ=Infinity;
+  const mobile = matchMedia("(pointer: coarse)").matches ? mobileResolution() : null;
   const chase = mapCamera();
   const obstacles: T.Object3D[] = [];
   let updateLighthouse: ReturnType<typeof lighthouse> | undefined;
@@ -286,6 +288,7 @@ export function createView(
   function stopTravel(){
     if(!travel)return;
     walking = readingTricks = travel = false;
+    if (mobile) updateBuffer();
     traveller!.release();
     traveller!.stopSound();
     traveller!.root.visible = false;
@@ -312,6 +315,7 @@ export function createView(
     guide ??= coastGuide(root,scene);
     obstacles.length = 0;
     savedCamera={...cam};travel=true;detailX=Infinity;traveller.start(id,cam.x*oceanSpacing,cam.z*oceanSpacing);
+    if (mobile) updateBuffer();
     cam={...cam,x:traveller.root.position.x,z:traveller.root.position.z,angle:.67,span:w<600?4.7:7.8};
     aim={...cam};dirty=true;canvas.focus({preventScroll:true});
   }
@@ -334,7 +338,8 @@ export function createView(
     renderer.shadowMap.type = T.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    const shadowSize = mobile ? 1024 : 2048;
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
     sun.shadow.bias = -0.00032;
     sun.shadow.normalBias = 0.009;
     scene.add(sea, sun, sun.target, skyLight);
@@ -619,6 +624,15 @@ export function createView(
     first = false;
     dirty = true;
   }
+  function updateBuffer() {
+    if (!renderer || !w || !h) return;
+    const ratio = travel && mobile
+      ? mobile.ratio(w, h, devicePixelRatio)
+      : Math.min(devicePixelRatio, 1.75);
+    renderer.setDrawingBufferSize(w, h, ratio);
+    renderer.getDrawingBufferSize(sea.material.uniforms.resolution.value);
+    mobile?.reset();
+  }
   function resize() {
     const width = root.clientWidth, height = root.clientHeight;
     if (w === width && h === height) return;
@@ -626,9 +640,7 @@ export function createView(
     w = width;
     h = height;
     if (!w || !h) return;
-    renderer?.setPixelRatio(Math.min(devicePixelRatio, 1.75));
-    renderer?.setSize(w, h, false);
-    renderer?.getDrawingBufferSize(sea.material.uniforms.resolution.value);
+    updateBuffer();
     if(travel) dirty=true;
     else aimAt(mode, true);
   }
@@ -1636,6 +1648,7 @@ export function createView(
     }
     let cameraOnly=false;
     if(travel&&traveller){
+      if (!readingTricks && mobile?.sample(now - prev)) updateBuffer();
       const dt=Math.min(.08,Math.max(0,(now-prev)/1000));
       const player=traveller.update(dt, streets, reduced);
       // Clear the last footprint from the shadow map when remounting.

@@ -240,8 +240,13 @@ main[data-travel] canvas {
   display: none;
 }
 @media (pointer: coarse), (max-width: 700px) {
+  main[data-travel] {
+    --pad: clamp(48px, 14vw, 62px);
+    --touchLeft: max(12px, env(safe-area-inset-left));
+    --touchRight: max(12px, env(safe-area-inset-right));
+  }
   .atlasBoard {
-    left: 10px;
+    left: max(10px, env(safe-area-inset-left));
   }
   .rideReadout {
     left: 66px;
@@ -258,17 +263,19 @@ main[data-travel] canvas {
   }
   .travelTouch {
     display: flex;
-    gap: 8px;
     position: absolute;
     bottom: var(--rideEdge);
-    left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
+    left: var(--touchLeft);
+    right: var(--touchRight);
+    gap: clamp(4px, 1.5vw, 8px);
   }
   .travelTouch button {
     touch-action: none;
     -webkit-touch-callout: none;
-    width: clamp(48px, 14vw, 66px);
-    height: clamp(48px, 14vw, 66px);
+    width: var(--pad);
+    height: var(--pad);
+    transition: none;
+    -webkit-tap-highlight-color: transparent;
     border-radius: 50%;
     background: var(--ridePanel);
     color: white;
@@ -282,15 +289,16 @@ main[data-travel] canvas {
   }
   .travelTouch button:nth-child(3) {
     margin-left: auto;
-    width: auto;
-    padding-inline: 12px;
+  }
+  .travelTouch button[data-key="KeyW"] {
+    width: calc(var(--pad) + 17px);
     border-radius: 24px;
   }
   .travelTouch button:last-child {
     background: #ffdb91;
     color: #153446;
   }
-  .travelTouch button:active {
+  .travelTouch button[aria-pressed="true"] {
     color: #153446;
     background: #83ead8;
     transform: scale(0.95);
@@ -300,9 +308,8 @@ main[data-travel] canvas {
     height: 26px;
   }
   main[data-travel][data-immersive] .miniworld {
-    bottom: calc(
-      max(14px, env(safe-area-inset-bottom)) + clamp(48px, 14vw, 66px) + 10px
-    );
+    left: var(--touchLeft);
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--pad) + 10px);
     width: 98px;
     padding: 4px;
   }
@@ -310,10 +317,25 @@ main[data-travel] canvas {
     height: 46px;
   }
   .rideHints {
-    bottom: calc(var(--rideEdge) + 74px);
+    bottom: calc(var(--rideEdge) + var(--pad) + 10px);
+  }
+  .rideHints:has(.rideCharge) {
+    left: auto;
+    right: var(--touchRight);
+    transform: none;
+    bottom: calc(var(--rideEdge) - 10px);
+  }
+  .rideCharge {
+    margin: 0;
+    width: calc(2 * var(--pad) + 24px);
   }
   .rideHints strong:not([hidden]) {
     max-width: min(400px, 100vw - 232px);
+  }
+}
+@media (max-height: 490px) and (max-width: 700px) {
+  main[data-travel] {
+    --pad: clamp(48px, 8.5vw, 56px);
   }
 }
 @media (max-width: 410px) {

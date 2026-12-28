@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type PointerEvent as PadEvent,
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   Swords,
   Heart,
@@ -132,18 +139,27 @@ function RideGuide({ input }: { input: RideInput }) {
             </dd>
             <dt>Movement</dt>
             <dd>
-              Use WASD or the arrow keys. S slows the board or walks backward.
-              Hold Shift to run forward on land. Escape closes this guide or
-              exits the ride.
+              <span className="rideKeyboard">
+                Use WASD or the arrow keys. S slows the board or walks backward.
+                Hold Shift to run forward on land. Escape closes this guide or
+                exits the ride.
+              </span>
+              <span className="rideMobile">
+                Slide between the arrows to steer. Hold Forward and slide to
+                Jump to charge at speed. Slide back or lift to launch. Hold
+                Brake to slow down. On land, hold Run to sprint.
+              </span>
             </dd>
             <dt>Kraken</dt>
             <dd>
-              K brings you to the red kraken beyond Alphabet. Aim at its head
-              and fire a board skill or ocean power. Hold Ride into a gold tip
-              to surf up the arm. Steer to leave the return current or stay on
-              it to surf beneath an arch. Jump orange rings, steer through the
-              gaps between purple ink streaks and carve across the turquoise
-              undertow before the next slam. Ride away to leave.
+              Tap Kraken or press K to reach the den beyond Alphabet. Aim at its
+              head and fire a board skill or ocean power. Hold Forward into a
+              gold tip to surf up the arm. Stay on for a crown strike or jump
+              off early. Skills and tricks return when you leave the arm. Steer
+              to leave the return current or stay on it to surf beneath an arch.
+              Jump orange rings, steer through the gaps between purple ink
+              streaks and carve across the turquoise undertow before the next
+              slam. Ride away to leave.
             </dd>
             <dt>Board</dt>
             <dd>
@@ -212,44 +228,124 @@ function RideGuide({ input }: { input: RideInput }) {
 
 type RideInput = (key: string, pressed: boolean) => void;
 
-function RidePad({
-  code,
-  label,
+// A second touch may never generate a click while the first thumb is steering.
+// Dispatch on press for pointers, keeping click activation for keyboard and AT.
+function quickAction(input: RideInput, code: string) {
+  return {
+    onPointerDown(e: PadEvent<HTMLButtonElement>) {
+      if (e.button === 0 && !e.currentTarget.disabled) input(code, true);
+    },
+    onClick(e: React.MouseEvent) {
+      if (e.detail === 0) input(code, true);
+    },
+  };
+}
+
+const RidePads = memo(function RidePads({
   input,
+  surfing,
 }: {
-  code: string;
-  label: string;
   input: RideInput;
+  surfing: boolean;
 }) {
-  // Changing from Jump to Back can unmount a held button before capture ends.
-  const release = useRef<(() => void) | null>(null);
-  function stop() {
-    release.current?.();
-    release.current = null;
+  // One finger can own both Forward and Jump. Keep each key down until
+  // its last owner lifts, even when a second finger lands on the same pad.
+  const contacts = useRef(
+    new Map<number, { origin: string; keys: string[] }>(),
+  ).current;
+  const [held, setHeld] = useState(new Set<string>());
+  const active = useRef(held);
+  function sync() {
+    const next = new Set<string>();
+    for (const touch of contacts.values())
+      for (const key of touch.keys) next.add(key);
+    for (const key of active.current) if (!next.has(key)) input(key, false);
+    for (const key of next) if (!active.current.has(key)) input(key, true);
+    active.current = next;
+    setHeld(next);
   }
-  useEffect(() => stop, []);
+  function clear() {
+    contacts.clear();
+    sync();
+  }
+  useEffect(() => {
+    window.addEventListener("blur", clear);
+    document.addEventListener("visibilitychange", clear);
+    return () => {
+      window.removeEventListener("blur", clear);
+      document.removeEventListener("visibilitychange", clear);
+      for (const key of active.current) input(key, false);
+    };
+  }, []);
+  useEffect(() => {
+    // Don't carry held jump or sprint across the shoreline.
+    for (const [id, touch] of contacts) {
+      if (
+        touch.origin === "Space" ||
+        touch.origin === "ShiftLeft" ||
+        touch.origin === "KeyS"
+      )
+        contacts.delete(id);
+      else if (touch.origin === "KeyW") touch.keys = ["KeyW"];
+    }
+    sync();
+  }, [surfing]);
+  function stop(e: PadEvent) {
+    if (contacts.delete(e.pointerId)) sync();
+  }
+  function move(e: PadEvent) {
+    const touch = contacts.get(e.pointerId);
+    if (!touch || !["KeyA", "KeyD", "KeyW"].includes(touch.origin)) return;
+    const over = document
+      .elementFromPoint(e.clientX, e.clientY)
+      ?.closest<HTMLButtonElement>(".travelTouch button")?.dataset.key;
+    if (!over || touch.keys.at(-1) === over) return;
+    if (touch.origin === "KeyW") {
+      if (over === "KeyW") touch.keys = ["KeyW"];
+      else if (over === "Space" || over === "ShiftLeft")
+        touch.keys = ["KeyW", over];
+      else return;
+    } else if (over === "KeyA" || over === "KeyD") touch.keys = [over];
+    else return;
+    sync();
+  }
+  function pad(code: string, label: string, icon?: React.ReactNode) {
+    return (
+      <button
+        data-key={code}
+        aria-label={label}
+        aria-pressed={held.has(code)}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          contacts.set(e.pointerId, {
+            origin: code,
+            keys: code === "ShiftLeft" ? ["KeyW", code] : [code],
+          });
+          sync();
+        }}
+      >
+        {icon ?? label}
+      </button>
+    );
+  }
   return (
-    <button
-      aria-label={label}
-      onPointerDown={(e) => {
-        if (release.current || e.button !== 0) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        input(code, true);
-        release.current = () => input(code, false);
-      }}
+    <div
+      className="travelTouch"
+      onPointerMove={move}
+      onPointerUp={stop}
+      onPointerCancel={stop}
       onLostPointerCapture={stop}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {code === "KeyA" ? (
-        <ChevronLeft />
-      ) : code === "KeyD" ? (
-        <ChevronRight />
-      ) : (
-        label
-      )}
-    </button>
+      {pad("KeyA", "Left", <ChevronLeft />)}
+      {pad("KeyD", "Right", <ChevronRight />)}
+      {pad("KeyS", surfing ? "Brake" : "Back")}
+      {pad("KeyW", "Forward")}
+      {surfing ? pad("Space", "Jump") : pad("ShiftLeft", "Run")}
+    </div>
   );
-}
+});
 
 export function RideControls({
   status,
@@ -371,7 +467,7 @@ export function RideControls({
         </button>
       </div>
 
-      {surfing && (
+      {surfing && !hud.onArm && (
         <div className="rideActions">
           <div className="rideAbilities">
             <button
@@ -380,7 +476,7 @@ export function RideControls({
               aria-label={ability.name}
               disabled={hud.cooldown > 0}
               data-active={!!hud.skill}
-              onClick={() => input("KeyQ", true)}
+              {...quickAction(input, "KeyQ")}
             >
               <Zap />{" "}
               {hud.blocked && !hud.stored ? "Find open water" : ability.name}
@@ -396,7 +492,7 @@ export function RideControls({
                 data-power={power}
                 aria-label={hud.stored ? "Use " + power : power + " active"}
                 disabled={!hud.stored}
-                onClick={() => input("KeyE", true)}
+                {...quickAction(input, "KeyE")}
               >
                 <Icon /> {hud.blocked ? "Find open water" : power}
                 {hud.stored ? (
@@ -414,7 +510,7 @@ export function RideControls({
                   key={move}
                   aria-label={move}
                   aria-pressed={hud.armed === move}
-                  onClick={() => input("Digit" + (i + 1), true)}
+                  {...quickAction(input, "Digit" + (i + 1))}
                 >
                   <kbd className="rideKeyboard">{i + 1}</kbd>
                   {move}
@@ -464,16 +560,7 @@ export function RideControls({
         </div>
       </div>
 
-      <div className="travelTouch">
-        <RidePad code="KeyA" label="Left" input={input} />
-        <RidePad code="KeyD" label="Right" input={input} />
-        <RidePad code="KeyW" label="Forward" input={input} />
-        {surfing ? (
-          <RidePad key="jump" code="Space" label="Jump" input={input} />
-        ) : (
-          <RidePad key="back" code="KeyS" label="Back" input={input} />
-        )}
-      </div>
+      <RidePads input={input} surfing={surfing} />
     </div>
   );
 }

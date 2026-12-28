@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as T from "three";
 import { ridingWater, riderScale, swellHeight } from "../src/surf/mapWater";
+import { coastalRain } from "../src/surf/stormSky";
 import { newRide, surface } from "../src/surf/ride";
 import { coast, sea } from "../src/surf/coast";
 import { mapIslands, type World } from "../src/layout";
@@ -134,6 +135,7 @@ test("takeoff leaves an aging wake, but a landing starts a disconnected wash", (
 function withDepthMask(
   value: number,
   run: (water: ReturnType<typeof ridingWater>) => void,
+  compact = false,
 ) {
   const documentBefore = Object.getOwnPropertyDescriptor(
     globalThis,
@@ -150,7 +152,7 @@ function withDepthMask(
     value: { createElement: () => ({ getContext: () => brush }) },
   });
   try {
-    const water = ridingWater([]);
+    const water = ridingWater([], compact);
     try {
       run(water);
     } finally {
@@ -216,4 +218,54 @@ test("atlas wake follows travel when riding switch and touchdown foam stays at c
     water.reset();
     assert.equal(splash.value.w, 0);
   });
+});
+
+test("touch rendering keeps the near wave grid and physical storm while cutting distant geometry", () => {
+  const rain = coastalRain(true);
+  assert.equal(rain.geometry.attributes.drop.count, 1600);
+  rain.geometry.dispose();
+  rain.material.dispose();
+  withDepthMask(
+    255,
+    (water) => {
+      const sea = water.group.children[0] as T.Mesh;
+      const g = sea.geometry;
+      assert.ok(g.index!.count / 3 < 17000);
+      const x = Array.from({ length: 93 }, (_, i) =>
+        g.attributes.position.getX(i),
+      );
+      assert.ok(x.every((v, i) => i === 0 || v > x[i - 1]));
+      assert.equal(x[0], -x.at(-1)!);
+      assert.ok(x.at(-1)! > 85);
+      for (let i = -20; i <= 20; i++) assert.equal(x[46 + i], (i * 28) / 128);
+      const ride = newRide(12, 3, 0.1);
+      water.weather(1, 0, 1.54);
+      water.update(ride, false, 1 / 60, 0);
+      const expected =
+        surface(ride.x, ride.z, ride.elapsed).height * swellHeight * 1.54;
+      assert.ok(
+        Math.abs(
+          water.sample(ride.x, ride.z, ride.elapsed).height * riderScale -
+            expected,
+        ) < 1e-9,
+      );
+      assert.ok(
+        Math.abs(
+          water.heightAt(ride.x * riderScale, ride.z * riderScale) - expected,
+        ) < 1e-9,
+      );
+      const barrel = water.group.getObjectByName(
+        "Peeling island swell",
+      ) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+      const tile = water.material.uniforms.waterTile.value as T.DataTexture;
+      assert.equal(barrel.material.uniforms.waterTile.value, tile);
+      const data = tile.image.data;
+      assert.equal(data.byteLength, 65536);
+      const end = data.length - 4;
+      assert.equal(data[end + 1], data[end - 4 * 127]);
+      assert.equal(data[end + 2], data[4 * 127]);
+      assert.equal(data[end + 3], data[0]);
+    },
+    true,
+  );
 });

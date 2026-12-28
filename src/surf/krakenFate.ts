@@ -48,8 +48,13 @@ export function krakenSpray(parent: T.Group, count: number) {
   };
 }
 
-export function krakenFate(root: T.Group, head: T.Group, arms: T.Group) {
-  const burst = krakenSpray(root, 320);
+export function krakenFate(
+  root: T.Group,
+  head: T.Group,
+  arms: T.Group,
+  compact = false,
+) {
+  const burst = krakenSpray(root, compact ? 192 : 320);
   // Keep the wake in water space while the creature rolls under it.
   const wake = new T.InstancedMesh(
     new T.IcosahedronGeometry(1),
@@ -58,7 +63,7 @@ export function krakenFate(root: T.Group, head: T.Group, arms: T.Group) {
       depthWrite: false,
       opacity: 0.77,
     }),
-    280,
+    compact ? 168 : 280,
   );
   wake.instanceMatrix.setUsage(T.DynamicDrawUsage);
   wake.visible = wake.frustumCulled = false;

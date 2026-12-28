@@ -74,18 +74,23 @@
 }
 @media (pointer: coarse), (max-width: 700px) {
   .rideActions {
-    right: 10px;
-    bottom: calc(var(--rideEdge) + clamp(48px, 14vw, 66px) + 10px);
+    flex-direction: column-reverse;
+    right: var(--touchRight);
+    bottom: calc(var(--rideEdge) + var(--pad) + 10px);
   }
   .rideAerials {
     gap: 0;
   }
   .rideAerials button {
-    min-height: 36px;
+    min-height: 42px;
     justify-content: center;
     font-size: 11px;
   }
-  .ridePower {
+  .rideActions button {
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+  .rideActions .ridePower {
     font-size: 12px;
   }
   .rideArmed {
@@ -182,7 +187,7 @@
 }
 .krakenHealth b small {
   display: inline;
-  font-size: .84em;
+  font-size: 0.84em;
   color: #ffc887;
   padding-left: 3px;
   font-weight: 800;
@@ -223,16 +228,17 @@
 }
 @media (pointer: coarse), (max-width: 700px) {
   .travelHud .krakenSail {
-    bottom: calc(var(--rideEdge) + clamp(48px, 14vw, 66px) + 98px);
-    left: 10px;
+    bottom: calc(var(--rideEdge) + var(--pad) + 117px);
+    left: var(--touchLeft);
+    min-height: 44px;
     padding: 0 11px;
   }
   .rideAbilities {
-    flex-direction: column;
+    flex-direction: column-reverse;
     align-items: flex-end;
   }
   .rideAbilities button {
-    min-height: 39px;
+    min-height: 44px;
     font-size: 11px;
   }
   .rideAbilities svg.lucide {
@@ -251,9 +257,9 @@
     top: calc(var(--float-top) + 126px);
   }
 }
-@media (max-height: 460px) {
+@media (max-height: 490px) {
   .rideAbilities {
-    flex-direction: row;
+    flex-direction: row-reverse;
   }
   .krakenHealth {
     top: auto;
@@ -268,5 +274,37 @@
   }
   .krakenBar {
     margin: 4px 0;
+  }
+}
+
+@media (max-height: 490px) and (pointer: coarse),
+  (max-height: 490px) and (max-width: 700px) {
+  .krakenHealth {
+    /* Center in the remaining gap between two steering and three drive pads. */
+    left: calc(
+      (100% + var(--touchLeft) - var(--touchRight) - var(--pad) - 25px) / 2
+    );
+    bottom: var(--rideEdge);
+    width: min(
+      252px,
+      calc(100% - var(--touchLeft) - var(--touchRight) - 5 * var(--pad) - 58px)
+    );
+  }
+  .krakenHealth button {
+    min-height: 40px;
+  }
+  .rideAbilities button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 355px) {
+  .travelHud .rideTools button {
+    min-width: 38px;
+  }
+  .travelHud .rideTools {
+    gap: 3px;
+  }
+  .rideTools button[aria-expanded] {
+    padding: 0 6px;
   }
 }
