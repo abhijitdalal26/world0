@@ -1,3 +1,4 @@
+import { den } from "./surf/krakenPath";
 import { SurfboardButton, RideControls } from "./surf/MapSurfUI";
 import "./surf/channelLabels.css";
 import { startTraffic } from "./traffic";
@@ -1183,6 +1184,10 @@ function App({ world }: { world: World }) {
                 <g data-channel="" stroke="#d3efc2" strokeWidth=".84">
                   <path fill="#a4dcb0"/>
                   <path fill="#ffe497"/>
+                  <g transform={`translate(${den.x} ${den.z}) rotate(${den.yaw*180/Math.PI})`}>
+                    <circle r="2.95" fill="#b52d1d" stroke="#ffd08e" strokeWidth=".62"/>
+                    <path d="M0 1V14 M-1 0L-11 6 M1 0L11 6" fill="none" stroke="#ffb257" strokeLinecap="round" strokeWidth=".85"/>
+                  </g>
                 </g>
               ) : miniIslands}
               {!travel && <rect

@@ -1,0 +1,119 @@
+import { Euler, MathUtils, Quaternion, Vector3, type Object3D } from "three";
+import type { Ride } from "./ride";
+
+export type Aerial = "Backflip" | "Rodeo flip" | "Air reverse";
+type Sample = (x: number, z: number, t: number) => { height: number };
+
+const automatic: Aerial[] = ["Backflip", "Rodeo flip", "Air reverse"];
+const minimum: Record<Aerial, number> = {
+  Backflip: 0.76,
+  "Rodeo flip": 0.85,
+  "Air reverse": 0.6,
+};
+
+// Airborne speed and heading are constant in step(). Bracket the first
+// intersection with the moving face, then refine it to within one tick.
+// This is done once on a trick request, never in the render loop.
+function airtime(r: Ride, sample: Sample) {
+  const y = sample(r.x, r.z, r.elapsed).height + r.air;
+  const dx = r.speed * Math.sin(r.heading);
+  const dz = r.speed * Math.cos(r.heading);
+  const clear = (t: number) =>
+    y + (r.vertical - 5 * t) * t >
+    sample(r.x + dx * t, r.z + dz * t, r.elapsed + t).height;
+  let lo = 0;
+  for (let hi = 0.125; hi <= 4; hi += 0.125) {
+    if (clear(hi)) {
+      lo = hi;
+      continue;
+    }
+    for (let i = 0; i < 5; i++) {
+      const mid = (lo + hi) / 2;
+      if (clear(mid)) lo = mid;
+      else hi = mid;
+    }
+    return lo;
+  }
+  return 0;
+}
+
+export function aerials() {
+  let move: Aerial | undefined;
+  let launch: number | undefined, landing: number | undefined;
+  let next = 0,
+    direction = 1,
+    phase = 0;
+  const angles = new Euler(0, 0, 0, "YXZ");
+  const rotation = new Quaternion();
+  const offset = new Vector3();
+
+  function reset() {
+    launch = landing = move = undefined;
+    phase = 0;
+  }
+
+  function update(r: Ride, sample: Sample, requested?: Aerial, assist = false) {
+    if (!r.air || r.recovery) return reset();
+    launch ??= r.elapsed;
+    if (!move) {
+      if ((!requested && !assist) || r.elapsed - launch > 0.28) return;
+      landing ??= r.elapsed + airtime(r, sample);
+      const candidate = requested ?? automatic[next % automatic.length];
+      if (landing - r.elapsed < (requested ? minimum[candidate] : 0.95)) return;
+      move = candidate;
+      if (!requested) next++;
+      direction = Math.sign(r.spin || r.lean || 1);
+      launch = r.elapsed;
+    }
+    // Uncoil into the landing with a short margin for the changing slope.
+    phase = MathUtils.smoothstep(r.elapsed, launch, landing! - 0.055);
+  }
+
+  function apply(root: Object3D, r: Ride) {
+    if (!move || !r.air || phase <= 0 || phase >= 1) return;
+    const turn = 2 * Math.PI * phase;
+    const stance = r.switchStance ? -1 : 1;
+    const bank = direction * stance;
+    if (move === "Backflip") {
+      // Board nose is local +Z. Lift the leading end, including in switch.
+      angles.set(-stance * turn, 0, 0);
+    } else if (move === "Rodeo flip") {
+      // Roll over the shoulder and unwind the yaw as the rail comes down.
+      angles.set(
+        -stance * 0.48 * Math.sin(turn),
+        direction * turn,
+        bank * turn,
+      );
+    } else {
+      // Full-rotation air reverse: kick the tail up, then flatten the rails.
+      angles.set(
+        -stance * 0.32 * Math.sin(turn),
+        direction * turn,
+        bank * 0.55 * Math.sin(Math.PI * phase),
+      );
+    }
+    rotation.setFromEuler(angles);
+    // Rotate the entire rig around the tucked pelvis, preserving the
+    // existing water attitude and player-controlled spin in the parent pose.
+    const pivot = 0.52 * root.scale.y;
+    offset.set(0, -pivot, 0).applyQuaternion(rotation);
+    offset.y += pivot;
+    root.position.add(offset.applyQuaternion(root.quaternion));
+    root.quaternion.multiply(rotation);
+  }
+
+  return {
+    update,
+    apply,
+    reset,
+    get move() {
+      return move;
+    },
+    get tuck() {
+      return (
+        MathUtils.smoothstep(phase, 0, 0.28) *
+        (1 - MathUtils.smoothstep(phase, 0.65, 1))
+      );
+    },
+  };
+}

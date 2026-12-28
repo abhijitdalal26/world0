@@ -97,6 +97,7 @@ export function mapCamera() {
     flight = 0,
     tube = 0,
     boost = 0,
+    arena = 0,
     impact = 0;
   const target = new T.Vector3(),
     ray = new T.Raycaster(),
@@ -111,6 +112,7 @@ export function mapCamera() {
     obstacles: T.Object3D[],
   ) {
     const ease = (rate: number) => (reset ? 1 : -Math.expm1(-rate * dt));
+    arena += (Number(!!p.encounter) - arena) * ease(4);
     yaw += (p.heading - yaw) * ease(p.wet ? 4.9 : 8);
     onFoot += (Number(!p.wet) - onFoot) * ease(4);
     speed +=
@@ -125,10 +127,17 @@ export function mapCamera() {
     tube += ((reduced ? 0 : p.cover) - tube) * ease(5);
     boost += (Number(p.boosting && !reduced) - boost) * ease(3);
     impact += ((reduced ? 0 : p.compression) - impact) * ease(14);
-    base += (p.height - 0.21 * p.air - base) * ease(p.wet ? 5 : 10);
+    base +=
+      (p.height - (0.21 - 0.17 * arena) * p.air - base) *
+      ease(p.wet ? 5 + arena * 9 : 10);
     camera.aspect = aspect;
     camera.fov =
-      52 + speed * 5 + boost * 3 + 4 * tube + Math.max(0, 1 - aspect) * 19;
+      52 +
+      arena * 14 +
+      speed * 5 +
+      boost * 3 +
+      4 * tube +
+      Math.max(0, 1 - aspect) * 19;
     camera.updateProjectionMatrix();
     // A small quartering offset separates the two feet and exposes the deck.
     // Ease across the tail on heel-side turns so the board still points
@@ -136,11 +145,27 @@ export function mapCamera() {
     const bias =
       (0.24 + 0.21 * Math.min(0, p.lean)) * (1 - onFoot) * Math.min(1, aspect);
     offset += (bias - offset) * ease(5);
-    const angle = yaw - offset * (1 - tube) - 0.18 * flight * Math.min(1, aspect);
-    const back = 2.25 + 0.28 * speed + 0.34 * onFoot + 0.2 * flight - 0.31 * tube;
+    const angle =
+      yaw -
+      (1 - 0.91 * arena) *
+        (offset * (1 - tube) + 0.18 * flight * Math.min(1, aspect));
+    const back =
+      2.25 +
+      arena * 1.3 +
+      0.28 * speed +
+      0.34 * onFoot +
+      0.2 * flight -
+      0.31 * tube;
     const dx = Math.sin(angle),
       dz = Math.cos(angle);
-    const y = base + 1.42 + 0.73 * onFoot - 0.1 * impact - 0.08 * boost - 0.54 * tube;
+    const y =
+      base +
+      1.42 +
+      arena * (0.44 + 1.2 * T.MathUtils.smoothstep(p.height, 2, 6)) +
+      0.73 * onFoot -
+      0.1 * impact -
+      0.08 * boost -
+      0.54 * tube;
     target.set(p.x, p.height + 0.23, p.z);
     dir.set(-dx * back, y - target.y, -dz * back);
     ray.far = dir.length();
@@ -153,7 +178,7 @@ export function mapCamera() {
     const look = 0.91 - 0.48 * onFoot;
     camera.lookAt(
       p.x + Math.sin(yaw) * look,
-      base + 0.34,
+      base + 0.34 + arena * 0.61,
       p.z + Math.cos(yaw) * look,
     );
     camera.updateMatrixWorld();

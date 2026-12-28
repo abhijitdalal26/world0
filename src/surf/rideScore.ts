@@ -1,7 +1,17 @@
-import { findBoard } from "./loadout";
+import type { BossState } from "./kraken";
+import type { Power } from "./powers";
+import type { Aerial } from "./aerials";
+import { findBoard, type BoardId } from "./loadout";
 import type { RideEvent } from "./ride";
 
-const landingWindow = findBoard("compass").handling.landingWindow;
+const boardKey = "world0.surf.board";
+function savedBoard(): BoardId {
+  try {
+    return findBoard(localStorage.getItem(boardKey) ?? "").id;
+  } catch {
+    return "compass";
+  }
+}
 const bestKey = "world0.surf.best";
 const empty = {
   score: 0,
@@ -16,6 +26,16 @@ const empty = {
   sound: false,
   music: false,
   automatic: true,
+  board: "compass" as BoardId,
+  pickups: true,
+  cooldown: 0,
+  skill: undefined as BoardId | undefined,
+  boss: undefined as BossState | undefined,
+  stored: undefined as Power | undefined,
+  active: undefined as Power | undefined,
+  seconds: 0,
+  blocked: false,
+  armed: undefined as Aerial | undefined,
   move: "",
   barrel: "",
   air: "",
@@ -39,7 +59,7 @@ function trickName(turns: number, grab: boolean) {
 // The simulation owns elapsed time. Only publish visible changes to React,
 // even when a slow display runs several physics ticks between frames.
 export function createRideScore() {
-  let state = { ...empty },
+  let state = { ...empty, board: savedBoard() },
     chain = 0,
     deadline = 0,
     boostEnd = 0,
@@ -57,6 +77,8 @@ export function createRideScore() {
     publish({
       ...empty,
       automatic: state.automatic,
+      pickups: state.pickups,
+      board: state.board,
       best: Math.max(readBest(), state.best),
     });
   }
@@ -79,7 +101,7 @@ export function createRideScore() {
     // Fractional tick times can leave a few extra ulps at a whole second.
     return Math.max(0, Math.ceil(boostEnd - time - 1e-9));
   }
-  function record(event: RideEvent, time: number) {
+  function record(event: RideEvent, time: number, aerial?: Aerial) {
     if (event.kind === "wipeout") {
       endChain();
       clearAt = time + 1.8;
@@ -90,7 +112,8 @@ export function createRideScore() {
     deadline = time + 6;
     if (chain % 3 === 0) boostEnd = time + 4;
     const combo = Math.min(chain, 3);
-    const points = event.points * combo;
+    const points =
+      (event.points + (aerial && event.kind === "landing" ? 150 : 0)) * combo;
     const score = state.score + points;
     const best = Math.max(state.best, score);
     if (best > state.best) {
@@ -113,7 +136,7 @@ export function createRideScore() {
       message:
         event.kind === "cutback"
           ? "Cutback"
-          : trickName(event.halfTurns, event.grab),
+          : (aerial ?? trickName(event.halfTurns, event.grab)),
     });
   }
   // Only sustained forward motion in the opening counts. A wave
@@ -151,7 +174,9 @@ export function createRideScore() {
     // release their turn, including while spinning back towards zero.
     const turns = Math.round(spin / Math.PI);
     const offAxis =
-      airborne && Math.abs(spin - turns * Math.PI) > landingWindow;
+      airborne &&
+      Math.abs(spin - turns * Math.PI) >
+        findBoard(state.board).handling.landingWindow;
     const air = offAxis
       ? "Keep turning"
       : airborne && (turns || grab)
@@ -179,6 +204,39 @@ export function createRideScore() {
     frame,
     endChain,
     tube,
+    setBoard(board: BoardId) {
+      try {
+        localStorage.setItem(boardKey, board);
+      } catch {
+        /* Session only. */
+      }
+      publish({ board });
+    },
+    encounter(boss?: BossState) {
+      if (boss !== state.boss) publish({ boss });
+    },
+    ability(skill: BoardId | undefined, cooldown: number) {
+      if (state.cooldown !== cooldown || state.skill !== skill)
+        publish({ skill, cooldown });
+    },
+    setPickups: (pickups: boolean) => publish({ pickups }),
+    arm(armed?: Aerial) {
+      if (state.armed !== armed) publish({ armed });
+    },
+    power(
+      stored: Power | undefined,
+      active: Power | undefined,
+      seconds: number,
+      blocked: boolean,
+    ) {
+      if (
+        stored !== state.stored ||
+        active !== state.active ||
+        seconds !== state.seconds ||
+        blocked !== state.blocked
+      )
+        publish({ stored, active, seconds, blocked });
+    },
     setAutomatic: (automatic: boolean) => publish({ automatic }),
     setMove(move: string) {
       if (state.move !== move) publish({ move });

@@ -1,0 +1,264 @@
+.rideActions {
+  position: absolute;
+  bottom: var(--rideEdge);
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  gap: 8px;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.rideAerials {
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 15px;
+  background: var(--ridePanel);
+  box-shadow: var(--rideShade);
+}
+.rideAerials button {
+  color: white;
+  min-height: 32px;
+  background: none;
+  box-shadow: none;
+  gap: 5px;
+  padding: 0 7px;
+  font-size: 12px;
+  border-radius: 10px;
+}
+.rideAerials button[aria-pressed="true"] {
+  background: #9af1db;
+  color: #093a43;
+}
+.rideActions kbd {
+  font: inherit;
+  font-weight: 700;
+  border: 1px solid #ffffff55;
+  border-radius: 5px;
+  background: #ffffff25;
+  padding: 2px 4px;
+}
+.rideActions .ridePower {
+  background: #ffcf70;
+  gap: 8px;
+  font-weight: 760;
+  padding: 0 15px;
+}
+.rideActions .ridePower[data-power="Glide"] {
+  background: #84eafe;
+}
+.rideActions .ridePower[data-power="Surge"] {
+  background: #c5fa7b;
+}
+.rideActions .ridePower:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.ridePower kbd {
+  border-color: #163b4744;
+}
+.rideArmed {
+  color: white;
+  background: var(--ridePanel);
+  border-radius: 10px;
+  padding: 6px 11px;
+  font-size: 12px;
+}
+@media (max-width: 1100px) {
+  .rideAerials {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rideAerials button {
+    justify-content: flex-start;
+  }
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .rideActions {
+    right: 10px;
+    bottom: calc(var(--rideEdge) + clamp(48px, 14vw, 66px) + 10px);
+  }
+  .rideAerials {
+    gap: 0;
+  }
+  .rideAerials button {
+    min-height: 36px;
+    justify-content: center;
+    font-size: 11px;
+  }
+  .ridePower {
+    font-size: 12px;
+  }
+  .rideArmed {
+    display: none;
+  }
+  .rideTools {
+    gap: 4px;
+  }
+  .rideTools button[aria-expanded] {
+    padding: 0 9px;
+  }
+}
+@media (max-width: 360px) {
+  .travelHud .rideTools button {
+    min-width: 41px;
+    min-height: 43px;
+  }
+  .rideTools {
+    right: 6px;
+  }
+}
+@media (max-height: 490px) and (pointer: coarse),
+  (max-height: 490px) and (max-width: 700px) {
+  .rideAerials {
+    flex-direction: row;
+  }
+  .rideActions {
+    gap: 3px;
+  }
+}
+.rideAbilities {
+  display: flex;
+  gap: 7px;
+}
+.rideAbilities .boardSkill {
+  padding: 0 11px;
+  gap: 6px;
+  background: var(--ridePanel);
+  color: #fff;
+  border: 1px solid #ffffff4a;
+}
+.rideAbilities .boardSkill svg {
+  color: #ffce59;
+  fill: currentColor;
+}
+.rideAbilities .boardSkill:disabled {
+  opacity: 1;
+  color: #b1cbd6;
+}
+.rideAbilities .boardSkill[data-active="true"] {
+  color: #a0ffda;
+  border-color: #a0ffda;
+}
+.travelHud .krakenSail {
+  position: absolute;
+  bottom: calc(var(--rideEdge) + 142px);
+  left: 14px;
+  display: flex;
+  padding: 0 13px;
+  gap: 7px;
+  color: #fff;
+  background: #451e29ef;
+  min-height: 38px;
+}
+.krakenSail kbd {
+  color: #ffd1ad;
+}
+.krakenSail svg {
+  color: #ff9570;
+}
+.krakenHealth {
+  position: absolute;
+  top: var(--float-top);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #291b2def;
+  padding: 10px 16px;
+  color: #fff;
+  min-width: 268px;
+  text-align: center;
+  border-radius: 16px;
+  box-shadow: var(--rideShade);
+  font-size: 12px;
+}
+.krakenHealth > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+.krakenHealth b {
+  font-size: 15px;
+}
+.krakenHealth strong {
+  margin-left: auto;
+}
+.krakenHealth span {
+  display: flex;
+  color: #ff775d;
+  gap: 3px;
+}
+.krakenHealth svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.krakenBar {
+  background: #ffffff22;
+  border-radius: 8px;
+  height: 6px;
+  margin: 8px 0;
+  overflow: hidden;
+}
+.krakenBar div {
+  height: 100%;
+  background: linear-gradient(90deg, #ff462c, #ffb651);
+  transition: width 0.2s;
+}
+.krakenHealth button {
+  margin-left: 12px;
+  padding: 0 9px;
+  min-height: 32px;
+}
+@media (max-width: 1060px) {
+  .krakenHealth {
+    top: calc(var(--float-top) + 52px);
+  }
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .travelHud .krakenSail {
+    bottom: calc(var(--rideEdge) + clamp(48px, 14vw, 66px) + 98px);
+    left: 10px;
+    padding: 0 11px;
+  }
+  .rideAbilities {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .rideAbilities button {
+    min-height: 39px;
+    font-size: 11px;
+  }
+  .rideAbilities svg.lucide {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (max-width: 555px) {
+  .krakenHealth {
+    min-width: 230px;
+    top: calc(var(--float-top) + 54px);
+    font-size: 11px;
+    padding: 7px 10px;
+  }
+  .travelHud:has(.krakenHealth) .rideReadout {
+    top: calc(var(--float-top) + 126px);
+  }
+}
+@media (max-height: 460px) {
+  .rideAbilities {
+    flex-direction: row;
+  }
+  .krakenHealth {
+    top: auto;
+    bottom: 10px;
+    left: 50%;
+    min-width: 187px;
+    padding: 5px 9px;
+    font-size: 10px;
+  }
+  .krakenHealth b {
+    font-size: 12px;
+  }
+  .krakenBar {
+    margin: 4px 0;
+  }
+}

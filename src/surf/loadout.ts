@@ -47,6 +47,7 @@ type BoardPreset = {
   id: string;
   label: string;
   style: string;
+  accent: string;
   description: string;
   strength: string;
   tradeoff: string;
@@ -56,6 +57,7 @@ type BoardPreset = {
 export const BOARDS = [
   {
     id: "compass",
+    accent: "#ff693f",
     label: "Compass Thruster",
     style: "All-rounder",
     description: "Predictable rail changes and a dependable pop.",
@@ -72,6 +74,7 @@ export const BOARDS = [
   },
   {
     id: "manta",
+    accent: "#43e8bf",
     label: "Manta Fish",
     style: "Quick starter",
     description: "Picks up speed quickly and changes direction readily.",
@@ -88,6 +91,7 @@ export const BOARDS = [
   },
   {
     id: "aurora",
+    accent: "#c995ff",
     label: "Aurora Pin",
     style: "Open-water cruiser",
     description: "Carries momentum between distant islands.",
@@ -104,6 +108,7 @@ export const BOARDS = [
   },
   {
     id: "daybreak",
+    accent: "#ffb643",
     label: "Daybreak Mini-Mal",
     style: "Easy touring",
     description:
@@ -121,6 +126,7 @@ export const BOARDS = [
   },
   {
     id: "vector",
+    accent: "#d5f642",
     label: "Vector Asym Quad",
     style: "Trick specialist",
     description: "Quick rail engagement and extra pop for technical moves.",

@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  Swords,
+  Heart,
   BookOpen,
+  ChevronsUp,
+  Wind,
   ChevronLeft,
   ChevronRight,
   Moon,
@@ -15,8 +19,12 @@ import {
   Zap,
 } from "lucide-react";
 import type { Lighting } from "../lighting";
+import { boardSkills } from "./powers";
+import { BoardRack } from "./BoardRack";
 import { rideHud } from "./rideScore";
 import "./mapRide.css";
+import "./rideActions.css";
+import "./boardRack.css";
 export function SurfboardButton({
   riding,
   withHeader,
@@ -96,7 +104,47 @@ function RideGuide({ input }: { input: RideInput }) {
             />
             Automatic tricks
           </label>
+          <label className="rideAssist">
+            <input
+              type="checkbox"
+              checked={hud.pickups}
+              onChange={(e) => rideHud.setPickups(e.target.checked)}
+            />
+            Show ocean pickups
+          </label>
           <dl>
+            <dt>Kraken</dt>
+            <dd>
+              K brings you to the red kraken beyond Alphabet. Aim at its head
+              and fire a board skill or ocean power. Hold Ride into a gold tip
+              to surf up the arm. Steer to leave the return current or stay on
+              it to surf beneath an arch. Jump the orange shockwaves. Ride away
+              to leave.
+            </dd>
+            <dt>Board</dt>
+            <dd>
+              Press F or tap your board skill. It recharges in 10 seconds.{" "}
+              {boardSkills[hud.board].description}
+            </dd>
+            <dt>Power</dt>
+            <dd>
+              Ride through a glowing token. Press E or tap its name to use it.
+              Carry one at a time.
+            </dd>
+            <dt>Glide</dt>
+            <dd>
+              Steer above the water for a few seconds. Leave room to land.
+            </dd>
+            <dt>Surge</dt>
+            <dd>Accelerate for four seconds, even without paddling.</dd>
+            <dt>High jump</dt>
+            <dd>Launch off the water. Try selecting a flip before takeoff.</dd>
+            <dt>Aerials</dt>
+            <dd>
+              Choose Z for a backflip, X for a rodeo flip or C for an air
+              reverse. On touch, tap the trick name. Charge a full jump at
+              speed. Tap again to cancel.
+            </dd>
             <dt>Auto</dt>
             <dd>
               Ride forward. Skim a breaking crest for a floater or hit a steep
@@ -191,6 +239,10 @@ export function RideControls({
 }) {
   const hud = useSyncExternalStore(rideHud.subscribe, rideHud.getSnapshot);
   const surfing = status === "Surfing";
+  const power = hud.stored ?? hud.active;
+  const ability = boardSkills[hud.skill ?? hud.board];
+  const boss = hud.boss;
+  const Icon = power === "Surge" ? Zap : power === "Glide" ? Wind : ChevronsUp;
   const trick = hud.move || hud.air || hud.barrel || hud.message;
   const next = (
     { Auto: "Night", Night: "Day", Day: "Sunset", Sunset: "Auto" } as const
@@ -218,7 +270,38 @@ export function RideControls({
         )}
       </div>
 
+      {boss ? (
+        <div className="krakenHealth" role="status">
+          <div>
+            <b>Red Kraken</b>
+            <span>
+              {[1, 2, 3].map((i) => (
+                <Heart key={i} fill={boss.hearts >= i ? "#ff775d" : "none"} />
+              ))}
+            </span>
+            <strong>{boss.seconds}s</strong>
+          </div>
+          <div className="krakenBar">
+            <div style={{ width: boss.hp + "%" }} />
+          </div>
+          {boss.cue}
+          {(!boss.hp || !boss.hearts) && (
+            <button onClick={() => input("KeyK", true)}>Retry</button>
+          )}
+        </div>
+      ) : (
+        <button
+          className="krakenSail"
+          title="Visit the Red Kraken beyond Alphabet"
+          aria-label="Kraken"
+          onClick={() => input("KeyK", true)}
+        >
+          <Swords />
+          Kraken <kbd className="rideKeyboard">K</kbd>
+        </button>
+      )}
       <div className="rideTools">
+        <BoardRack equipped={hud.board} input={input} />
         <RideGuide input={input} />
         <button
           title={`Lighting · ${lighting}. Switch to ${next}`}
@@ -245,6 +328,66 @@ export function RideControls({
         </button>
       </div>
 
+      {surfing && (
+        <div className="rideActions">
+          <div className="rideAbilities">
+            <button
+              className="boardSkill"
+              title={ability.description}
+              aria-label={ability.name}
+              disabled={hud.cooldown > 0}
+              data-active={!!hud.skill}
+              onClick={() => input("KeyF", true)}
+            >
+              <Zap />{" "}
+              {hud.blocked && !hud.stored ? "Find open water" : ability.name}
+              {hud.cooldown > 0 ? (
+                <span>{hud.cooldown}s</span>
+              ) : (
+                <kbd className="rideKeyboard">F</kbd>
+              )}
+            </button>
+            {power && (
+              <button
+                className="ridePower"
+                data-power={power}
+                aria-label={hud.stored ? "Use " + power : power + " active"}
+                disabled={!hud.stored}
+                onClick={() => input("KeyE", true)}
+              >
+                <Icon /> {hud.blocked ? "Find open water" : power}
+                {hud.stored ? (
+                  <kbd className="rideKeyboard">E</kbd>
+                ) : hud.seconds > 0 ? (
+                  <span>{hud.seconds}s</span>
+                ) : null}
+              </button>
+            )}
+          </div>
+          <div className="rideAerials">
+            {(["Backflip", "Rodeo flip", "Air reverse"] as const).map(
+              (move, i) => (
+                <button
+                  key={move}
+                  aria-label={move}
+                  aria-pressed={hud.armed === move}
+                  onClick={() => input("Key" + "ZXC"[i], true)}
+                >
+                  <kbd className="rideKeyboard">{"ZXC"[i]}</kbd>
+                  {move}
+                </button>
+              ),
+            )}
+          </div>
+          {hud.armed && (
+            <span className="rideArmed">
+              {hud.armed} ready · Hold{" "}
+              <span className="rideKeyboard">Space</span>
+              <span className="rideMobile">Jump</span>
+            </span>
+          )}
+        </div>
+      )}
       <div className="rideHints">
         <strong role="status" hidden={surfing}>
           {status}
