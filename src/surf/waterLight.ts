@@ -4,12 +4,15 @@ import { lipStart, lipTop, swells } from "./ride";
 // announce where one material stops and the other starts.
 const [, kx, kz] = swells[0];
 const k = Math.hypot(kx, kz);
-export const waterLight = `
+export const waterNoise = `
     // Arithmetic lattice hash: no per-corner trigonometry in the two noise fields.
     float hash(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
       q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
       return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+`;
+export const waterLight = `
+    ${waterNoise}
     vec3 waterLight(vec3 world,vec2 tilt,float phase,float footprint,vec3 eye){
       vec2 p=world.xz;
       // Band-limit the fine surface detail as the perspective footprint

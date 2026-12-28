@@ -87,7 +87,7 @@ function gullGeometry() {
   return g;
 }
 export function gulls(
-  scene: T.Scene,
+  scene: T.Object3D,
   islands: { x: number; z: number; r: number }[],
 ) {
   const geometry = gullGeometry(),

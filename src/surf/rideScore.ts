@@ -1,0 +1,160 @@
+import { findBoard } from "./loadout";
+import type { RideEvent } from "./ride";
+
+const landingWindow = findBoard("compass").handling.landingWindow;
+const bestKey = "world0.surf.best";
+const empty = {
+  score: 0,
+  best: 0,
+  combo: 0,
+  charge: 0,
+  boost: 0,
+  message: "",
+  points: 0,
+  wipeout: false,
+  offAxis: false,
+  sound: false,
+  air: "",
+};
+
+function readBest() {
+  try {
+    const best = Number(localStorage.getItem(bestKey));
+    return Number.isSafeInteger(best) && best > 0 ? best : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function trickName(turns: number, grab: boolean) {
+  const angle = Math.abs(turns) * 180;
+  if (!angle) return grab ? "Grab" : "Clean air";
+  return angle + "°" + (grab ? " + grab" : "");
+}
+
+// The simulation owns elapsed time. Only publish visible changes to React,
+// even when a slow display runs several physics ticks between frames.
+export function createRideScore() {
+  let state = { ...empty },
+    chain = 0,
+    deadline = 0,
+    boostEnd = 0,
+    clearAt = 0;
+  const listeners = new Set<() => void>();
+  function publish(patch: Partial<typeof empty>) {
+    state = { ...state, ...patch };
+    for (const listener of listeners) listener();
+  }
+  function reset() {
+    chain = deadline = boostEnd = clearAt = 0;
+    publish({ ...empty, best: Math.max(readBest(), state.best) });
+  }
+  function endChain() {
+    chain = deadline = boostEnd = clearAt = 0;
+    publish({
+      combo: 0,
+      boost: 0,
+      message: "",
+      points: 0,
+      wipeout: false,
+      charge: 0,
+      air: "",
+      offAxis: false,
+    });
+  }
+  function boostSeconds(time: number) {
+    // Fractional tick times can leave a few extra ulps at a whole second.
+    return Math.max(0, Math.ceil(boostEnd - time - 1e-9));
+  }
+  function record(event: RideEvent, time: number) {
+    if (event.kind === "wipeout") {
+      endChain();
+      clearAt = time + 1.8;
+      publish({ message: "Wipeout", wipeout: true });
+      return;
+    }
+    chain = time < deadline ? chain + 1 : 1;
+    deadline = time + 6;
+    if (chain % 3 === 0) boostEnd = time + 4;
+    const combo = Math.min(chain, 3);
+    const points = event.points * combo;
+    const score = state.score + points;
+    const best = Math.max(state.best, score);
+    if (best > state.best) {
+      try {
+        localStorage.setItem(bestKey, String(best));
+      } catch {
+        /* Session-only best when storage is blocked. */
+      }
+    }
+    clearAt = time + 1.65;
+    publish({
+      score,
+      best,
+      combo,
+      points,
+      air: "",
+      offAxis: false,
+      wipeout: false,
+      boost: boostSeconds(time),
+      message:
+        event.kind === "cutback"
+          ? "Cutback"
+          : trickName(event.halfTurns, event.grab),
+    });
+  }
+  function frame(
+    time: number,
+    load: number,
+    airborne: boolean,
+    spin: number,
+    grab: boolean,
+  ) {
+    const charge = Math.round(load * 20) / 20;
+    const boost = boostSeconds(time);
+    const combo = time < deadline ? state.combo : 0;
+    const expired = state.message !== "" && time >= clearAt;
+    // Match the physics tolerance so the cue tells players when to
+    // release their turn, including while spinning back towards zero.
+    const turns = Math.round(spin / Math.PI);
+    const offAxis =
+      airborne && Math.abs(spin - turns * Math.PI) > landingWindow;
+    const air = offAxis
+      ? "Keep turning"
+      : airborne && (turns || grab)
+        ? trickName(turns, grab)
+        : "";
+    if (
+      expired ||
+      charge !== state.charge ||
+      boost !== state.boost ||
+      combo !== state.combo ||
+      air !== state.air
+    )
+      publish({
+        charge,
+        boost,
+        combo,
+        air,
+        offAxis,
+        ...(expired ? { message: "", points: 0, wipeout: false } : {}),
+      });
+  }
+  return {
+    reset,
+    record,
+    frame,
+    endChain,
+    boosting: (time: number) => time < boostEnd,
+    setSound: (sound: boolean) => publish({ sound }),
+    getSnapshot: () => state,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+export const rideHud = createRideScore();

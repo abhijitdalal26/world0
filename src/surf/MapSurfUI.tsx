@@ -1,3 +1,15 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Trophy,
+  Volume2,
+  VolumeX,
+  X,
+  Zap,
+} from "lucide-react";
+import { rideHud } from "./rideScore";
 import "./mapRide.css";
 export function SurfboardButton({
   riding,
@@ -32,39 +44,215 @@ export function SurfboardButton({
     </button>
   );
 }
+function RideGuide({ input }: { input: RideInput }) {
+  const [open, setVisible] = useState(false);
+  function setOpen(show: boolean) {
+    input("Guide", show);
+    setVisible(show);
+  }
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function closeOutside(e: PointerEvent) {
+      if (!panel.current?.contains(e.target as Node)) setOpen(false);
+    }
+    function closeGuide(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      // The map otherwise interprets Escape as ending the ride.
+      e.stopPropagation();
+      setOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOutside, true);
+    window.addEventListener("keydown", closeGuide, true);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside, true);
+      window.removeEventListener("keydown", closeGuide, true);
+    };
+  }, [open]);
+  return (
+    <div ref={panel}>
+      <button
+        aria-expanded={open}
+        aria-controls="ride-guide"
+        onClick={() => setOpen(!open)}
+      >
+        {open ? <X /> : <BookOpen />} Tricks
+      </button>
+      {open && (
+        <div id="ride-guide">
+          <b>Surf tricks</b> <span className="ridePaused">Paused</span>
+          <dl>
+            <dt>Jump</dt>
+            <dd>
+              Hold <span className="rideKeyboard">Space</span>
+              <span className="rideMobile">Jump</span> and release at the crest.
+            </dd>
+            <dt>Spin</dt>
+            <dd>Steer in the air. Release when 180° or 360° appears.</dd>
+            <dt>Grab</dt>
+            <dd>
+              Hold <span className="rideKeyboard">Space</span>
+              <span className="rideMobile">Jump</span> again in the air.
+            </dd>
+            <dt>Cutback</dt>
+            <dd>Carve a wide turn at speed, then turn hard the other way.</dd>
+          </dl>
+          <p>
+            Chain three tricks, each within six seconds of the last. Keep moving
+            forward for a four-second speed boost.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type RideInput = (key: string, pressed: boolean) => void;
+
+function RidePad({
+  code,
+  label,
+  input,
+}: {
+  code: string;
+  label: string;
+  input: RideInput;
+}) {
+  // Changing from Jump to Back can unmount a held button before capture ends.
+  const release = useRef<(() => void) | null>(null);
+  function stop() {
+    release.current?.();
+    release.current = null;
+  }
+  useEffect(() => stop, []);
+  return (
+    <button
+      aria-label={label}
+      onPointerDown={(e) => {
+        if (release.current || e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        input(code, true);
+        release.current = () => input(code, false);
+      }}
+      onLostPointerCapture={stop}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {code === "KeyA" ? (
+        <ChevronLeft />
+      ) : code === "KeyD" ? (
+        <ChevronRight />
+      ) : (
+        label
+      )}
+    </button>
+  );
+}
+
 export function RideControls({
   status,
   input,
 }: {
   status: string;
-  input: (key: string, pressed: boolean) => void;
+  input: RideInput;
 }) {
+  const hud = useSyncExternalStore(rideHud.subscribe, rideHud.getSnapshot);
+  const surfing = status === "Surfing";
+  const trick = hud.air || hud.message;
   return (
     <div className="travelHud">
-      <strong role="status">{status}</strong>
-      <small>
-        W move · A / D steer · {status === "Surfing" ? "Space jump" : "S back"}
-      </small>
+      <div className="rideReadout">
+        <div className="rideScore">
+          <div>
+            <span>Score</span>
+            {hud.score.toLocaleString()}
+          </div>
+          <div>
+            <span>
+              <Trophy /> Best
+            </span>
+            {hud.best.toLocaleString()}
+          </div>
+        </div>
+        <div className="rideFeedback" role="status" aria-atomic="true">
+          {trick && (
+            <div
+              key={hud.air ? "air" : hud.message}
+              className={
+                hud.offAxis || (hud.wipeout && !hud.air) ? "rideMiss" : ""
+              }
+            >
+              {trick}
+              {!hud.air && hud.points > 0 && (
+                <b>+{hud.points.toLocaleString()}</b>
+              )}
+            </div>
+          )}
+        </div>
+        {hud.combo > 1 && (
+          <div className="rideCombo">
+            {hud.combo}× combo
+            {hud.boost > 0 && (
+              <span>
+                <Zap /> Boost {hud.boost}s
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="rideTools">
+        <RideGuide input={input} />
+        <button
+          title="Surf sounds"
+          aria-label="Surf sounds"
+          aria-pressed={hud.sound}
+          onClick={() => input("Sound", true)}
+        >
+          {hud.sound ? <Volume2 /> : <VolumeX />}
+        </button>
+      </div>
+
+      <div className="rideHints">
+        <strong role="status" hidden={surfing}>
+          {status}
+        </strong>
+        {surfing && hud.charge > 0 && (
+          <div
+            className="rideCharge"
+            aria-label="Jump charge"
+            role="meter"
+            aria-valuenow={Math.round(hud.charge * 100)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div style={{ transform: "scaleX(" + hud.charge + ")" }} />
+          </div>
+        )}
+        <div className="rideKeyboard">
+          <kbd>W</kbd> {surfing ? "Ride" : "Walk"}
+          <kbd>A</kbd>
+          <kbd>D</kbd> Steer
+          {surfing ? (
+            <>
+              <kbd>Space</kbd> Hold, release to jump
+            </>
+          ) : (
+            <>
+              <kbd>S</kbd> Back
+            </>
+          )}
+        </div>
+      </div>
 
       <div className="travelTouch">
-        {[
-          ["KeyA", "Left"],
-          ["KeyW", "Forward"],
-          ["KeyD", "Right"],
-          status === "Surfing" ? ["Space", "Jump"] : ["KeyS", "Back"],
-        ].map(([code, label]) => (
-          <button
-            key={code}
-            aria-label={label}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              input(code, true);
-            }}
-            onLostPointerCapture={() => input(code, false)}
-          >
-            {label}
-          </button>
-        ))}
+        <RidePad code="KeyA" label="Left" input={input} />
+        <RidePad code="KeyD" label="Right" input={input} />
+        <RidePad code="KeyW" label="Forward" input={input} />
+        {surfing ? (
+          <RidePad key="jump" code="Space" label="Jump" input={input} />
+        ) : (
+          <RidePad key="back" code="KeyS" label="Back" input={input} />
+        )}
       </div>
     </div>
   );

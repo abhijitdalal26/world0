@@ -10,6 +10,7 @@ export function createSpray(
   depth: (x: number, z: number) => number = () => 1,
   scale = 1,
 ) {
+  const coastal = scale < 1;
   const positions = new Float32Array(sprayLimit * 3);
   const velocity = new Float32Array(sprayLimit * 3);
   const style = new Float32Array(sprayLimit * 2); // physical size, faded opacity
@@ -27,11 +28,11 @@ export function createSpray(
   const screen = new T.Vector2(),
     pixelScale = { value: 1 };
   const material = new T.ShaderMaterial({
-    uniforms: { pixelScale },
+    uniforms: { pixelScale, scale: { value: scale } },
     transparent: true,
     depthWrite: false,
     vertexShader: `
-      uniform float pixelScale;
+      uniform float pixelScale,scale;
       attribute vec3 motion;
       attribute vec2 droplet;
       varying float alpha;
@@ -41,7 +42,7 @@ export function createSpray(
         vec4 p=modelViewMatrix*vec4(position,1.);
         vec3 v=mat3(modelViewMatrix)*motion;
         alpha=droplet.y;
-        stretch=mix(.87,.43,smoothstep(.8,4.4,length(v.xy)));
+        stretch=mix(.87,.43,smoothstep(.8,4.4,length(v.xy)/scale));
         axis=normalize(vec2(v.x+.0001,v.y));
         float diameter=droplet.x*pixelScale*projectionMatrix[1][1]/max(.1,-p.z);
         gl_PointSize=clamp(diameter,1.,19.);
@@ -106,11 +107,18 @@ export function createSpray(
     const pace = T.MathUtils.smoothstep(ride.speed, 2.2, 13),
       railLoad = Math.abs(ride.lean) * pace;
     if (ride.air || ride.recovery) carry = 0;
-    else carry += (8 + 57 * pace + 104 * railLoad) * dt;
+    else carry += (8 + 57 * pace + (coastal ? 170 : 104) * railLoad) * dt;
     const landing = T.MathUtils.clamp(impact, 0, 1);
     const regular = Math.floor(carry);
     carry -= regular;
-    const burst = landing ? Math.ceil(12 + landing * 30) : 0;
+    // A wipeout displaces water around the rider, while a clean landing
+    // throws twin fans sideways from the long edges of the board.
+    const wipeout = coastal && landing > 0 && ride.recovery > 0;
+    const burst = landing
+      ? wipeout
+        ? 96
+        : Math.ceil(12 + landing * (coastal ? 52 : 30))
+      : 0;
     const dx = Math.sin(ride.heading),
       dz = Math.cos(ride.heading);
     for (let n = 0; n < regular + burst; n++) {
@@ -146,8 +154,11 @@ export function createSpray(
       // Advect some of the water with the board. It retains much less of
       // the travel velocity than the rider, so the fan naturally trails.
       const advection = ride.speed * (0.08 + 0.13 * pace);
-      velocity[k] = side * dz * force + dx * advection;
-      velocity[k + 2] = -side * dx * force + dz * advection;
+      const sprayAngle = wipeout ? (random() - 0.5) * Math.PI : 0;
+      const out = side * force * Math.cos(sprayAngle);
+      const alongWake = advection + force * Math.sin(sprayAngle);
+      velocity[k] = dz * out + dx * alongWake;
+      velocity[k + 2] = -dx * out + dz * alongWake;
       // Launch relative to the *moving* local water surface. Subtracting
       // that motion from the resulting normal velocity gives the intended
       // positive lift, even when crossing a fast-moving crest or trough.
@@ -155,6 +166,10 @@ export function createSpray(
         wave.heightRate + wave.dx * velocity[k] + wave.dz * velocity[k + 2];
       velocity[k + 1] =
         rise * wetness +
+        (coastal
+          ? 0.9 * railLoad * pressure +
+            (hit ? landing * (wipeout ? 2.4 : 1.3) : 0)
+          : 0) +
         0.54 +
         pace * (1 - railLoad) * 0.48 +
         random() *

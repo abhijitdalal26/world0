@@ -1,5 +1,5 @@
 import * as T from "three";
-import { shortboard, deckHeight, gripPoint } from "./board";
+import { shortboard, deckHeight, gripPoint, atlasLivery } from "./board";
 import { findBoard, findRider } from "./loadout";
 import type { Ride } from "./ride";
 
@@ -447,17 +447,22 @@ export function surfer() {
     root,
     setLoadout,
     mapOutfit() {
+      if (atlas) return;
       atlas = true;
       setLoadout("kelp", "compass");
+      atlasLivery(board);
       neoprene.color.setHex(0x102440);
       panel.color.setHex(0x174463);
       skin.color.setHex(0xc47b52);
       jersey.color.setHex(0xff502b);
       trim.color.setHex(0xffce46);
       hair.color.setHex(0x301f2a);
-      torso.scale.set(1.1, 1.09, 1.13);
+      jersey.roughness = 0.59;
+      neoprene.roughness = 0.49;
+      panel.roughness = 0.45;
+      torso.scale.set(1.14, 1.09, 1.13);
       head.position.y = 0.435;
-      head.scale.setScalar(1.23);
+      head.scale.setScalar(1.29);
       const pearl = material(0xfff4dc),
         amber = material(0xffa42b);
       // A high-cut rash guard, contrasting sleeve hems and a World Zero
@@ -487,6 +492,32 @@ export function surfer() {
       emblem.position.set(0, 0.242, -0.126);
       emblem.rotation.x = -0.12;
       torso.add(emblem);
+      // Continue the shoulder yoke around the front where it flashes
+      // into view through a spin. Keep the collar clear of the jaw.
+      seam(
+        torso,
+        [
+          [-0.187, 0.375, 0.065],
+          [-0.107, 0.337, 0.115],
+          [0, 0.314, 0.144],
+          [0.107, 0.337, 0.115],
+          [0.187, 0.375, 0.065],
+        ],
+        0.012,
+        pearl,
+      );
+      seam(
+        torso,
+        [
+          [-0.176, 0.35, 0.07],
+          [-0.09, 0.297, 0.128],
+          [0, 0.275, 0.136],
+          [0.09, 0.297, 0.128],
+          [0.176, 0.35, 0.07],
+        ],
+        0.008,
+        trim,
+      );
       for (const a of arms) {
         oval(torso, jersey, a.side * 0.174, 0.37, 0.003, 0.084, 0.083, 0.088);
         a.upper.add(
@@ -548,21 +579,71 @@ export function surfer() {
           ),
         );
       }
+      // Wraparound mirrored shades, dark at the temples with a sky glint.
+      const glass = material(0x073451, 0.17);
+      for (const side of [-1, 1]) {
+        const lens = oval(
+          head,
+          glass,
+          side * 0.052,
+          0.162,
+          0.086,
+          0.055,
+          0.035,
+          0.019,
+        );
+        lens.rotation.y = side * 0.47;
+        seam(
+          head,
+          [
+            [side * 0.024, 0.174, 0.109],
+            [side * 0.057, 0.18, 0.104],
+            [side * 0.086, 0.184, 0.086],
+          ],
+          0.005,
+          pearl,
+        );
+      }
+      seam(
+        head,
+        [
+          [-0.107, 0.176, -0.009],
+          [-0.097, 0.174, 0.064],
+          [-0.052, 0.182, 0.101],
+          [0, 0.17, 0.101],
+          [0.052, 0.182, 0.101],
+          [0.097, 0.174, 0.064],
+          [0.107, 0.176, -0.009],
+        ],
+        0.009,
+        neoprene,
+      );
+      seam(
+        head,
+        [
+          [-0.034, 0.127, 0.09],
+          [0, 0.115, 0.094],
+          [0.035, 0.124, 0.09],
+        ],
+        0.005,
+        hair,
+      );
       // Wind-swept curls, wrapped headband and two loose ends.
       styles.kelp.scale.set(1.07, 1.04, 1.09);
       oval(head, hair, 0, 0.206, -0.055, 0.114, 0.102, 0.096);
+      const sunlit = material(0x583335, 0.69);
       for (let j = -2; j <= 2; j++) {
         const lock = oval(
           head,
-          hair,
+          j === -1 || j === 2 ? sunlit : hair,
           j * 0.043,
-          0.308 - 0.01 * j * j,
+          0.319 - 0.01 * j * j + 0.009 * j,
           -0.018,
           0.051,
           0.059,
           0.118,
         );
-        lock.rotation.x = 0.33;
+        lock.rotation.x = 0.36 - 0.07 * j;
         lock.rotation.y = j * 0.14;
       }
       head.add(
@@ -619,13 +700,25 @@ export function surfer() {
       const pickup = smoothstep(beach, 0.42, 0.99);
       const swing = Math.sin(phase) * stride;
       const dip = Math.sin(stand * Math.PI);
+      // In a missed landing the rider slips heel-side, then catches
+      // the displaced rail to climb back on. Drive the whole sequence
+      // from physics recovery so a restart cannot leave a stale pose.
+      const fall =
+        atlas && r.recovery > 0
+          ? (1 - smoothstep(r.recovery, 0.66, 0.85)) *
+            smoothstep(r.recovery, 0, 0.51)
+          : 0;
       if (atlas) {
-        leash.visible = beach < 0.25;
-        board.rotation.set(-0.055 * pickup, 0.07 * pickup, 1.31 * pickup);
+        leash.visible = beach < 0.25 && fall < 0.12;
+        board.rotation.set(
+          -0.055 * pickup - 0.11 * fall,
+          0.07 * pickup + 0.2 * fall,
+          1.31 * pickup + 0.42 * fall,
+        );
         board.position.set(
-          -0.4 * smoothstep(beach, 0.22, 0.86),
+          -0.4 * smoothstep(beach, 0.22, 0.86) + 0.46 * fall,
           (0.69 + 0.022 * swing) * pickup,
-          -0.06 * dip,
+          -0.06 * dip + 0.08 * fall,
         );
         for (const [j, tie] of ties.entries()) {
           tie.rotation.set(
@@ -692,7 +785,9 @@ export function surfer() {
         0.22 * Math.abs(lean) +
         0.74 * impact +
         0.52 * cover;
-      let airTuck = T.MathUtils.lerp(0.55, 0.13, launch);
+      // Pull the legs in while rotating, release them before contact.
+      const coil = atlas ? Math.abs(twist) : 0;
+      let airTuck = T.MathUtils.lerp(0.55 + 0.19 * coil, 0.13, launch);
       airTuck = T.MathUtils.lerp(airTuck, 0.96, smoothGrab);
       airTuck = T.MathUtils.lerp(airTuck, 0.69, brace);
       const target = T.MathUtils.clamp(airborne ? airTuck : groundTuck, 0.1, 1);
@@ -745,13 +840,19 @@ export function surfer() {
           ) +
           0.23 * dip;
         torso.rotation.y = lerp(
-          torso.rotation.y - 0.24 - 0.14 * lean,
+          torso.rotation.y - 0.24 - 0.14 * lean + 0.16 * twist,
           0.12 * swing,
           stand,
         );
         torso.rotation.z =
           lerp(torso.rotation.z - 0.12 * lean, 0.035 * swing, stand) +
           0.12 * dip;
+        if (fall > 0) {
+          torso.position.lerp(delta.set(-0.24, -0.155, -0.08), fall);
+          torso.rotation.x = lerp(torso.rotation.x, 0.92, fall);
+          torso.rotation.y = lerp(torso.rotation.y, 1.33, fall);
+          torso.rotation.z = lerp(torso.rotation.z, -0.08, fall);
+        }
       }
       torso.updateMatrix();
       head.rotation.set(
@@ -768,6 +869,13 @@ export function surfer() {
         head.rotation.x = lerp(head.rotation.x, -0.065, stand) + 0.22 * dip;
         head.rotation.y = lerp(head.rotation.y + 0.14 + 0.32 * lean, 0, stand);
         head.rotation.z *= 1 - stand;
+        // Keep eyes on the landing in the tuck and chin above the foam.
+        head.rotation.x = lerp(
+          head.rotation.x - 0.29 * smoothGrab - 0.12 * coil,
+          -0.72,
+          fall,
+        );
+        head.rotation.y = lerp(head.rotation.y + 0.19 * twist, -0.26, fall);
       }
       for (const l of legs) {
         if (atlas) {
@@ -788,6 +896,7 @@ export function surfer() {
             lerp(z, l.side * swing * 0.33, plant) + 0.07 * lift,
           );
           l.foot.rotation.y = lerp(front ? 1.08 : 1.42, l.side * 0.075, plant);
+          l.foot.position.lerp(delta.set(-0.405, -0.695, l.side * 0.26), fall);
         }
         hip
           .set(l.side * lerp(-0.12, 0.105, stand), -0.046, 0)
@@ -849,6 +958,12 @@ export function surfer() {
           wrist.lerp(grabTarget, smoothGrab);
         }
         if (atlas) {
+          // The free hand fans out above the leading shoulder, giving the
+          // grab a distinct silhouette even directly behind the rider.
+          if (a.side === -1 && smoothGrab > 0) {
+            grabTarget.copy(shoulder).add(delta.set(-0.39, 0.27, 0.28));
+            wrist.lerp(grabTarget, smoothGrab);
+          }
           if (!airborne) {
             wrist.x += 0.19 * a.side + 0.11 * lean;
             wrist.y += 0.13 - 0.26 * lean * a.side;
@@ -859,6 +974,14 @@ export function surfer() {
             : delta.set(0.292, 0.765, -0.27 * swing);
           wrist.lerp(goal, carrying ? smoothstep(beach, 0.1, 0.74) : stand);
           if (carrying) wrist.y -= dip * 0.315;
+          if (fall > 0) {
+            // Hands straddle the board's midpoint on the dipped rail.
+            grabTarget
+              .set(-0.245, 0.185, -a.side * 0.315)
+              .applyQuaternion(board.quaternion)
+              .add(board.position);
+            wrist.lerp(grabTarget, fall);
+          }
         }
         delta.subVectors(wrist, shoulder).clampLength(0.15, 0.565);
         wrist.copy(shoulder).add(delta);

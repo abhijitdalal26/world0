@@ -18,6 +18,10 @@ World0 (pronounced *World Zero*) turns more than 400 companies into a 3D archipe
 
 Select the surfboard icon to ride directly on the 3D map. Hold W to move, A or D to steer, and hold and release Space to jump. On a touch screen, use the ride controls. The chase camera follows the board through turns and rises on land. The minimap rotates around your heading, with the local coastlines ahead of you at the top.
 
+Open **Tricks** to pause and see the controls. Steer in the air to spin, or hold Space again in the air to grab the board. Release the turn when the half-turn or full-turn indicator appears. To do a cutback, carve a wide turn at speed and reverse it. The sound button enables the surf and wind effects.
+
+Link tricks less than six seconds apart to multiply points up to 3x. Every third trick gives four seconds of extra acceleration while holding W or Forward. Wiping out or stepping ashore ends the combo and boost. Your score carries across beaches, and your best score is saved in this browser when storage is available.
+
 Cross a beach to dismount and carry the board. Walk with W, steer with A/D, and use S to step backward. Walk into the water to surf again. Backing into the water turns the board out to sea. Select the board icon again or press Escape to resume map exploration.
 
 ## How the map works

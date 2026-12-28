@@ -61,6 +61,9 @@ test("the rider stays below center with a view ahead across aspect ratios and be
       speed: 10,
       lean: 0,
       wet: true,
+      air: 0,
+      compression: 0,
+      boosting: false,
     };
     for (let frame = 0; frame < 150; frame++) {
       p.lean = frame < 75 ? 1 : -1;

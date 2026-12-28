@@ -2,7 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { mapIslands, random, type World } from "../layout";
 import { waveCode } from "./waveShader";
-import { waterLight } from "./waterLight";
+import { waterLight, waterNoise } from "./waterLight";
 
 // World-space spacing near the surfer: every snapped cell still samples the
 // same wave. Beyond the wake the grid stretches smoothly into the sea haze.
@@ -105,7 +105,7 @@ export function sea(scene: T.Scene) {
 export function railWake(
   scene: T.Object3D,
   time: { value: number },
-  depth: (x: number, z: number) => number = () => 1,
+  depth?: (x: number, z: number) => number,
 ) {
   const count = 44,
     lifetime = 2.25;
@@ -124,24 +124,45 @@ export function railWake(
     geometry,
     new T.ShaderMaterial({
       uniforms: { t: time },
+      defines: depth ? { COASTAL_WASH: 1 } : {},
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
       forceSinglePass: true,
       vertexShader: `
       uniform float t; attribute vec3 detail; varying vec3 stain;
+      varying vec2 seaPoint;
       void main(){
         vec2 p0=position.xz; float h=0.,phase=0.; vec2 slope=vec2(0.);
         ${waveCode}
         stain = detail;
+        seaPoint = p0;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p0.x,h*position.y+.055,p0.y,1.);
       }`,
       fragmentShader: `
       varying vec3 stain;
+      #ifdef COASTAL_WASH
+        varying vec2 seaPoint;
+        uniform float t;
+        ${waterNoise}
+      #endif
       void main(){
+        #ifdef COASTAL_WASH
+        // Break the outer edge into whitewater patches. Anchor the fine
+        // bubbles in the water so they persist as the rail sweeps past.
+        float age=t-stain.x;
+        float clump=noise(seaPoint*3.+vec2(age*.41,0.));
+        float bubbles=noise(seaPoint*13.+vec2(clump*2.,age*.69));
+        float edge=abs(stain.y+.48*(clump-.5));
+        float coverage=1.-smoothstep(.16,.99,edge+.4*(bubbles-.5));
+        float lace=1.-smoothstep(.07,.18,abs(bubbles-.5));
+        float froth=clamp(.14+.8*clump+.38*lace,0.,1.);
+        gl_FragColor=vec4(mix(vec3(.32,.85,.88),vec3(.91,.99,.98),froth),stain.z*coverage*froth);
+        #else
         float bell=1.-smoothstep(.25,1.,abs(stain.y));
         float threads=.57+.24*sin(stain.x*11.+stain.y*7.)+.17*cos(stain.y*13.-stain.x*4.);
         gl_FragColor=vec4(vec3(.70,.94,.89),stain.z*bell*threads*.73);
+        #endif
         #include <colorspace_fragment>
       }`,
     }),
@@ -241,7 +262,10 @@ export function railWake(
           edge = lane % 2 === 0 ? -1 : 1;
         const pressure = 1 - side * load * 0.57;
         const spread = 0.22 + age * (0.28 + momentum * 0.79) * pressure;
-        const width = (0.055 + age * (0.075 + momentum * 0.18)) * pressure;
+        const width = depth
+          ? (0.085 + 0.12 * momentum + age * (0.13 + 0.24 * momentum)) *
+            pressure
+          : (0.055 + age * (0.075 + momentum * 0.18)) * pressure;
         const offset = side * (spread + edge * width),
           k = row * 4 + lane;
         pos.setXYZ(
@@ -250,8 +274,11 @@ export function railWake(
           0,
           (tip ? sz : p.z) - (tip ? dx : p.dx) * offset,
         );
-        pos.setY(k, depth(pos.getX(k), pos.getZ(k)));
-        const opacity = Math.min(1, (0.21 + momentum * 0.66) * pressure);
+        pos.setY(k, depth ? depth(pos.getX(k), pos.getZ(k)) : 1);
+        const opacity = Math.min(
+          1,
+          (depth ? 0.34 + momentum * 0.86 : 0.21 + momentum * 0.66) * pressure,
+        );
         detail.setXYZ(
           k,
           tip ? t : p.t,

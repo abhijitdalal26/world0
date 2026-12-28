@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as T from "three";
+import { ridingWater, riderScale } from "../src/surf/mapWater";
+import { newRide } from "../src/surf/ride";
 import { coast, sea } from "../src/surf/coast";
 import { mapIslands, type World } from "../src/layout";
 
@@ -127,4 +129,51 @@ test("takeoff leaves an aging wake, but a landing starts a disconnected wash", (
   }
   update(0, 26, 3.7, 0, 0);
   assert.equal(g.drawRange.count, 0);
+});
+
+test("atlas wake follows travel when riding switch and touchdown foam stays at contact", () => {
+  const documentBefore = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "document",
+  );
+  const brush = {
+    fillRect() {},
+    getImageData: () => ({
+      data: new Uint8ClampedArray(256 * 256 * 4).fill(255),
+    }),
+  };
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    value: { createElement: () => ({ getContext: () => brush }) },
+  });
+  try {
+    const water = ridingWater([]);
+    const ride = {
+      ...newRide(0, 8, 0),
+      switchStance: true,
+      speed: 12,
+      elapsed: 2,
+    };
+    const { travel, splash, rider } = water.material.uniforms;
+    water.update(ride, false, 1 / 60, 0.9);
+    assert.equal(rider.value.z, Math.PI);
+    assert.equal(travel.value.y, 1);
+    assert.ok(travel.value.w > 0);
+    assert.equal(splash.value.y, 8 * riderScale);
+    assert.equal(splash.value.z, 2);
+    const initial = splash.value.clone();
+    ride.z += 2;
+    ride.elapsed += 0.2;
+    ride.air = 0.5;
+    water.update(ride, false, 1 / 60, 0);
+    assert.equal(travel.value.w, 0);
+    assert.ok(splash.value.equals(initial));
+    water.reset();
+    assert.equal(splash.value.w, 0);
+    water.dispose();
+  } finally {
+    if (documentBefore)
+      Object.defineProperty(globalThis, "document", documentBefore);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
 });

@@ -107,3 +107,31 @@ test("a loaded rail widens the outward trailing fan with positive lift relative 
     );
   }
 });
+
+test("atlas wipeouts spread around the rider while clean landings throw two rail fans", () => {
+  function measure(recovery: number) {
+    const root = new T.Group();
+    const spray = createSpray(
+      root,
+      () => 0.75,
+      () => 0.6,
+      0.32,
+    );
+    const ride = { ...newRide(0, 0, 0), elapsed: 1.7, speed: 5, recovery };
+    spray.update(ride, 1 / 60, 1);
+    const { position, motion, droplet } = (root.children[0] as T.Points)
+      .geometry.attributes;
+    const active = Array.from({ length: droplet.count }, (_, i) => i).filter(
+      (i) => droplet.getY(i) > 0,
+    );
+    for (const i of active) {
+      const sea = surface(position.getX(i), position.getZ(i), ride.elapsed);
+      assert.ok(Math.abs(position.getY(i) - sea.height * 0.6 - 0.08) < 1e-5);
+    }
+    return { count: active.length, forward: motion.getZ(0) };
+  }
+  const clean = measure(0),
+    fall = measure(0.85);
+  assert.ok(fall.count > clean.count && fall.count <= sprayLimit);
+  assert.ok(fall.forward > clean.forward + 1);
+});

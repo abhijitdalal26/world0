@@ -223,3 +223,54 @@ test("the atlas rider plants the leading foot before picking up the board, then 
     stepOff(0);
     assert.ok(front.position.equals(deck) && board.position.length() === 0);
   }));
+
+test("atlas grab holds the rail with one hand while the other rises above the shoulder", () =>
+  withCanvas(() => {
+    const { model, run, part } = rig();
+    model.mapOutfit();
+    for (const switchStance of [false, true]) {
+      run({ air: 1.4, switchStance, lean: 0.5, vertical: 0.12 }, true, 0.7);
+      const grip = gripPoint("compass");
+      const fingers = part("rear-hand").localToWorld(
+        new T.Vector3(0, -0.105, 0.003),
+      );
+      assert.ok(
+        fingers.distanceTo(grip) < 0.095,
+        `finger gap ${fingers.distanceTo(grip)}`,
+      );
+      assert.ok(
+        part("front-hand").position.y >
+          part("head").getWorldPosition(new T.Vector3()).y + 0.1,
+      );
+      assert.ok(
+        part("front-hand").position.distanceTo(part("rear-hand").position) >
+          0.85,
+      );
+    }
+  }));
+
+test("a missed landing submerges the body and frees the board before a controlled remount", () =>
+  withCanvas(() => {
+    const { model, run, part } = rig();
+    model.mapOutfit();
+    const board = model.root.getObjectByName("board:compass")!;
+    run({ speed: 8 }, false, 0.5);
+    const planted = part("front-foot").position.clone();
+    const hit = run({ recovery: 0.85, compression: 1 }, false, 1 / 60);
+    const slip = run({ recovery: 0.74, compression: 0.4 }, false, 1 / 60);
+    const fall = run({ recovery: 0.58, compression: 0.1 }, false, 1 / 60);
+    assert.ok(hit.y > slip.y && slip.y > fall.y && fall.y < 0);
+    assert.ok(part("head").getWorldPosition(new T.Vector3()).y > 0);
+    assert.ok(board.position.x > 0.4 && board.rotation.z > 0.35);
+    for (const side of ["front", "rear"]) {
+      const palm = board.worldToLocal(part(side + "-hand").position.clone());
+      assert.ok(Math.abs(palm.x) < 0.34 && Math.abs(palm.y) < 0.22);
+      assert.ok(part(side + "-foot").position.y < 0);
+    }
+    const rise = run({ recovery: 0.21, compression: 0 }, false, 0.35);
+    const cruise = run({ recovery: 0 }, false, 0.5);
+    assert.ok(fall.y < rise.y && rise.y < cruise.y);
+    assert.equal(board.position.length(), 0);
+    assert.equal(board.rotation.z, 0);
+    assert.ok(part("front-foot").position.equals(planted));
+  }));

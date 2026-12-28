@@ -1,3 +1,4 @@
+import { coastGuide } from "./surf/coastGuide";
 import { mapCamera } from "./surf/mapCamera";
 import { mapRider } from "./surf/mapRider";
 import { overviewShip } from "./overviewShip";
@@ -227,6 +228,8 @@ export function createView(
   let savedCamera: typeof cam|undefined, detailX=Infinity,detailZ=Infinity;
   const chase = mapCamera();
   const obstacles: T.Object3D[] = [];
+  let guide: ReturnType<typeof coastGuide> | undefined;
+  let readingTricks = false;
   scene.add(chase.sky);
   const probe=new T.Raycaster(),walkOrigin=new T.Vector3(),walkDirection=new T.Vector3();
   function blocked(i:Island,x:number,y:number,z:number,dx:number,dz:number){
@@ -238,10 +241,14 @@ export function createView(
   }
   function stopTravel(){
     if(!travel)return;
-    travel=false;traveller!.release();traveller!.root.visible=false;
+    readingTricks = travel = false;
+    traveller!.release();
+    traveller!.stopSound();
+    traveller!.root.visible = false;
     traveller!.water.group.visible=false;sea.visible=true;
     scene.fog = null;
     chase.sky.visible = false;
+    guide?.hide();
     if(savedCamera) cam = {...savedCamera};
     aim = {...cam};
     dirty=true;reportTravel("");
@@ -254,6 +261,7 @@ export function createView(
     traveller.water.group.visible=true;sea.visible=false;
     scene.fog = chase.fog;
     chase.sky.visible = true;
+    guide ??= coastGuide(root,scene);
     obstacles.length = 0;
     savedCamera={...cam};travel=true;detailX=Infinity;traveller.start(id,cam.x,cam.z);
     cam={...cam,x:traveller.root.position.x,z:traveller.root.position.z,angle:.67,span:w<600?4.7:7.8};
@@ -855,11 +863,14 @@ export function createView(
   );
   const travelKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"]);
   function travelKey(e:KeyboardEvent){
-    if(!travel||!travelKeys.has(e.code)||e.target instanceof HTMLInputElement)return;
+    if(!travel||readingTricks||!travelKeys.has(e.code)||e.target instanceof HTMLInputElement)return;
     e.preventDefault();traveller?.input(e.code,e.type==="keydown");
   }
   window.addEventListener("keydown",travelKey,options);window.addEventListener("keyup",travelKey,options);
   window.addEventListener("blur",()=>traveller?.release(),options);
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden) traveller?.release();
+  },options);
   const pool = new Map<string, ReturnType<typeof staff>>();
   let active = new Set<string>();
   let focusId = "";
@@ -994,6 +1005,9 @@ export function createView(
     });
   }
   function position(cameraOnly=false) {
+    // During a ride the perspective camera and the heading-up minimap
+    // are both updated in frame(). Reuse the nearby islands between LOD passes.
+    if (travel && cameraOnly) return;
     px = w / cam.span;
     nearby = islands.filter(
       (i) =>
@@ -1497,6 +1511,10 @@ export function createView(
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
     if (!w || !h || document.hidden) return;
+    if (readingTricks) {
+      prev = now;
+      if (!dirty) return;
+    }
     const star = mode.selected === "SPCX";
     const elapsed =
       launchStart === null
@@ -1527,6 +1545,7 @@ export function createView(
       aim.x=cam.x=player.x;
       aim.z=cam.z=player.z;
       chase.follow(player, w/h, dt, detailX === Infinity, reduced, obstacles);
+      guide?.update(chase.camera,nearby,player,w,h,dt,detailX===Infinity,reduced);
       // Rotate the original minimap coastlines around a fixed bow-up marker.
       const channel = root.querySelector("[data-channel]");
       channel?.setAttribute("transform", `rotate(${180+player.heading*180/Math.PI}) translate(${-player.x} ${-player.z})`);
@@ -1668,7 +1687,15 @@ export function createView(
   }
   raf = requestAnimationFrame(frame);
   return {
-    set,startTravel,stopTravel,travelInput:(key:string,pressed:boolean)=>traveller?.input(key,pressed),
+    set, startTravel, stopTravel,
+    travelInput(key: string, pressed: boolean) {
+      if (!travel) return;
+      if (key === "Guide") {
+        readingTricks = pressed;
+        if (pressed) traveller?.release();
+        else traveller?.resumeSound();
+      } else if (!readingTricks) traveller?.input(key, pressed);
+    },
     // The opaque full profile completely covers the map. Keep the camera
     // and assets mounted, but don't submit any frames until it closes.
     covered(hidden: boolean) {
@@ -1757,6 +1784,8 @@ export function createView(
       canvas.removeEventListener("webglcontextlost", fallback);
       labels.replaceChildren();
       standing.dispose();
+      guide?.dispose();
+      traveller?.stopSound();
       traveller?.water.dispose();
       for (const crowd of pool.values()) if (!crowd.g.parent) remove(crowd.g);
       teamObserver.disconnect();

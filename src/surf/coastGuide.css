@@ -1,0 +1,29 @@
+.rideCoast {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  max-width: 140px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 18px;
+  background: #103748c9;
+  box-shadow: 0 2px 7px #102d431f;
+  color: white;
+  border: 1px solid #ffffff69;
+}
+.rideCoast::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  vertical-align: 2px;
+  background: #ffcb6f;
+  transform: rotate(45deg);
+  margin-right: 7px;
+}

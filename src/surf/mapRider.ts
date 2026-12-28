@@ -1,7 +1,9 @@
 import * as T from "three";
 import { siteUnit, type Island } from "../layout";
 import { mapBounds } from "../navigation";
-import { boardYaw, newRide, step, surface } from "./ride";
+import { rideHud } from "./rideScore";
+import { createSurfSound } from "./sound";
+import { boardYaw, newRide, step, surface, type RideEvent } from "./ride";
 import { ridingWater, swellHeight, riderScale as unit } from "./mapWater";
 import { surfer } from "./surfer";
 
@@ -107,6 +109,11 @@ export function launchChannel(island: Island, islands: Island[]) {
 }
 export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
+  const sound = createSurfSound({
+    enabled: false,
+    createContext: () => new AudioContext(),
+    onFailure: () => rideHud.setSound(false),
+  });
   const model = surfer();
   model.mapOutfit();
   model.root.scale.setScalar(unit);
@@ -139,6 +146,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     ride = launchChannel(island, islands);
     land = undefined;
     water.reset();
+    rideHud.reset();
     phase = beach = gait = remountTurn = 0;
     pressure = previousRise = 0;
     carry = 0;
@@ -149,6 +157,16 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     model.root.position.set(ride.x * unit, 0, ride.z * unit);
   }
   function input(code: string, down: boolean) {
+    if (code === "Sound") {
+      if (down) {
+        const enabled = !rideHud.getSnapshot().sound;
+        rideHud.setSound(enabled);
+        sound.setEnabled(enabled);
+        if (enabled) sound.resume();
+      }
+      return;
+    }
+    if (down && rideHud.getSnapshot().sound) sound.resume();
     if (down) keys.add(code);
     else {
       if (code === "Space" && keys.has(code)) pop = true;
@@ -183,6 +201,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         0,
         1,
       );
+      let event: RideEvent | undefined;
       if (land) {
         ride.elapsed += tick;
         ride.lean *= Math.exp(-tick * 8);
@@ -212,7 +231,17 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         // More bite as the rail sets. Keep the first few degrees gentle
         // for small course corrections through the island channels.
         const grip = 1 + 0.26 * Math.abs(ride.lean) + 0.12 * ride.compression;
-        const event = step(
+        // The earned burst adds drive while the player is pumping.
+        // Airborne momentum and release-to-coast behavior stay unchanged.
+        if (
+          drive &&
+          !ride.air &&
+          !ride.recovery &&
+          rideHud.boosting(ride.elapsed)
+        )
+          ride.speed = Math.min(17, ride.speed + tick * 4.5);
+        const grounded = !ride.air;
+        event = step(
           ride,
           tick,
           drive,
@@ -222,8 +251,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           water.sample,
           grip,
         );
-        if (event?.kind === "landing" || event?.kind === "wipeout")
-          impact = ride.compression;
+        if (grounded && ride.air) sound.cue("takeoff", ride.vertical / 7);
       }
       pop = false;
       ride.x = T.MathUtils.clamp(
@@ -248,6 +276,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         ride.jumpInputConsumed = keys.has("Space");
         pressure = previousRise = 0;
         if (land) {
+          rideHud.endChain();
+          sound.cue("splash", 0.42);
           phase = Math.PI / 2;
           gait = 0;
         }
@@ -255,6 +285,14 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         ride.switchStance = false;
         ride.speed = 3.4;
         status(land ? "Walking · " + land.company.name : "Surfing");
+      } else if (event && !land) {
+        // Contact with the beach takes priority over a same-tick water trick.
+        rideHud.record(event, ride.elapsed);
+        if (event.kind === "cutback") sound.cue("cutback", ride.speed / 13);
+        else {
+          impact = event.kind === "wipeout" ? 1 : ride.compression;
+          sound.cue("splash", impact);
+        }
       }
     }
     const x = ride.x * unit,
@@ -307,11 +345,31 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         0.34,
       );
     pressure = T.MathUtils.lerp(pressure, load, 1 - Math.exp(-dt * 8));
+    rideHud.frame(
+      ride.elapsed,
+      ride.charge,
+      ride.air > 0,
+      ride.spin,
+      ride.grab,
+    );
+    if (rideHud.getSnapshot().sound) {
+      sound.update({
+        speed: land ? 0 : ride.speed,
+        lean: land ? 0 : ride.lean,
+        air: ride.air,
+        recovery: ride.recovery,
+        crest: land ? 0 : w.crest * depth,
+        cover: 0,
+      });
+    }
     model.pose(ride, keys.has("Space"), dt, 0, 0, pressure, beach, phase, gait);
     return {
       x,
       z,
       height,
+      air: ride.air * unit,
+      compression: ride.compression,
+      boosting: drive && rideHud.boosting(ride.elapsed),
       speed: ride.speed,
       lean: ride.lean,
       heading: ride.heading,
@@ -324,10 +382,17 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     start: locateStart,
     input,
     update,
+    resumeSound: sound.resume,
+    stopSound() {
+      sound.setEnabled(false);
+      rideHud.setSound(false);
+    },
     release() {
+      sound.pause();
       keys.clear();
       pop = false;
       ride.charge = 0;
+      rideHud.frame(ride.elapsed, 0, ride.air > 0, ride.spin, ride.grab);
     },
   };
 }

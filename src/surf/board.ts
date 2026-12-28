@@ -309,6 +309,53 @@ function laminate(id: BoardId) {
   texture.anisotropy = 4;
   return texture;
 }
+// Follow the Compass rail stations in its existing planar UV layout.
+// Painting the race livery on the original canvas keeps a single hull draw.
+export function atlasLivery(board: T.Group) {
+  const hull = board.getObjectByName("hull") as T.Mesh<
+    T.BufferGeometry,
+    T.MeshPhysicalMaterial
+  >;
+  const texture = hull.material.map!;
+  const g = (texture.image as HTMLCanvasElement).getContext("2d")!;
+  // A hot tail and a contrasting kick line make switch landings legible.
+  g.fillStyle = "#ff5735";
+  g.fillRect(0, 1350, 512, 186);
+  g.fillStyle = "#ffcd43";
+  g.fillRect(0, 1368, 512, 26);
+  g.fillStyle = "#112a43";
+  g.fillRect(0, 1483, 512, 20);
+  g.lineJoin = "round";
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    outline.forEach(([z, width], i) => {
+      const x = 256 + (side * width * 512) / 0.76,
+        y = ((1.37 - z) * 1536) / 2.57;
+      if (!i) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    });
+    g.strokeStyle = "#102841";
+    g.lineWidth = 42;
+    g.stroke();
+    g.strokeStyle = "#ffb72e";
+    g.lineWidth = 23;
+    g.stroke();
+  }
+  // Compass rose surrounding the printed needle at the nose.
+  g.beginPath();
+  g.arc(256, 221, 60, 0, Math.PI * 2);
+  g.strokeStyle = "#ffe39b";
+  g.lineWidth = 9;
+  g.stroke();
+  g.fillStyle = "#ffcd43";
+  g.beginPath();
+  g.moveTo(256, 146);
+  g.lineTo(288, 240);
+  g.lineTo(256, 223);
+  g.lineTo(224, 240);
+  g.fill();
+  texture.needsUpdate = true;
+}
 export function shortboard(id: BoardId = "compass") {
   const board = new T.Group(),
     positions: number[] = [],
@@ -363,17 +410,17 @@ export function shortboard(id: BoardId = "compass") {
   hull.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   hull.setIndex(indices);
   hull.computeVertexNormals();
-  board.add(
-    new T.Mesh(
-      hull,
-      new T.MeshPhysicalMaterial({
-        map: laminate(id),
-        roughness: 0.32,
-        clearcoat: 0.8,
-        clearcoatRoughness: 0.2,
-      }),
-    ),
+  const shell = new T.Mesh(
+    hull,
+    new T.MeshPhysicalMaterial({
+      map: laminate(id),
+      roughness: 0.32,
+      clearcoat: 0.8,
+      clearcoatRoughness: 0.2,
+    }),
   );
+  shell.name = "hull";
+  board.add(shell);
   // Three separate traction pieces follow the rocker. A diamond tread is
   // baked into their maps so it costs the same at riding distance.
   const tile = document.createElement("canvas");

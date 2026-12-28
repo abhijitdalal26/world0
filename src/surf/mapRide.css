@@ -41,56 +41,369 @@ main[data-travel]
 }
 main[data-travel] .miniworld {
   display: block !important;
+  height: auto;
+  right: auto;
 }
+main[data-travel] canvas {
+  cursor: default;
+}
+
 .travelHud {
+  --ridePanel: #092f40ed;
+  --rideShade: 0 3px 14px #04293f30;
+  --rideEdge: max(14px, env(safe-area-inset-bottom));
   position: absolute;
   z-index: 6;
-  left: 50%;
-  bottom: max(14px, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  border-radius: 14px;
-  background: #fffefaed;
-  padding: 8px 15px;
-  color: #173c45;
-  text-align: center;
-  box-shadow: 0 3px 15px #22444d28;
+  inset: 0;
+  color: white;
   pointer-events: none;
-  white-space: nowrap;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
 }
-.travelHud small {
-  display: block;
-  font-size: 11px;
+.travelHud button {
+  pointer-events: auto;
+  touch-action: manipulation;
+  min-height: 46px;
+  min-width: 46px;
+  border-radius: 15px;
+  background: #fffffff2;
+  color: #143e48;
+  font-size: 13px;
+  box-shadow: var(--rideShade);
 }
-.travelHud strong {
+.travelHud button:hover,
+.travelHud button[aria-expanded="true"],
+.travelHud button[aria-pressed="true"] {
+  background: #e4f6ed;
+  color: #067d71;
+}
+.rideTools,
+.rideReadout {
+  position: absolute;
+  top: var(--float-top);
+  display: flex;
+  gap: 8px;
+}
+.rideReadout {
+  left: 74px;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.rideScore,
+.rideHints .rideKeyboard,
+.rideHints strong,
+#ride-guide,
+.rideFeedback > div {
+  background: var(--ridePanel);
+  box-shadow: var(--rideShade);
+  border-radius: 15px;
+}
+.rideScore {
+  display: flex;
+  padding: 0 14px;
+  height: 46px;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+.rideScore > div {
+  min-width: 63px;
+}
+.rideScore > div + div {
+  border-left: 1px solid #ffffff38;
+  padding-left: 13px;
+  margin-left: 7px;
+}
+.rideScore span {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #83ead8;
+  margin-bottom: 2px;
+}
+.rideScore > div + div span {
+  color: #ffda8c;
+}
+.rideScore svg.lucide {
+  width: 11px;
+  height: 11px;
+}
+.rideFeedback:empty {
+  display: none;
+}
+.rideFeedback > div,
+.rideCombo,
+.rideCombo span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 760;
   font-size: 13px;
 }
-.travelTouch {
+.rideFeedback > div {
+  padding: 8px 12px;
+  border-radius: 11px;
+}
+.rideFeedback b {
+  color: #83ead8;
+}
+.rideFeedback .rideMiss {
+  color: #ffb9a2;
+}
+.rideCombo {
+  background: #ffdb91;
+  color: #3b301a;
+  padding: 6px 10px;
+  border-radius: 10px;
+  box-shadow: var(--rideShade);
+}
+.rideCombo span {
+  gap: 3px;
+  padding-left: 7px;
+  border-left: 1px solid #85571c65;
+}
+.rideCombo svg.lucide {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rideFeedback > div,
+  .rideCombo {
+    animation: rideIn 0.18s ease-out;
+  }
+  @keyframes rideIn {
+    from {
+      transform: translateY(-4px);
+      opacity: 0.25;
+    }
+  }
+}
+
+.rideTools {
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 1;
+}
+.rideTools button[aria-expanded] {
+  padding: 0 14px;
+}
+#ride-guide {
+  pointer-events: auto;
+  position: absolute;
+  top: 55px;
+  right: 0;
+  width: min(299px, 92vw);
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  max-height: calc(100dvh - var(--float-top) - 140px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#ride-guide b {
+  font-size: 16px;
+}
+#ride-guide dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 9px 12px;
+}
+#ride-guide dd {
+  margin: 0;
+}
+#ride-guide dt {
+  font-weight: 720;
+  color: #83ead8;
+}
+#ride-guide p {
+  color: #ffda8c;
+  padding-top: 10px;
+  border-top: 1px solid #ffffff38;
+  margin: 0;
+}
+.rideHints {
+  position: absolute;
+  left: 50%;
+  bottom: var(--rideEdge);
+  transform: translateX(-50%);
+  text-align: center;
+}
+.rideHints strong:not([hidden]) {
+  display: inline-block;
+  max-width: min(400px, 75vw);
+  padding: 7px 13px;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.rideCharge {
+  overflow: hidden;
+  background: #0e3349c9;
+  width: clamp(70px, 100vw - 246px, 110px);
+  height: 7px;
+  margin: 0 auto 8px;
+  padding: 1px;
+  border-radius: 5px;
+}
+.rideCharge > div {
+  background: #ffdb91;
+  transform-origin: left;
+  height: 100%;
+  border-radius: 4px;
+}
+.rideHints .rideKeyboard {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 580;
+  padding: 9px 14px;
+  white-space: nowrap;
+}
+.rideHints kbd {
+  background: #ffffff24;
+  border: 1px solid #ffffff38;
+  border-radius: 5px;
+  font: inherit;
+  font-weight: 700;
+  padding: 2px 5px;
+  min-width: 22px;
+}
+.rideHints kbd:not(:first-child) {
+  margin-left: 9px;
+}
+.rideHints kbd + kbd {
+  margin-left: -2px;
+}
+
+.travelTouch,
+.rideMobile {
   display: none;
 }
 @media (pointer: coarse), (max-width: 700px) {
-  .travelHud {
-    left: auto;
-    right: 8px;
-    transform: none;
-    padding: 6px 8px;
+  .atlasBoard {
+    left: 10px;
   }
-  .travelHud small {
+  .rideReadout {
+    left: 66px;
+  }
+  .rideTools {
+    right: max(10px, env(safe-area-inset-right));
+  }
+  .rideHints .rideKeyboard,
+  .rideKeyboard {
     display: none;
+  }
+  .rideMobile {
+    display: inline;
   }
   .travelTouch {
     display: flex;
-    gap: 4px;
-    margin-top: 4px;
-    pointer-events: auto;
+    gap: 8px;
+    position: absolute;
+    bottom: var(--rideEdge);
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
   }
   .travelTouch button {
     touch-action: none;
-    user-select: none;
-    padding: 8px;
-    background: #e0f0ef;
-    border-radius: 8px;
+    -webkit-touch-callout: none;
+    width: clamp(48px, 14vw, 66px);
+    height: clamp(48px, 14vw, 66px);
+    border-radius: 50%;
+    background: var(--ridePanel);
+    color: white;
+    font-size: 12px;
+    font-weight: 730;
+    border: 1px solid #ffffff75;
   }
-  .atlasBoard {
-    left: 10px;
+  .travelTouch button:hover {
+    color: white;
+    background: var(--ridePanel);
+  }
+  .travelTouch button:nth-child(3) {
+    margin-left: auto;
+    width: auto;
+    padding-inline: 12px;
+    border-radius: 24px;
+  }
+  .travelTouch button:last-child {
+    background: #ffdb91;
+    color: #153446;
+  }
+  .travelTouch button:active {
+    color: #153446;
+    background: #83ead8;
+    transform: scale(0.95);
+  }
+  .travelTouch svg.lucide {
+    width: 26px;
+    height: 26px;
+  }
+  main[data-travel][data-immersive] .miniworld {
+    bottom: calc(
+      max(14px, env(safe-area-inset-bottom)) + clamp(48px, 14vw, 66px) + 10px
+    );
+    width: 98px;
+    padding: 4px;
+  }
+  main[data-travel] .miniworld > svg:first-child {
+    height: 46px;
+  }
+  .rideHints {
+    bottom: calc(var(--rideEdge) + 74px);
+  }
+  .rideHints strong:not([hidden]) {
+    max-width: min(400px, 100vw - 232px);
+  }
+}
+@media (max-width: 410px) {
+  .rideTools button[aria-expanded] {
+    padding: 0 10px;
+  }
+  .rideTools button[aria-expanded] svg {
+    display: none;
+  }
+  .rideScore {
+    padding: 0 10px;
+    font-size: 16px;
+  }
+  .rideScore > div {
+    min-width: 48px;
+  }
+  .rideScore > div + div {
+    padding-left: 8px;
+  }
+  .rideScore span {
+    font-size: 9px;
+  }
+}
+
+.ridePaused {
+  float: right;
+  font-size: 12px;
+  color: #ffda8c;
+}
+@media (max-width: 355px) {
+  .rideScore {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+  .rideScore > div {
+    min-width: 39px;
+  }
+  .rideScore > div + div {
+    padding-left: 5px;
+    margin-left: 4px;
+  }
+  .rideTools {
+    gap: 4px;
+  }
+  .rideScore svg.lucide {
+    display: none;
   }
 }

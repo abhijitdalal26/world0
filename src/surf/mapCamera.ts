@@ -64,7 +64,10 @@ export function mapCamera() {
     onFoot = 0,
     speed = 0,
     lift = 0,
-    offset = 0;
+    offset = 0,
+    flight = 0,
+    boost = 0,
+    impact = 0;
   const target = new T.Vector3(),
     ray = new T.Raycaster(),
     dir = new T.Vector3();
@@ -84,9 +87,16 @@ export function mapCamera() {
       ((p.wet && !reduced ? T.MathUtils.smoothstep(p.speed, 4, 14) : 0) -
         speed) *
       ease(2);
-    base += (p.height - base) * ease(p.wet ? 4 : 10);
+    // Follow less of the jump than of the swell, so the waterline gives
+    // a real height cue. Keep the horizon level even on a hard landing.
+    flight +=
+      ((reduced ? 0 : T.MathUtils.smoothstep(p.air, 0, 0.6)) - flight) *
+      ease(6);
+    boost += (Number(p.boosting && !reduced) - boost) * ease(3);
+    impact += ((reduced ? 0 : p.compression) - impact) * ease(14);
+    base += (p.height - 0.21 * p.air - base) * ease(p.wet ? 5 : 10);
     camera.aspect = aspect;
-    camera.fov = 52 + speed * 5 + Math.max(0, 1 - aspect) * 19;
+    camera.fov = 52 + speed * 5 + boost * 3 + Math.max(0, 1 - aspect) * 19;
     camera.updateProjectionMatrix();
     // A small quartering offset separates the two feet and exposes the deck.
     // Ease across the tail on heel-side turns so the board still points
@@ -94,11 +104,11 @@ export function mapCamera() {
     const bias =
       (0.24 + 0.21 * Math.min(0, p.lean)) * (1 - onFoot) * Math.min(1, aspect);
     offset += (bias - offset) * ease(5);
-    const angle = yaw - offset;
-    const back = 2.25 + 0.28 * speed + 0.34 * onFoot;
+    const angle = yaw - offset - 0.18 * flight * Math.min(1, aspect);
+    const back = 2.25 + 0.28 * speed + 0.34 * onFoot + 0.2 * flight;
     const dx = Math.sin(angle),
       dz = Math.cos(angle);
-    const y = base + 1.42 + 0.73 * onFoot;
+    const y = base + 1.42 + 0.73 * onFoot - 0.1 * impact - 0.08 * boost;
     target.set(p.x, p.height + 0.23, p.z);
     dir.set(-dx * back, y - target.y, -dz * back);
     ray.far = dir.length();
