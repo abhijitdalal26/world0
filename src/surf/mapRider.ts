@@ -2,6 +2,12 @@ import { beachCarry, pedestrianScale, type streetWalk } from "./streetWalk";
 import * as T from "three";
 import { siteUnit, type Island } from "../layout";
 import { mapBounds } from "../navigation";
+import { aerials, type Aerial } from "./aerials";
+import { den } from "./krakenPath";
+import { kraken } from "./kraken";
+import { powerRun } from "./powers";
+import { powerVisuals } from "./powerVisuals";
+import { findBoard } from "./loadout";
 import { waveTricks } from "./waveTricks";
 import { rideMusic } from "./rideMusic";
 import { rideHud } from "./rideScore";
@@ -118,7 +124,21 @@ export function launchChannel(island: Island, islands: Island[]) {
 export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
   const tricks = waveTricks();
+  const air = aerials();
+  const powers = powerRun();
+  const showPowers = powerVisuals(water.group, unit);
+  const moves: Record<string, Aerial> = {
+    KeyZ: "Backflip",
+    KeyX: "Rodeo flip",
+    KeyC: "Air reverse",
+  };
+  let activate = false,
+    skill = false;
+  const boss = kraken(water.group);
   const wet = (x: number, z: number) => water.depthAt(x * unit, z * unit);
+  const project = (x: number, z: number, t: number) => ({
+    height: (surface(x, z, t).height * wet(x, z) * swellHeight) / unit,
+  });
   const music = rideMusic(rideHud.setMusic);
   const sound = createSurfSound({
     enabled: false,
@@ -131,7 +151,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   // Keep the rider legible against the dark water without adding lights or
   // changing the atlas palette. Vertex colors preserve the outfit pattern.
   const moonlight = { value: 0 };
-  model.root.traverseVisible((part) => {
+  function shade(part: T.Object3D) {
     if (!(
       part instanceof T.Mesh && part.material instanceof T.MeshStandardMaterial
     ))
@@ -147,7 +167,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           #include <opaque_fragment>`,
         );
     };
-  });
+  }
+  model.root.traverseVisible(shade);
   // The water shader supplies the moving contact shadow at sea. Only
   // rasterize the articulated silhouette into the map shadow on land.
   function castOnLand(enabled: boolean) {
@@ -189,6 +210,13 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     castOnLand(false);
     water.reset();
     rideHud.reset();
+    powers.reset();
+    boss.reset();
+    skill = false;
+    air.reset();
+    activate = false;
+    ride.boardId = rideHud.getSnapshot().board;
+    model.setBoard(ride.boardId).traverseVisible(shade);
     tricks.reset(0);
     phase = beach = gait = remountTurn = 0;
     pressure = previousRise = 0;
@@ -200,6 +228,44 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     model.root.position.set(ride.x * unit, 0, ride.z * unit);
   }
   function input(code: string, down: boolean) {
+    if (down && code === "KeyK") {
+      if (boss.near) return;
+      ride = newRide(0, 0, 0, ride.boardId);
+      boss.enter(ride);
+      land = undefined;
+      beach = phase = gait = carry = remountTurn = 0;
+      pressure = previousRise = 0;
+      pop = skill = activate = false;
+      castOnLand(false);
+      powers.reset();
+      tricks.reset(0);
+      water.reset();
+      air.reset();
+      rideHud.endChain();
+      rideHud.arm();
+      status("Surfing");
+      return;
+    }
+    if (code === "KeyF") {
+      if (down && !land && !boss.path.mounted) skill = true;
+      return;
+    }
+    if (down && code.startsWith("Board:")) {
+      const board = findBoard(code.slice(6));
+      ride.boardId = board.id;
+      rideHud.setBoard(board.id);
+      model.setBoard(board.id).traverseVisible(shade);
+      return;
+    }
+    if (down && moves[code] && !land && !boss.path.mounted) {
+      const move = moves[code];
+      rideHud.arm(rideHud.getSnapshot().armed === move ? undefined : move);
+      return;
+    }
+    if (code === "KeyE") {
+      if (down && !land && !boss.path.mounted && powers.stored) activate = true;
+      return;
+    }
     if (code === "Music") {
       if (down) music.toggle();
       return;
@@ -240,7 +306,12 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         1,
       );
       let event: RideEvent | undefined;
-      if (land) {
+      if (boss.path.mounted) {
+        ride.elapsed += tick;
+        boss.rideRail(ride, tick, steer, drive, pop);
+        powers.advance(ride, tick, steer, wet);
+        if (keys.has("Space")) ride.jumpInputConsumed = true;
+      } else if (land) {
         ride.elapsed += tick;
         ride.lean *= Math.exp(-tick * 8);
         ride.heading += steer * tick * 2.65;
@@ -279,33 +350,90 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           rideHud.boosting(ride.elapsed)
         )
           ride.speed = Math.min(17, ride.speed + tick * 4.5);
+        const used =
+          skill && powers.skill(ride, wet, water.barrel.cover > 0.05);
+        skill = false;
+        if (
+          used ||
+          (activate && powers.activate(ride, wet, water.barrel.cover > 0.05))
+        ) {
+          boss.shoot(ride);
+          if (used && ride.boardId === "vector") rideHud.arm("Rodeo flip");
+          tricks.reset(ride.elapsed);
+          sound.cue("takeoff", 1);
+        }
+        activate = false;
+        const gliding =
+          powers.active === "Glide" || powers.skillId === "aurora";
+        powers.advance(ride, tick, steer, wet);
         const grounded = !ride.air;
+        const hud = rideHud.getSnapshot();
+        const charge = ride.charge;
         const manual = keys.has("Space") || pop;
         // Inside the tube the trailing hand helps keep pace with the lip.
         if (grounded && water.barrel.cover > 0 && ride.speed > 8)
           ride.speed -= tick * 1.25 * water.barrel.cover;
+        // The guard pulls the rails level as the board drops toward contact.
+        const protectedLanding =
+          powers.skillId === "compass" && ride.vertical < 0 && ride.air < 0.6;
+        if (protectedLanding)
+          ride.spin = Math.round(ride.spin / Math.PI) * Math.PI;
         if (!grounded && tricks.move && manual) tricks.reset(ride.elapsed);
         event = step(
           ride,
           tick,
           drive,
-          !grounded && tricks.move ? 0 : steer,
+          !grounded && (tricks.move || gliding || air.move || protectedLanding)
+            ? 0
+            : steer,
           !beach && keys.has("Space"),
           !beach && pop,
           water.sample,
-          grip,
+          powers.skillId === "manta" ? grip * 1.55 : grip,
         );
         if (grounded && !event) {
           tricks.update(
             ride,
-            drive && rideHud.getSnapshot().automatic,
+            drive && hud.automatic && !hud.armed && !boss.near,
             manual || beach > 0,
             water.barrel.cover > 0.03 || water.barrel.approaching,
             water.sample,
             wet,
           );
         } else if (event) tricks.land(ride.elapsed);
-        if (grounded && ride.air) sound.cue("takeoff", ride.vertical / 7);
+        if (grounded && ride.air) {
+          // A loaded, deliberate trick pop gets enough lift to rotate on a
+          // small swell. Short releases still need a steep ramp.
+          if (hud.armed && charge >= 0.8 && ride.speed > 4)
+            ride.vertical = Math.max(
+              ride.vertical,
+              5.8 * findBoard(ride.boardId).handling.lift,
+            );
+          sound.cue("takeoff", ride.vertical / 7);
+        }
+        if (ride.air && !gliding) {
+          air.update(ride, project, hud.armed, tricks.move === "Air grab");
+          if (air.move && hud.armed) rideHud.arm();
+        }
+        if (
+          powers.collect(
+            ride,
+            wet,
+            hud.pickups && (!boss.near || !!boss.state?.returning),
+          )
+        )
+          sound.cue("cutback", 0.92);
+      }
+      if (!land) {
+        const mounted = boss.path.mounted;
+        boss.follow(ride, steer, tick);
+        boss.update(ride, powers, drive);
+        if (!mounted && boss.path.mounted) {
+          tricks.reset(ride.elapsed);
+          air.reset();
+          event = undefined;
+          sound.cue("cutback", 0.9);
+        }
       }
       pop = false;
       ride.x = T.MathUtils.clamp(
@@ -325,6 +453,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         ride.heading += remountTurn;
         land = next;
         if (land) shoreScale = pedestrianScale(land);
+        powers.beach(ride.elapsed);
+        air.reset();
+        rideHud.arm();
         tricks.reset(ride.elapsed);
         castOnLand(!!land);
         ride.recovery = ride.vertical = 0;
@@ -344,7 +475,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         status(land ? "Walking · " + land.company.name : "Surfing");
       } else if (event && !land) {
         // Contact with the beach takes priority over a same-tick water trick.
-        rideHud.record(event, ride.elapsed);
+        rideHud.record(event, ride.elapsed, air.move);
+        air.reset();
         if (event.kind === "cutback") sound.cue("cutback", ride.speed / 13);
         else {
           impact = event.kind === "wipeout" ? 1 : ride.compression;
@@ -355,7 +487,18 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     const x = ride.x * unit,
       z = ride.z * unit,
       w = surface(ride.x, ride.z, ride.elapsed);
-    const depth = water.update(ride, !!land, dt, impact);
+    const ridingArm = boss.path.mounted;
+    const depth = water.update(
+      ride,
+      !!land || ridingArm,
+      dt,
+      impact,
+      boss.near,
+    );
+    boss.render(ride);
+    water.material.uniforms.lair.value.set(den.x, den.z, Number(boss.near));
+    rideHud.encounter(boss.state);
+    rideHud.ability(powers.skillId, powers.cooldown(ride.elapsed));
     const { cover, side } = water.barrel;
     moonlight.value = water.material.uniforms.night.value;
     rideHud.tube(
@@ -364,7 +507,13 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       cover,
       !land && !ride.recovery && !ride.air && ride.speed > 3,
     );
-    rideHud.setMove(tricks.move ?? "");
+    rideHud.setMove(air.move ?? tricks.move ?? "");
+    rideHud.power(
+      powers.stored,
+      powers.active,
+      powers.seconds(ride.elapsed),
+      powers.blocked(ride.elapsed),
+    );
     // Slide over crumbling foam with a light nose and weight forward.
     const float = tricks.floatPose(ride.elapsed);
     // Sample both ends of the hull. The depth falloff matters as much
@@ -389,7 +538,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     const bank =
       ride.lean * (ride.switchStance ? -1 : 1) * (0.24 + 0.16 * pace);
     const fraction = land ? shoreFraction(land, x, z) : 1;
-    const height = land
+    let height = land
       ? streets.floor(land, x, siteUnit(land) * shoreHeight(fraction), z)
       : Math.max(waterline, (ahead + behind) / 2 - 0.018) -
         0.013 +
@@ -401,6 +550,13 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       T.MathUtils.smoothstep(beach, 0, 1),
     );
     model.root.scale.setScalar(size);
+    if (ridingArm)
+      height = T.MathUtils.lerp(
+        height,
+        Math.max(height, boss.path.height),
+        boss.path.blend,
+      );
+    showPowers(powers, ride, height, at);
     model.root.position.set(x, height, z);
     model.root.rotation.set(
       -Math.atan2(ahead - behind, 0.68) * contact -
@@ -408,9 +564,16 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         0.04 * pace * contact -
         (ride.air ? 0.12 * Math.tanh(ride.vertical) : 0),
       yaw - remountTurn * T.MathUtils.smoothstep(beach, 0, 1),
-      (Math.atan2(left - right, 0.28) - bank) * contact,
+      (Math.atan2(left - right, 0.28) - bank) * contact -
+        (powers.active === "Glide" ? 0.42 * ride.lean : 0),
       "YXZ",
     );
+    if (ridingArm)
+      model.root.rotation.x = T.MathUtils.lerp(
+        model.root.rotation.x,
+        boss.path.tilt,
+        boss.path.blend,
+      );
     const rise =
       depth *
       swellHeight *
@@ -446,7 +609,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     }
     model.pose(
       ride,
-      keys.has("Space") || tricks.move === "Air grab",
+      keys.has("Space") ||
+        tricks.move === "Air grab" ||
+        (air.move === "Rodeo flip" && air.tuck > 0.1),
       dt,
       cover,
       side,
@@ -455,8 +620,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       phase,
       gait,
       float,
+      air.tuck,
       beachCarry(fraction),
     );
+    air.apply(model.root, ride);
     return {
       x,
       z,
@@ -464,7 +631,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       cover,
       air: ride.air * unit,
       compression: ride.compression,
-      boosting: drive && rideHud.boosting(ride.elapsed),
+      encounter: boss.near || ridingArm,
+      boosting:
+        powers.skillId === "manta" ||
+        powers.active === "Surge" ||
+        (drive && rideHud.boosting(ride.elapsed)),
       speed: ride.speed,
       lean: ride.lean,
       heading: ride.heading,
@@ -491,6 +662,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       music.pause();
       sound.pause();
       keys.clear();
+      activate = skill = false;
       pop = false;
       ride.charge = 0;
       rideHud.frame(ride.elapsed, 0, ride.air > 0, ride.spin, ride.grab);

@@ -1,6 +1,7 @@
 import * as T from "three";
-import { shortboard, deckHeight, gripPoint, atlasLivery } from "./board";
+import { shortboard, deckHeight, gripPoint, railPoint, atlasLivery } from "./board";
 import { findBoard, findRider } from "./loadout";
+import { riderHand } from "./riderHand";
 import type { Ride } from "./ride";
 
 // Each ring is height, left/right radius, front/back radius and optional
@@ -331,23 +332,26 @@ export function surfer() {
     );
     const fore = limb(
       [
-        [0, 0.033, 0.036],
-        [0.2, 0.039, 0.041],
-        [0.57, 0.055, 0.056],
-        [0.83, 0.056, 0.057],
+        [0, 0.032, 0.031],
+        [0.09, 0.037, 0.035],
+        [0.25, 0.04, 0.04],
+        [0.46, 0.048, 0.052, 0.002],
+        [0.66, 0.059, 0.062, 0.003],
+        [0.78, 0.06, 0.062],
+        [0.91, 0.055, 0.056],
         [1, 0.05, 0.052],
       ],
       skin,
     );
-    const elbow = oval(root, skin, 0, 0, 0, 0.05, 0.053, 0.052);
+    const elbow = oval(root, skin, 0, 0, 0, 0.055, 0.056, 0.055);
     const hand = new T.Group();
     hand.name = `rig:${side === 1 ? "rear" : "front"}-hand`;
     upper.name = `${hand.name}:upper`;
     fore.name = `${hand.name}:fore`;
     root.add(hand);
-    oval(hand, skin, 0, -0.042, 0.003, 0.04, 0.073, 0.024);
-    oval(hand, skin, 0.033 * side, -0.028, 0.016, 0.016, 0.044, 0.016);
-    return { side, upper, fore, elbow, hand };
+    const { mesh, flex } = riderHand(side, skin);
+    hand.add(mesh);
+    return { side, upper, fore, elbow, hand, flex };
   });
   // The leash follows the rear foot and the tail plug in board space.
   seam(
@@ -408,7 +412,14 @@ export function surfer() {
     elbowAim = new T.Vector3(),
     gaze = new T.Euler(0, 0, 0, "YXZ"),
     deltaRotation = new T.Quaternion(),
-    neck = new T.Quaternion();
+    neck = new T.Quaternion(),
+    wristRotation = new T.Euler(0, 0, 0, "YXZ"),
+    grabRotation = new T.Quaternion().setFromEuler(
+      new T.Euler(0.31, -Math.PI / 2, 0, "YXZ"),
+    ),
+    carryRotation = new T.Quaternion().setFromEuler(
+      new T.Euler(-1.96, -Math.PI / 2, 0, "YXZ"),
+    );
   let smoothTuck = 0.22,
     smoothLean = 0,
     smoothGrab = 0,
@@ -421,10 +432,33 @@ export function surfer() {
     spread = 1,
     lastElapsed = -1;
   let grip = gripPoint(boardId);
+  const lowerRail = () => railPoint(boardId, 0, .351, Math.PI).x;
+  let carryRail = lowerRail();
   const response = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
+  let atlas = false;
+  function setBoard(boardKey: string) {
+    const deck = findBoard(boardKey);
+    if (deck.id === boardId) return board;
+    const next = shortboard(deck.id);
+    if (atlas) prepareMapBoard(next);
+    next.visible = board.visible;
+    next.position.copy(board.position);
+    next.quaternion.copy(board.quaternion);
+    const casts = board.children[0].castShadow;
+    next.traverse((part) => {
+      if (part instanceof T.Mesh) part.castShadow = casts;
+    });
+    root.remove(board);
+    releaseBoard(board);
+    board = next;
+    boardId = deck.id;
+    grip = gripPoint(boardId);
+    carryRail = lowerRail();
+    root.add(board);
+    return board;
+  }
   function setLoadout(riderKey: string, boardKey: string) {
-    const look = findRider(riderKey),
-      deck = findBoard(boardKey);
+    const look = findRider(riderKey);
     for (const [key, obj] of Object.entries(styles))
       obj.visible = key === look.id;
     for (const [mat, hex] of [
@@ -436,36 +470,32 @@ export function surfer() {
       [hair, look.hair],
     ] as const)
       mat.color.setHex(hex);
-    if (deck.id !== boardId) {
-      const next = shortboard(deck.id);
-      root.remove(board);
-      releaseBoard(board);
-      board = next;
-      boardId = deck.id;
-      grip = gripPoint(boardId);
-      root.add(board);
-    }
+    setBoard(boardKey);
   }
-  let atlas = false;
   const ties: T.Mesh[] = [];
   const deckMaterials = new Set<T.Material>();
+  function prepareMapBoard(deck: typeof board) {
+    atlasLivery(deck);
+    deckMaterials.clear();
+    deck.traverse((node) => {
+      if (node instanceof T.Mesh) {
+        for (const mat of [node.material].flat()) {
+          mat.alphaHash = true;
+          deckMaterials.add(mat);
+        }
+      }
+    });
+  }
   const { lerp, smoothstep } = T.MathUtils;
   return {
     root,
     setLoadout,
+    setBoard,
     mapOutfit() {
       if (atlas) return;
-      atlas = true;
       setLoadout("kelp", "compass");
-      atlasLivery(board);
-      board.traverse((node) => {
-        if (node instanceof T.Mesh) {
-          for (const mat of [node.material].flat()) {
-            mat.alphaHash = true;
-            deckMaterials.add(mat);
-          }
-        }
-      });
+      atlas = true;
+      prepareMapBoard(board);
       neoprene.color.setHex(0x102440);
       panel.color.setHex(0x174463);
       skin.color.setHex(0xc47b52);
@@ -538,8 +568,8 @@ export function surfer() {
         a.upper.add(
           loft(
             [
-              [0.105, 0.081, 0.082],
-              [0.22, 0.083, 0.084],
+              [0.105, 0.065, 0.066],
+              [0.22, 0.069, 0.07],
             ],
             pearl,
           ),
@@ -547,8 +577,8 @@ export function surfer() {
         a.upper.add(
           loft(
             [
-              [0.02, 0.074, 0.075],
-              [0.112, 0.081, 0.082],
+              [0.02, 0.059, 0.06],
+              [0.112, 0.065, 0.066],
             ],
             panel,
           ),
@@ -572,7 +602,7 @@ export function surfer() {
           ),
         );
         a.upper.scale.x = a.upper.scale.z = 1.09;
-        a.hand.scale.setScalar(1.16);
+        a.hand.scale.setScalar(1.12);
       }
       for (const l of legs) {
         l.thigh.add(
@@ -710,6 +740,7 @@ export function surfer() {
       phase = 0,
       stride = 0,
       floater = 0,
+      inversion = 0,
       carryBoard = 1,
     ) {
       // Unweight the leading foot, step clear, then draw the near rail
@@ -821,7 +852,8 @@ export function surfer() {
       const coil = atlas ? Math.abs(twist) : 0;
       let airTuck = T.MathUtils.lerp(0.55 + 0.19 * coil, 0.13, launch);
       airTuck = T.MathUtils.lerp(airTuck, 0.96, smoothGrab);
-      airTuck = T.MathUtils.lerp(airTuck, 0.69, brace);
+      airTuck = lerp(airTuck, 1, inversion);
+      airTuck = lerp(airTuck, 0.69, brace);
       const target = T.MathUtils.clamp(airborne ? airTuck : groundTuck, 0.1, 1);
       const rate = launch > 0.1 ? 24 : target > smoothTuck ? 20 : 8.5;
       smoothTuck += (target - smoothTuck) * response(rate, dt);
@@ -859,7 +891,10 @@ export function surfer() {
           travel * (0.048 * pace - 0.116 * carve - 0.05 * impact) * spread;
         torso.position.y -= 0.065 * carve;
         torso.position.z += travel * 0.115 * floater;
-        torso.rotation.x += 0.14 * floater;
+        // Fold around the hips through the inverted part of a rodeo.
+        // Keep the feet on the deck and the grabbing hand on the rail.
+        torso.position.y -= 0.056 * inversion;
+        torso.rotation.x += 0.14 * floater + 0.155 * inversion;
         torso.position.lerp(
           delta.set(
             0.025 - 0.035 * support,
@@ -948,6 +983,7 @@ export function surfer() {
           .invert()
           .multiply(deltaRotation.setFromEuler(gaze));
         head.quaternion.slerp(neck, Math.max(spread, stand) * (1 - fall));
+        head.rotateX(0.29 * inversion);
         // Fabric trails the change of heading, rises in the slipstream
         // and settles against the shoulders once the rider steps ashore.
         for (let j = 0; j < ties.length; j++) {
@@ -1022,6 +1058,7 @@ export function surfer() {
           // The trailing knee folds towards the stringer instead of
           // mirroring the leading knee out towards the tail.
           forwardKnee.z += travel * (0.25 + 0.25 * carve) * (1 - smoothGrab);
+          forwardKnee.y += 0.28 * inversion;
           forwardKnee.lerp(delta.set(-0.08 * l.side, 0.2, 1), stand);
         }
         solve(hip, ankle, forwardKnee, 0.405, 0.409, knee);
@@ -1073,7 +1110,7 @@ export function surfer() {
           wrist.lerp(grabTarget, T.MathUtils.clamp(cover, 0, 1) * 0.78);
         }
         if (smoothGrab > 0.003 && a.side === 1) {
-          grabTarget.copy(grip).add(delta.set(-0.026, 0.102, 0.018));
+          grabTarget.copy(grip).add(delta.set(-0.002, 0.105, 0.004));
           wrist.lerp(grabTarget, smoothGrab);
         }
         if (atlas) {
@@ -1103,7 +1140,7 @@ export function surfer() {
             const curl = Math.sin(Math.PI * smoothstep(pickup, 0.065, 0.41));
             delta
               .set(
-                lerp(0.3, -0.268, cradle) + 0.09 * curl,
+                lerp(0.3, carryRail + 0.083, cradle) + 0.09 * curl,
                 0.113 - 0.197 * smoothstep(pickup, 0.11, 0.35) + 0.036 * cradle,
                 0.045,
               )
@@ -1141,10 +1178,27 @@ export function surfer() {
         segment(a.fore, elbow, wrist);
         a.elbow.position.copy(elbow);
         a.hand.position.copy(wrist);
-        a.hand.quaternion.setFromUnitVectors(
-          up,
-          delta.subVectors(elbow, wrist).normalize(),
+        // Start with the palms facing in, then pronate over the water.
+        // Wrist roll follows the shoulder even when the forearm is vertical.
+        wristRotation.set(
+          0.13 * (1 - stand) + 0.08 * Math.sin(balancePhase + a.side),
+          torso.rotation.y - a.side * (Math.PI / 2 - 0.36 * (1 - stand)),
+          a.side * (0.13 + 0.13 * carve),
         );
+        a.hand.quaternion
+          .copy(a.fore.quaternion)
+          .multiply(deltaRotation.setFromEuler(wristRotation));
+        const grasp = a.side === 1 ? smoothGrab : 0;
+        const carry =
+          atlas && a.side === -1 ? smoothstep(pickup, 0.27, 0.91) : 0;
+        if (grasp > 0) a.hand.quaternion.slerp(grabRotation, grasp);
+        if (carry > 0) {
+          deltaRotation.copy(board.quaternion).multiply(carryRotation);
+          a.hand.quaternion.slerp(deltaRotation, carry);
+        }
+        const relaxed =
+          0.09 + 0.24 * stand + 0.23 * armLoad + 0.24 * coil - 0.08 * carve;
+        a.flex(lerp(relaxed, 1, Math.max(carry, smoothstep(grasp, 0.46, 1))));
       }
     },
   };

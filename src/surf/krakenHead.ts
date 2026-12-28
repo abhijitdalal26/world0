@@ -1,0 +1,490 @@
+import * as T from "three";
+
+const { sin, cos, sqrt, PI } = Math;
+const tau = PI * 2;
+const V = T.Vector3;
+type Vertex = [T.Vector3, number | T.Color];
+
+// Bake each finish as a single indexed mesh. The eyes and molten seams
+// share an unlit finish so their colors hold up in the shadow of the brow.
+function surface() {
+  const positions: number[] = [],
+    colors: number[] = [],
+    indices: number[] = [];
+  const color = new T.Color();
+  function patch(
+    cols: number,
+    rows: number,
+    sample: (u: number, v: number) => Vertex,
+    flip = false,
+  ) {
+    for (let j = 0; j <= rows; j++)
+      for (let i = 0; i <= cols; i++) {
+        const [p, tint] = sample(i / cols, j / rows);
+        const k = positions.length / 3;
+        // Keep the silhouette inside the arm sockets, including spike tips.
+        const scale = Math.min(1, 3.15 / Math.hypot(p.x, p.z));
+        positions.push(p.x * scale, p.y, p.z * scale);
+        color.set(tint);
+        colors.push(color.r, color.g, color.b);
+        if (i && j) {
+          const a = k - cols - 2,
+            b = a + 1,
+            c = k - 1;
+          if (flip) indices.push(a, c, b, b, c, k);
+          else indices.push(a, b, c, b, k, c);
+        }
+      }
+  }
+  function geometry() {
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+    geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+  return { patch, geometry };
+}
+
+function radius(y: number) {
+  if (y >= 4.1) return 3.03 * sqrt(Math.max(0, 1 - ((y - 4.1) / 2.5) ** 2));
+  return 2.04 + (0.99 * (1 - cos((PI * (y - 1.5)) / 2.6))) / 2;
+}
+function mantle(a: number, y: number) {
+  const r = radius(y) - 0.12 * Math.max(0, 1 - y);
+  const fold = 0.024 * cos(16 * a + y * 0.46) + 0.012 * sin(27 * a - y);
+  const w = r * (1 + fold * Math.max(0, 1 - y / 4));
+  const x = w * sin(a);
+  const chin =
+    0.24 * Math.exp(-1.4 * x * x - 5 * (y - 0.78) ** 2) * Math.max(0, cos(a));
+  return new V(
+    x,
+    y,
+    w * 0.9 * cos(a) + chin - 0.15 * Math.max(0, y - 2) + 0.13,
+  );
+}
+
+// Facial details wrap around the front, with a little extra volume at the chin.
+function face(x: number, y: number, depth: number) {
+  const z =
+    0.9 * sqrt(Math.max(0.01, radius(y) ** 2 - x * x)) -
+    0.15 * Math.max(0, y - 2) +
+    0.13;
+  return new V(x, y, z + depth);
+}
+
+export function krakenHead() {
+  const group = new T.Group(),
+    skull = new T.Group();
+  group.add(skull);
+  const skin = surface(),
+    fire = surface(),
+    rock = surface();
+  let seed = 9427;
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+
+  const red = new T.Color(0xb3292a),
+    bright = new T.Color(0xe34126);
+  skin.patch(96, 54, (u, v) => {
+    const a = tau * u,
+      y = 6.6 - 7.5 * (1 - v) ** 1.45;
+    const p = mantle(a, y);
+    const mottle =
+      sin(9 * p.x + sin(18 * y)) * cos(9 * y + 3 * p.z) +
+      sin(17 * p.z + 8 * y) * 0.48;
+    const heat =
+      0.35 + 0.36 * mottle + 0.17 * cos(a * 11 + y) + 0.35 * random();
+    const shade = 0.55 + 0.42 * T.MathUtils.smoothstep(y, 0.5, 4);
+    const c = red.clone().lerp(bright, heat).multiplyScalar(shade);
+    return [p, c];
+  });
+
+  // Angular basalt teeth emerge from a rough collar of cooled lava.
+  function spike(a: number, y: number, size: number, lean: number) {
+    const p = mantle(a, y);
+    const up = new V(0, 1, 0),
+      tangent = new V(cos(a), 0, -sin(a));
+    const normal = new V(
+      sin(a),
+      Math.max(0.08, (y - 3.6) * 0.52),
+      cos(a),
+    ).normalize();
+    const across = new V().crossVectors(normal, tangent);
+    const tip = p
+      .clone()
+      .addScaledVector(normal, size * 0.96)
+      .addScaledVector(up, size * 0.53)
+      .addScaledVector(tangent, lean * size);
+    const ring = (h: number, r: number) =>
+      Array.from({ length: 7 }, (_, i) => {
+        const t = (i * tau) / 7,
+          width = size * r * (0.87 + 0.23 * random());
+        return p
+          .clone()
+          .lerp(tip, h)
+          .addScaledVector(tangent, cos(t) * width)
+          .addScaledVector(across, sin(t) * width);
+      });
+    const base = ring(-0.27, 0.69),
+      mid = ring(0.38, 0.42);
+    for (let i = 0; i < 7; i++) {
+      const n = (i + 1) % 7;
+      const c = new T.Color(
+        [0x201822, 0x342734, 0x493440, 0x181723, 0x2d2232][
+          Math.floor(random() * 5)
+        ],
+      );
+      rock.patch(1, 2, (u, v) => {
+        const k = u ? n : i;
+        if (v === 0) return [base[k], 0x380f19];
+        return [
+          v === 1 ? tip : mid[k],
+          v === 1 ? c.clone().multiplyScalar(1.7) : c,
+        ];
+      });
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (const [a, y, s] of [
+      [0.3, 5.12, 0.52],
+      [0.62, 5.88, 0.71],
+      [1, 5.17, 0.43],
+      [1.36, 4.63, 0.56],
+      [1.21, 5.65, 0.65],
+      [0.92, 4.33, 0.25],
+      [1.58, 3.75, 0.39],
+      [0.22, 6.37, 0.38],
+      [1.82, 5.92, 0.54],
+      [2.2, 5.15, 0.65],
+      [2.57, 4.34, 0.42],
+      [2.83, 5.87, 0.58],
+    ])
+      spike(side * a, y, s, 0.24 * side);
+    for (let i = 0; i < 39; i++) {
+      const y = 3.75 + 2.45 * random(),
+        a = (y < 4.8 ? 0.82 : 0.2) + random() * 2.23;
+      spike(side * a, y, 0.08 + random() ** 2 * 0.19, 0.24 * side);
+    }
+  }
+
+  // Branching incandescent seams. Interpolate in mantle coordinates to
+  // preserve contact with the shell across the high curvature at its crown.
+  function fissure(path: number[][], width: number) {
+    for (let i = 1; i < path.length; i++) {
+      const [a, y] = path[i - 1],
+        [b, z] = path[i];
+      const dx = (b - a) * radius(y),
+        dy = z - y;
+      const scale = width / Math.hypot(dx, dy);
+      fire.patch(5, 6, (u, v) => {
+        const level = y + dy * u;
+        const w =
+          (v - 0.5 + 0.19 * sin(14 * u + i) * sin(PI * u)) *
+          scale *
+          (1 - (0.62 * (i - 1 + u)) / (path.length - 1));
+        const angle = a + (b - a) * u - (dy * w) / Math.max(0.6, radius(level));
+        const p = mantle(angle, level + dx * w);
+        p.x += 0.033 * sin(angle);
+        p.z += 0.033 * cos(angle);
+        p.y += 0.023 * Math.max(0, level - 4);
+        return [
+          p,
+          [
+            0xd32a13, 0xff4c08, 0xffaf11, 0xfff782, 0xffaf11, 0xff4c08,
+            0xd32a13,
+          ][Math.round(v * 6)],
+        ];
+      });
+    }
+  }
+  fissure(
+    [
+      [0.08, 5.33],
+      [0.15, 5.56],
+      [-0.06, 5.94],
+      [-0.03, 6.12],
+      [-0.4, 6.32],
+      [-0.31, 6.52],
+    ],
+    0.225,
+  );
+  fissure(
+    [
+      [0.08, 5.33],
+      [0.04, 5.05],
+      [0.13, 4.88],
+      [0.04, 4.61],
+      [-0.03, 4.5],
+      [0.02, 4.25],
+      [0, 3.68],
+    ],
+    0.18,
+  );
+  fissure(
+    [
+      [-0.06, 5.94],
+      [-0.36, 5.77],
+      [-0.52, 5.83],
+      [-0.81, 5.35],
+      [-1.24, 5.22],
+      [-1.47, 4.96],
+    ],
+    0.12,
+  );
+  fissure(
+    [
+      [0.13, 4.88],
+      [0.37, 4.7],
+      [0.56, 4.94],
+      [0.84, 4.8],
+      [0.99, 4.96],
+      [1.34, 4.88],
+    ],
+    0.13,
+  );
+  fissure(
+    [
+      [0.56, 4.94],
+      [0.76, 5.22],
+      [0.73, 5.51],
+      [0.85, 5.74],
+    ],
+    0.085,
+  );
+  fissure(
+    [
+      [-0.03, 4.5],
+      [-0.32, 4.66],
+      [-0.5, 4.52],
+      [-0.86, 4.8],
+      [-1.15, 4.45],
+      [-1.46, 4.4],
+    ],
+    0.12,
+  );
+
+  // Sweep a tapered, ridged fold between two corners of the expression.
+  function fold(
+    side: number,
+    path: (u: number) => [number, number, number],
+    width: number,
+    depth: number,
+    tint: number,
+  ) {
+    const color = new T.Color(tint);
+    skin.patch(
+      22,
+      10,
+      (u, v) => {
+        const [x, y, z] = path(u),
+          [nx, ny] = path(u + 0.001);
+        const angle = Math.atan2(ny - y, nx - x);
+        const t = v * tau,
+          r = Math.pow(Math.max(0, sin(PI * u)), 0.56);
+        const w = cos(t) * width * r;
+        const p = face(
+          side * (x - sin(angle) * w),
+          y + cos(angle) * w,
+          z + sin(t) * (sin(t) < 0 ? depth + Math.max(z, 0) : depth) * r,
+        );
+        return [
+          p,
+          color
+            .clone()
+            .multiplyScalar(0.66 + 0.34 * cos(t) + 0.19 * cos(t * 4)),
+        ];
+      },
+      side > 0,
+    );
+  }
+
+  for (const side of [-1, 1]) {
+    const top = (u: number) => 2.79 + 1.02 * u + 0.1 * sin(PI * u);
+    const bottom = (u: number) =>
+      2.79 + 1.02 * u - 0.87 * Math.pow(Math.max(0, sin(PI * u)), 0.68);
+    const x = (u: number) => 0.13 + 1.51 * u;
+    // The glowing aperture is a curved wedge under a heavy diagonal lid.
+    fire.patch(
+      36,
+      16,
+      (u, v) => {
+        const y = T.MathUtils.lerp(bottom(u), top(u), v);
+        const edge = Math.min(v, 1 - v, u, 1 - u);
+        const light =
+          edge < 0.07
+            ? 0x340918
+            : edge < 0.13
+              ? 0xc52805
+              : edge < 0.21
+                ? 0xff8605
+                : 0xffdf37;
+        return [
+          face(side * x(u), y, 0.19 + 0.15 * sin(u * PI) * sin(v * PI)),
+          light,
+        ];
+      },
+      side < 0,
+    );
+    function disc(
+      cx: number,
+      cy: number,
+      z: number,
+      w: number,
+      h: number,
+      tint: number,
+    ) {
+      fire.patch(
+        24,
+        1,
+        (u, v) => [
+          face(
+            side * (cx + w * v * cos(tau * u)),
+            cy + h * v * sin(tau * u),
+            z,
+          ),
+          tint,
+        ],
+        side > 0,
+      );
+    }
+    disc(0.67, 2.985, 0.36, 0.228, 0.242, 0xff6405);
+    disc(0.67, 2.985, 0.38, 0.134, 0.176, 0x200914);
+    disc(0.62, 3.06, 0.4, 0.042, 0.048, 0xffffed);
+    fold(side, (u) => [x(u), bottom(u) - 0.055, 0.22], 0.108, 0.145, 0x721322);
+    fold(
+      side,
+      (u) => [x(u) + 0.01, bottom(u) - 0.22, 0.09],
+      0.099,
+      0.109,
+      0xda3526,
+    );
+    fold(side, (u) => [x(u), top(u) + 0.035, 0.38], 0.094, 0.13, 0x350f19);
+    fold(
+      side,
+      (u) => [
+        0.015 + 2.27 * u,
+        2.78 + 1.53 * u + 0.37 * sin(PI * u),
+        0.31 - 0.27 * u,
+      ],
+      0.345,
+      0.335,
+      0xeb402b,
+    );
+    fold(
+      side,
+      (u) => [
+        0.18 + 2.1 * u,
+        3.05 + 1.29 * u + 0.31 * sin(PI * u),
+        0.55 - 0.47 * u,
+      ],
+      0.24,
+      0.21,
+      0x361e2c,
+    );
+    fold(
+      side,
+      (u) => [
+        0.08 + 1.74 * u,
+        3.04 + 1.35 * u + 0.19 * sin(PI * u),
+        0.63 - 0.29 * u,
+      ],
+      0.083,
+      0.09,
+      0xc12b25,
+    );
+    fold(
+      side,
+      (u) => [1.18 + 0.89 * u, 2.38 + 1.13 * u + 0.18 * sin(PI * u), 0.04],
+      0.158,
+      0.13,
+      0xdb3327,
+    );
+  }
+
+  // The lower folds carry the mouth into the roots of the arms.
+  for (const side of [-1, 1]) {
+    fold(
+      side,
+      (u) => [1.01 + 0.82 * u, 1.21 + 0.95 * u + 0.48 * sin(PI * u), -0.04],
+      0.26,
+      0.19,
+      0xb3292a,
+    );
+  }
+
+  // A downturned gape, with individually rounded interlocking teeth.
+  const lip = (x: number) => 2.14 - 0.43 * x * x - 0.56 * x ** 6;
+  const jaw = (x: number) => 1.39 - 0.25 * x * x;
+  skin.patch(40, 6, (u, v) => {
+    const x = u * 2 - 1;
+    return [face(x, T.MathUtils.lerp(jaw(x), lip(x), v), 0.18), 0x210b12];
+  });
+  for (const upper of [true, false]) {
+    const count = upper ? 8 : 7;
+    for (let i = 0; i < count; i++) {
+      const span = 1.62 / count;
+      skin.patch(8, 6, (u, v) => {
+        const x = -0.81 + span * (i + u),
+          edge = Math.pow(2 * u - 1, 4);
+        const line = 1.755 - 0.34 * x * x;
+        const end = line + (upper ? 1 : -1) * (0.014 + 0.051 * edge);
+        const y = upper
+          ? T.MathUtils.lerp(end, lip(x), v)
+          : T.MathUtils.lerp(jaw(x), end, v);
+        const shade = 0.91 - 0.45 * edge - 0.37 * (upper ? v : 1 - v);
+        return [
+          face(x, y, 0.24 + 0.069 * sin(PI * u) + 0.032 * sin(PI * v)),
+          new T.Color(0xffe2bd).multiplyScalar(shade),
+        ];
+      });
+    }
+  }
+  fold(
+    1,
+    (u) => [2 * u - 1, lip(2 * u - 1) + 0.018, 0.23],
+    0.115,
+    0.153,
+    0xdf4432,
+  );
+  fold(
+    1,
+    (u) => [2 * u - 1, jaw(2 * u - 1) - 0.04, 0.19],
+    0.17,
+    0.18,
+    0xc52b2a,
+  );
+
+  const flesh = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.39,
+    emissive: 0xff3920,
+  });
+  const basalt = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.52,
+  });
+  const glow = new T.MeshBasicMaterial({
+    vertexColors: true,
+    toneMapped: false,
+  });
+  skull.add(
+    new T.Mesh(skin.geometry(), flesh),
+    new T.Mesh(rock.geometry(), basalt),
+    new T.Mesh(fire.geometry(), glow),
+  );
+  function update(time: number, health: number, hit: number, warning: boolean) {
+    const rage = 1 - health;
+    const pulse = warning ? 0.5 + 0.5 * sin(15 * time) : 0;
+    glow.color.setRGB(1 + 0.4 * pulse, 1 + 0.38 * pulse, 0.94 + 0.52 * pulse);
+    flesh.emissiveIntensity = 0.026 + 0.038 * rage + 0.14 * pulse + 0.75 * hit;
+    skull.scale.y = 1 + 0.015 * sin(2.3 * time) + 0.025 * pulse - 0.035 * hit;
+    skull.rotation.x = 0.018 * sin(1.7 * time) - 0.076 * hit;
+    skull.rotation.z = 0.012 * sin(1.15 * time) + 0.04 * hit * sin(37 * time);
+  }
+  update(0, 1, 0, false);
+  return { group, update };
+}

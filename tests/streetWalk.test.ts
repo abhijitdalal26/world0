@@ -70,6 +70,7 @@ test("walls stop forward motion and shorten the camera arm without lifting over 
     compression: 0,
     cover: 0,
     wet: false,
+    encounter: false,
     boosting: false,
     size: 0.15,
   };

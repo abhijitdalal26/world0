@@ -232,16 +232,30 @@ test("the surfer hops off, stows the board inland and remounts on return", () =>
     const ride = newRide(0, 0, 0);
     const board = model.root.getObjectByName("board:compass")!;
     const pose = (beach: number, carry: number) =>
-      model.pose(ride, false, 1 / 60, 0, 0, 0, beach, Math.PI / 2, 1, 0, carry);
+      model.pose(ride, false, 1 / 60, 0, 0, 0, beach, Math.PI / 2, 1, 0, 0, carry);
     for (const carry of [1, 0, 1]) {
       pose(1, carry);
       assert.equal(board.visible, carry === 1);
     }
+    pose(1, 0);
+    for (const deck of BOARDS) {
+      const replacement = model.setBoard(deck.id);
+      assert.equal(replacement.visible, false);
+      pose(1, 0.5);
+      assert.equal(replacement.visible, true);
+      replacement.traverse((mesh) => {
+        if (mesh instanceof T.Mesh)
+          for (const mat of [mesh.material].flat())
+            assert.equal(mat.opacity, 0.5);
+      });
+      pose(1, 0);
+    }
+    const remounted = model.setBoard("compass");
     pose(0.25, 1);
     for (const foot of ["front-foot", "rear-foot"])
       assert.ok(part(foot).position.y > 0.22);
     pose(0, 1);
-    assert.equal(board.position.length(), 0);
+    assert.equal(remounted.position.length(), 0);
   }));
 
 test("atlas grab holds the rail with one hand while the other rises above the shoulder", () =>

@@ -44,6 +44,7 @@ export function ridingWater(islands: Island[]) {
   const material = new T.ShaderMaterial({
     uniforms: {
       haze: { value: new T.Color(0xc6eaf4) },
+      lair: { value: new T.Vector3() },
       depthMask: { value: tex },
       origin: { value: bounds },
       rider: { value: rider },
@@ -69,7 +70,7 @@ export function ridingWater(islands: Island[]) {
     `,
     fragmentShader: `
       uniform sampler2D depthMask; uniform vec2 origin;
-      uniform vec3 haze;uniform vec4 rider,travel,splash;uniform float t,night,warm;varying vec3 world;varying vec2 tilt;
+      uniform vec3 haze,lair;uniform vec4 rider,travel,splash;uniform float t,night,warm;varying vec3 world;varying vec2 tilt;
       varying float wet,phase,swell;${waterLight}
       void main(){
         vec3 at=world/${riderScale};at.y=world.y/${swellHeight};
@@ -127,6 +128,19 @@ export function ridingWater(islands: Island[]) {
           float energy=splash.w*(1.-smoothstep(.08,.85,age));
           float foam=min(1.,rim+boil*(1.-smoothstep(0.,.61,age)));
           c=mix(c,vec3(.86,.98,.96),energy*foam*(.35+.65*smoothstep(.18,.70,ripple)));
+        }
+        if(lair.z>0.){
+          vec2 local=world.xz-lair.xy;
+          float radius=length(local);
+          float shade=1.-smoothstep(2.,7.,radius);
+          float angle=atan(local.x,local.y);
+          float swirl=noise(2.2*local+vec2(.75*t,grain));
+          float wash=radius+.39*sin(angle*8.+t)+.6*swirl;
+          float foam=1.-smoothstep(.03,.56,abs(wash-(2.96+.69*fract(.57*t))));
+          float rings=.5+.5*cos(wash*6.-4.*t);
+          c*=1.-.43*shade;
+          c=mix(c,vec3(.84,1.,.98),min(1.,foam+shade*rings*swirl)*.91);
+          c+=vec3(.4,.075,.01)*shade*swirl*rings;
         }
         c=mix(c,c*vec3(1.12,.77,.61),warm*.65);
         c=mix(c,c*vec3(.12,.17,.36),night*.89);
@@ -245,7 +259,7 @@ export function ridingWater(islands: Island[]) {
       spray.clear();
       splash.set(0, 0, 0, 0);
     },
-    update(ride: Ride, land: boolean, dt: number, impact: number) {
+    update(ride: Ride, land: boolean, dt: number, impact: number, inDen=false) {
       const x = ride.x * riderScale,
         z = ride.z * riderScale;
       prepare(x, z);
@@ -257,7 +271,7 @@ export function ridingWater(islands: Island[]) {
       );
       material.uniforms.t.value = ride.elapsed;
       rider.set(x, z, boardYaw(ride), land ? 0 : 1 / (1 + ride.air * 3));
-      tube.update(ride, land);
+      tube.update(ride, land || inDen);
       const contact = !land && !ride.air && !ride.recovery;
       travel.set(
         Math.sin(ride.heading),

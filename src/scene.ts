@@ -1,4 +1,5 @@
 import { pedestrianScale, streetWalk } from "./surf/streetWalk";
+import { den } from "./surf/krakenPath";
 import { lighthouse } from "./lighthouse";
 import { updateChannelLabels } from "./surf/channelLabels";
 import { coastGuide } from "./surf/coastGuide";
@@ -935,10 +936,10 @@ export function createView(
     },
     options,
   );
-  const travelKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"]);
+  const travelKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","KeyE","KeyZ","KeyX","KeyC","KeyF","KeyK"]);
   function travelKey(e:KeyboardEvent){
     if(!travel||readingTricks||!travelKeys.has(e.code)||e.target instanceof HTMLInputElement)return;
-    e.preventDefault();traveller?.input(e.code,e.type==="keydown");
+    e.preventDefault();if(!e.repeat)traveller?.input(e.code,e.type==="keydown");
   }
   window.addEventListener("keydown",travelKey,options);window.addEventListener("keyup",travelKey,options);
   window.addEventListener("blur",()=>traveller?.release(),options);
@@ -1718,6 +1719,7 @@ export function createView(
         z = ((k * 9.75) % 28) - 14 + Math.round(cam.z / 28) * 28;
       b.visible =
         !(star && launchStart !== null) &&
+        (!travel || Math.hypot(x-den.x,z-den.z)>19) &&
         !islands.some((i) => {
           const dx = x - i.x, dz = z - i.z, radius = i.outer + 0.51;
           return dx * dx + dz * dz < radius * radius;

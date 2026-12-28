@@ -1,0 +1,172 @@
+.travelHud .rackToggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px;
+}
+.travelHud dialog.boardRack {
+  pointer-events: auto;
+  color: white;
+  background: #092e40;
+  border: 1px solid #ffffff42;
+  border-radius: 24px;
+  padding: 0;
+  width: min(640px, 96vw);
+  margin: auto;
+  max-height: 94dvh;
+  overscroll-behavior: contain;
+  box-shadow: 0 22px 75px #00122270;
+}
+.boardRack::backdrop {
+  background: #02213588;
+  backdrop-filter: blur(5px);
+}
+.boardRack section {
+  padding: 14px 22px 22px;
+}
+.boardRack .rackHeader {
+  display: flex;
+  position: static;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  margin-bottom: 12px;
+  width: 100%;
+  height: auto;
+}
+.boardRack h2 {
+  font-size: 22px;
+  margin: 0;
+  letter-spacing: -0.6px;
+}
+.boardRack .rackHeader button {
+  background: #ffffff18;
+  color: white;
+  min-height: 38px;
+  min-width: 38px;
+}
+.rackLineup {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 9px;
+}
+.boardRack .rackLineup button {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  position: relative;
+  transition: none;
+  background: linear-gradient(#38617570, #154756);
+  color: white;
+  min-width: 0;
+  padding: 14px 0 10px;
+  border: 1px solid #ffffff20;
+  border-bottom: 4px solid;
+  font-weight: 700;
+}
+.boardRack .rackLineup button:hover {
+  background: #316679;
+  color: white;
+}
+.boardRack .rackLineup button[aria-pressed="true"] {
+  background: linear-gradient(#f6f7ee, #b7dedc);
+  color: #0e333e;
+  box-shadow: 0 0 0 2px #91e8dc;
+}
+.boardRack .rackLineup button svg.lucide {
+  position: absolute;
+  right: 5px;
+  top: 6px;
+  width: 15px;
+  height: 15px;
+}
+.rackLineup img {
+  height: clamp(112px, 32dvh, 248px);
+  width: 88%;
+  object-fit: contain;
+  filter: drop-shadow(4px 6px 4px #041e344d);
+}
+.rackInfo {
+  margin: 19px 0 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.rackInfo h3 {
+  display: inline;
+  margin: 0 12px 0 0;
+  font-size: 19px;
+}
+.rackInfo span {
+  font-size: 12px;
+  font-weight: 700;
+}
+.boardRack .rackInfo p {
+  margin: 4px 0 0;
+  color: #edf9ff;
+}
+.boardRack .rackInfo p:last-child {
+  color: #b6d4dd;
+  font-size: 13px;
+}
+.boardRack .rackRide {
+  width: 100%;
+  background: #92efda;
+  color: #083947;
+  font-weight: 760;
+  font-size: 15px;
+}
+@media (max-width: 700px) {
+  .rackToggle span {
+    display: none;
+  }
+  .travelHud .rackToggle {
+    justify-content: center;
+    padding: 0;
+  }
+  .boardRack section {
+    padding: 12px;
+  }
+  .rackLineup {
+    gap: 5px;
+  }
+  .boardRack .rackLineup button {
+    font-size: clamp(9px, 2.65vw, 12px);
+    padding-top: 21px;
+  }
+  .rackLineup img {
+    height: min(26dvh, 39vw);
+  }
+}
+@media (max-height: 500px) and (min-width: 550px) {
+  .boardRack section {
+    display: grid;
+    grid-template-columns: 55% 1fr;
+    gap: 12px;
+    padding: 10px 14px;
+  }
+  .boardRack .rackHeader {
+    grid-column: span 2;
+    margin: 0;
+  }
+  .rackLineup {
+    grid-row: span 2;
+    gap: 5px;
+  }
+  .boardRack .rackLineup button {
+    font-size: 10px;
+  }
+  .rackInfo {
+    margin: 0;
+    font-size: 12px;
+  }
+  .rackInfo h3 {
+    display: block;
+    font-size: 15px;
+  }
+  .boardRack .rackInfo p:last-child {
+    font-size: 11px;
+  }
+}

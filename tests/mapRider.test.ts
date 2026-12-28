@@ -63,6 +63,7 @@ test("the rider stays below center with a view ahead across aspect ratios and be
       lean: 0,
       wet: true,
       size: riderScale,
+      encounter: false,
       air: 0,
       compression: 0,
       cover: 0,
