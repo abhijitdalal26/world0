@@ -1728,9 +1728,16 @@ export function createView(
           return dx * dx + dz * dz < radius * radius;
         }) &&
         cam.span < 75;
-      const swell = travel && traveller && b.visible ? traveller.water.heightAt(x,z) : 0;
-      b.position.set(x, 0.018+swell, z);
-      b.rotation.y = dir > 0 ? 0 : Math.PI;
+      if (!b.visible) return;
+      const sample = travel && traveller ? traveller.water.heightAt : undefined;
+      let pitch = 0, roll = 0;
+      if (sample && !reduced && Math.hypot(x-cam.x,z-cam.z)<11) {
+        const d = .5*b.scale.x;
+        pitch = Math.atan2(sample(x+d,z)-sample(x-d,z),2*d);
+        roll = Math.atan2(sample(x,z+d)-sample(x,z-d),2*d);
+      }
+      b.position.set(x, (sample ? sample(x,z) : .018), z);
+      b.rotation.set(-dir*roll*.72,dir>0?0:Math.PI,dir*pitch*.91,"YXZ");
     });
     if (!star && launchStart !== null) {
       if (elapsed > 8.3) finish();

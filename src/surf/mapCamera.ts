@@ -3,7 +3,8 @@ import { den } from "./krakenPath";
 import type { mapRider } from "./mapRider";
 
 type Frame = ReturnType<ReturnType<typeof mapRider>["update"]>;
-type Player = Omit<Frame, "finale"> & { finale?: number };
+type Extras = "finale" | "vertical" | "recovery" | "waterline" | "wallSide";
+type Player = Omit<Frame, Extras> & Partial<Pick<Frame, Extras>>;
 
 // The atlas keeps its own orthographic camera, including its screen-space
 // overlays. Only the rider looks through this lens.
@@ -123,6 +124,10 @@ export function mapCamera() {
     lift = 0,
     offset = 0,
     flight = 0,
+    arc = 0,
+    turn = 0,
+    wall = 0,
+    wash = 0,
     tube = 0,
     boost = 0,
     arena = 0,
@@ -162,7 +167,21 @@ export function mapCamera() {
     const size = p.size;
     camera.near = Math.min(0.035, size * 0.14);
     arena += (Number(!!p.encounter) - arena) * ease(4);
-    yaw += (p.heading - yaw) * ease(p.wet ? 4.9 : 8);
+    // Teleporting to the den after several complete turns must never spin
+    // the camera through those turns again. Always take the short arc.
+    const delta = p.heading - yaw;
+    yaw += Math.atan2(Math.sin(delta), Math.cos(delta)) * ease(p.wet ? 6 : 8);
+    const free = !reduced && p.wet && !p.encounter;
+    const carve =
+      free && !p.air ? p.lean * T.MathUtils.smoothstep(p.speed, 3, 9) : 0;
+    turn += (carve - turn) * ease(6.5);
+    wall += ((free ? (p.wallSide ?? 0) * p.cover : 0) - wall) * ease(5);
+    wash +=
+      ((free ? T.MathUtils.smoothstep(p.recovery ?? 0, 0, 0.48) : 0) - wash) *
+      ease(9);
+    const climb =
+      free && p.air ? T.MathUtils.clamp((p.vertical ?? 0) * 0.36, -1, 1) : 0;
+    arc += (climb - arc) * ease(8);
     onFoot += (Number(!p.wet) - onFoot) * ease(4);
     speed +=
       ((p.wet && !reduced ? T.MathUtils.smoothstep(p.speed, 4, 14) : 0) -
@@ -179,28 +198,40 @@ export function mapCamera() {
     base +=
       (p.height - (0.21 - 0.17 * arena) * p.air - base) *
       ease(p.wet ? 5 + arena * 9 : 10);
+    // Limit vertical lag over a steep lip and on the way down from a
+    // spring jump. Preserve the separate crown and walking choreography.
+    if (p.wet && !p.encounter)
+      base = T.MathUtils.clamp(base, p.height - 0.52, p.height + 0.22);
     camera.aspect = aspect;
     camera.fov =
       52 +
       arena * 14 +
       speed * 5 +
-      boost * 3 +
+      boost * 5 +
+      flight * (1 - arena) * 3 +
       4 * tube +
       Math.max(0, 1 - aspect) * 19;
     camera.updateProjectionMatrix();
     // A small quartering offset separates the two feet and exposes the deck.
     // Ease across the tail on heel-side turns so the board still points
     // into the bend, including during a quick reversal.
-    const bias =
-      (0.29 + 0.24 * Math.min(0, p.lean)) * (1 - onFoot) * Math.min(1, aspect);
+    const bias = (0.26 - 0.19 * turn) * (1 - onFoot) * Math.min(1, aspect);
     offset += (bias - offset) * ease(5);
     const angle =
       yaw +
       orbit * onFoot -
       (1 - 0.91 * arena) *
-        (offset * (1 - tube) + 0.18 * flight * Math.min(1, aspect));
+        (offset * (1 - tube) +
+          0.34 * flight * Math.min(1, aspect) +
+          0.22 * wall * Math.min(1, aspect));
     const back = T.MathUtils.lerp(
-      2.04 + arena * 1.51 + 0.28 * speed + 0.2 * flight - 0.31 * tube,
+      2.04 +
+        arena * 1.51 +
+        0.28 * speed +
+        (0.58 - 0.38 * arena) * flight -
+        0.31 * tube * Math.min(1, aspect) +
+        0.22 * boost +
+        0.24 * wash,
       size * 7 * zoom * Math.cos(elevation),
       onFoot,
     );
@@ -213,7 +244,9 @@ export function mapCamera() {
           arena * (0.69 + 1.2 * T.MathUtils.smoothstep(p.height, 2, 6)) -
           0.1 * impact -
           0.08 * boost -
-          0.54 * tube,
+          0.49 * tube -
+          0.26 * arc -
+          0.36 * wash,
         size * (1.22 + zoom * (1.84 + 7 * Math.sin(elevation))),
         onFoot,
       );
@@ -223,6 +256,10 @@ export function mapCamera() {
       p.z,
     );
     eye.set(p.x - dx * back, y, p.z - dz * back);
+    // A following swell can overtake the lens in the trough. Stay above
+    // the actual displaced surface, including during a low barrel ride.
+    if (p.wet && p.waterline && !p.encounter)
+      eye.y = Math.max(eye.y, p.waterline(eye.x, eye.z) + 0.21);
     const center = obstruction(target, obstacles, size * 0.3);
     let limit = p.wet ? 1 : center;
     // A branch can cover a shoulder even with a clear line to the spine.
@@ -241,10 +278,15 @@ export function mapCamera() {
     camera.position.y += lift;
     camera.position.lerp(target, 1 - clearance);
     const look = T.MathUtils.lerp(0.91, size * 1.4, onFoot);
-    const facing = yaw + orbit * onFoot;
+    const facing = yaw + orbit * onFoot + 0.16 * turn;
     target.set(
       p.x + Math.sin(facing) * look,
-      base + T.MathUtils.lerp(0.385 + arena * 0.565, size * 1.12, onFoot),
+      base +
+        T.MathUtils.lerp(
+          0.385 + arena * 0.565 + 0.105 * arc - 0.16 * wash - 0.085 * tube,
+          size * 1.12,
+          onFoot,
+        ),
       p.z + Math.cos(facing) * look,
     );
     if (!reduced && p.finale != null && p.finale >= 0) {

@@ -4,8 +4,7 @@ import { waveCode } from "./waveShader";
 import { waterNoise } from "./waterLight";
 
 type Depth = (x: number, z: number) => number;
-const length = 15,
-  columns = 84,
+const columns = 84,
   rows = 32;
 const smooth = T.MathUtils.smoothstep;
 
@@ -18,7 +17,16 @@ export function mapBarrel(
   height: number,
   windowSize: number,
 ) {
-  const state = { cover: 0, side: 1, approaching: false };
+  const state = {
+    cover: 0,
+    side: 1,
+    approaching: false,
+    big: false,
+    exitBoost: 0,
+  };
+  // Height, aperture and length. Share the same profile between the shell,
+  // spray and board so a wider wave really does give a wider line to ride.
+  const profile = new T.Vector3(1, 1, 15);
   const normal = new T.Vector2(),
     tangent = new T.Vector2();
   const start = new T.Vector2(),
@@ -40,6 +48,7 @@ export function mapBarrel(
       warm: ocean.uniforms.warm,
       night: ocean.uniforms.night,
       across: { value: normal },
+      profile: { value: profile },
       target: { value: target },
     },
     side: T.DoubleSide,
@@ -52,6 +61,7 @@ export function mapBarrel(
       uniform vec4 rider;
       uniform sampler2D depthMask;
       uniform float t;
+      uniform vec3 profile;
       varying vec3 world;
       varying vec2 sheet;
       varying float rise;
@@ -72,15 +82,15 @@ export function mapBarrel(
         // onto the wall at the ends, leaving both exits open underneath.
         float curl=smoothstep(.40,.88,energy);
         float reach=mix(min(p.x,-1.+.17*p.y),p.x,curl);
-        vec2 point=section.xy+across*(reach-1.75*(1.-energy));
+        vec2 point=section.xy+across*(profile.y*reach-1.75*(1.-energy));
         vec2 p0=point/${scale};
         float h=0.,phase=0.;vec2 slope=vec2(0.);
         ${waveCode}
         float wet=texture2D(depthMask,(point-origin)/${windowSize.toFixed(1)}+.5).r;
         float nearRide=1.-smoothstep(9.,12.,distance(point,rider.xy));
-        rise=p.y*energy*smoothstep(.23,.86,wet)*nearRide-.045;
+        rise=p.y*profile.x*energy*smoothstep(.23,.86,wet)*nearRide-.045;
         world=vec3(point.x,h*${height}*wet*nearRide+rise,point.y);
-        sheet=vec2(uv.x*${length.toFixed(1)},u);
+        sheet=vec2(uv.x*profile.z,u);
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
     fragmentShader: `
@@ -109,6 +119,14 @@ export function mapBarrel(
         vec3 base=mix(vec3(.006,.19,.32),vec3(.002,.076,.19),inside);
         base=mix(base,vec3(.018,.57,.56),smoothstep(.13,1.62,rise)*(.58+.39*flow));
         base+=vec3(.045,.15,.16)*(streak-.45)+vec3(.14,.28,.33)*rim*rim;
+        // Darker water at the concave base, backlit translucent film at the lip.
+        float crest=smoothstep(.35,1.65,rise);
+        vec3 sun=normalize(vec3(-.4,.128-.076*warm,.84));
+        float sunward=max(0.,-dot(view/dist,sun));
+        base*=1.-.24*inside*(1.-crest);
+        base+=vec3(.05,.29,.22)*crest*flow*(.42+sunward*sunward);
+        float glitter=pow(max(dot(reflect(-view/dist,n),sun),0.),44.);
+        base+=vec3(1.,.88,.66)*glitter*fleck;
         float lip=abs(sheet.y-.57+.073*(flow-.5)+.069*(fleck-.5));
         if(lip<.27){
           vec2 sprayUV=sheet*vec2(29.,156.)+vec2(flow*3.-t*2.,fleck*2.-t*14.);
@@ -149,6 +167,7 @@ export function mapBarrel(
       depthWrite: false,
       vertexShader: `
       uniform float t,pixelHeight;
+      uniform vec3 profile;
       uniform vec2 across,origin;
       uniform vec4 rider;
       uniform sampler2D depthMask;
@@ -157,13 +176,13 @@ export function mapBarrel(
       void main(){
         float age=fract(position.x+t*(1.49+.7*position.y));
         float energy=section.z;
-        float reach=1.07-1.75*(1.-energy)+age*(position.z-.27)*.52;
+        float reach=1.07*profile.y-1.75*(1.-energy)+age*(position.z-.27)*.52;
         vec2 point=section.xy+across*reach+vec2(across.y,-across.x)*(.5-position.y)*.27;
         vec2 p0=point/${scale};
         float h=0.,phase=0.;vec2 slope=vec2(0.);
         ${waveCode}
         float wet=texture2D(depthMask,(point-origin)/${windowSize.toFixed(1)}+.5).r;
-        float rise=.72*energy+.45*position.y*age-.94*age*age;
+        float rise=profile.x*(.72*energy+.45*position.y*age-.94*age*age);
         vec3 world=vec3(point.x,h*${height}*wet+rise,point.y);
         vec4 eye=viewMatrix*vec4(world,1.);
         alpha=smoothstep(.78,.93,energy)*smoothstep(.68,.94,wet)
@@ -190,8 +209,19 @@ export function mapBarrel(
   mesh.add(mist);
   let next = 1.35,
     born = -Infinity,
-    speed = 0;
+    speed = 0,
+    sequence = 0,
+    inside = 0,
+    previous = 0,
+    boostUntil = -Infinity,
+    rewarded = false;
+  // Longer rests after the two biggest waves in each train.
+  const spacing = [15, 19, 12, 16, 18, 13];
+  const heights = [1, 1.53, 0.91, 1.13, 1.67, 0.96];
   function reset() {
+    sequence = inside = previous = state.exitBoost = 0;
+    boostUntil = -Infinity;
+    rewarded = state.big = false;
     next = 1.35;
     born = -Infinity;
     mesh.visible = false;
@@ -209,6 +239,12 @@ export function mapBarrel(
     state.cover = 0;
     state.approaching = false;
     mesh.visible = false;
+    const dt = T.MathUtils.clamp(t - previous, 0, 0.08);
+    previous = t;
+    if (land || ride.recovery || ride.air || ride.speed <= 3) inside = 0;
+    if (land || ride.recovery) boostUntil = -Infinity;
+    state.exitBoost = 1 - smooth(t, boostUntil - 1.6, boostUntil);
+    state.big = false;
     if (land) {
       born = -Infinity;
       next = t + 1.35;
@@ -227,7 +263,9 @@ export function mapBarrel(
       // Use the side that rolls with the wind unless it would put
       // the wall ashore. Sample the channel ahead just once per set.
       let bias = (kx * fz - kz * fx) * 0.84;
+      let open = true;
       for (const d of [2, 4, 6, 8]) {
+        if (depth(x + d * fx, z + d * fz) < 0.82) open = false;
         bias +=
           depth(x + d * fx - fz, z + d * fz + fx) -
           depth(x + d * fx + fz, z + d * fz - fx);
@@ -240,10 +278,21 @@ export function mapBarrel(
       speed = 0.32 * scale * T.MathUtils.clamp(ride.speed + 1.85, 3.6, 12.5);
       start.set(x, z).addScaledVector(tangent, 5.84);
       born = t;
-      next = t + 15;
+      const slot = sequence++ % heights.length;
+      const peak = open ? heights[slot] : Math.min(1, heights[slot]);
+      profile.set(peak, 1 + 0.39 * (peak - 1), 15 + 8 * (peak - 1));
+      next = t + spacing[slot];
+      rewarded = false;
+      inside = 0;
     }
     const age = t - born;
-    if (age >= 6.1) return;
+    const length = profile.z;
+    const duration = 6.1 + Math.max(0, profile.x - 1) * 1.6;
+    if (age >= duration) {
+      inside = 0;
+      return;
+    }
+    state.big = profile.x > 1.4 && !rewarded;
     center.copy(start).addScaledVector(normal, speed * age);
     const along = (x - center.x) * tangent.x + (z - center.y) * tangent.y;
     const cross = (x - center.x) * normal.x + (z - center.y) * normal.y;
@@ -252,7 +301,8 @@ export function mapBarrel(
       age < 3.4 && Math.abs(cross) < 1.6 && Math.abs(along) < length * 0.5;
     mat.uniforms.night = ocean.uniforms.night;
     mat.uniforms.warm = ocean.uniforms.warm;
-    const strength = smooth(age, 0, 1.62) * (1 - smooth(age, 4.24, 6.1));
+    const strength =
+      smooth(age, 0, 0.72) * (1 - smooth(age, duration - 1.86, duration));
     const sea = surface(ride.x, ride.z, t);
     target.set(
       x,
@@ -271,19 +321,24 @@ export function mapBarrel(
         cz = pz + normal.y * bend;
       const clear = Math.min(
         depth(cx, cz),
-        depth(cx - normal.x, cz - normal.y),
-        depth(cx + 0.84 * normal.x, cz + 0.84 * normal.y),
+        depth(cx - normal.x * profile.y, cz - normal.y * profile.y),
+        depth(cx + profile.y * normal.x, cz + profile.y * normal.y),
       );
       const edge = length * 0.5 - Math.abs(a);
+      // The crest pitches progressively down the line and unravels
+      // behind the surfer. Station time is independent of board speed.
+      const peel = age - 0.15 * a;
       const energy =
         strength *
+        smooth(peel, 0, 1.62) *
+        (1 - smooth(peel, 3.5, 5.4)) *
         smooth(edge, 0, 2.7) *
         smooth(clear, 0.32, 0.86) *
         (0.96 + 0.045 * h);
       if (column < 0) {
         // The cover region lies entirely inside the arch, away from
         // the foot and the lip. Cue only while riding on the water.
-        const offset = cross - bend + 1.75 * (1 - energy);
+        const offset = (cross - bend + 1.75 * (1 - energy)) / profile.y;
         if (!ride.air && !ride.recovery)
           state.cover =
             smooth(energy, 0.64, 0.9) *
@@ -296,6 +351,17 @@ export function mapBarrel(
         sections.setXYZ(j * (columns + 1) + column, cx, cz, energy);
     };
     station(along, -1);
+    // Require a clean, sustained line. Crossing back and forth at the lip
+    // cannot farm multiple launches from one wave.
+    if (state.cover > 0.35 && ride.speed > 3) inside += dt;
+    else {
+      if (!rewarded && inside >= 0.55 && depth(x, z) > 0.65) {
+        rewarded = true;
+        boostUntil = t + 1.6;
+        state.exitBoost = 1;
+      }
+      inside = 0;
+    }
     for (let i = 0; i <= columns; i++) station(length * (i / columns - 0.5), i);
     mesh.visible = maxEnergy > 0.04;
     sections.needsUpdate = true;

@@ -160,8 +160,9 @@ function RideGuide({ input }: { input: RideInput }) {
             </dd>
             <dt>Barrel</dt>
             <dd>
-              When a big wave curls, steer along the opening. Stay under the lip
-              and ride out.
+              Steer along the opening as the wave curls. Stay under the lip for
+              half a second, then ride out into deep water. Keep moving forward
+              to accelerate out of the barrel.
             </dd>
             <dt>Jump</dt>
             <dd>

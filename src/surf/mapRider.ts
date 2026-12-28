@@ -2,6 +2,7 @@ import { beachCarry, pedestrianScale, type streetWalk } from "./streetWalk";
 import * as T from "three";
 import { siteUnit, type Island } from "../layout";
 import { mapBounds } from "../navigation";
+import { dolphins } from "./dolphins";
 import { aerials, type Aerial } from "./aerials";
 import { den } from "./krakenPath";
 import { kraken } from "./kraken";
@@ -124,6 +125,7 @@ export function launchChannel(island: Island, islands: Island[]) {
 }
 export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
+  const pod = dolphins(water.group, water.depthAt, water.heightAt);
   const tricks = waveTricks();
   const air = aerials();
   const powers = powerRun();
@@ -219,6 +221,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     land = undefined;
     castOnLand(false);
     water.reset();
+    pod.reset();
     rideHud.reset();
     powers.reset();
     boss.reset();
@@ -245,6 +248,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       if (boss.near) return;
       ride = newRide(0, 0, 0, ride.boardId);
       boss.enter(ride);
+      pod.reset();
       foley.reset();
       land = undefined;
       beach = phase = gait = carry = remountTurn = 0;
@@ -391,6 +395,17 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         if (reverse && !ride.air)
           ride.speed = Math.max(2.2, ride.speed - tick * 11);
         const manual = keys.has("Space") || pop;
+        if (
+          grounded &&
+          drive &&
+          !reverse &&
+          !ride.recovery &&
+          water.barrel.exitBoost
+        )
+          ride.speed = Math.min(
+            17,
+            ride.speed + tick * 5 * water.barrel.exitBoost,
+          );
         // Inside the tube the trailing hand helps keep pace with the lip.
         if (grounded && water.barrel.cover > 0 && ride.speed > 8)
           ride.speed -= tick * 1.25 * water.barrel.cover;
@@ -503,7 +518,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         if (event.kind === "cutback") sound.cue("cutback", ride.speed / 13);
         else {
           impact = event.kind === "wipeout" ? 1 : ride.compression;
-          sound.cue("splash", impact);
+          sound.cue(event.kind === "wipeout" ? "crash" : "splash", impact);
         }
       }
     }
@@ -511,6 +526,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       z = ride.z * unit,
       w = surface(ride.x, ride.z, ride.elapsed);
     const ridingArm = boss.path.mounted;
+    const previousBoost = water.barrel.exitBoost;
     const depth = water.update(
       ride,
       !!land || ridingArm,
@@ -518,6 +534,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       impact,
       boss.near,
     );
+    const encounter = boss.near || ridingArm || boss.finale(ride.elapsed) >= 0;
+    if (!previousBoost && water.barrel.exitBoost) sound.cue("power", 0.7);
+    if (pod.update(ride, !!land || encounter || water.barrel.cover > 0.2))
+      sound.cue("splash", 0.58);
     boss.render(ride);
     water.material.uniforms.attack.value.copy(boss.water);
     water.material.uniforms.lair.value.set(den.x, den.z, Number(boss.near));
@@ -529,9 +549,31 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       ride.elapsed,
       dt,
       cover,
-      !land && !ride.recovery && !ride.air && ride.speed > 3,
+      !land &&
+        !ride.recovery &&
+        !ride.air &&
+        ride.speed > 3 &&
+        !water.barrel.exitBoost,
     );
-    rideHud.setMove(air.move ?? tricks.move ?? "");
+    const barrelBoost =
+      water.barrel.exitBoost > 0 && drive && !reverse && !ride.air;
+    const setCue =
+      water.barrel.big &&
+      water.barrel.approaching &&
+      cover < 0.1 &&
+      !ride.air &&
+      !ride.recovery;
+    rideHud.setMove(
+      air.move ??
+        tricks.move ??
+        (water.barrel.exitBoost && !ride.air
+          ? barrelBoost
+            ? "Barrel boost"
+            : "Barrel ride"
+          : setCue
+            ? "Big set incoming"
+            : ""),
+    );
     rideHud.power(
       powers.stored,
       powers.active,
@@ -658,9 +700,14 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       cover,
       air: ride.air * unit,
       compression: ride.compression,
-      encounter: boss.near || ridingArm || boss.finale(ride.elapsed) >= 0,
+      encounter,
+      vertical: ride.vertical * unit,
+      recovery: ride.recovery,
+      wallSide: side,
+      waterline: water.heightAt,
       finale: boss.finale(ride.elapsed),
       boosting:
+        barrelBoost ||
         powers.skillId === "manta" ||
         powers.active === "Surge" ||
         (drive && rideHud.boosting(ride.elapsed)),

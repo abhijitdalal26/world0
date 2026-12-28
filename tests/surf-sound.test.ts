@@ -25,6 +25,7 @@ test("surf effects track speed, rail pressure, airborne spray and tube cover", (
   assert.ok(air.wash < fast.wash * 0.1 && air.wind > fast.wind);
   assert.ok(pocket.wind < fast.wind * 0.4 && pocket.washHz < fast.washHz);
   assert.ok(recovery.wash < fast.wash);
+  assert.ok(recovery.windHz < fast.windHz && recovery.washHz < fast.washHz);
 });
 
 test("original synthetic noise is deterministic, broadband, and bounded", () => {

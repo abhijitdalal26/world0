@@ -48,9 +48,12 @@ export function surfMix(frame: SurfSoundFrame) {
     wash:
       (0.068 + pace * 0.31 + unit(frame.crest) * 0.07 + rail * 0.08) * contact +
       0.025,
-    washHz: (420 + pace * 640 + rail * 280) * (1 - tube * 0.35),
+    washHz:
+      (420 + pace * 640 + rail * 280) *
+      (1 - tube * 0.35) *
+      (frame.recovery ? 0.39 : 1),
     wind: (0.028 + pace * 0.22 + airborne * 0.07) * (1 - tube * 0.64),
-    windHz: 800 + pace * 1050 + airborne * 480,
+    windHz: (800 + pace * 1050 + airborne * 480) * (frame.recovery ? 0.26 : 1),
   };
 }
 

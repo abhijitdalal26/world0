@@ -232,7 +232,20 @@ test("the surfer hops off, stows the board inland and remounts on return", () =>
     const ride = newRide(0, 0, 0);
     const board = model.root.getObjectByName("board:compass")!;
     const pose = (beach: number, carry: number) =>
-      model.pose(ride, false, 1 / 60, 0, 0, 0, beach, Math.PI / 2, 1, 0, 0, carry);
+      model.pose(
+        ride,
+        false,
+        1 / 60,
+        0,
+        0,
+        0,
+        beach,
+        Math.PI / 2,
+        1,
+        0,
+        0,
+        carry,
+      );
     for (const carry of [1, 0, 1]) {
       pose(1, carry);
       assert.equal(board.visible, carry === 1);
@@ -441,5 +454,46 @@ test("the rider crouches over the leading boot up a steep arm without sliding", 
       assert.ok((ramp.z - cruise.z) * travel > 0.1);
       assert.ok(cruise.y - ramp.y > 0.07);
       assert.ok(lead.position.equals(planted));
+    }
+  }));
+
+test("the rider ducks forward, spots the opening and skims the barrel wall in either stance", () =>
+  withCanvas(() => {
+    for (const switchStance of [true, false]) {
+      const { model, part, run } = rig();
+      model.mapOutfit();
+      const stance = switchStance ? -1 : 1;
+      const neutral = run({ speed: 10, switchStance }, false, 1);
+      const r = newRide(0, 0, 0);
+      Object.assign(r, { speed: 10, switchStance, elapsed: 1 });
+      for (const side of [1, -1]) {
+        for (let i = 0; i < 60; i++) {
+          r.elapsed += 1 / 60;
+          model.pose(r, false, 1 / 60, 1, side);
+        }
+        model.root.updateMatrixWorld();
+        const torso = part("torso").position;
+        const palm = part(switchStance ? "front-hand" : "rear-hand");
+        const gaze = part("head").getWorldDirection(new T.Vector3());
+        assert.ok(torso.y < neutral.y - 0.2);
+        assert.ok((torso.z - neutral.z) * stance > 0.1);
+        assert.ok(
+          palm.getWorldDirection(new T.Vector3()).x * side * stance > 0.95,
+        );
+        assert.ok(gaze.x * side * stance < 0 && gaze.z * stance > 0.9);
+      }
+    }
+  }));
+
+test("the leading boot comes back above the trailing boot during a remount", () =>
+  withCanvas(() => {
+    for (const switchStance of [false, true]) {
+      const { model, part, run } = rig();
+      model.mapOutfit();
+      run({ switchStance, recovery: 0.57 }, false, 0.3);
+      run({ recovery: 0.27 }, false, 0.3);
+      const front = part("front-foot").position;
+      const rear = part("rear-foot").position;
+      assert.ok((front.y - rear.y) * (switchStance ? -1 : 1) > 0.17);
     }
   }));

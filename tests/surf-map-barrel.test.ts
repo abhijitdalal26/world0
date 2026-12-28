@@ -86,3 +86,57 @@ test("drifting does not trigger a barrel, but a launched set keeps moving", () =
   advance(4.8);
   assert.equal(tube.mesh.visible, true);
 });
+
+test("open channels host a taller, longer second set with an extended lull", () => {
+  const { advance, tube } = wave();
+  advance(1.35);
+  assert.equal(tube.mesh.visible, false);
+  assert.equal(tube.state.big, false);
+  advance(16.35);
+  assert.equal(tube.state.big, true);
+  assert.ok(tube.mesh.material.uniforms.profile.value.x > 1.5);
+  assert.ok(tube.mesh.material.uniforms.profile.value.z > 18);
+  assert.ok(advance(18.3) > 0.7);
+  advance(31.35);
+  assert.equal(tube.mesh.visible, false);
+  advance(35.35);
+  assert.equal(tube.state.big, false);
+  assert.ok(advance(37.35) > 0.7);
+  const shallow = wave(0.8);
+  shallow.advance(1.35);
+  shallow.advance(16.35);
+  assert.equal(shallow.tube.state.big, false);
+});
+
+test("a clean sustained tube exit earns one short burst per wave", () => {
+  for (const hz of [30, 60, 120]) {
+    const { ride, advance, tube } = wave();
+    for (let i = 0; i <= hz * 2; i++) advance(1.35 + i / hz);
+    assert.ok(tube.state.cover > 0.35);
+    assert.equal(tube.state.exitBoost, 0);
+    ride.x = 8;
+    advance(3.36);
+    assert.equal(tube.state.exitBoost, 1);
+    ride.x = 0;
+    for (let i = 1; i <= hz * 0.62; i++) advance(3.36 + i / hz);
+    ride.x = 8;
+    advance(4.01);
+    assert.ok(tube.state.exitBoost > 0 && tube.state.exitBoost < 1);
+    advance(5.1);
+    assert.equal(tube.state.exitBoost, 0);
+  }
+});
+
+test("aerials, interrupted lines and dismounts do not earn a tube burst", () => {
+  for (const interruption of ["land", "air", "wipeout", "short"]) {
+    const { ride, advance, tube } = wave();
+    advance(1.35);
+    for (let i = 0; i < (interruption === "short" ? 6 : 60); i++)
+      advance(2.55 + i / 60);
+    if (interruption === "air") ride.air = 1;
+    if (interruption === "wipeout") ride.recovery = 0.5;
+    ride.x = 8;
+    advance(3.56, interruption === "land");
+    assert.equal(tube.state.exitBoost, 0);
+  }
+});

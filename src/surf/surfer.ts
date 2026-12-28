@@ -459,6 +459,10 @@ export function surfer() {
     );
   let smoothTuck = 0.22,
     smoothLean = 0,
+    sightline = 0,
+    tubeSide = 0,
+    ribbonPitch = 0,
+    ribbonBank = 0,
     smoothGrab = 0,
     smoothSwitch = 0,
     twist = 0,
@@ -809,6 +813,9 @@ export function surfer() {
           ? (1 - smoothstep(r.recovery, 0.66, 0.85)) *
             smoothstep(r.recovery, 0, 0.51)
           : 0;
+      // Push the torso out first, then plant the leading boot while the
+      // trailing leg is still hanging below the surface.
+      const pull = fall * (1 - smoothstep(r.recovery, 0.26, 0.53));
       if (atlas) {
         const opacity = lerp(1, carryBoard, pickup);
         board.visible = opacity > 0.001;
@@ -817,7 +824,7 @@ export function surfer() {
         board.rotation.set(
           (-0.072 + 0.036 * swing) * pickup - 0.11 * fall,
           (0.07 + 0.045 * support) * pickup + 0.2 * fall,
-          (1.84 + 0.045 * support) * pickup + 0.42 * fall,
+          (1.84 + 0.045 * support) * pickup + 0.42 * fall - 0.16 * pull,
         );
         board.position.set(
           -0.535 * smoothstep(beach, 0.26, 0.46) +
@@ -847,6 +854,7 @@ export function surfer() {
       const reach = airborne && hold ? 1 - brace : 0;
       // A new ride reuses the model. Clear the old stunt pose instead of
       // carrying its impact or switch stance into the dock/locker preview.
+      const reset = lastElapsed < 0 || r.elapsed < lastElapsed;
       if (r.elapsed < lastElapsed) {
         smoothTuck = 0.22;
         smoothLean = lean;
@@ -859,6 +867,16 @@ export function surfer() {
         twist = 0;
         previousSpin = r.spin;
       }
+      // Fade the signed pressure instead of snapping the arms across the
+      // chest when the rider changes direction under the lip.
+      const pressure = airborne || r.recovery ? 0 : wall * cover;
+      tubeSide = reset
+        ? pressure
+        : lerp(tubeSide, pressure, response(pressure ? 17 : 10, dt));
+      const pocket = atlas
+        ? Math.abs(tubeSide) * (1 - stand) * (1 - fall) * spread
+        : 0;
+      const bankSide = Math.sign(tubeSide);
       lastElapsed = r.elapsed;
       // Keep the felt impact for a short moment after the physical impulse
       // fades. The rider compresses quickly under load and recovers gradually.
@@ -902,7 +920,7 @@ export function surfer() {
         0.61 * r.charge +
         0.22 * Math.abs(lean) +
         0.74 * impact +
-        0.52 * cover +
+        0.52 * (atlas ? pocket : cover) +
         0.4 * floater +
         0.24 * climb;
       // Pull the legs in while rotating, release them before contact.
@@ -924,7 +942,10 @@ export function surfer() {
       const carve = smoothstep(Math.abs(smoothLean), 0.2, 0.94) * spread;
       const travel = 1 - 2 * smoothSwitch;
       torso.position.set(
-        -0.042 + weight + cover * wall * 0.085 + 0.075 * smoothGrab,
+        -0.042 +
+          weight +
+          (atlas ? pocket * bankSide : cover * wall) * 0.085 +
+          0.075 * smoothGrab,
         0.85 - 0.4 * tuck + rhythm - 0.035 * smoothGrab,
         -0.023 +
           stance * (0.025 * pace - 0.062 * r.charge + 0.075 * launch) +
@@ -939,7 +960,7 @@ export function surfer() {
           counter * 0.3 +
           smoothGrab * 0.14 +
           twist * 0.23,
-        -lean * 0.19 - cover * wall * 0.16,
+        -lean * 0.19 - (atlas ? pocket * bankSide : cover * wall) * 0.16,
       );
       if (atlas) {
         // Set the tail into the wave, then drive over the front knee as
@@ -955,7 +976,11 @@ export function surfer() {
           travel * (0.19 * release + 0.075 * rebound + 0.12 * climb);
         torso.position.y += 0.095 * release - 0.065 * carve;
         torso.rotation.x += 0.18 * rebound + 0.14 * release;
-        torso.position.z += travel * 0.115 * floater;
+        // Lean forward into the tube. Shift the hips toward the wall
+        // while the leading shoulder ducks and points down the open line.
+        torso.position.z += travel * (0.115 * floater + 0.117 * pocket);
+        torso.position.y -= pocket * 0.053;
+        torso.rotation.z -= travel * 0.26 * pocket;
         // Fold around the hips through the inverted part of a rodeo.
         // Keep the feet on the deck and the grabbing hand on the rail.
         torso.position.y -= 0.056 * inversion;
@@ -1002,7 +1027,9 @@ export function surfer() {
           0.56 * stoop;
         if (fall > 0) {
           torso.position.lerp(delta.set(-0.24, -0.155, -0.08), fall);
-          torso.rotation.x = lerp(torso.rotation.x, 0.92, fall);
+          torso.position.y += 0.17 * pull;
+          torso.position.x += 0.115 * pull;
+          torso.rotation.x = lerp(torso.rotation.x, 0.92, fall) + 0.16 * pull;
           torso.rotation.y = lerp(torso.rotation.y, 1.33, fall);
           torso.rotation.z = lerp(torso.rotation.z, -0.08, fall);
         }
@@ -1031,18 +1058,20 @@ export function surfer() {
         head.rotation.y = lerp(head.rotation.y + 0.19 * twist, -0.26, fall);
         // Spot the exit independently of board roll. Keep a little bank
         // in the gaze while the legs absorb the changing wave slope.
+        // The gaze leads the carve. Limit the angular swing on an abrupt
+        // countersteer and look through the opening under a breaking crest.
+        const look =
+          (0.43 * lean + 0.22 * counter) * (1 - 0.64 * pocket) -
+          0.22 * pocket * bankSide;
+        sightline = reset ? look : lerp(sightline, look, response(23, dt));
         gaze.set(
           lerp(
-            0.08 + 0.09 * tuck - 0.6 * root.rotation.x * travel,
+            0.08 + 0.09 * tuck - 0.6 * root.rotation.x * travel - 0.17 * pocket,
             0.04,
             stand,
           ) +
             0.38 * dip,
-          lerp(
-            Math.PI / 2 - travel * (1.47 - 0.39 * lean - 0.29 * counter),
-            0,
-            stand,
-          ),
+          lerp(Math.PI / 2 - travel * (1.47 - sightline), 0, stand),
           -0.65 * root.rotation.z * travel * (1 - stand),
         );
         neck
@@ -1053,22 +1082,31 @@ export function surfer() {
         head.rotateX(0.29 * inversion);
         // Fabric trails the change of heading, rises in the slipstream
         // and settles against the shoulders once the rider steps ashore.
+        const windPitch = lerp(
+          0.81 +
+            0.52 * pace -
+            0.29 * Math.tanh(r.vertical * 0.5) +
+            0.28 * impact +
+            0.16 * pocket,
+          0.29 + 0.34 * stride + 0.14 * bounce,
+          stand,
+        );
+        const windBank =
+          -0.43 * smoothLean * travel - 0.42 * twist - 0.2 * counter * travel;
+        ribbonPitch = reset
+          ? windPitch
+          : lerp(ribbonPitch, windPitch, response(10, dt));
+        ribbonBank = reset
+          ? windBank
+          : lerp(ribbonBank, windBank, response(8, dt));
         for (let j = 0; j < ties.length; j++) {
           const flutter = Math.sin(11 * r.elapsed + j * 1.7);
           ties[j].rotation.set(
-            lerp(
-              0.81 +
-                0.52 * pace -
-                0.29 * Math.tanh(r.vertical * 0.5) +
-                0.28 * impact,
-              0.29 + 0.34 * stride + 0.14 * bounce,
-              stand,
-            ) +
-              flutter * (0.055 + 0.15 * pace),
+            lerp(ribbonPitch, 0.34, fall) +
+              flutter * (0.055 + 0.15 * pace) * (1 - fall),
             0,
-            (j ? 1 : -1) * 0.29 -
-              0.43 * smoothLean * travel -
-              0.42 * twist +
+            (j ? 1 : -1) * 0.29 +
+              ribbonBank * (1 - fall) +
               0.095 * Math.sin(7 * r.elapsed + j),
             "ZXY",
           );
@@ -1114,7 +1152,12 @@ export function surfer() {
             0,
             "YXZ",
           );
-          l.foot.position.lerp(delta.set(-0.405, -0.695, l.side * 0.26), fall);
+          const remount =
+            l.side === stance ? fall - 0.38 * pull : fall + 0.23 * pull;
+          l.foot.position.lerp(
+            delta.set(-0.405, -0.695, l.side * 0.26),
+            remount,
+          );
         }
         hip.set(-l.side * 0.12, -0.046, 0).applyMatrix4(torso.matrix);
         ankle
@@ -1178,7 +1221,7 @@ export function surfer() {
             .applyMatrix4(torso.matrix);
           wrist.lerp(grabTarget, Math.abs(twist) * 0.82);
         }
-        if (cover > 0 && a.side === stance) {
+        if (!atlas && cover > 0 && a.side === stance) {
           grabTarget.set(wall * 0.62, 0.42, -stance * 0.24);
           wrist.lerp(grabTarget, T.MathUtils.clamp(cover, 0, 1) * 0.78);
         }
@@ -1214,6 +1257,14 @@ export function surfer() {
           wrist.y += 0.26 * floater - 0.185 * inside * carve;
           wrist.z -= a.side * 0.14 * floater;
           wrist.z += 0.18 * a.side * inside * carve - 0.27 * armLoad * travel;
+          // Trail the rear palm along the face. Keep the other hand
+          // forward, inside the lip, rather than spreading both elbows.
+          if (pocket > 0) {
+            if (a.side === stance)
+              grabTarget.set(bankSide * 0.62, 0.38, -stance * 0.25);
+            else grabTarget.set(-bankSide * 0.16, 0.46, stance * 0.62);
+            wrist.lerp(grabTarget, pocket * (1 - smoothGrab) * 0.94);
+          }
           const carrying = a.side === -1;
           // Lift the near rail first and slip the palm under the hull
           // as the board turns upright under the arm.
@@ -1248,7 +1299,7 @@ export function surfer() {
               .set(-0.245, 0.185, -a.side * 0.315)
               .applyQuaternion(board.quaternion)
               .add(board.position);
-            wrist.lerp(grabTarget, fall);
+            wrist.lerp(grabTarget, Math.min(1, fall + 0.36 * pull));
           }
         }
         delta.subVectors(wrist, shoulder).clampLength(0.15, 0.565);
@@ -1286,6 +1337,16 @@ export function surfer() {
           a.hand.quaternion.slerp(
             deltaRotation.setFromRotationMatrix(palmAxes),
             skim * 0.76,
+          );
+        }
+        if (pocket > 0 && a.side === stance) {
+          palmNormal.set(bankSide, 0, 0);
+          palmUp.set(0, 0.47, stance).normalize();
+          palmAcross.crossVectors(palmUp, palmNormal);
+          palmAxes.makeBasis(palmAcross, palmUp, palmNormal);
+          a.hand.quaternion.slerp(
+            deltaRotation.setFromRotationMatrix(palmAxes),
+            pocket,
           );
         }
         const grasp = a.side === 1 ? smoothGrab : 0;

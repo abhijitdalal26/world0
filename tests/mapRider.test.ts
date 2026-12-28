@@ -31,7 +31,9 @@ test("a beach uses its original polygon, including its narrow side", () => {
 });
 
 test("a launch keeps the full board in a clear channel even in tight clusters", () => {
-  const map = surfIslands(mapIslands(JSON.parse(readFileSync("public/world.json", "utf8"))));
+  const map = surfIslands(
+    mapIslands(JSON.parse(readFileSync("public/world.json", "utf8"))),
+  );
   for (const id of ["AAPL", "NVDA", "RBLX", "TEAM", "OMU.JO", "NET", "G.MI"]) {
     const island = map.find((i) => i.company.id === id)!;
     const start = launchChannel(island, map);
@@ -84,5 +86,87 @@ test("the rider stays below center with a view ahead across aspect ratios and be
         Math.abs(ahead.x) < 1 && ahead.y > board.y + 0.4 && ahead.y < 1,
       );
     }
+  }
+});
+
+const riding = {
+  x: 0,
+  z: 0,
+  height: 0,
+  heading: 0,
+  speed: 12,
+  lean: 0,
+  wet: true,
+  size: riderScale,
+  encounter: false,
+  air: 0,
+  compression: 0,
+  cover: 0,
+  boosting: false,
+};
+
+test("camera keeps a spring jump and the rider's head in frame through descent", () => {
+  for (const aspect of [390 / 844, 16 / 9]) {
+    const lens = mapCamera();
+    for (let i = 0; i <= 150; i++) {
+      const t = i / 60;
+      const air = Math.max(0, 11.5 * t - 5 * t * t) * riderScale;
+      lens.follow(
+        { ...riding, height: air, air, vertical: (11.5 - 10 * t) * riderScale },
+        aspect,
+        1 / 60,
+        i === 0,
+        false,
+        [],
+      );
+      for (const y of [air, air + 0.59]) {
+        const at = new Vector3(0, y, 0).project(lens.camera);
+        assert.ok(
+          Math.abs(at.x) < 0.8 && Math.abs(at.y) < 0.91,
+          JSON.stringify({ t, aspect, at }),
+        );
+      }
+    }
+    lens.dispose();
+  }
+});
+
+test("barrel camera clears the swell and heading wrap follows the shortest arc", () => {
+  const lens = mapCamera();
+  const p = {
+    ...riding,
+    heading: 12 * Math.PI,
+    cover: 1,
+    wallSide: 1,
+    waterline: () => 0.87,
+  };
+  lens.follow(p, 1.6, 1 / 60, true, false, []);
+  const initial = lens.camera.position.clone();
+  assert.ok(initial.y > 1.06);
+  lens.follow({ ...p, heading: 0.01 }, 1.6, 1 / 60, false, false, []);
+  assert.ok(initial.distanceTo(lens.camera.position) < 0.03);
+  lens.dispose();
+});
+
+test("portrait barrel framing leaves the rails clear of the side controls", () => {
+  for (const wallSide of [-1, 1]) {
+    const lens = mapCamera();
+    lens.follow(
+      { ...riding, cover: 1, wallSide },
+      390 / 844,
+      1 / 60,
+      true,
+      false,
+      [],
+    );
+    for (const x of [-0.11, 0.11])
+      for (const z of [-0.49, 0.49]) {
+        const corner = new Vector3(x, 0, z).project(lens.camera);
+        assert.ok(
+          Math.abs(corner.x) < 0.4 && corner.y > -0.67,
+          JSON.stringify(corner),
+        );
+      }
+    lens.dispose();
   }
 });

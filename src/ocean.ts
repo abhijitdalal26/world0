@@ -60,13 +60,60 @@ export function ocean() {
 export function vessel(sail: boolean) {
   const m = new Model(),
     b = m.box.bind(m);
-  b(0, 0.11, 0, 1.25, 0.22, 0.42, sail ? "#fff9e9" : "#173b55");
-  b(0, 0.235, 0, 1.21, 0.055, 0.434, sail ? "#a87849" : "#f05a37");
+  // Loft the hull from keel to gunwale. The bow tapers to a stem and
+  // the keel reaches below the water as the boat rolls over the swell.
+  const stations = [
+    [-0.62, 0.13],
+    [-0.49, 0.195],
+    [-0.26, 0.218],
+    [0.29, 0.218],
+    [0.48, 0.159],
+    [0.64, 0.072],
+    [0.735, 0],
+  ];
+  function section(i: number, side: number) {
+    const [x, width] = stations[i];
+    const sheer = 0.047 * Math.max(0, x) ** 2;
+    return [
+      [0.85 * x, -0.105, 0],
+      [0.95 * x, 0.032, side * width * 0.82],
+      [x, 0.165 + sheer, side * width],
+      [x, 0.208 + sheer, side * width],
+      [x, 0.208 + sheer, 0],
+    ];
+  }
+  const paint = sail
+    ? ["#155165", "#fff8dc", "#196783", "#bd9064"]
+    : ["#9f3526", "#143648", "#f37043", "#637786"];
+  for (const side of [-1, 1]) {
+    for (let i = 1; i < stations.length; i++) {
+      const a = section(i - 1, side),
+        c = section(i, side);
+      for (let j = 0; j < 4; j++) {
+        m.triangle(a[j], c[j], a[j + 1], paint[j]);
+        if (i < stations.length - 1 || j !== 3)
+          m.triangle(c[j], c[j + 1], a[j + 1], paint[j]);
+      }
+    }
+  }
+  const port = section(0, -1),
+    starboard = section(0, 1);
+  m.triangle(port[0], port[1], starboard[1], paint[0]);
+  for (let j = 1; j < 3; j++) {
+    m.triangle(port[j], starboard[j], port[j + 1], paint[j]);
+    m.triangle(starboard[j], starboard[j + 1], port[j + 1], paint[j]);
+  }
   if (sail) {
-    b(0, 0.76, 0, 0.028, 1.07, 0.028, "#7f6745");
+    b(0, 0.76, 0, 0.022, 1.1, 0.022, "#7f6745");
+    b(-0.09, 0.239, 0, 0.43, 0.074, 0.232, "#f2ead7");
+    b(-0.11, 0.275, 0, 0.31, 0.059, 0.18, "#23586c");
+    b(-0.11, 0.31, 0, 0.34, 0.02, 0.203, "#fbfcf3");
+    b(-0.28, 0.344, 0.03, 0.58, 0.016, 0.018, "#825537");
+    m.triangle([0, 1.33, 0], [-0.21, 1.29, 0.04], [0, 1.245, 0], "#ed5531");
     m.triangle([0, 1.32, 0], [0, 0.35, 0], [-0.57, 0.35, 0.062], "#fffdef");
     m.triangle([0.04, 1.1, 0], [0.05, 0.35, 0], [0.54, 0.35, -0.05], "#ffbb46");
   } else {
+    b(0, 0.231, 0, 1.07, 0.054, 0.385, "#4a6272");
     b(-0.44, 0.422, 0, 0.19, 0.36, 0.38, "#ffffff");
     b(-0.44, 0.54, 0, 0.21, 0.074, 0.39, "#315379");
     b(-0.465, 0.677, 0, 0.06, 0.165, 0.08, "#ff743d");
