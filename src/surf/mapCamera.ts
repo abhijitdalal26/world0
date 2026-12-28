@@ -293,8 +293,14 @@ export function mapCamera(
     eye.set(p.x - dx * back, y, p.z - dz * back);
     // A following swell can overtake the lens in the trough. Stay above
     // the actual displaced surface, including during a low barrel ride.
-    if (p.wet && p.waterline && !p.encounter)
+    if (p.wet && p.waterline) {
       eye.y = Math.max(eye.y, p.waterline(eye.x, eye.z) + 0.21);
+      // A tall crest halfway to the tail can hide the rider even with a dry lens.
+      if (p.encounter) {
+        const mid = p.waterline((eye.x + p.x) * 0.5, (eye.z + p.z) * 0.5);
+        eye.y = Math.max(eye.y, 2 * (mid + 0.08) - target.y);
+      }
+    }
     const center = obstruction(target, obstacles, size * 0.3);
     let limit = p.wet ? 1 : center;
     // A branch can cover a shoulder even with a clear line to the spine.

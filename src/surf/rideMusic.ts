@@ -9,6 +9,46 @@ export function soundtrack(night: number, boss?: BossState): Track | null {
   return night > 0.5 ? "night-drift" : "island-current";
 }
 
+// A single continuous performance. Ease in the percussion and low end as
+// health drops, with an extra lift at each change of attack pattern.
+export function battleMix(hp: number) {
+  const damage = 1 - Math.min(100, Math.max(0, hp)) / 100;
+  const intensity =
+    damage * 0.68 + (hp <= 70 ? 0.13 : 0) + (hp <= 40 ? 0.19 : 0);
+  return {
+    rate: 0.95 + intensity * 0.17,
+    cutoff: 3400 * 5 ** intensity,
+    bass: -2 + 5.5 * intensity,
+    volume: 0.235 + intensity * 0.145,
+  };
+}
+
+function scoreFilter(
+  context: AudioContext,
+  source: AudioBufferSourceNode,
+  gain: GainNode,
+) {
+  const air = context.createBiquadFilter(),
+    drum = context.createBiquadFilter();
+  air.type = "lowpass";
+  air.Q.value = -3;
+  drum.type = "lowshelf";
+  drum.frequency.value = 155;
+  source.connect(air).connect(drum).connect(gain);
+  return (mix: ReturnType<typeof battleMix>, initial = false) => {
+    const time = context.currentTime;
+    // Set the very first values before playback, including a late unmute.
+    // Later changes glide across the phrase, never restarting the loop.
+    function steer(param: AudioParam, target: number, seconds: number) {
+      if (initial) param.value = target;
+      else param.setTargetAtTime(target, time, seconds);
+    }
+    steer(source.playbackRate, mix.rate, 0.92);
+    steer(air.frequency, Math.min(mix.cutoff, context.sampleRate * 0.45), 0.52);
+    steer(drum.gain, mix.bass, 0.44);
+  };
+}
+
 // A context unlocked by the music button lets a wave or lighting transition
 // change the score without a second user gesture. Only decode tracks on demand.
 export function rideMusic(onChange: (playing: boolean) => void) {
@@ -18,10 +58,14 @@ export function rideMusic(onChange: (playing: boolean) => void) {
     volume = 0.26,
     paused = true;
   let generation = 0;
+  let hp = 100,
+    mix = battleMix(hp);
+  let shape: ReturnType<typeof scoreFilter> | undefined;
   function stop() {
     generation++;
     paused = true;
     if (ctx) void ctx.close().catch(() => {});
+    shape = undefined;
     ctx = playing = gain = undefined;
     onChange(false);
   }
@@ -30,6 +74,7 @@ export function rideMusic(onChange: (playing: boolean) => void) {
       track = target,
       request = ++generation;
     if (!context) return;
+    shape = undefined;
     const old = playing,
       previous = gain;
     if (previous && old) {
@@ -54,7 +99,11 @@ export function rideMusic(onChange: (playing: boolean) => void) {
       playing.buffer = buffer;
       playing.loop = track !== "beacon";
       gain.gain.value = 0;
-      playing.connect(gain).connect(context.destination);
+      if (track === "undertow") {
+        shape = scoreFilter(context, playing, gain);
+        shape(mix, true);
+      } else playing.connect(gain);
+      gain.connect(context.destination);
       gain.gain.setTargetAtTime(
         volume,
         context.currentTime,
@@ -99,23 +148,30 @@ export function rideMusic(onChange: (playing: boolean) => void) {
       boss?: BossState,
     ) {
       const next = soundtrack(night, boss);
+      if (boss && next === "undertow" && hp !== boss.hp) {
+        hp = boss.hp;
+        mix = battleMix(hp);
+        shape?.(mix);
+      }
+      // Duck quickly before a hit and recover more slowly so the slam
+      // remains distinct even with the final phase's stronger bass.
       const level = warning
-        ? 0.115
-        : land
-          ? 0.15
-          : cover > 0.35
-            ? 0.12
-            : boss?.vulnerable && boss.hp
-              ? 0.16
-              : boss?.hp && boss.hp <= 40
-                ? 0.31
-                : boss?.hp && boss.hp <= 70
-                  ? 0.28
-                  : 0.255;
+        ? 0.105
+        : next === "undertow"
+          ? mix.volume
+          : land
+            ? 0.15
+            : cover > 0.35
+              ? 0.12
+              : 0.255;
       if (volume !== level) {
         volume = level;
-        if (ctx && gain)
-          gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.115);
+        if (ctx && gain && next === target)
+          gain.gain.setTargetAtTime(
+            volume,
+            ctx.currentTime,
+            warning ? 0.055 : 0.32,
+          );
       }
       if (next !== target) {
         target = next;

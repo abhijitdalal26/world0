@@ -137,8 +137,8 @@ function RideGuide({ input }: { input: RideInput }) {
             <dt>Storms</dt>
             <dd>
               Storms pass through occasionally. Run with the wind for speed and
-              expect steeper launches. The Kraken basin stays sheltered from the
-              bigger waves.
+              expect steeper launches. As the Kraken weakens, the waves grow
+              taller. Aim for the calmer water at the gold tips.
             </dd>
             <dt>Movement</dt>
             <dd>

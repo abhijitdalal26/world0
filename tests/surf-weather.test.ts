@@ -121,3 +121,35 @@ test("a long fight sustains its own storm without doubling lightning", () => {
   w.reset();
   assert.equal(w.frame.darkness, 0);
 });
+
+test("Kraken swell grows through every phase, even during an existing squall", () => {
+  for (const storm of [false, true]) {
+    const w = weatherCycle(() => 0);
+    if (storm) {
+      w.preview();
+      w.update(10, 0);
+    }
+    let lastOpen = 1,
+      lastRamp = 1;
+    for (const hp of [100, 70, 40, 1]) {
+      const { strength, darkness } = w.update(5, 0, false, hp);
+      const open = swellScale(strength, darkness);
+      const ramp = swellScale(strength, darkness, 1);
+      assert.ok(open > lastOpen && ramp > lastRamp);
+      assert.ok(open > swellScale(strength, darkness, 4));
+      assert.ok(ramp < swellScale(strength, darkness, 4));
+      lastOpen = open;
+      lastRamp = ramp;
+    }
+    assert.equal(lastOpen, 2.1);
+    assert.equal(lastRamp, 1.3);
+    w.calm();
+    for (let i = 0; i < 50; i++) {
+      const { strength, darkness } = w.update(0.1, 0);
+      const next = swellScale(strength, darkness);
+      assert.ok(next <= lastOpen && lastOpen - next < 0.04);
+      lastOpen = next;
+    }
+    assert.equal(lastOpen, 1);
+  }
+});

@@ -249,6 +249,12 @@ export function ridingWater(
         c=mix(c,c*vec3(.12,.17,.36),night*.89);
         c*=mix(vec3(1.),vec3(.12,.19,.35),darkness*(1.-.65*night));
         c+=storm.y*vec3(.13,.18,.23)*(.27+grain*.63);
+        // Whitecaps gather on the steepest crests, behind the attack signals.
+        if(darkness>0. && swell>0.){
+          float lip=smoothstep(.84,1.,sin(wavePhase));
+          float froth=smoothstep(.37,.83,grain*.7+ripple*.3);
+          c=mix(c,vec3(.54,.81,.93),darkness*lip*froth*strength*.63);
+        }
         // attack = pattern, front radius, locked bearing, time since impact
         if(attack.x>0.){
           vec2 delta=world.xz-lair.xy;
@@ -272,6 +278,13 @@ export function ridingWater(
             if(attack.y>0.){
               float foam=smoothstep(-1.5,0.,edge)*(1.-step(0.,edge))*grain;
               c=mix(c,vec3(1.,.91,.7),fade*min(1.,crest+foam));
+              // Draw the ring on the displaced water at the collision radius.
+              // A level torus would disappear inside the larger swells.
+              float rim=1.-smoothstep(.11,.28,abs(edge));
+              c=mix(c,vec3(1.,.22,.025),rim*fade);
+            }else{
+              float warning=abs(d-3.6-.16*sin(16.*t));
+              c=mix(c,vec3(1.,.28,.04),(1.-smoothstep(.04,.17,warning))*(.65+.3*sin(15.*t)));
             }
           }
         }

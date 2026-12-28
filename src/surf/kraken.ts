@@ -29,15 +29,6 @@ function sculpture(parent: T.Group, compact: boolean) {
   root.traverse((child) => {
     if (child instanceof T.Mesh) child.material.fog = false;
   });
-  const wave = new T.Mesh(
-    new T.TorusGeometry(1, 0.014, compact ? 5 : 8, compact ? 80 : 128),
-    new T.MeshBasicMaterial({
-      color: 0xff953d,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
-  wave.rotation.x = Math.PI / 2;
   const bolt = new T.Mesh(
     new T.OctahedronGeometry(0.25),
     new T.MeshBasicMaterial({ color: 0xfffaac }),
@@ -59,8 +50,8 @@ function sculpture(parent: T.Group, compact: boolean) {
     }),
   );
   blast.visible = false;
-  parent.add(wave, bolt, thunder, blast);
-  wave.visible = bolt.visible = false;
+  parent.add(bolt, thunder, blast);
+  bolt.visible = false;
   const flares = new T.InstancedMesh(
     new T.OctahedronGeometry(0.08),
     new T.MeshBasicMaterial({ color: 0xffb241 }),
@@ -72,7 +63,6 @@ function sculpture(parent: T.Group, compact: boolean) {
     root,
     head,
     arms,
-    wave,
     bolt,
     thunder,
     blast,
@@ -182,7 +172,6 @@ export function kraken(
     path.reset();
     if (model)
       model.root.visible =
-        model.wave.visible =
         model.thunder.visible =
         model.blast.visible =
         model.bolt.visible =
@@ -347,14 +336,12 @@ export function kraken(
     if (start < 0) return;
     const t = r.elapsed;
     const m = (model ??= sculpture(parent, compact));
-    const { root, head, arms, wave, flares } = m;
+    const { root, head, arms, flares } = m;
     const death = !hp ? t - end : -1;
-    const warning = attacks.warning,
-      shock = attacks.radius;
+    const warning = attacks.warning;
     m.fate.update(t - start, death, !hp);
     if (!root.visible) {
-      wave.visible =
-        m.bolt.visible =
+      m.bolt.visible =
         m.blast.visible =
         m.thunder.visible =
         flares.visible =
@@ -376,15 +363,6 @@ export function kraken(
         hp / 100,
         vulnerable(),
       );
-    wave.visible = end < 0 && attacks.kind !== "ink" && (warning || shock > 0);
-    if (wave.visible) {
-      wave.position.set(den.x, 0.26, den.z);
-      const radius = warning ? 3.6 + 0.16 * Math.sin(t * 16) : shock;
-      wave.scale.set(radius, radius, 8);
-      wave.material.opacity = warning
-        ? 0.55 + 0.4 * Math.sin(t * 15)
-        : clamp((25 - radius) * 0.33, 0, 1);
-    }
     const u = clamp((t - bolt) / 0.38, 0, 1);
     m.thunder.visible = shot === "Lightning" && t - bolt < 0.58;
     if (m.thunder.visible) {

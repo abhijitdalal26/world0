@@ -132,6 +132,16 @@ export function weatherCycle(random = Math.random) {
   return { reset, preview, update, frame, calm };
 }
 
-export function swellScale(strength: number) {
-  return 1 + 0.54 * strength;
+// The ordinary swell follows the squall. The pressure of the fight adds a
+// second rise, even when a passing storm already has rain at full strength.
+// Sheltering the very ends of the ramps keeps the gold entry strips visible.
+export function swellScale(
+  strength: number,
+  darkness = 0,
+  tipDistance = Infinity,
+) {
+  const open = smooth(tipDistance, 1.5, 6.5);
+  const sheltered = 0.2 * strength + 0.1 * darkness;
+  const offshore = 0.54 * strength + 0.56 * darkness;
+  return 1 + MathUtils.lerp(sheltered, offshore, open);
 }

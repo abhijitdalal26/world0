@@ -5,7 +5,7 @@ import { mapBounds } from "../navigation";
 import { swellScale, weatherCycle } from "./weather";
 import { dolphins } from "./dolphins";
 import { aerials, type Aerial } from "./aerials";
-import { den } from "./krakenPath";
+import { armSample, den, worldPoint } from "./krakenPath";
 import { kraken } from "./kraken";
 import { powerRun } from "./powers";
 import { powerVisuals } from "./powerVisuals";
@@ -19,6 +19,13 @@ import { boardYaw, newRide, step, surface, type RideEvent } from "./ride";
 import { ridingWater, riderScale as unit } from "./mapWater";
 import { batchOutfit } from "./rigBatch";
 import { surfer } from "./surfer";
+
+// The gold catches sway by less than 0.2 world units. Center the sheltered
+// patches on their rest positions instead of shifting the sea with each arm.
+const rampTips = [0, 1, 2].map((index) => {
+  const point = armSample(index, 0.915, 0, new T.Vector4());
+  return worldPoint(point.x, point.z);
+});
 
 // Intersect the radial shoreline used by terrain(). Its sand and grass
 // bands are scaled copies of the same polygon, including concave bays.
@@ -325,16 +332,30 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       reduced,
       fight?.hearts ? fight.hp : 0,
     );
-    // Keep the marked shockwaves and ramp approaches predictable in the basin.
+    // Shelter steering from gusts, while waves can still lift the board.
     const exposed = T.MathUtils.smoothstep(
       Math.hypot(ride.x * unit - den.x, ride.z * unit - den.z),
       21,
       30,
     );
+    let tipDistance = Infinity;
+    if (weather.strength > 0 && exposed < 1) {
+      for (const tip of rampTips) {
+        tipDistance = Math.min(
+          tipDistance,
+          Math.hypot(ride.x * unit - tip.x, ride.z * unit - tip.z),
+        );
+      }
+    }
+    // One factor drives geometry, collision samples, wake and launch forecasts.
     water.weather(
       weather.strength,
       weather.flash,
-      swellScale(weather.strength * exposed),
+      swellScale(
+        weather.strength,
+        weather.darkness * (1 - exposed),
+        tipDistance,
+      ),
       weather.darkness,
     );
     rideHud.setStorm(weather.active);

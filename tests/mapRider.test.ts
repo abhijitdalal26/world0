@@ -170,3 +170,20 @@ test("portrait barrel framing leaves the rails clear of the side controls", () =
     lens.dispose();
   }
 });
+
+test("a battle crest cannot block the view between the lens and the rider", () => {
+  const lens = mapCamera();
+  for (const aspect of [390 / 844, 844 / 390]) {
+    const p = {
+      ...riding,
+      encounter: true,
+      height: -0.4,
+      waterline: (x: number, z: number) =>
+        Math.hypot(x, z) < 2.6 ? 1.05 : 0.2,
+    };
+    for (let i = 0; i < 90; i++)
+      lens.follow(p, aspect, 1 / 60, i === 0, false, []);
+    assert.ok((lens.camera.position.y + p.height + 0.23) / 2 >= 1.12);
+  }
+  lens.dispose();
+});
