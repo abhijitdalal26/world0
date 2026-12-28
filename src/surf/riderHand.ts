@@ -9,7 +9,8 @@ function shape(side: number, curl: number) {
   // trailing hand hooks over the toe rail during an aerial.
   const cradle = side === -1;
   const positions: number[] = [],
-    indices: number[] = [];
+    indices: number[] = [],
+    tint: number[] = [];
   // Sweep an oval along each digit. Rotating the sections with the
   // phalanges preserves round knuckles even when the tips curl under.
   function sweep(sections: Section[], count: number) {
@@ -33,6 +34,24 @@ function shape(side: number, curl: number) {
           .addScaledVector(radial, width * Math.cos(a))
           .addScaledVector(normal, depth * Math.sin(a));
         positions.push(point.x * 0.001, point.y * 0.001, point.z * 0.001);
+        // Soft occlusion at the finger roots and a pale nail bed opposite
+        // the palm. These colors travel with the morph targets.
+        if (curl === 0) {
+          const digit = count !== 16;
+          const joint = i / (sections.length - 1);
+          const shadow = digit
+            ? T.MathUtils.smoothstep(joint, 0, 0.32) * 0.48 + 0.52
+            : 1;
+          const nail =
+            digit && joint > 0.72 && joint < 0.96
+              ? Math.max(0, -Math.sin(a)) ** 3
+              : 0;
+          tint.push(
+            shadow + 0.24 * nail,
+            shadow + 0.36 * nail,
+            shadow + 0.38 * nail,
+          );
+        }
         if (i) {
           const b = start + k,
             n = start + ((k + 1) % count);
@@ -136,6 +155,8 @@ function shape(side: number, curl: number) {
   sweep(thumb, 12);
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  if (curl === 0)
+    g.setAttribute("color", new T.Float32BufferAttribute(tint, 3));
   g.setIndex(indices);
   g.computeVertexNormals();
   return g;

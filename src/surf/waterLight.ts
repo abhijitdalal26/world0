@@ -13,38 +13,44 @@ export const waterNoise = `
 `;
 export const waterLight = `
     ${waterNoise}
+    // Slopes of a drifting, stretched patch of chop. Use the analytic
+    // gradient of a single noise sample rather than differencing three.
+    vec2 chopSlope(vec2 p){
+      vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);
+      float a=hash(i),b=hash(i+vec2(1,0)),c=hash(i+vec2(0,1)),d=hash(i+1.);
+      return 6.*f*(1.-f)*vec2(mix(b-a,d-c,u.y),mix(c-a,d-b,u.x));
+    }
     vec3 waterLight(vec3 world,vec2 tilt,float phase,float footprint,vec3 eye,
-                    vec2 wind,float swell,float coast){
+                    vec2 wind,float swell,float coast,float sunset,float moon){
       vec2 p=world.xz;
-      float micro=1.-smoothstep(.12,.6,footprint);
-      // A pair of crossing capillary trains distort the reflected sky. Keep
-      // the shorter wind ripples out of the silhouette and the physics.
-      vec2 rip=vec2(sin(p.x*2.7+p.y*.7+t*2.+wind.y),
-                    cos(p.y*2.1-p.x*.8-t*1.4+wind.x))*.034;
-      rip+=vec2(sin(dot(p,vec2(-1.9,3.7))-t*2.3),
-                cos(dot(p,vec2(3.1,.9))+t*2.7))*.018;
-      // When wind noise fades, fade its short periodic components too.
-      // Otherwise the exposed sine trains form parallel bands out to sea.
-      rip*=.08+.92*micro;
-      rip+=wind*vec2(.09,.14);
+      float micro=1.-smoothstep(.11,.68,footprint);
+      // A broad, oblique chop stays visible beyond the fine capillaries.
+      // Warp by the moving swell to avoid regular cross-hatching.
+      mat2 basis=mat2(.813,.582,-.582,.813);
+      vec2 uvChop=basis*p*vec2(.67,1.38)+vec2(.19,-.76)*t;
+      vec2 slope=chopSlope(uvChop+vec2(.38,-.19)*world.y+wind*.19);
+      vec2 rip=(slope*vec2(.028,.060))*basis+wind*vec2(.098,.146);
       vec3 n=normalize(vec3(-tilt.x-rip.x*micro,1.,-tilt.y-rip.y*micro));
-      vec3 sun=normalize(vec3(-.4,.36,.84));
+      // Match the apparent disc in the chase camera through sunset.
+      vec3 sun=normalize(vec3(-.4,.128-.076*sunset,.84));
       float grazing=1.-clamp(dot(n,eye),0.,1.);
       vec3 reflection=reflect(-eye,n);
-      vec3 sky=mix(vec3(.53,.79,.91),vec3(.036,.27,.64),
+      vec3 sky=mix(vec3(.42,.70,.84),vec3(.032,.226,.55),
                    smoothstep(.03,.68,reflection.y));
-      sky=mix(sky,vec3(.048,.162,.135),coast*.82);
+      sky=mix(sky,vec3(.98,.56,.32),sunset*.54*(1.-smoothstep(.0,.38,reflection.y)));
+      sky*=mix(vec3(1.),vec3(.31,.46,.65),moon);
+      sky=mix(sky,vec3(.027,.12,.092),coast*.82);
       float wave=sin(phase),front=1.-smoothstep(-.56,.12,cos(phase));
       float crest=smoothstep(${lipStart},${lipTop},wave)*swell;
       float face=front*smoothstep(-.62,.88,wave)*swell;
       // Deep water darkens on the steep face. Thinner sections just
       // below the breaking edge transmit much more blue-green light.
-      vec3 body=mix(vec3(.003,.061,.17),vec3(.006,.328,.46),
+      vec3 body=mix(vec3(.002,.044,.13),vec3(.006,.303,.421),
                     smoothstep(-1.6,1.65,world.y));
       body*=.87+.32*max(0.,dot(n,sun));
       float transmit=pow(max(0.,dot(-eye,sun)),2.);
       body=mix(body,vec3(.012,.60,.56),crest*(.48+.3*transmit)+face*.14);
-      float fres=.055+.25*grazing*grazing+.56*pow(grazing,5.);
+      float fres=.035+.13*grazing*grazing+.66*pow(grazing,5.);
       vec3 c=mix(body,sky,fres);
 
       // Use the unwrapped swell phase to advect foam with the lip. A
@@ -78,12 +84,15 @@ export const waterLight = `
       }
       // A soft sun path surrounds tighter sparkles on aligned facets.
       float alignment=clamp(dot(reflection,sun),0.,1.);
-      float glint=.24*pow(alignment,48.)+1.15*pow(alignment,480.);
-      c+=vec3(1.,.86,.66)*glint*(1.-foam)*(1.-coast);
+      // Widen the highlight as the individual slopes become subpixel.
+      float sharp=mix(86.,760.,micro);
+      float glint=.18*pow(alignment,42.)+mix(.29,1.78,micro)*pow(alignment,sharp);
+      vec3 light=mix(vec3(1.,.90,.72),vec3(1.,.61,.28),sunset);
+      c+=mix(light,vec3(.55,.82,1.2),moon)*glint*(1.-foam)*(1.-coast);
       return c;
     }
     vec3 waterLight(vec3 world,vec2 tilt,float phase,float footprint){
       return waterLight(world,tilt,phase,footprint,normalize(cameraPosition-world),
-                        vec2(0.),1.,0.);
+                        vec2(0.),1.,0.,0.,0.);
     }
 `;

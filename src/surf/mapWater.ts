@@ -2,7 +2,7 @@ import * as T from "three";
 import { mapBarrel } from "./mapBarrel";
 import { railWake } from "./coast";
 import { createSpray } from "./spray";
-import { boardYaw, surface, type Ride } from "./ride";
+import { boardYaw, surface, swells, sweep, type Ride } from "./ride";
 import type { Island } from "../layout";
 import { waveCode } from "./waveShader";
 import { wetSand } from "./wetSand";
@@ -10,6 +10,7 @@ import { waterLight } from "./waterLight";
 
 export const riderScale = 0.32;
 export const swellHeight = 0.235;
+const [amplitude, kx, kz, speed] = swells[0];
 const windowSize = 40,
   pixels = 256;
 export function ridingWater(islands: Island[]) {
@@ -84,22 +85,47 @@ export function ridingWater(islands: Island[]) {
         // turbulence at the board, without painting streaks on the water.
         vec2 windUV=mat2(.91,.414,-.414,.91)*at.xz;
         float grain=noise(windUV*vec2(1.65,3.78)+vec2(t*.38,-t*.87));
-        float ripple=noise(at.xz*vec2(3.6,6.1)+vec2(grain-t*.49,t*.94));
+        float ripple=noise(mat2(.72,-.694,.694,.72)*at.xz*vec2(3.1,5.4)+vec2(grain-t*.49,t*.94));
         vec2 wind=(vec2(grain,ripple)-.5)*detail;
+        // Past the dense geometry the horizon mesh is almost flat. Carry
+        // the long swell forward as filtered shading, never moving the
+        // actual waterline where the island mask no longer has coverage.
+        vec2 grade=tilt;
+        float wavePhase=phase;
+        float strength=swell;
+        float farSea=smoothstep(9.,12.,distance(world.xz,rider.xy));
+        if(farSea>0.){
+          vec2 k=vec2(${kx},${kz}),bendK=vec2(${sweep.x},${sweep.z});
+          float bend=dot(at.xz,bendK)-t*${sweep.speed};
+          wavePhase=dot(at.xz,k)-t*${speed}+${sweep.amplitude}*sin(bend);
+          float shape=sin(wavePhase);
+          float level=farSea*(1.-smoothstep(.55,3.2,footprint));
+          vec2 direction=k+${sweep.amplitude}*cos(bend)*bendK;
+          grade+=direction*${(amplitude * swellHeight) / riderScale}*level*cos(wavePhase)*(1.+.72*shape);
+          at.y+=level*${amplitude}*(shape-.18+.36*shape*shape);
+          strength+=level*.63;
+        }
         // Approximate the island silhouette along a short reflected ray.
         // The existing shore mask gives green occlusion in the lee of
         // each island, fading before the edge of the local depth window.
-        vec3 ray=reflect(-eye,normalize(vec3(-tilt.x,1.,-tilt.y)));
+        vec3 ray=reflect(-eye,normalize(vec3(-grade.x,1.,-grade.y)));
         vec2 probe=world.xz+ray.xz*clamp(.58/max(.1,ray.y),.5,1.96)+wind*.62;
         float coast=1.-texture2D(depthMask,(probe-origin)/${windowSize.toFixed(1)}+.5).r;
         coast*=1.-smoothstep(7.,11.,distance(world.xz,rider.xy));
-        vec3 c=waterLight(at,tilt,phase,footprint,eye,wind,swell,coast);
+        vec3 c=waterLight(at,grade,wavePhase,footprint,eye,wind,strength,coast,warm,night);
         if(wet<1.){
           // Light scattered from sand in the shallows. The run-up surges
           // with each passing swell, leaving fragments behind as it ebbs.
           float surge=.5+.5*sin(phase);
           float sand=1.-smoothstep(.02,.87,wet);
-          vec3 shoal=mix(vec3(.02,.48,.57),vec3(.28,.74,.6),sand*sand);
+          // Sunlit caustics are strongest over the sandy shelf, before
+          // the foam at the edge obscures the bottom.
+          float shell=noise(windUV*.72+vec2(grain*.58-.17*t,ripple*.44+.08*t));
+          float band=1.-smoothstep(.015,.083,abs(shell+.16*(grain-.5)-.51));
+          float clear=smoothstep(.06,.37,wet)*(1.-night)*detail;
+          vec3 shoal=mix(vec3(.012,.42,.45),vec3(.43,.76,.55),sand*sand);
+          shoal+=vec3(.23,.26,.14)*band*clear;
+          shoal*=.91+.20*shell;
           c=mix(c,shoal,(1.-wet)*(.78+.14*wind.x));
           float grains=noise(at.xz*vec2(14.,16.)+vec2(ripple,t*.58));
           float bubbles=.41*grain+.29*ripple+.30*mix(.5,grains,detail);
@@ -111,7 +137,13 @@ export function ridingWater(islands: Island[]) {
         }
         vec2 d=world.xz-rider.xy,dir=vec2(sin(rider.z),cos(rider.z));
         vec2 b=vec2(dot(d,dir),dot(d,vec2(dir.y,-dir.x)));
-        c*=1.-.39*rider.w*exp(-dot(b/vec2(.47,.135),b/vec2(.47,.135)));
+        // Narrow contact under the rail and softer rider shadow away from
+        // the sun. Break up the edge with the same ripples as the reflection.
+        vec2 hullShade=b/vec2(.39,.10);
+        vec2 shadowAxis=vec2(.4,-.84);
+        vec2 sh=vec2(dot(d,shadowAxis)-.21,dot(d,vec2(.84,.4)))+wind*.058;
+        sh/=vec2(.27,.108);
+        c*=1.-rider.w*(.48*exp(-dot(hullShade,hullShade))+.31*exp(-dot(sh,sh)));
         // Trail the actual velocity even when the board lands switch.
         float aft=-dot(d,travel.xy);
         float side=dot(d,vec2(travel.y,-travel.x));
@@ -124,7 +156,11 @@ export function ridingWater(islands: Island[]) {
         float churn=1.-smoothstep(.01,.095*load,abs(abs(keel)-span));
         float wash=churn*smoothstep(-.19,.13,aft)*(1.-smoothstep(.31,.60,aft));
         float turbulence=travel.w*load*(.32+.68*smoothstep(.2,.75,grain+ripple*.2));
-        c=mix(c,vec3(.82,.98,.96),min(1.,wash*turbulence));
+        if(wash>0. && travel.w>0.){
+          float spray=noise(at.xz*36.+vec2(grain*3.,t*2.3));
+          float bubbles=smoothstep(.21,.67,spray+.19*(ripple-.5));
+          c=mix(c,vec3(.82,.98,.96),min(1.,wash*turbulence*(.15+1.4*bubbles)));
+        }
         // Leave a short-lived, broken whitewater ring at the real point
         // of contact. The rider can accelerate away from it immediately.
         float age=t-splash.z;
@@ -258,13 +294,26 @@ export function ridingWater(islands: Island[]) {
   effects.scale.set(riderScale, swellHeight, riderScale);
   const depth = (x: number, z: number) =>
     depthAt(x * riderScale, z * riderScale);
-  const wake = railWake(effects, material.uniforms.t, depth, material.uniforms.night);
-  const spray = createSpray(effects, Math.random, depth, riderScale, material.uniforms.night);
+  const wake = railWake(
+    effects,
+    material.uniforms.t,
+    depth,
+    material.uniforms.night,
+  );
+  const spray = createSpray(
+    effects,
+    Math.random,
+    depth,
+    riderScale,
+    material.uniforms.night,
+  );
+  const footShade = new T.Vector4();
   return {
+    footShade,
     group,
     material,
     barrel: tube.state,
-    beach: wetSand(material.uniforms.t, riderScale),
+    beach: wetSand(material.uniforms.t, riderScale, footShade),
     depthAt,
     // Physics runs in board lengths. Convert the same displaced water
     // used by the shader into those units for wave drive and takeoff.
@@ -300,7 +349,13 @@ export function ridingWater(islands: Island[]) {
       spray.clear();
       splash.set(0, 0, 0, 0);
     },
-    update(ride: Ride, land: boolean, dt: number, impact: number, inDen=false) {
+    update(
+      ride: Ride,
+      land: boolean,
+      dt: number,
+      impact: number,
+      inDen = false,
+    ) {
       const x = ride.x * riderScale,
         z = ride.z * riderScale;
       prepare(x, z);

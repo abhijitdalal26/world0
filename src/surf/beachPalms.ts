@@ -10,11 +10,11 @@ function palmGeometry() {
   const ring = (j: number, k: number) => {
     const t = j / 8,
       a = (k * PI) / 3,
-      radius = 0.049 - 0.024 * t;
+      radius = 0.042 - 0.02 * t + 0.01 * (1 - t) ** 9;
     return [radius * cos(a), t - 0.048, radius * sin(a) + 0.23 * t * (2 - t)];
   };
   for (let j = 0; j < 8; j++) {
-    const bark = ["#99623e", "#b67a4c", "#cc9055", "#ab7041"][j % 4];
+    const bark = ["#795337", "#916546", "#a47551", "#865e40"][j % 4];
     for (let k = 0; k < 6; k++) {
       const a = ring(j, k),
         b = ring(j + 1, k + 1);
@@ -24,33 +24,39 @@ function palmGeometry() {
   }
   // Fold each leaf about its arching central rib. The little gaps between
   // successive pairs of leaflets break up the silhouette against the sky.
-  for (let j = 0; j < 10; j++) {
-    const high = j >= 6;
-    const angle = high ? (j * PI) / 2 + 0.38 : (j * PI) / 3;
+  for (let j = 0; j < 12; j++) {
+    const high = j >= 7;
+    const angle = j * 2.4 + 0.13 * sin(j * 5);
     const x = sin(angle),
       z = cos(angle);
-    const length = (high ? 0.36 : 0.53) + 0.045 * sin(j * 4);
+    const length = (high ? 0.36 : 0.53) + 0.069 * sin(j * 4);
     const greens = high
-      ? ["#87c94b", "#aada53"]
-      : ["#178652", "#31a451", "#47b549"];
+      ? ["#6fa13c", "#8abb43", "#539543"]
+      : ["#237447", "#368942", "#508c37", "#176244"];
     const point = (t: number, side = 0) => {
-      const width = 0.095 * sin(t * PI) * side;
-      const h = 0.942 + (high ? 0.69 : 0.52) * t - 0.71 * t * t;
+      const width = 0.079 * sin(t * PI) * side;
+      const curve = width + 0.068 * sin(j * 3.7) * t * t;
+      const h =
+        0.942 +
+        ((high ? 0.81 : 0.49) + 0.085 * cos(j * 2.7)) * t -
+        0.74 * t * t;
       return [
-        x * t * length + z * width,
+        x * t * length + z * curve,
         h - Math.abs(width) * 0.54,
-        0.23 + z * t * length - x * width,
+        0.23 + z * t * length - x * curve,
       ];
     };
     for (const side of [-1, 1]) {
-      for (let k = 0; k < 5; k++) {
-        const t = k / 5;
+      for (let k = 0; k < 7; k++) {
+        const t = k / 7;
         const a = point(t),
-          b = point(t + 0.2);
-        const c = point(t + 0.2, side);
-        const color = greens[(j + Number(side > 0)) % greens.length];
-        if (k < 4) model.triangle(a, b, c, color);
-        if (k > 0) model.triangle(a, c, point(t + 0.046, side), color);
+          b = point(t + 1 / 7);
+        // Leaflets fold toward the ground and splay toward the tip.
+        const c = point(t + 1 / 7, side);
+        const color =
+          greens[(j + Number(side > 0) + Number(k > 4)) % greens.length];
+        if (k < 6) model.triangle(a, b, c, color);
+        if (k > 0) model.triangle(a, c, point(t + 0.044, side), color);
       }
     }
   }
@@ -64,7 +70,7 @@ function palmGeometry() {
       0.046,
       0.058,
       0.046,
-      j ? "#db862d" : "#ffc53b",
+      j ? "#907031" : "#af8835",
       j,
     );
   }
@@ -147,6 +153,8 @@ export function beachPalms() {
       float phase = dot(root, vec2(2.7, 1.3));
       float wind = sin(phase + breeze * 1.45) + 0.33 * sin(phase + breeze * 3.1);
       transformed.x += wind * 0.026 * smoothstep(0.1, 1.1, position.y);
+      float leaflet = smoothstep(0.06,0.46,length(position.xz-vec2(0.,.23))) * smoothstep(.42,.68,position.y);
+      transformed.y += leaflet * .019 * sin(4.1*breeze+phase+position.x*4.+position.z*6.);
       // Cut away trees crossing the chase camera's sightline, including on foot.
       vec2 arm = cameraPosition.xz - rider;
       vec2 toTree = root - rider;

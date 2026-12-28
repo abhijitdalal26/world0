@@ -1132,7 +1132,9 @@ export function createView(
     if(cameraOnly)return;
     pin.style.transform = "rotate(" + yaw + "rad)";
     const size = Math.min(55, Math.max(2, cam.span * 0.7));
-    sun.position.set(x - 22, 32, z - 14);
+    // Use the ocean glint bearing for island shadows during a ride.
+    if (travel) sun.position.set(x - 12, 30, z + 25.2);
+    else sun.position.set(x - 22, 32, z - 14);
     sun.target.position.set(x, 0, z);
     Object.assign(sun.shadow.camera, {
       left: -size,
@@ -1893,6 +1895,7 @@ export function createView(
       labels.replaceChildren();
       standing.dispose();
       guide?.dispose();
+      chase.dispose();
       traveller?.stopSound();
       traveller?.water.beach.dispose();
       traveller?.water.dispose();

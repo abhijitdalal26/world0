@@ -1,3 +1,4 @@
+import { raceJersey, raceShield, sweptHair } from "./riderKit";
 import * as T from "three";
 import {
   shortboard,
@@ -13,25 +14,46 @@ import type { Ride } from "./ride";
 // Each ring is height, left/right radius, front/back radius and optional
 // fore/aft shift. A continuous profile keeps the silhouette smooth at bends.
 type Ring = [number, number, number, number?];
-function loft(rings: Ring[], material: T.Material, segments = 20) {
+function loft(
+  rings: Ring[],
+  material: T.Material,
+  segments = 20,
+  print = false,
+) {
+  const uv: number[] = [];
+  const stride = segments + Number(print);
   const vertices: number[] = [],
     indices: number[] = [];
   for (let row = 0; row < rings.length; row++) {
     const [y, width, depth, shift = 0] = rings[row];
-    for (let k = 0; k < segments; k++) {
+    for (let k = 0; k < stride; k++) {
       const a = (2 * Math.PI * k) / segments;
       vertices.push(width * Math.sin(a), y, depth * Math.cos(a) + shift);
-      if (row) {
-        const b = row * segments + k,
-          n = row * segments + ((k + 1) % segments);
-        indices.push(b - segments, n - segments, b, n - segments, n, b);
+      if (print) uv.push(k / segments, (y + 0.12) / 0.6);
+      if (row && k < segments) {
+        const b = row * stride + k,
+          n = row * stride + ((k + 1) % stride);
+        indices.push(b - stride, n - stride, b, n - stride, n, b);
       }
     }
   }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  if (print) geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  if (print) {
+    // The zipper meridian has two UVs but shares a single smooth normal.
+    const n = geometry.attributes.normal,
+      v = new T.Vector3(),
+      w = new T.Vector3();
+    for (let i = 0; i < n.count; i += stride) {
+      v.fromBufferAttribute(n, i)
+        .add(w.fromBufferAttribute(n, i + segments))
+        .normalize();
+      for (const j of [i, i + segments]) n.setXYZ(j, v.x, v.y, v.z);
+    }
+  }
   return new T.Mesh(geometry, material);
 }
 export function surfer() {
@@ -105,6 +127,7 @@ export function surfer() {
     ],
     jersey,
     32,
+    true,
   );
   torso.add(trunk);
   const shorts = loft(
@@ -132,7 +155,9 @@ export function surfer() {
   head.name = "rig:head";
   torso.add(head);
   head.position.y = 0.463;
-  head.add(
+  const baseFace = new T.Group();
+  head.add(baseFace);
+  baseFace.add(
     loft(
       [
         [0, 0.065, 0.055],
@@ -142,7 +167,7 @@ export function surfer() {
       skin,
     ),
   );
-  head.add(
+  baseFace.add(
     loft(
       [
         [0.07, 0.038, 0.046, 0.013],
@@ -157,7 +182,7 @@ export function surfer() {
       skin,
     ),
   );
-  oval(head, skin, 0, 0.157, 0.091, 0.021, 0.028, 0.026);
+  oval(baseFace, skin, 0, 0.157, 0.091, 0.021, 0.028, 0.026);
   const styles = {
     ember: new T.Group(),
     kelp: new T.Group(),
@@ -228,9 +253,9 @@ export function surfer() {
       0.055,
       0.048,
     );
-    oval(head, skin, side * 0.1, 0.155, -0.009, 0.019, 0.029, 0.018);
-    oval(head, hair, side * 0.046, 0.187, 0.08, 0.021, 0.007, 0.006);
-    oval(head, hair, side * 0.044, 0.177, 0.087, 0.008, 0.007, 0.004);
+    oval(baseFace, skin, side * 0.1, 0.155, -0.009, 0.019, 0.029, 0.018);
+    oval(baseFace, hair, side * 0.046, 0.187, 0.08, 0.021, 0.007, 0.006);
+    oval(baseFace, hair, side * 0.044, 0.177, 0.087, 0.008, 0.007, 0.004);
   }
   // A stitched back yoke and spine seam remain visible from the chase camera.
   function seam(
@@ -258,8 +283,10 @@ export function surfer() {
     0.009,
     neoprene,
   );
+  const piping = new T.Group();
+  torso.add(piping);
   seam(
-    torso,
+    piping,
     [
       [-0.168, 0.37, -0.074],
       [-0.088, 0.34, -0.113],
@@ -271,7 +298,7 @@ export function surfer() {
     trim,
   );
   seam(
-    torso,
+    piping,
     [
       [0, 0.325, -0.126],
       [0, 0.24, -0.115],
@@ -357,7 +384,7 @@ export function surfer() {
     root.add(hand);
     const { mesh, flex } = riderHand(side, skin);
     hand.add(mesh);
-    return { side, upper, fore, elbow, hand, flex };
+    return { side, upper, fore, elbow, hand, digits: mesh, flex };
   });
   // The leash follows the rear foot and the tail plug in board space.
   seam(
@@ -509,87 +536,54 @@ export function surfer() {
       prepareMapBoard(board);
       neoprene.color.setHex(0x102440);
       panel.color.setHex(0x174463);
-      skin.color.setHex(0xc47b52);
-      jersey.color.setHex(0xff502b);
+      skin.color.setHex(0xbd7752);
+      jersey.color.setHex(0x132943);
       trim.color.setHex(0xffce46);
       hair.color.setHex(0x301f2a);
-      jersey.roughness = 0.59;
-      neoprene.roughness = 0.49;
-      panel.roughness = 0.45;
-      torso.scale.set(1.14, 1.09, 1.13);
-      head.position.y = 0.435;
-      head.scale.setScalar(1.29);
-      const pearl = material(0xfff4dc),
-        amber = material(0xffa42b);
-      // A high-cut rash guard, contrasting sleeve hems and a World Zero
-      // roundel on the back. The shoulder caps close the articulated seams.
+      // All the laminated parts of a joint share a finish, so batchOutfit
+      // can fold their colored panels and cuffs into a single draw.
+      const amber = material(0xffa42b, 0.49);
+      for (const part of [jersey, neoprene, panel, trim, sole])
+        part.roughness = amber.roughness;
+      torso.scale.set(1.065, 1.09, 1.09);
+      head.position.y = 0.443;
+      head.scale.setScalar(1.015);
+      piping.visible = false;
+      const handSkin = skin.clone();
+      handSkin.vertexColors = true;
+      for (const arm of arms) arm.digits.material = handSkin;
+      trunk.material = raceJersey();
+      // The collar overlaps the jersey and the base of the neck.
       torso.add(
         loft(
           [
-            [0.055, 0.17, 0.123],
-            [0.101, 0.163, 0.117],
+            [0.428, 0.173, 0.108],
+            [0.458, 0.124, 0.092],
+            [0.479, 0.079, 0.075],
+            [0.489, 0.074, 0.071],
           ],
-          panel,
+          jersey,
         ),
       );
-      torso.add(
-        loft(
-          [
-            [0.103, 0.163, 0.116],
-            [0.133, 0.162, 0.115],
-          ],
-          pearl,
-        ),
-      );
-      const emblem = new T.Mesh(
-        new T.TorusGeometry(0.062, 0.016, 6, 24),
-        pearl,
-      );
-      emblem.position.set(0, 0.242, -0.126);
-      emblem.rotation.x = -0.12;
-      torso.add(emblem);
-      // Continue the shoulder yoke around the front where it flashes
-      // into view through a spin. Keep the collar clear of the jaw.
-      seam(
-        torso,
-        [
-          [-0.187, 0.375, 0.065],
-          [-0.107, 0.337, 0.115],
-          [0, 0.314, 0.144],
-          [0.107, 0.337, 0.115],
-          [0.187, 0.375, 0.065],
-        ],
-        0.012,
-        pearl,
-      );
-      seam(
-        torso,
-        [
-          [-0.176, 0.35, 0.07],
-          [-0.09, 0.297, 0.128],
-          [0, 0.275, 0.136],
-          [0.09, 0.297, 0.128],
-          [0.176, 0.35, 0.07],
-        ],
-        0.008,
-        trim,
-      );
+      const raceRed = material(0xe9401c, amber.roughness);
       for (const a of arms) {
-        oval(torso, jersey, a.side * 0.174, 0.37, 0.003, 0.084, 0.083, 0.088);
+        oval(torso, jersey, a.side * 0.165, 0.36, 0.003, 0.084, 0.084, 0.088);
         a.upper.add(
           loft(
             [
-              [0.105, 0.065, 0.066],
-              [0.22, 0.069, 0.07],
+              [0.105, 0.059, 0.059],
+              [0.165, 0.061, 0.061],
+              [0.4, 0.071, 0.072],
+              [0.49, 0.073, 0.075],
             ],
-            pearl,
+            raceRed,
           ),
         );
         a.upper.add(
           loft(
             [
-              [0.02, 0.059, 0.06],
-              [0.112, 0.065, 0.066],
+              [0.035, 0.055, 0.056],
+              [0.109, 0.06, 0.061],
             ],
             panel,
           ),
@@ -612,8 +606,7 @@ export function surfer() {
             trim,
           ),
         );
-        a.upper.scale.x = a.upper.scale.z = 1.09;
-        a.hand.scale.setScalar(1.12);
+        a.upper.scale.x = a.upper.scale.z = 1.02;
       }
       for (const l of legs) {
         l.thigh.add(
@@ -629,109 +622,149 @@ export function surfer() {
           loft(
             [
               [0.32, 0.101, 0.102],
-              [0.37, 0.103, 0.104],
+              [0.338, 0.102, 0.103],
             ],
             amber,
           ),
         );
       }
-      // Wraparound mirrored shades, dark at the temples with a sky glint.
-      const glass = material(0x073451, 0.17);
+      baseFace.visible = styles.kelp.visible = false;
+      head.add(
+        loft(
+          [
+            [0, 0.059, 0.057],
+            [0.07, 0.058, 0.058, -0.004],
+            [0.122, 0.069, 0.065, -0.006],
+          ],
+          skin,
+        ),
+      );
+      head.add(
+        loft(
+          [
+            [0.065, 0.018, 0.025, 0.05],
+            [0.077, 0.044, 0.047, 0.038],
+            [0.091, 0.065, 0.067, 0.022],
+            [0.115, 0.079, 0.083, 0.008],
+            [0.144, 0.09, 0.088, 0.004],
+            [0.164, 0.094, 0.089],
+            [0.18, 0.095, 0.087],
+            [0.197, 0.097, 0.095],
+            [0.215, 0.096, 0.094],
+            [0.227, 0.09, 0.084, -0.006],
+            [0.249, 0.07, 0.065, -0.01],
+            [0.271, 0.002, 0.003, -0.01],
+          ],
+          skin,
+          32,
+        ),
+      );
+      head.add(
+        loft(
+          [
+            [0.133, 0.006, 0.004, 0.095],
+            [0.14, 0.016, 0.011, 0.098],
+            [0.148, 0.014, 0.017, 0.097],
+            [0.169, 0.01, 0.012, 0.089],
+            [0.189, 0.01, 0.008, 0.082],
+          ],
+          skin,
+          14,
+        ),
+      );
+      const lip = material(0x733933, 0.68);
+      seam(
+        head,
+        [
+          [-0.026, 0.112, 0.087],
+          [0, 0.11, 0.093],
+          [0.024, 0.115, 0.087],
+        ],
+        0.0021,
+        lip,
+      );
+      oval(head, skin, 0, 0.103, 0.087, 0.02, 0.005, 0.005);
+      head.add(raceShield());
       for (const side of [-1, 1]) {
-        const lens = oval(
-          head,
-          glass,
-          side * 0.052,
-          0.162,
-          0.086,
-          0.055,
-          0.035,
-          0.019,
-        );
-        lens.rotation.y = side * 0.47;
         seam(
           head,
           [
-            [side * 0.024, 0.174, 0.109],
-            [side * 0.057, 0.18, 0.104],
-            [side * 0.086, 0.184, 0.086],
+            [side * 0.099, 0.176, -0.018],
+            [side * 0.102, 0.18, 0.036],
+            [side * 0.085, 0.187, 0.068],
+            [side * 0.048, 0.193, 0.096],
+            [0, 0.193, 0.109],
           ],
-          0.005,
-          pearl,
+          0.0048,
+          neoprene,
         );
-      }
-      seam(
-        head,
-        [
-          [-0.107, 0.176, -0.009],
-          [-0.097, 0.174, 0.064],
-          [-0.052, 0.182, 0.101],
-          [0, 0.17, 0.101],
-          [0.052, 0.182, 0.101],
-          [0.097, 0.174, 0.064],
-          [0.107, 0.176, -0.009],
-        ],
-        0.009,
-        neoprene,
-      );
-      seam(
-        head,
-        [
-          [-0.034, 0.127, 0.09],
-          [0, 0.115, 0.094],
-          [0.035, 0.124, 0.09],
-        ],
-        0.005,
-        hair,
-      );
-      // Wind-swept curls, wrapped headband and two loose ends.
-      styles.kelp.scale.set(1.07, 1.04, 1.09);
-      oval(head, hair, 0, 0.206, -0.055, 0.114, 0.102, 0.096);
-      const sunlit = material(0x583335, 0.69);
-      for (let j = -2; j <= 2; j++) {
-        const lock = oval(
+        const ear = oval(
           head,
-          j === -1 || j === 2 ? sunlit : hair,
-          j * 0.043,
-          0.319 - 0.01 * j * j + 0.009 * j,
-          -0.018,
-          0.051,
-          0.059,
-          0.118,
+          skin,
+          side * 0.095,
+          0.153,
+          -0.01,
+          0.013,
+          0.026,
+          0.016,
         );
-        lock.rotation.x = 0.36 - 0.07 * j;
-        lock.rotation.y = j * 0.14;
+        ear.rotation.x = -0.31;
+        oval(head, lip, side * 0.105, 0.154, -0.007, 0.004, 0.012, 0.009);
       }
+      // Follow the skull from the brow to the nape. The headband
+      // passes inside the curls instead of floating around them.
       head.add(
         loft(
           [
-            [0.191, 0.14, 0.151, -0.019],
-            [0.233, 0.146, 0.155, -0.019],
+            [0.101, 0.01, 0.026, -0.053],
+            [0.121, 0.061, 0.053, -0.044],
+            [0.157, 0.083, 0.063, -0.039],
+            [0.194, 0.1, 0.082, -0.028],
+            [0.218, 0.103, 0.104, -0.009],
+            [0.238, 0.104, 0.105, -0.011],
+            [0.26, 0.1, 0.1, -0.012],
+            [0.289, 0.087, 0.084, -0.014],
+            [0.314, 0.042, 0.04, -0.014],
+            [0.322, 0.001, 0.001, -0.013],
+          ],
+          hair,
+          26,
+        ),
+      );
+      head.add(sweptHair());
+      head.add(
+        loft(
+          [
+            [0.202, 0.102, 0.107, -0.007],
+            [0.223, 0.108, 0.111, -0.007],
+            [0.234, 0.108, 0.109, -0.009],
           ],
           trim,
+          32,
         ),
       );
       head.add(
         loft(
           [
-            [0.192, 0.141, 0.152, -0.019],
-            [0.204, 0.144, 0.155, -0.019],
+            [0.202, 0.104, 0.109, -0.007],
+            [0.21, 0.107, 0.111, -0.007],
           ],
           amber,
+          32,
         ),
       );
-      oval(head, amber, 0, 0.207, -0.171, 0.034, 0.032, 0.034);
+      oval(head, amber, 0.002, 0.204, -0.121, 0.025, 0.02, 0.02);
       for (const side of [-1, 1]) {
         const tie = loft(
           [
-            [-0.23, 0.012, 0.008],
-            [-0.165, 0.025, 0.01],
+            [-0.194, 0.01, 0.004],
+            [-0.13, 0.018, 0.006],
             [0, 0.017, 0.012],
           ],
           side > 0 ? trim : amber,
           8,
         );
-        tie.position.set(0.012 * side, 0.204, -0.173);
+        tie.position.set(0.012 * side, 0.206, -0.123);
         tie.name = "rig:tie";
         head.add(tie);
         ties.push(tie);

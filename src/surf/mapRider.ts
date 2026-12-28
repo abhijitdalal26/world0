@@ -168,6 +168,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         shader.fragmentShader.replace(
           "#include <opaque_fragment>",
           `float rim = 1. - max(0.,dot(normal,normalize(vViewPosition)));
+          // Cool water bounce on the underside and a grazing sheen on wet gear.
+          float skyward = (vec4(normal,0.)*viewMatrix).y;
+          outgoingLight += (1.-moonlight)*(
+            vec3(.11,.23,.26)*rim*rim*rim*(.65+.35*skyward)
+            + diffuseColor.rgb*vec3(.01,.12,.17)*max(0.,-skyward));
           outgoingLight += moonlight * (diffuseColor.rgb * .15 + vec3(.08,.16,.24)*rim*rim);
           #include <opaque_fragment>`,
         );
@@ -569,6 +574,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       T.MathUtils.smoothstep(beach, 0, 1),
     );
     model.root.scale.setScalar(size);
+    water.footShade.set(x, z, land ? size : 0, beach);
     if (ridingArm)
       height = T.MathUtils.lerp(
         height,

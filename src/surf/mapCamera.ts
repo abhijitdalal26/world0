@@ -9,19 +9,36 @@ type Player = Omit<Frame, "finale"> & { finale?: number };
 // overlays. Only the rider looks through this lens.
 export function mapCamera() {
   const camera = new T.PerspectiveCamera(54, 1, 0.035, 85);
-  const fog = new T.Fog(0xc6eaf4, 7, 34);
-  const blue = new T.Color(0x157bd8),
-    dusk = new T.Color(0xffc39b),
+  const fog = new T.Fog(0xb9e4f1, 9, 34);
+  const blue = new T.Color(0x1363b0),
+    dusk = new T.Color(0xffb681),
     night = new T.Color(0x102045),
+    twilight = new T.Color(0x604788),
     zenith = new T.Color(0x070e27),
     high = new T.Color(),
     day = fog.color.clone();
+  // One mipmapped noise tile feeds both cloud layers. Keep the sky in
+  // world space so carving and jumping never move the horizon.
+  const cells = new Uint8Array(128 * 128);
+  let seed = 931;
+  for (let i = 0; i < cells.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    cells[i] = seed >>> 24;
+  }
+  const field = new T.DataTexture(cells, 128, 128, T.RedFormat);
+  field.wrapS = field.wrapT = T.RepeatWrapping;
+  field.magFilter = T.LinearFilter;
+  field.minFilter = T.LinearMipmapLinearFilter;
+  field.generateMipmaps = true;
+  field.needsUpdate = true;
   const sky = new T.Mesh(
     new T.SphereGeometry(70, 48, 24),
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
       uniforms: {
+        field: { value: field },
+        drift: { value: 0 },
         horizon: { value: fog.color },
         high: { value: high },
         sunset: { value: 0 },
@@ -30,7 +47,13 @@ export function mapCamera() {
       vertexShader: `varying vec3 ray;
       void main(){ ray=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: `varying vec3 ray;uniform vec3 horizon,high;
-      uniform float sunset,moon;
+      uniform float sunset,moon,drift;
+      uniform sampler2D field;
+      float cell(vec2 q){
+        // Smooth interpolation at low frequencies, then let mipmaps filter the horizon.
+        vec2 f=fract(q);
+        return texture2D(field,(floor(q)+f*f*(3.-2.*f)+.5)/128.).r;
+      }
       void main(){
         vec3 dir=normalize(ray);
         // Keep the glow fixed in world space on the water's glint bearing.
@@ -54,39 +77,31 @@ export function mapCamera() {
           sky+=vec3(.67,.81,1.)*smoothstep(.78,1.,h.z)*moon*haze*
                (1.-smoothstep(.006,.028+size,star));
         }
+        // Perspective projection onto a low cumulus deck and a thinner,
+        // faster high layer. Offset the density towards the sun for silver edges.
+        vec2 uv=dir.xz/(.095+max(dir.y,0.));
+        vec2 q=uv*2.6+vec2(drift,drift*.21);
+        mat2 wind=mat2(.8,.6,-.6,.8);
+        float broad=cell(q);
+        float billow=cell(wind*q*2.13+vec2(12.,drift*.23));
+        float fine=cell(q*5.27+billow*.75);
+        float lace=cell(wind*q*12.1+fine);
+        float vapor=.5*broad+.27*billow+.16*fine+.07*lace;
+        float mass=smoothstep(.53,.66,vapor);
+        float rim=clamp(.4+2.4*(broad-cell(q+axis.xz*.38))+.5*(fine-.5),0.,1.);
+        float veil=smoothstep(.58,.85,cell(uv*vec2(2.,6.)+drift*1.3)*.72+.28*lace);
+        float fade=smoothstep(.006,.105,dir.y);
+        vec3 lit=mix(vec3(1.,.987,.93),vec3(1.,.55,.24),sunset);
+        vec3 shade=mix(vec3(.33,.52,.72),vec3(.26,.16,.28),sunset);
+        vec3 vaporLight=mix(shade,lit,rim+.16*(1.-mass));
+        vaporLight=mix(vaporLight,vec3(.018,.035,.079)*(.42+rim),moon);
+        sky=mix(sky,vaporLight,fade*(.9*mass+.19*veil*(1.-mass))*
+              (.55+.45*smoothstep(.02,.15,r)));
         gl_FragColor=vec4(sky,1.);
         #include <colorspace_fragment>
       }`,
     }),
   );
-  // A low bank of faceted cumulus gives the horizon a fixed reference in turns.
-  const cloudMat = new T.MeshLambertMaterial({
-    color: 0xfffdf7,
-    emissive: 0x8fa9bc,
-    flatShading: true,
-    fog: false,
-  });
-  const clouds = new T.InstancedMesh(
-    new T.IcosahedronGeometry(1, 1),
-    cloudMat,
-    66,
-  );
-  const puff = new T.Object3D();
-  for (let i = 0; i < clouds.count; i++) {
-    const bank = Math.floor(i / 6),
-      k = i % 6,
-      a = bank * 2.4 + 0.034 * k;
-    const size = 1.07 + 0.56 * Math.sin(i * 7.4);
-    puff.position.set(
-      47 * Math.sin(a),
-      3.4 + Math.cos(bank * 4) * 1.7 + size * 0.43,
-      47 * Math.cos(a),
-    );
-    puff.scale.set(size * 1.7, size * 0.88, size * 1.5);
-    puff.updateMatrix();
-    clouds.setMatrixAt(i, puff.matrix);
-  }
-  sky.add(clouds);
   // Let opaque buildings, foliage and waves reject hidden sky fragments.
   sky.renderOrder = 2;
   sky.visible = false;
@@ -177,7 +192,7 @@ export function mapCamera() {
     // Ease across the tail on heel-side turns so the board still points
     // into the bend, including during a quick reversal.
     const bias =
-      (0.24 + 0.21 * Math.min(0, p.lean)) * (1 - onFoot) * Math.min(1, aspect);
+      (0.29 + 0.24 * Math.min(0, p.lean)) * (1 - onFoot) * Math.min(1, aspect);
     offset += (bias - offset) * ease(5);
     const angle =
       yaw +
@@ -185,7 +200,7 @@ export function mapCamera() {
       (1 - 0.91 * arena) *
         (offset * (1 - tube) + 0.18 * flight * Math.min(1, aspect));
     const back = T.MathUtils.lerp(
-      2.25 + arena * 1.3 + 0.28 * speed + 0.2 * flight - 0.31 * tube,
+      2.04 + arena * 1.51 + 0.28 * speed + 0.2 * flight - 0.31 * tube,
       size * 7 * zoom * Math.cos(elevation),
       onFoot,
     );
@@ -194,8 +209,8 @@ export function mapCamera() {
     const y =
       base +
       T.MathUtils.lerp(
-        1.42 +
-          arena * (0.44 + 1.2 * T.MathUtils.smoothstep(p.height, 2, 6)) -
+        1.17 +
+          arena * (0.69 + 1.2 * T.MathUtils.smoothstep(p.height, 2, 6)) -
           0.1 * impact -
           0.08 * boost -
           0.54 * tube,
@@ -229,7 +244,7 @@ export function mapCamera() {
     const facing = yaw + orbit * onFoot;
     target.set(
       p.x + Math.sin(facing) * look,
-      base + T.MathUtils.lerp(0.34 + arena * 0.61, size * 1.12, onFoot),
+      base + T.MathUtils.lerp(0.385 + arena * 0.565, size * 1.12, onFoot),
       p.z + Math.cos(facing) * look,
     );
     if (!reduced && p.finale != null && p.finale >= 0) {
@@ -256,18 +271,20 @@ export function mapCamera() {
     camera.lookAt(target);
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
+    if (!reduced) sky.material.uniforms.drift.value += dt * 0.027;
   }
   function light(warm: number, glow: number) {
     sky.material.uniforms.sunset.value = warm;
     sky.material.uniforms.moon.value = glow;
     fog.color.copy(day).lerp(dusk, warm).lerp(night, glow);
-    cloudMat.emissive.setHex(0x8fa9bc).multiplyScalar(0.72 * (1 - glow));
-    high.copy(blue).lerp(zenith, glow);
+
+    high.copy(blue).lerp(twilight, warm).lerp(zenith, glow);
   }
   return {
     camera,
     fog,
     sky,
+    dispose: () => field.dispose(),
     follow,
     light,
     lookAround,

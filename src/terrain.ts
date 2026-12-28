@@ -43,6 +43,30 @@ const pi = Math.PI,
   cos = Math.cos,
   sin = Math.sin;
 const color = new T.Color();
+
+// Build a reusable skirt of branches. Alternating tips and notches keep
+// daylight between the tiers when viewed from the beach.
+function evergreenTier() {
+  const points = [0, 0.5, 0, 0, -0.28, 0],
+    indices: number[] = [];
+  for (let j = 0; j < 16; j++) {
+    const a = (j * pi) / 8;
+    const radius = j % 2 ? 0.32 : 0.5 + 0.043 * sin(3 * a);
+    points.push(
+      cos(a) * radius,
+      (j % 2 ? -0.27 : -0.43) + 0.065 * cos(5 * a),
+      sin(a) * radius,
+    );
+    const b = 2 + j,
+      c = 2 + ((j + 1) % 16);
+    indices.push(0, c, b, 1, b, c);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+  g.setIndex(indices);
+  return g;
+}
+const boughs = evergreenTier();
 // Assemble static faces once per island. One geometry per detail level.
 export class Model {
   positions: number[] = [];
@@ -290,9 +314,67 @@ export function city(i: Island, hubs: number[][] = []) {
     const col = pick(trees);
     solid(drum, x, 0.19 * h, z, 0.12 * h, 0.38 * h, 0.12 * h, "#896538");
     if (rand() > 0.42) {
-      solid(pine, x, h * 0.57, z, h * 0.55, h * 0.84, h * 0.55, col);
-      solid(pine, x, h * 0.84, z, h * 0.4, h * 0.63, h * 0.4, col);
-    } else solid(ball, x, 0.63 * h, z, h * 0.69, h * 0.86, h * 0.7, col);
+      // Vary crowns without consuming layout randomness or moving a trunk.
+      const angle = x * 13 + z * 7;
+      const width = h * (0.52 + 0.08 * sin(angle));
+      solid(boughs, x, h * 0.46, z, width, 0.52 * h, width, "#185637", angle);
+      solid(
+        boughs,
+        x,
+        h * 0.63,
+        z,
+        width * 0.88,
+        0.56 * h,
+        width * 0.88,
+        col,
+        angle + 0.58,
+      );
+      solid(
+        boughs,
+        x,
+        h * 0.84,
+        z,
+        width * 0.63,
+        0.62 * h,
+        width * 0.63,
+        col,
+        angle + 1.04,
+      );
+    } else {
+      solid(
+        rock,
+        x - 0.092 * h,
+        0.585 * h,
+        z,
+        h * 0.52,
+        h * 0.64,
+        h * 0.57,
+        "#226741",
+        z,
+      );
+      solid(
+        rock,
+        x + 0.108 * h,
+        0.69 * h,
+        z + 0.04 * h,
+        h * 0.5,
+        h * 0.56,
+        h * 0.56,
+        col,
+        x,
+      );
+      solid(
+        rock,
+        x - 0.03 * h,
+        0.838 * h,
+        z - 0.06 * h,
+        h * 0.48,
+        h * 0.48,
+        h * 0.47,
+        col,
+        z,
+      );
+    }
   };
   const tower = (
     x: number,
