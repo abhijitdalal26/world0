@@ -2,8 +2,8 @@ import * as T from "three";
 import type { Ride } from "./ride";
 import { riderScale as unit } from "./mapWater";
 
-// A single basin off the far side of Alphabet, on the default launch bearing.
-export const den = { x: -7.16, z: -64.63, yaw: 0.255 };
+// Deep water east of Apple. The central arm points back toward the archipelago.
+export const den = { x: 140, z: 5, yaw: -Math.PI / 2 };
 const sin = Math.sin(den.yaw),
   cos = Math.cos(den.yaw);
 export function worldPoint(x: number, z: number) {

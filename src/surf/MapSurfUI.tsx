@@ -155,15 +155,16 @@ function RideGuide({ input }: { input: RideInput }) {
             </dd>
             <dt>Kraken</dt>
             <dd>
-              Tap Kraken or press K to reach the den beyond Alphabet. Aim at its
-              head and fire a board skill or ocean power. Hold Forward into a
-              gold tip to surf up the arm. Stay on for a crown strike or jump
-              off early. Skills and tricks return when you leave the arm. Steer
-              to leave the return current or stay on it to surf beneath an arch.
-              Jump orange rings, steer through the gaps between purple ink
-              streaks and carve across the turquoise undertow before the next
-              slam. When the crown is exposed, ride a gold tip to finish the
-              fight and unlock the Abyss Crown board. Ride away to leave.
+              Ride east from Apple Island and follow the red minimap arrow into
+              open water, or tap Kraken or press K. Aim at its head and fire a
+              board skill or ocean power. Hold Forward into a gold tip to surf
+              up the arm. Stay on for a crown strike or jump off early. Skills
+              and tricks return when you leave the arm. Steer to leave the
+              return current or stay on it to surf beneath an arch. Jump orange
+              rings, steer through the gaps between purple ink streaks and carve
+              across the turquoise undertow before the next slam. When the crown
+              is exposed, ride a gold tip to finish the fight and unlock the
+              Abyss Crown board. Ride away to leave.
             </dd>
             <dt>Battle pickups</dt>
             <dd>
@@ -475,7 +476,7 @@ export function RideControls({
       ) : (
         <button
           className="krakenSail"
-          title="Visit the Red Kraken beyond Alphabet"
+          title="Visit the Red Kraken in deep water east of Apple Island"
           aria-label="Kraken"
           onClick={() => input("KeyK", true)}
         >

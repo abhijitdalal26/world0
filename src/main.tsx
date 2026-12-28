@@ -1202,6 +1202,7 @@ function App({ world }: { world: World }) {
                 rx="3"
               />}
               {travel && <g data-island-names=""/>}
+              {travel && <path data-kraken-bearing="" visibility="hidden" d="M0 -2.8 2.5 2 0 1 -2.5 2Z" fill="#cb2f24" stroke="#ffedba" strokeWidth=".65" strokeLinejoin="round"/>}
               {travel && <path d="M0 -3.5 -2.3 2.6 0 1.6 2.3 2.6Z" fill="#ff9148" stroke="white" strokeWidth=".65"/>}
             </svg>
             <span>
