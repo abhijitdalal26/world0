@@ -14,7 +14,7 @@ import { gulls } from "./gulls";
 import { createAmbientCoast } from "./ambientCoast";
 import { deckAttitude } from "./trim";
 import { createChaseLens, neutralFov } from "./chaseLens";
-import { surfer } from "./surfer";
+import { surfer } from "./riptide";
 import { launchCue } from "./launchCue";
 import { RIDERS, BOARDS, findBoard, type BoardId } from "./loadout";
 import {

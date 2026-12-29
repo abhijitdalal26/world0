@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import { findBoard, findRider, BOARDS, RIDERS } from "../src/surf/loadout";
 import { railPoint } from "../src/surf/board";
-import { surfer } from "../src/surf/surfer";
+import { surfer } from "../src/surf/riptide";
 import { newRide } from "../src/surf/ride";
 
 test("old or unknown preferences fall back to the original rack", () => {

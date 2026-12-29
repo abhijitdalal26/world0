@@ -5,7 +5,7 @@ import { BOARDS, RIDERS } from "../src/surf/loadout";
 import { gripPoint } from "../src/surf/board";
 import { newRide, type Ride } from "../src/surf/ride";
 import { batchOutfit } from "../src/surf/rigBatch";
-import { surfer } from "../src/surf/surfer";
+import { surfer } from "../src/surf/riptide";
 
 function withCanvas(run: () => void) {
   const draw = new Proxy({}, { get: () => () => {}, set: () => true });
@@ -495,5 +495,38 @@ test("the leading boot comes back above the trailing boot during a remount", () 
       const front = part("front-foot").position;
       const rear = part("rear-foot").position;
       assert.ok((front.y - rear.y) * (switchStance ? -1 : 1) > 0.17);
+    }
+  }));
+
+test("the live suit deforms in place through a powered carve, seated drift and paddle", () =>
+  withCanvas(() => {
+    const { model, part } = rig();
+    model.mapOutfit();
+    batchOutfit(model.root);
+    const body = part("second-skin") as T.Mesh;
+    const positions = body.geometry.getAttribute(
+      "position",
+    ) as T.BufferAttribute;
+    const ride = newRide(0, 0, 0);
+    model.setPower("compass");
+    for (const [sit, paddle] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+    ]) {
+      const before = positions.array.slice();
+      const version = positions.version;
+      ride.elapsed += 0.2;
+      ride.lean = 0.7;
+      model.pose(ride, false, 1 / 60, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, {
+        sit,
+        paddle,
+        strokeTime: ride.elapsed,
+      });
+      assert.equal(positions.version, version + 1);
+      assert.equal(body.geometry.getAttribute("position"), positions);
+      assert.ok(positions.array.every(Number.isFinite));
+      assert.ok(positions.array.some((v, i) => Math.abs(v - before[i]) > 0.01));
+      assert.equal(part("power-fins").visible, !sit && !paddle);
     }
   }));

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
 import { handWash } from "../src/surf/handWash";
-import { surfer } from "../src/surf/surfer";
+import { surfer } from "../src/surf/riptide";
 import { newRide } from "../src/surf/ride";
 import { batchOutfit } from "../src/surf/rigBatch";
 import { deckHeight } from "../src/surf/board";

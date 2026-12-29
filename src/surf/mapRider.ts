@@ -27,7 +27,7 @@ import { batchOutfit } from "./rigBatch";
 import { handWash } from "./handWash";
 import { quietRide, type QuietMode } from "./quietRide";
 import { slalomGates } from "./slalom";
-import { surfer } from "./surfer";
+import { surfer } from "./riptide";
 
 // The gold catches sway by less than 0.2 world units. Center the sheltered
 // patches on their rest positions instead of shifting the sea with each arm.
@@ -1110,6 +1110,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         cover,
       });
     }
+    model.setPower(powers.active ?? powers.skillId);
     model.pose(
       ride,
       keys.has("Space") ||
@@ -1127,8 +1128,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       beachCarry(fraction),
       grip.mix,
       grip.kick,
+      quiet,
     );
-    model.relax(quiet.sit, quiet.paddle, ride.elapsed, quiet.strokeTime);
     if (
       wash(ride.elapsed, model.root, model.hands, at, quiet.sit + quiet.paddle)
     )
