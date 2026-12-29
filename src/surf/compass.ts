@@ -1110,6 +1110,10 @@ export function surfer() {
       weaponGrip = 0,
       recoil = 0,
       rest?: { sit: number; paddle: number; strokeTime: number },
+      style?: { turn: number; lay: number; lift: number },
+      weapon: "gun" | "trident" = "gun",
+      faceSide = 0,
+      victory = -1,
     ) {
       // Unweight the leading foot, step clear, then draw the near rail
       // under the arm. Run the same motion in reverse on re-entry.
@@ -1368,6 +1372,44 @@ export function surfer() {
       }
       const wet = 1 - stand * 0.82,
         breath = Math.sin(balancePhase * 0.55);
+      const freeBoard =
+        (1 - stand) *
+        (1 - fall) *
+        (1 - Number(airborne)) *
+        (1 - weaponGrip) *
+        (1 - pocket);
+      const since = r.elapsed - r.touchAt;
+      const wobble =
+        freeBoard *
+        r.touchSide *
+        r.touchError *
+        Math.sin(17 * since) *
+        Math.exp(-6 * Math.max(0, since)) *
+        Number(since >= 0 && since < 0.8);
+      const salute = Math.max(
+        victory > 3 && victory < 5.1 && !airborne && freeBoard > 0.5
+          ? Math.sin((Math.PI * (victory - 3)) / 2.1) ** 2
+          : 0,
+        freeBoard *
+          (r.landedAir && r.touchError < 0.22 && since > 0.2 && since < 1.12
+            ? Math.sin((Math.PI * (since - 0.2)) / 0.92) ** 2
+            : 0),
+      );
+      const dodgeTime = r.elapsed - r.evadeAt;
+      const evade =
+        dodgeTime >= 0 && dodgeTime < 0.55
+          ? r.evadeSide * Math.sin((Math.PI * dodgeTime) / 0.55) ** 2
+          : 0;
+      const thrust = weapon === "trident" ? weaponGrip * recoil : 0;
+      const lay = style?.lay ?? 0,
+        snap = style?.turn ?? 0;
+      torso.rotation.z += 0.33 * wobble + 0.31 * lay - 0.23 * evade;
+      torso.rotation.y -= snap * 0.66 + thrust * 0.21;
+      torso.position.y -=
+        0.09 * Math.abs(lay) +
+        0.07 * Math.abs(evade) +
+        0.04 * r.pumpLoad * freeBoard;
+      torso.position.y += 0.048 * (style?.lift ?? 0);
       torso.scale.z = 1.08 + 0.012 * breath;
       torso.scale.x = 1.095 + 0.005 * breath;
       torso.updateMatrix();
@@ -1415,7 +1457,8 @@ export function surfer() {
           .invert()
           .multiply(deltaRotation.setFromEuler(gaze));
         head.quaternion.slerp(neck, Math.max(spread, stand) * (1 - fall));
-        head.rotateX(0.29 * inversion);
+        head.rotateX(0.29 * inversion - 0.08 * salute);
+        head.rotateY(0.32 * snap + freeBoard * Math.tanh(faceSide * 3) * 0.13);
         // Fabric trails the change of heading, rises in the slipstream
         // and settles against the shoulders once the rider steps ashore.
         const windPitch = lerp(
@@ -1670,13 +1713,40 @@ export function surfer() {
             wrist.lerp(grabTarget, Math.min(1, fall + 0.36 * pull));
           }
         }
+        wrist.y +=
+          a.side * 0.16 * wobble +
+          0.12 * Math.abs(snap) -
+          0.26 * Math.max(0, a.side * lay);
+        if (a.side === 1) {
+          wrist.y += salute * 0.43 + 0.13 * thrust;
+          wrist.x -= salute * 0.11;
+        }
+        if (
+          a.side === -1 &&
+          r.touchError > 1 &&
+          since > 0.93 &&
+          since < 1.86 &&
+          freeBoard > 0
+        ) {
+          const u = (since - 0.93) / 0.93;
+          head.updateMatrix();
+          grabTarget
+            .set(0.18 * u - 0.09, 0.15, 0.16)
+            .applyMatrix4(head.matrix)
+            .applyMatrix4(torso.matrix);
+          wrist.lerp(grabTarget, freeBoard * Math.sin(Math.PI * u) ** 2);
+        }
         const armed = a.side === -1 ? weaponGrip : 0;
         if (armed)
           wrist.lerp(
             grabTarget
               .copy(shoulder)
               .add(
-                delta.set(0.41, -0.055 + 0.09 * recoil, 0.33 - 0.11 * recoil),
+                delta.set(
+                  0.41 - 0.16 * thrust,
+                  -0.055 + 0.09 * recoil - 0.13 * thrust,
+                  0.33 - 0.11 * recoil + 0.26 * thrust,
+                ),
               ),
             armed,
           );

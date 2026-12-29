@@ -3,7 +3,7 @@
 const budgets = [900000, 620000, 420000, 300000];
 const caps = [1.5, 1.25, 1, 0.875];
 
-export function mobileResolution() {
+export function mobileResolution(desktop = false) {
   let level = 0,
     elapsed = 0,
     frames = 0,
@@ -13,6 +13,9 @@ export function mobileResolution() {
   }
   return {
     ratio(width: number, height: number, dpr: number) {
+      // Preserve the original desktop clarity at rest. Only reduce the buffer
+      // after consecutive slow frames, with a floor for large displays.
+      if (desktop) return Math.min(1.75, dpr) * [1, 0.9, 0.8, 0.72][level];
       return Math.min(
         dpr,
         caps[level],

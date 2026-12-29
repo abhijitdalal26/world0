@@ -131,6 +131,14 @@ export const newRide = (
   notice: 0,
   recovery: 0,
   compression: 0,
+  touchError: 0,
+  touchAt: -10,
+  touchSide: 0,
+  landedAir: false,
+  pumpLoad: 0,
+  sprayKick: 0,
+  evadeAt: -10,
+  evadeSide: 0,
   turn: 0,
   direction: 0,
   lastArc: 0,
@@ -183,12 +191,14 @@ export function step(
   const vx = Math.sin(r.heading),
     vz = Math.cos(r.heading);
   if (r.recovery > 0) {
+    r.pumpLoad = 0;
     r.recovery = Math.max(0, r.recovery - dt);
     return;
   }
   const handling = findBoard(r.boardId).handling;
   r.lean += (steer - r.lean) * (1 - Math.exp(-7 * handling.response * dt));
   if (r.air > 0) {
+    r.pumpLoad = 0;
     const startClearance = r.air;
     r.grab ||= hold;
     // Keep the ballistic path in world space while the wave passes below.
@@ -213,6 +223,10 @@ export function step(
       r.compression = Math.min(1, Math.max(0.18, closingSpeed / 7));
       const halfTurns = Math.round(r.spin / Math.PI);
       const error = Math.abs(r.spin - halfTurns * Math.PI);
+      r.landedAir = false;
+      r.touchAt = r.elapsed;
+      r.touchSide = Math.sign(r.spin - halfTurns * Math.PI);
+      r.touchError = error / handling.landingWindow;
       if (error > handling.landingWindow) {
         r.recovery = 0.85;
         r.speed = Math.max(2.2, Math.min(3, r.speed * 0.45));
@@ -259,9 +273,18 @@ export function step(
     const wavePush =
       slope > 0 ? wave.faceDrive * alongSwell * (0.6 + 1.2 * phaseMatch) : 0;
     const drag = r.speed * (0.32 + 0.005 * r.speed) * handling.drag;
-    const railDrag = r.speed * 0.07 * Math.abs(r.lean) ** 1.7;
+    // Compress on the rising face and unload down the back. Only a powered,
+    // banked turn can store work. Flat water and neutral coasting add none.
+    const pressure = Math.abs(r.lean) ** 1.7;
+    const load = pump ? pressure * smooth((-slope - 0.02) / 0.16) : 0;
+    const released = pump ? r.pumpLoad * smooth((slope - 0.01) / 0.14) : 0;
+    r.pumpLoad +=
+      (load - r.pumpLoad) * (1 - Math.exp(-dt * (load > r.pumpLoad ? 5 : 2)));
+    const railDrag = r.speed * 0.07 * pressure * (1 + 0.32 * load);
     r.speed = clamp(
-      r.speed + (paddle + slope * 14 + wavePush - drag - railDrag) * dt,
+      r.speed +
+        (paddle + slope * 14 + wavePush + 2.6 * released - drag - railDrag) *
+          dt,
       2.2,
       17,
     );
@@ -272,7 +295,7 @@ export function step(
       handling.carve *
       (1 - Math.exp(-r.speed / 3.5)) *
       (1 - 0.3 * smooth((r.speed - 8) / 9));
-    const turn = r.lean * turnRate * railGrip * dt;
+    const turn = r.lean * turnRate * railGrip * (1 + 0.11 * load) * dt;
     r.heading += turn;
     if (Math.abs(steer) > 0.5) {
       r.neutralTime = 0;

@@ -1,3 +1,4 @@
+import { reefLife } from "./seaLife";
 import * as T from "three";
 
 // Local coordinates follow the dive camera, +Z down the channel.
@@ -239,6 +240,7 @@ export function diveReef(compact: boolean) {
   tail.position.x = -0.75;
   manta.add(new T.Mesh(wing, wingMat), tail);
   root.add(manta);
+  const life = reefLife(root, compact);
   let travel = 0,
     age = 0;
   return {
@@ -246,6 +248,7 @@ export function diveReef(compact: boolean) {
     update(dt: number, speed: number, enter: boolean, reduced: boolean) {
       if (enter) age = 0;
       age += dt;
+      life.update(age, enter, reduced);
       clock.value += dt;
       travel = (travel + dt * speed * (reduced ? 0.045 : 0.115)) % (span * 3);
       bed.material.uniforms.travel.value = travel;
@@ -270,6 +273,7 @@ export function diveReef(compact: boolean) {
       pos.needsUpdate = true;
     },
     dispose() {
+      life.dispose();
       for (const mesh of parts) mesh.dispose();
       for (const item of [
         stone,

@@ -5,6 +5,7 @@ import { den } from "./surf/krakenPath";
 import { lighthouse } from "./lighthouse";
 import { polarWeight, inRun } from "./surf/polar";
 import { updateChannelLabels } from "./surf/channelLabels";
+import { photoCamera } from "./surf/photo";
 import { coastGuide } from "./surf/coastGuide";
 import { mapCamera } from "./surf/mapCamera";
 import { oceanSpacing, surfIslands } from "./surf/channels";
@@ -237,8 +238,10 @@ export function createView(
     anchor: T.Vector3 | undefined;
   let traveller:ReturnType<typeof mapRider>|undefined,travel=false;
   let savedCamera: typeof cam|undefined, detailX=Infinity,detailZ=Infinity;
-  const mobile = matchMedia("(pointer: coarse)").matches ? mobileResolution() : null;
+  const mobile = matchMedia("(pointer: coarse)").matches;
+  const surfResolution = mobileResolution(!mobile);
   const chase = mapCamera();
+  const photo = photoCamera(chase.camera, chase.sky, () => renderer?.render(scene, chase.camera));
   const obstacles: T.Object3D[] = [];
   let updateLighthouse: ReturnType<typeof lighthouse> | undefined;
   let guide: ReturnType<typeof coastGuide> | undefined;
@@ -364,10 +367,11 @@ export function createView(
   }
   function stopTravel(){
     if(!travel)return;
+    photo.close();
     walking = readingTricks = travel = false;
     waypoint = destinationIsland = undefined;
     arrivedUntil = 0;
-    if (mobile) updateBuffer();
+    updateBuffer();
     traveller!.release();
     traveller!.stopSound();
     traveller!.root.visible = false;
@@ -394,7 +398,7 @@ export function createView(
     guide ??= coastGuide(root,scene);
     obstacles.length = 0;
     savedCamera={...cam};travel=true;detailX=Infinity;traveller.start(id,cam.x*oceanSpacing,cam.z*oceanSpacing);
-    if (mobile) updateBuffer();
+    updateBuffer();
     cam={...cam,x:traveller.root.position.x,z:traveller.root.position.z,angle:.67,span:w<600?4.7:7.8};
     aim={...cam};dirty=true;canvas.focus({preventScroll:true});
   }
@@ -705,12 +709,12 @@ export function createView(
   }
   function updateBuffer() {
     if (!renderer || !w || !h) return;
-    const ratio = travel && mobile
-      ? mobile.ratio(w, h, devicePixelRatio)
+    const ratio = travel
+      ? surfResolution.ratio(w, h, devicePixelRatio)
       : Math.min(devicePixelRatio, 1.75);
     renderer.setDrawingBufferSize(w, h, ratio);
     renderer.getDrawingBufferSize(sea.material.uniforms.resolution.value);
-    mobile?.reset();
+    surfResolution.reset();
   }
   function resize() {
     const width = root.clientWidth, height = root.clientHeight;
@@ -1706,6 +1710,16 @@ export function createView(
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
     if (!w || !h || document.hidden) return;
+    if (photo.active) {
+      prev = now;
+      if (dirty) {
+        chase.camera.aspect = w / h;
+        chase.camera.updateProjectionMatrix();
+        photo.change("PhotoRedraw");
+        dirty = false;
+      }
+      return;
+    }
     if (readingTricks) {
       prev = now;
       if (!dirty) return;
@@ -1735,7 +1749,7 @@ export function createView(
     }
     let cameraOnly=false;
     if(travel&&traveller){
-      if (!readingTricks && mobile?.sample(now - prev)) updateBuffer();
+      if (!readingTricks && surfResolution.sample(now - prev)) updateBuffer();
       const dt=Math.min(.08,Math.max(0,(now-prev)/1000));
       const player=traveller.update(dt, streets, reduced);
       // Clear the last footprint from the shadow map when remounting.
@@ -1920,7 +1934,20 @@ export function createView(
     },
     travelInput(key: string, pressed: boolean) {
       if (!travel) return;
-      if (key === "Guide") {
+      if (key === "Photo" && traveller) {
+        readingTricks = pressed;
+        if (pressed) {traveller.release(); photo.begin(traveller.root);}
+        else {photo.close(); traveller.resumeSound();}
+      } else if (photo.active) {
+        if (!key.startsWith("Photo")) return;
+        photo.change(key);
+        if (key === "PhotoSave") {
+          const link = document.createElement("a");
+          link.download = "World-Zero-" + Date.now() + ".png";
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+        }
+      } else if (key === "Guide") {
         readingTricks = pressed;
         if (pressed) traveller?.release();
         else traveller?.resumeSound();

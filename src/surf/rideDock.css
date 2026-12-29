@@ -126,7 +126,6 @@
 }
 
 #ride-drawer .rideTools > .audioToggle {
-  grid-column: span 2;
   background: #ccf4e7;
   color: #08655f;
 }
@@ -213,4 +212,47 @@
   .mixRow small {
     display: none;
   }
+}
+body:has(.surfPhoto[open]) :is(.miniworld, .atlasBoard, .rideCoast) {
+  visibility: hidden;
+}
+#ride-drawer:not(:has(#ride-guide, #relaxOptions)) {
+  max-height: calc(100dvh - var(--float-top) - 70px);
+  overflow-y: auto;
+}
+.surfPhoto {
+  position: fixed;
+  inset: auto 0 max(14px, env(safe-area-inset-bottom));
+  margin: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 18px;
+  background: #092634df;
+  color: white;
+  padding: 12px 16px;
+  font: 600 13px system-ui;
+  pointer-events: auto;
+}
+.surfPhoto::backdrop {
+  background: transparent;
+}
+.surfPhoto label {
+  display: grid;
+  gap: 6px;
+}
+.surfPhoto input {
+  accent-color: #66ead9;
+  width: min(32vw, 145px);
+}
+.surfPhoto button {
+  border: 0;
+  background: #cffdf5;
+  color: #10383e;
+  border-radius: 12px;
+  padding: 12px;
+  cursor: pointer;
 }

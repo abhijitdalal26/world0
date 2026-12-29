@@ -13,6 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
+  Camera,
   Globe2,
   Map as MapIcon,
   Menu,
@@ -55,6 +56,7 @@ import { rideHud } from "./rideScore";
 import "./mapRide.css";
 import "./rideActions.css";
 import "./boardRack.css";
+import { PhotoMode } from "./PhotoMode";
 import "./rideDock.css";
 export function SurfboardButton({
   riding,
@@ -165,11 +167,18 @@ function RideGuide({ input }: { input: RideInput }) {
               Press N to visit the snowy coast of ExxonMobil Island or return to
               the tropics.
             </dd>
+            <dt>Carving</dt>
+            <dd>
+              With automatic tricks on, hold forward and steer up the face for
+              an off-the-lip turn. Reverse near the crest to snap, or release
+              the turn at speed to slide the tail. Hold a deep turn downhill for
+              a layback. Link opposite arcs for a roundhouse.
+            </dd>
             <dt>Ramps</dt>
             <dd>
-              Pick a fresh run from Ramps or search for a course on the surf map.
-              Hold forward and line up with the arrows for automatic takeoff.
-              Hold Shift for more speed.
+              Pick a fresh run from Ramps or search for a course on the surf
+              map. Hold forward and line up with the arrows for automatic
+              takeoff. Hold Shift for more speed.
             </dd>
             <dt>Relax</dt>
             <dd>
@@ -213,9 +222,10 @@ function RideGuide({ input }: { input: RideInput }) {
               hold Jump or Space. Release on the jump cue to clear the orange
               crest, or carve through a teal gap for speed. Steer through the
               gaps between purple ink streaks and carve across the turquoise
-              undertow before the next slam. When the crown is exposed, fire
-              your weapon or ride a gold tip to unlock the Abyss Crown board.
-              Ride away to leave.
+              undertow before the next slam. At speed, start a sharp turn just
+              before a slam or undertow hits for a perfect dodge. When the crown
+              is exposed, fire your weapon or ride a gold tip to unlock the
+              Abyss Crown board. Ride away to leave.
             </dd>
             <dt>Battle pickups</dt>
             <dd>
@@ -495,7 +505,7 @@ function RampMenu({ choose }: { choose: (id: string) => void }) {
             <button
               key={s.id}
               data-style={s.style}
-              title={label+" ramp"}
+              title={label + " ramp"}
               onClick={() => choose(s.id)}
             >
               <Icon />
@@ -840,6 +850,7 @@ export function RideControls({
             : boss.hp > 40
               ? "Ink veil"
               : "Maelstrom";
+  const [photo, setPhoto] = useState(false);
   const [menu, showMenu] = useState<boolean | "audio">(false);
   const lastMix = useRef({ ...defaultLevels });
   const dock = useRef<HTMLDivElement>(null);
@@ -874,6 +885,7 @@ export function RideControls({
   const next = (
     { Auto: "Night", Night: "Day", Day: "Sunset", Sunset: "Auto" } as const
   )[lighting];
+  if (photo) return <PhotoMode input={input} exit={() => setPhoto(false)} />;
   const LightIcon = { Night: Moon, Day: Sun, Auto: Clock3, Sunset }[next];
   return (
     <div
@@ -933,6 +945,16 @@ export function RideControls({
                     input={input}
                   />
                   <RideGuide input={input} />
+                  <button
+                    onClick={() => {
+                      showMenu(false);
+                      input("Photo", true);
+                      setPhoto(true);
+                    }}
+                  >
+                    <Camera />
+                    Photo
+                  </button>
                   <button
                     title="Surf map (M)"
                     onClick={() => {

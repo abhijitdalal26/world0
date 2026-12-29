@@ -19,6 +19,8 @@ export function krakenAttacks() {
     radius = 0,
     arrival = Infinity,
     inGap = false;
+  let steering = 0,
+    flick = -10;
   let previous = 0,
     phase = 1;
   // Lock each warning to a single attack. Health changes select the next
@@ -30,6 +32,8 @@ export function krakenAttacks() {
   ];
   function reset(t = Infinity) {
     previous = t;
+    steering = 0;
+    flick = -10;
     phase = 1;
     at = t + 6;
     kind = "slam";
@@ -89,6 +93,20 @@ export function krakenAttacks() {
       angle,
       age,
     );
+    // A fresh turn just before contact can duck a ring. Holding a turn
+    // continuously, following the assisted path, or gliding cannot retrigger it.
+    const edge = Math.abs(r.lean) > 0.52 ? Math.sign(r.lean) : 0;
+    if (
+      edge &&
+      edge !== steering &&
+      !safe &&
+      !guard &&
+      !r.air &&
+      !r.recovery &&
+      r.speed > 5
+    )
+      flick = t;
+    steering = edge;
     const exposed = !safe && !guard && r.air < 0.68;
     if (warned && kind === "undertow" && exposed && distance > 4) {
       const pull = (dt * 2.8 * (1 + age / lead)) / (distance * riderScale);
@@ -103,6 +121,19 @@ export function krakenAttacks() {
     if (slam && inGap) {
       r.speed = Math.min(17, r.speed + 2.6);
       return "Surfed through";
+    }
+    if (
+      kind !== "ink" &&
+      edge &&
+      t - flick < 0.26 &&
+      t - r.evadeAt > 1.2 &&
+      !r.recovery &&
+      !r.air
+    ) {
+      r.evadeAt = t;
+      r.evadeSide = edge;
+      r.speed = Math.min(17, r.speed + 0.9);
+      return "Perfect dodge";
     }
     // Match the eight open channels between the painted ink streaks.
     if (kind === "ink") {

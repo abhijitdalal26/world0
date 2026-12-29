@@ -11,6 +11,7 @@ import type { mapRider } from "./mapRider";
 
 type Frame = ReturnType<ReturnType<typeof mapRider>["update"]>;
 type Extras =
+  | "accent"
   | "sit"
   | "paddle"
   | "cruise"
@@ -390,7 +391,7 @@ export function mapCamera(
       speed * 5 +
       boost * 5 +
       flight * (1 - arena) * 3 +
-      4 * tube +
+      5.5 * tube +
       Math.max(0, 1 - aspect) * 19;
     camera.fov = T.MathUtils.lerp(
       camera.fov,
@@ -409,7 +410,8 @@ export function mapCamera(
       0.24 * reveal * Math.min(1, aspect) -
       (1 - 0.91 * arena) *
         (offset * (1 - tube) +
-          0.34 * flight * Math.min(1, aspect) +
+          (0.39 * flight + 0.24 * (p.accent ?? 0) * (free ? 1 : 0)) *
+            Math.min(1, aspect) +
           0.22 * wall * Math.min(1, aspect));
     // Swing the lens around the rider, never through the board, even
     // when entering a cruise facing directly away from the sunset.
@@ -559,7 +561,7 @@ export function mapCamera(
       // Swing wide on the launch side to keep the escaping board and mantle in frame.
       const blend =
         (0.78 + 0.22 * T.MathUtils.smoothstep(p.finale, 0, 1.3)) *
-        (1 - T.MathUtils.smoothstep(p.finale, 3.9, 5.9));
+        (1 - T.MathUtils.smoothstep(p.finale, 2.4, 4.5));
       const dx = p.x - den.x,
         dz = p.z - den.z;
       const span = Math.hypot(dx, dz);
@@ -567,7 +569,8 @@ export function mapCamera(
       shoulder.set(den.x + dx * 0.5, 1.6 + p.height * 0.42, den.z + dz * 0.5);
       target.lerp(shoulder, blend);
       // Clear the curling rear arm before settling beside the falling head.
-      const sideAngle = den.yaw - 0.43;
+      const sideAngle =
+        den.yaw - 0.43 + 0.36 * T.MathUtils.smoothstep(p.finale, 0.3, 3.6);
       const overhead = 1 - T.MathUtils.smoothstep(p.finale, 1.4, 2.8);
       eye.set(
         shoulder.x + Math.cos(sideAngle) * wide,

@@ -154,8 +154,8 @@ export function combatRig(parent: T.Group) {
     rig.rotation.set(
       weapon === "gun"
         ? -0.27 - 0.72 * (1 - mix) - 0.28 * kick
-        : -1.16 + 0.66 * kick,
-      weapon === "gun" ? 0.37 : 0.12,
+        : -1.16 + 0.92 * kick,
+      weapon === "gun" ? 0.37 : 0.12 - 0.26 * kick,
       weapon === "gun" ? 0 : -0.38,
       "YXZ",
     );

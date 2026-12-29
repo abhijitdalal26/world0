@@ -107,7 +107,10 @@ export function createSpray(
     // Rail loading at speed ejects more water. A landing is a one-off plume.
     // Accumulate fractional emissions so rate is identical at 60/90 Hz.
     const pace = T.MathUtils.smoothstep(ride.speed, 2.2, 13),
-      railLoad = Math.abs(ride.lean) * pace;
+      railLoad = Math.min(
+        1.45,
+        Math.abs(ride.lean) * pace + ride.sprayKick * 1.45,
+      );
     if (ride.air || ride.recovery) carry = 0;
     else carry += (8 + 57 * pace + (coastal ? 170 : 104) * railLoad) * dt;
     const landing = T.MathUtils.clamp(impact, 0, 1);
@@ -139,10 +142,13 @@ export function createSpray(
       // carves, water peels farther up that side rather than being emitted
       // symmetrically from the same two spots at the tail.
       const pressure = hit ? 1 : 1 - side * ride.lean * 0.62;
-      const rail = side * (0.21 + random() * 0.12),
+      const fin = coastal && !hit && n % 4 === 0;
+      const rail = side * (fin ? 0.112 : 0.21 + random() * 0.12),
         along = hit
           ? random() * 1.5 - 0.75
-          : -1.03 + random() * (0.26 + railLoad * pressure * 0.52);
+          : fin
+            ? -0.92
+            : -1.03 + random() * (0.26 + railLoad * pressure * 0.52);
       // A loaded board points farther into a turn than its velocity.
       // Move only the launch point with the deck. Shed water keeps its
       // momentum along the path even after the rider reverses the carve.
@@ -157,6 +163,7 @@ export function createSpray(
       }
       positions[k + 1] = wave.height * wetness + 0.08;
       const force =
+        (fin ? 0.46 : 1) *
         (0.7 +
           pace * 1.3 +
           railLoad * pressure * 2.6 +
