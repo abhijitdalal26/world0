@@ -79,7 +79,8 @@ test("late unmute, phase transitions and warning ducks share a single battle sou
     output = param(),
     gain = param();
   let gains = 0;
-  let starts = 0;
+  let starts = 0,
+    stops = 0;
   class Audio {
     currentTime = 0;
     sampleRate = 44100;
@@ -92,6 +93,9 @@ test("late unmute, phase transitions and warning ducks share a single battle sou
       return {
         ...node,
         playbackRate: rate,
+        stop() {
+          stops++;
+        },
         start() {
           starts++;
         },
@@ -133,6 +137,19 @@ test("late unmute, phase transitions and warning ducks share a single battle sou
     update(1);
     assert.deepEqual(rate.ramps, [battleMix(38).rate, battleMix(1).rate]);
     assert.equal(starts, 1);
+    // Keep the boss score playing during a pending transition. Reversing
+    // direction while loading should not rewind the battle.
+    music.update(1, 0, false, false);
+    assert.equal(stops, 0);
+    update(1);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(starts, 1);
+    assert.equal(stops, 0);
+    music.update(1, 0, false, false);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(starts, 2);
+    assert.equal(stops, 1);
+    assert.equal(gain.ramps.at(-1), 0.165);
   } finally {
     music.stop();
     Object.assign(globalThis, previous);

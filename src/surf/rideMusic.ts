@@ -67,6 +67,7 @@ export function rideMusic(
   const masterLevel = () => (level * 1.75) / 100;
   let ctx: AudioContext | undefined, gain: GainNode | undefined;
   let playing: AudioBufferSourceNode | undefined;
+  let audible: Track | undefined;
   let moodFilter: BiquadFilterNode | undefined;
   let target: Track | null = "island-current",
     volume = 0.26,
@@ -82,6 +83,7 @@ export function rideMusic(
     if (ctx) void ctx.close().catch(() => {});
     shape = undefined;
     moodFilter = undefined;
+    audible = undefined;
     ctx = playing = gain = output = undefined;
     onChange(false);
   }
@@ -90,19 +92,21 @@ export function rideMusic(
       track = target,
       request = ++generation;
     if (!context) return;
-    shape = undefined;
-    const old = playing,
-      previous = gain;
-    if (previous && old) {
-      previous.gain.setTargetAtTime(
-        0,
-        context.currentTime,
-        track === "beacon" ? 0.07 : 0.28,
-      );
-      old.stop(context.currentTime + 1.6);
-      gain = playing = undefined;
-    }
-    if (!track) return;
+    // Keep the outgoing track alive during fetch/decode. Reversing a
+    // pending change (e.g. a brief cruise) keeps the current playhead.
+    if (track === audible) return;
+    const fadeOut = () => {
+      if (gain && playing) {
+        gain.gain.setTargetAtTime(
+          0,
+          context.currentTime,
+          track === "beacon" ? 0.07 : 0.38,
+        );
+        playing.stop(context.currentTime + 2);
+      }
+      audible = shape = moodFilter = gain = playing = undefined;
+    };
+    if (!track) return fadeOut();
     try {
       const res = await fetch(
         track === "exploration"
@@ -114,6 +118,8 @@ export function rideMusic(
       if (request !== generation) return;
       const buffer = await context.decodeAudioData(data);
       if (request !== generation) return;
+      fadeOut();
+      audible = track;
       playing = context.createBufferSource();
       gain = context.createGain();
       playing.buffer = buffer;
@@ -124,8 +130,7 @@ export function rideMusic(
         shape(mix, true);
         moodFilter = undefined;
       } else {
-        // Gentle master low-pass filter so barrels and underwater dives
-        // dynamically muffle the soundtrack like a AAA ocean mixer.
+        // Muffle the score while the rider is inside the curl or submerged.
         const filter = context.createBiquadFilter();
         filter.type = "lowpass";
         filter.frequency.value = 18000;
@@ -141,7 +146,7 @@ export function rideMusic(
       );
       playing.start();
     } catch {
-      if (request === generation) stop();
+      if (request === generation && (!playing || audible === track)) stop();
     }
   }
   let enabled = true;
@@ -220,14 +225,20 @@ export function rideMusic(
             ? 0.16
             : next === "undertow"
               ? mix.volume
-              : land
-                ? 0.15
-                : cover > 0.35
-                  ? 0.12
-                  : 0.255;
+              : next === "night-drift"
+                ? land
+                  ? 0.11
+                  : cover > 0.35
+                    ? 0.085
+                    : 0.165
+                : land
+                  ? 0.15
+                  : cover > 0.35
+                    ? 0.12
+                    : 0.255;
       if (volume !== level) {
         volume = level;
-        if (ctx && gain && next === target)
+        if (ctx && gain && next === audible)
           gain.gain.setTargetAtTime(
             volume,
             ctx.currentTime,

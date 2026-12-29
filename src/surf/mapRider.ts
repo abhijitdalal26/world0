@@ -918,7 +918,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         else {
           impact = event.kind === "wipeout" ? 1 : ride.compression;
           sound.cue(event.kind === "wipeout" ? "crash" : "splash", impact);
-          if (event.kind === "landing")
+          if (event.kind === "landing" && rideHud.getSnapshot().combo >= 2)
             sound.cue("combo", rideHud.getSnapshot().combo);
         }
       }
@@ -1203,6 +1203,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         air: ride.air,
         recovery: ride.recovery,
         crest: land ? 0 : w.crest * depth,
+        rise: land ? 0 : rise,
         cover,
       });
     }

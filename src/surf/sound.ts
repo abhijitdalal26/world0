@@ -9,6 +9,7 @@ export type SurfSoundFrame = {
   lean: number;
   recovery: number;
   crest: number;
+  rise?: number;
   cover: number;
 };
 // Filter frequency, gain, onset, decay, optional ending frequency.
@@ -67,12 +68,20 @@ export function surfMix(frame: SurfSoundFrame) {
   const gust = frame.weather?.gust ?? 0;
   const snow = unit(frame.snow ?? 0);
   const dry = unit(snow / 0.26);
+  const breaking = unit(frame.crest);
+  const lift = unit(Math.abs(frame.rise ?? 0) / 1.6);
   return {
     wash:
-      (0.068 + pace * 0.31 + unit(frame.crest) * 0.07 + rail * 0.08) * contact +
-      0.025,
+      (0.046 + pace * 0.21 + breaking * 0.115 + rail * 0.13 + lift * 0.055) *
+        contact +
+      0.018,
+    // Low water moving under the hull, strongest as the rider climbs a face.
+    surge:
+      contact * (0.14 * pace + 0.38 * lift + 0.29 * breaking + 0.48 * tube),
+    // Leave the wind centered. Spray follows the loaded rail in stereo.
+    washPan: -0.54 * frame.lean * pace * contact,
     washHz:
-      (420 + pace * 640 + rail * 280) *
+      (340 + pace * 470 + rail * 460 + breaking * 320) *
       (1 - tube * 0.35) *
       (frame.recovery ? 0.39 : 1),
     rain:
@@ -81,7 +90,7 @@ export function surfMix(frame: SurfSoundFrame) {
       (0.18 + 0.09 * gust) *
       (1 - tube * 0.6),
     wind:
-      (0.028 + 0.052 * snow + 0.33 * gust + pace * 0.22 + airborne * 0.07) *
+      (0.018 + 0.045 * snow + 0.27 * gust + pace * 0.138 + airborne * 0.095) *
       (1 - tube * 0.64),
     windHz:
       (800 + 140 * snow - 370 * gust + pace * 1050 + airborne * 480) *
@@ -141,19 +150,26 @@ export function buildSurfEffects(
         })()
       : master;
 
-  // Two mono bandpass branches of a single loop. The synth has no worklet,
+  // Filter a shared noise loop. The synth has no worklet,
   // JavaScript audio callback or timer to run every sample or frame.
-  const layer = (frequency: number, q: number) => {
+  const spray = context.createStereoPanner?.();
+  spray?.connect(ocean);
+  const layer = (
+    frequency: number,
+    q: number,
+    destination: AudioNode = ocean,
+  ) => {
     const tone = context.createBiquadFilter(),
       gain = context.createGain();
     tone.type = "bandpass";
     tone.frequency.value = frequency;
     tone.Q.value = q;
     gain.gain.value = 0;
-    source.connect(tone).connect(gain).connect(ocean);
+    source.connect(tone).connect(gain).connect(destination);
     return { tone, gain };
   };
-  const wash = layer(530, 0.53),
+  const wash = layer(530, 0.53, spray),
+    surge = layer(136, 0.83),
     wind = layer(1460, 0.67),
     rain = layer(4700, 0.55);
   let heard: number | undefined;
@@ -172,6 +188,8 @@ export function buildSurfEffects(
     if (!audible) return;
     const m = surfMix(frame);
     set(wash.gain.gain, m.wash);
+    set(surge.gain.gain, m.surge, 0.14);
+    if (spray) set(spray.pan, m.washPan, 0.11);
     set(wash.tone.frequency, m.washHz);
     set(wind.gain.gain, m.wind);
     set(wind.tone.frequency, m.windHz);
@@ -219,10 +237,18 @@ export function buildSurfEffects(
     const priority = ["warning", "slam", "impact", "crash", "thunder"].includes(
       kind,
     );
-    if (!audible || bursts.size >= 5 || (!priority && now - lastBurst < 0.065))
+    // Reserve headroom for warnings, heavy hits and successful chains.
+    // A simultaneous splash must not swallow the landing reward.
+    const accent = priority || kind === "combo";
+    if (
+      !audible ||
+      bursts.size >= (accent ? 8 : 5) ||
+      (!accent && now - lastBurst < 0.065)
+    )
       return;
     lastBurst = now;
-    const intensity = 0.45 + 0.55 * unit(force);
+    const intensity =
+      (0.45 + 0.55 * unit(force)) * (kind === "pickup" ? 0.62 : 1);
     const [freq, peak, attack, duration, end = freq * 0.52] = effectsBank[kind];
     const noise = context.createBufferSource(),
       tone = context.createBiquadFilter(),
@@ -265,7 +291,7 @@ export function buildSurfEffects(
     noise.start(now, (++serial * 0.618) % 1.65, duration);
     noise.stop(now + duration);
 
-    // Layer pitched harmonics for punchy AAA game feel.
+    // Short tonal accents sit underneath the noise transients.
     switch (kind) {
       case "pickup":
         toneVoice("triangle", 523.25, 659.25, 0.22 * intensity, 0.01, 0.16, 0);
@@ -277,7 +303,15 @@ export function buildSurfEffects(
         break;
       case "tidalGuard":
         toneVoice("sine", 246.94, 493.88, 0.22 * intensity, 0.04, 0.45);
-        toneVoice("triangle", 369.99, 739.99, 0.15 * intensity, 0.05, 0.5, 0.04);
+        toneVoice(
+          "triangle",
+          369.99,
+          739.99,
+          0.15 * intensity,
+          0.05,
+          0.5,
+          0.04,
+        );
         break;
       case "spin":
         toneVoice("sine", 260, 620, 0.12 * intensity, 0.04, 0.34);
@@ -307,12 +341,12 @@ export function buildSurfEffects(
         toneVoice("triangle", 520, 140, 0.14 * intensity, 0.004, 0.09);
         break;
       case "harpoon":
-        toneVoice("sawtooth", 390, 95, 0.18 * intensity, 0.003, 0.11);
+        toneVoice("triangle", 390, 95, 0.16 * intensity, 0.003, 0.11);
         toneVoice("triangle", 760, 210, 0.12 * intensity, 0.003, 0.07);
         break;
       case "trident":
-        toneVoice("sawtooth", 1280, 340, 0.14 * intensity, 0.004, 0.18);
-        toneVoice("square", 2100, 480, 0.07 * intensity, 0.003, 0.12, 0.03);
+        toneVoice("triangle", 1120, 340, 0.13 * intensity, 0.004, 0.18);
+        toneVoice("sine", 1840, 480, 0.055 * intensity, 0.003, 0.12, 0.03);
         toneVoice("sine", 140, 44, 0.24 * intensity, 0.01, 0.28);
         break;
       case "warning":
@@ -329,8 +363,24 @@ export function buildSurfEffects(
       case "combo": {
         // Ascending harmonic stinger scaled by combo intensity (1x/2x/3x).
         const mult = 1 + 0.25 * Math.min(2, Math.max(0, Math.round(force) - 1));
-        toneVoice("triangle", 523.25 * mult, 523.25 * mult, 0.18, 0.01, 0.22, 0);
-        toneVoice("sine", 659.25 * mult, 659.25 * mult, 0.16, 0.015, 0.28, 0.045);
+        toneVoice(
+          "triangle",
+          523.25 * mult,
+          523.25 * mult,
+          0.18,
+          0.01,
+          0.22,
+          0,
+        );
+        toneVoice(
+          "sine",
+          659.25 * mult,
+          659.25 * mult,
+          0.16,
+          0.015,
+          0.28,
+          0.045,
+        );
         toneVoice("sine", 783.99 * mult, 1046.5 * mult, 0.14, 0.02, 0.38, 0.09);
         break;
       }
@@ -384,8 +434,11 @@ export function buildSurfEffects(
         source.stop();
       } catch {}
       source.disconnect();
+      spray?.disconnect();
       wash.tone.disconnect();
       wash.gain.disconnect();
+      surge.tone.disconnect();
+      surge.gain.disconnect();
       wind.tone.disconnect();
       wind.gain.disconnect();
       rain.tone.disconnect();
@@ -472,7 +525,8 @@ export function createSurfSound(options: SurfSoundOptions) {
       if (active && context?.state === "running") void effects?.sample(name);
     },
     cue(kind: SurfSoundCue, force?: number, pan?: number) {
-      if (active && context?.state === "running") effects?.cue(kind, force, pan);
+      if (active && context?.state === "running")
+        effects?.cue(kind, force, pan);
     },
   };
 }

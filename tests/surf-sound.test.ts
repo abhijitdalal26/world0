@@ -19,9 +19,18 @@ test("surf effects track speed, rail pressure, airborne spray and tube cover", (
   const air = surfMix({ ...frame, speed: 17, air: 2 });
   const pocket = surfMix({ ...frame, speed: 17, cover: 1 });
   const recovery = surfMix({ ...frame, speed: 17, recovery: 1 });
+  assert.ok(surfMix({ ...frame, rise: 1.3 }).surge > slow.surge);
+  assert.ok(crest.surge > fast.surge && air.surge === 0);
+  assert.ok(pocket.surge > fast.surge);
   assert.ok(fast.wash > slow.wash * 2 && fast.wind > slow.wind * 2);
   assert.ok(fast.washHz > slow.washHz && fast.windHz > slow.windHz);
   assert.ok(carving.wash > fast.wash && crest.wash > fast.wash);
+  assert.ok(carving.washPan < 0);
+  assert.equal(
+    surfMix({ ...frame, speed: 17, lean: -0.9 }).washPan,
+    -carving.washPan,
+  );
+  assert.ok(surfMix({ ...frame, lean: 1, air: 2 }).washPan === 0);
   assert.ok(air.wash < fast.wash * 0.1 && air.wind > fast.wind);
   assert.ok(pocket.wind < fast.wind * 0.4 && pocket.washHz < fast.washHz);
   assert.ok(recovery.wash < fast.wash);
