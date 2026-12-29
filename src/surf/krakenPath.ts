@@ -1,15 +1,11 @@
+import { dens } from "./denSites";
+export { dens };
 import * as T from "three";
 import type { Ride } from "./ride";
 import { riderScale as unit } from "./mapWater";
 
 // One active den for the surfing map. Keep the same orientation so that
 // the arm strikes, water shader and return current share a local frame.
-export const dens = [
-  { x: 140, z: 5 },
-  { x: -315, z: -28 },
-  { x: -315, z: -483 },
-  { x: 189, z: -553 },
-];
 let site = 0;
 export const den = { ...dens[site], yaw: -Math.PI / 2 };
 export function advanceDen() {

@@ -1,3 +1,4 @@
+import { kickers, rampStarts } from "./surf/polar";
 import { SurfboardButton, RideControls } from "./surf/MapSurfUI";
 import "./surf/channelLabels.css";
 import { startTraffic } from "./traffic";
@@ -388,7 +389,7 @@ function App({ world }: { world: World }) {
       const route = launchOnLoad.current;
       launchOnLoad.current=null;
       visits.dismiss();
-      view.current.startTravel(route === "north" ? "snowline" : route === "blue-ice" || route === "west-ice" ? route : sel);
+      view.current.startTravel(route === "north" ? "snowline" : rampStarts.some(s => s.id === route) ? route : sel);
     }
   },[islands,failed]);
   effect(() => {
@@ -1189,6 +1190,8 @@ function App({ world }: { world: World }) {
                   <path fill="#a4dcb0"/>
                   <path fill="#ffe497"/>
                   <path fill="#eaf9ff" stroke="#9fcee7"/>
+                  {kickers.map(a=><path key={a.id} transform={`translate(${a.x} ${a.z}) rotate(${Math.atan2(a.dx,-a.dz)*180/Math.PI})`}
+                    d="M-1.45 1.25 0-1.55 1.45 1.25 0 .65Z" fill="#ffda63" stroke="#284456" strokeWidth=".42" strokeLinejoin="round"/>)}
                   <path data-kraken-arms="" d="M0 1V14 M-1 0L-11 6 M1 0L11 6" fill="none" stroke="#ffb257" strokeLinecap="round" strokeWidth=".85"/>
                   <g data-beacons="" stroke="#092334" strokeWidth=".6">
                     {[0,1,2].map(id=><circle key={id} r="1.75" opacity="0"/>)}

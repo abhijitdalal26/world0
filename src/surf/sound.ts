@@ -13,6 +13,7 @@ export type SurfSoundFrame = {
 // Filter frequency, gain, onset, decay, optional ending frequency.
 const effectsBank: Record<string, [number, number, number, number, number?]> = {
   splash: [920, 0.51, 0.018, 0.38],
+  ignition: [210, 1.4, 0.04, 1.15, 62],
   takeoff: [1880, 0.3, 0.023, 0.16],
   cutback: [1250, 0.28, 0.032, 0.23],
   step: [510, 0.25, 0.009, 0.15],
@@ -28,6 +29,7 @@ const effectsBank: Record<string, [number, number, number, number, number?]> = {
   spin: [870, 0.37, 0.12, 0.48, 3100],
 };
 export type SurfSoundCue =
+  | "ignition"
   | "takeoff"
   | "splash"
   | "cutback"

@@ -523,3 +523,81 @@ main[data-travel]:has(.travelHud[data-rest="cruise"]) .rideCoast,
     display: none;
   }
 }
+
+/* Keep the extra weapon and pickup buttons clear of desktop key hints. */
+@media (min-width: 701px) and (max-width: 1160px) and (pointer: fine) {
+  .rideAbilities {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .rideHints .rideKeyboard {
+    font-size: 11px;
+  }
+}
+@media (min-width: 701px) and (max-width: 875px) and (pointer: fine) {
+  .rideHints .rideKeyboard {
+    display: none;
+  }
+}
+/* Reuse the activity popover so only one picker can obscure the water. */
+#relaxOptions.rampOptions {
+  width: min(308px, 94vw);
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 12px 8px 8px;
+}
+.rampOptions strong {
+  display: block;
+  padding: 2px 13px 3px;
+  color: #113b47;
+  font-size: 16px;
+}
+#relaxOptions.rampOptions button {
+  gap: 10px;
+  padding: 0 10px;
+  touch-action: pan-y;
+  border-radius: 11px;
+  text-align: left;
+}
+.rampOptions [data-style="bamboo"] {
+  --lane: #187451;
+}
+.rampOptions [data-style="ice"] {
+  --lane: #136ba4;
+}
+.rampOptions [data-style="stone"] {
+  --lane: #815035;
+}
+.rampOptions [data-style="neon"] {
+  --lane: #7a41bd;
+}
+.rampOptions [data-style="rocket"] {
+  --lane: #b04714;
+}
+.rampOptions [data-style="wreck"] {
+  --lane: #a32e48;
+}
+.rampOptions svg {
+  color: var(--lane);
+  flex-shrink: 0;
+}
+.rampOptions em {
+  margin-left: auto;
+  padding: 4px 8px;
+  white-space: nowrap;
+  color: var(--lane);
+  background: color-mix(in srgb, var(--lane) 10%, transparent);
+  border-radius: 8px;
+  font-size: 11px;
+  font-style: normal;
+}
+@media (max-width: 560px) {
+  .travelHud:not([data-rest]):has(.rampPicker) .rideReadout {
+    left: 12px;
+    top: calc(var(--float-top) + 105px);
+  }
+  .travelHud .relax:has(.sunInvite) {
+    flex-wrap: wrap;
+    right: 10px;
+  }
+}

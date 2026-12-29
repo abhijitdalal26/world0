@@ -23,8 +23,8 @@ test("ice stays offshore in the north with room to launch and all dens clear", (
   assert.ok(ice.group.children.length <= 4);
   ice.update(-36.5, -570, 0);
   assert.ok(ice.group.visible);
-  for (let z = -591; z <= -570; z += 0.25)
-    assert.ok(ice.clearance(-36.5, z) > 2);
+  for (let x = -85; x <= -31; x += 0.25)
+    assert.ok(ice.clearance(x, -598) > 2);
   for (let x = -415; x <= 295; x += 40)
     for (let z = -600; z <= -450; z += 40) {
       ice.update(x, z, 0);

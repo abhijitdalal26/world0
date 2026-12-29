@@ -1,4 +1,5 @@
-import { iceStarts } from "./polar";
+import { den, dens } from "./krakenPath";
+import { rampStarts } from "./polar";
 import {
   type PointerEvent as PadEvent,
   memo,
@@ -9,6 +10,10 @@ import {
 } from "react";
 import {
   Snowflake,
+  Mountain,
+  Rocket,
+  TreePalm,
+  Anchor,
   Swords,
   Waves,
   Leaf,
@@ -145,9 +150,13 @@ function RideGuide({ input }: { input: RideInput }) {
             <dt>Snowline</dt>
             <dd>
               Press N to visit the snowy coast of ExxonMobil Island or return to
-              the tropics. At Snowline, open Relax to choose one of three
-              separate ice jumps. Follow the gold arrows for an automatic
-              launch.
+              the tropics.
+            </dd>
+            <dt>Ramps</dt>
+            <dd>
+              Pick a fresh run from Ramps or follow a gold arrow on the minimap.
+              Hold forward and line up with the arrows for automatic takeoff.
+              Hold Shift for more speed.
             </dd>
             <dt>Relax</dt>
             <dd>
@@ -386,9 +395,42 @@ const RidePads = memo(function RidePads({
   );
 });
 
+const styles = {
+  ice: ["Ice", Snowflake],
+  bamboo: ["Bamboo", TreePalm],
+  stone: ["Rock", Mountain],
+  neon: ["Open ocean", Zap],
+  rocket: ["SpaceX", Rocket],
+  wreck: ["Shipwreck", Anchor],
+} as const;
+function RampMenu({ choose }: { choose: (id: string) => void }) {
+  const active = dens.findIndex((d) => d.x === den.x && d.z === den.z);
+  return (
+    <>
+      <strong>Choose a ramp</strong>
+      <small>Start a fresh ride. Hold forward to launch.</small>
+      {rampStarts
+        .filter((s) => s.style !== "wreck" || s.id === "wreck-" + active)
+        .map((s) => {
+          const [label, Icon] = styles[s.style];
+          return (
+            <button
+              key={s.id}
+              data-style={s.style}
+              onClick={() => choose(s.id)}
+            >
+              <Icon />
+              <span>{s.name}</span>
+              <em>{label}</em>
+            </button>
+          );
+        })}
+    </>
+  );
+}
 function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
   const hud = useSyncExternalStore(rideHud.subscribe, rideHud.getSnapshot);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<false | "relax" | "ramps">(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -426,9 +468,9 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
   return (
     <div className="relax" ref={box}>
       <button
-        aria-expanded={open}
+        aria-expanded={open === "relax"}
         aria-controls="relaxOptions"
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen(open === "relax" ? false : "relax")}
       >
         {rest === "cruise" ? (
           <Sunset />
@@ -441,6 +483,17 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
         )}
         {label}
       </button>
+      {!hud.boss && !rest && (
+        <button
+          className="rampPicker"
+          aria-expanded={open === "ramps"}
+          aria-controls="relaxOptions"
+          onClick={() => setOpen(open === "ramps" ? false : "ramps")}
+        >
+          <ChevronsUp />
+          Ramps
+        </button>
+      )}
       {rest && (
         <button className="stand" onClick={() => choose("Stand")}>
           Resume surfing
@@ -452,7 +505,12 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
           Enjoy the sunset
         </button>
       )}
-      {open && (
+      {open === "ramps" && !hud.boss && (
+        <div id="relaxOptions" className="rampOptions">
+          <RampMenu choose={choose} />
+        </div>
+      )}
+      {open === "relax" && (
         <div id="relaxOptions">
           {surfing && !hud.boss && (
             <>
@@ -479,14 +537,6 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
               )}
             </>
           )}
-          {!hud.boss &&
-            hud.north &&
-            iceStarts.map((s) => (
-              <button key={s.id} onClick={() => choose(s.id)}>
-                <ChevronsUp />
-                {s.name} jump
-              </button>
-            ))}
           {!hud.boss && (
             <button onClick={() => choose("KeyN")}>
               {hud.north ? <Sun /> : <Snowflake />}
