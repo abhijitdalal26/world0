@@ -160,7 +160,7 @@ export function dolphins(parent: T.Group, depth: Sample, height: Sample) {
     group.visible = false;
   }
   reset();
-  function update(ride: Ride, hidden: boolean) {
+  function update(ride: Ride, hidden: boolean, drifting = false) {
     const t = ride.elapsed;
     if (t < last) reset();
     last = t;
@@ -172,7 +172,7 @@ export function dolphins(parent: T.Group, depth: Sample, height: Sample) {
     }
     const x = ride.x * riderScale,
       z = ride.z * riderScale;
-    if (t >= next && ride.speed > 5.6 && !ride.recovery) {
+    if (t >= next && (drifting || ride.speed > 5.6) && !ride.recovery) {
       next = t + 0.65;
       // Commit to a world-space course on takeoff. Turning the board cannot
       // steer a dolphin in midair. Reject both tracks if either crosses land.
@@ -199,7 +199,7 @@ export function dolphins(parent: T.Group, depth: Sample, height: Sample) {
         dx = fx * speed;
         dz = fz * speed;
         count++;
-        next = t + (count === 1 ? 8 : 23 + 5 * sin(count * 1.81));
+        next = t + (count === 1 && !drifting ? 8 : 23 + 5 * sin(count * 1.81));
         for (const [i, d] of pair.entries()) {
           d.start = t + i * 0.46;
           d.entered = false;

@@ -806,7 +806,7 @@ export function createView(
     "pointerdown",
     (e) => {
       if (travel) {
-        if (walking && !readingTricks) {
+        if ((walking || chase.seated) && !readingTricks) {
           canvas.setPointerCapture(e.pointerId);
           touches.set(e.pointerId, [e.clientX, e.clientY]);
         }
@@ -825,7 +825,7 @@ export function createView(
     (e) => {
       if (travel) {
         const last = touches.get(e.pointerId);
-        if (walking && !readingTricks && last) {
+        if ((walking || chase.seated) && !readingTricks && last) {
           if (touches.size === 1) {
             chase.lookAround(e.clientX - last[0], e.clientY - last[1]);
           } else {
@@ -920,7 +920,7 @@ export function createView(
     "wheel",
     (e) => {
       if (travel) {
-        if (walking && !readingTricks && e.target === canvas) {
+        if ((walking || chase.seated) && !readingTricks && e.target === canvas) {
           e.preventDefault();
           chase.zoomStreet(e.deltaY);
         }
@@ -980,7 +980,7 @@ export function createView(
     },
     options,
   );
-  const travelKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","KeyE","KeyF","KeyK","KeyQ","ShiftLeft","ShiftRight"]);
+  const travelKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","KeyE","KeyF","KeyK","KeyQ","KeyR","KeyP","KeyC","ShiftLeft","ShiftRight"]);
   function travelKey(e:KeyboardEvent){
     if (!travel || readingTricks || !travelKeys.has(e.code)) return;
     if (e.type === "keydown" && (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement)) return;
@@ -1731,6 +1731,7 @@ export function createView(
       now / 1000,
       Math.min(0.15, (now - prev) / 1000),
       reduced,
+      travel && traveller?.cruising,
     );
     if (travel && traveller) {
       const {strength,flash,darkness}=traveller.weather;
@@ -1865,7 +1866,7 @@ export function createView(
         if (pressed) traveller?.release();
         else traveller?.resumeSound();
       } else if (!readingTricks && key === "Center") {
-        if (walking) chase.recenter();
+        if (walking || chase.seated) chase.recenter();
       } else if (!readingTricks) traveller?.input(key, pressed);
     },
     // The opaque full profile completely covers the map. Keep the camera

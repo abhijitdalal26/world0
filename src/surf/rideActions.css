@@ -389,3 +389,137 @@
     padding-inline: 18px;
   }
 }
+/* Keep the activity picker separate from the board and audio toolbar. */
+.relax {
+  position: absolute;
+  top: calc(var(--float-top) + 56px);
+  left: max(14px, env(safe-area-inset-left));
+  display: flex;
+  gap: 7px;
+  z-index: 2;
+}
+.travelHud .relax button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 13px;
+  min-height: 40px;
+  border-radius: 14px;
+}
+.relax svg {
+  width: 17px;
+  height: 17px;
+}
+.travelHud .relax .stand {
+  background: var(--ridePanel);
+  color: white;
+}
+.travelHud .relax .sunInvite {
+  background: #ffe1a1;
+  color: #583421;
+}
+#relaxOptions {
+  position: absolute;
+  top: calc(100% + 7px);
+  width: min(246px, 90vw);
+  max-height: calc(100dvh - var(--float-top) - 120px);
+  overflow: auto;
+  padding: 8px;
+  border-radius: 20px;
+  background: #f7fffd;
+  box-shadow: 0 12px 36px #002c4540;
+  pointer-events: auto;
+}
+#relaxOptions button {
+  width: 100%;
+  justify-content: start;
+  min-height: 44px;
+  box-shadow: none;
+  background: transparent;
+  font-weight: 600;
+}
+#relaxOptions button:hover,
+#relaxOptions button[aria-pressed="true"] {
+  background: #dcf4ee;
+}
+#relaxOptions button:disabled {
+  opacity: 0.55;
+}
+#relaxOptions kbd {
+  margin-left: auto;
+  color: #497175;
+  border: 1px solid #c6dedc;
+  padding: 2px 5px;
+  border-radius: 5px;
+}
+#relaxOptions small {
+  display: block;
+  padding: 0 13px 9px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #43656a;
+}
+#relaxOptions .peaceToggle {
+  border-top: 1px solid #d4e6e3;
+  border-radius: 0;
+  margin-top: 4px;
+}
+.peaceToggle span {
+  margin-left: auto;
+  width: 33px;
+  border-radius: 20px;
+  padding: 3px;
+  background: #9ab2b5;
+}
+.peaceToggle span::after {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  background: white;
+  border-radius: 50%;
+}
+.peaceToggle[aria-checked="true"] span {
+  background: #077b70;
+}
+.peaceToggle[aria-checked="true"] span::after {
+  transform: translateX(13px);
+}
+.travelHud[data-peace] .rideReadout,
+.travelHud[data-peace] ~ .miniworld [data-kraken-bearing],
+.travelHud[data-peace] ~ .miniworld [data-kraken-arms],
+main[data-travel][data-immersive] .travelHud[data-rest="cruise"] ~ .miniworld,
+main[data-travel]:has(.travelHud[data-rest="cruise"]) .rideCoast,
+.travelHud[data-rest="cruise"] .rideHints,
+.travelHud[data-rest="cruise"] .travelTouch,
+.travelHud[data-rest="sit"] .travelTouch,
+.travelHud[data-rest]
+  .rideTools
+  > :not(
+    [aria-label="Surf music"],
+    [aria-label="Surf sounds"],
+    [aria-label="Center seated camera"]
+  ) {
+  display: none;
+}
+@media (max-width: 560px) {
+  .travelHud .relax {
+    left: 10px;
+    top: calc(var(--float-top) + 54px);
+  }
+  .travelHud .relax button {
+    min-height: 44px;
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  .travelHud:not([data-rest]) .rideReadout {
+    left: 119px;
+    pointer-events: none;
+  }
+  .travelHud:has(.krakenHealth) .relax {
+    top: calc(var(--float-top) + 132px);
+  }
+  .travelHud:has(#ride-guide) .relax {
+    display: none;
+  }
+}

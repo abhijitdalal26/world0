@@ -20,6 +20,10 @@ Select the surfboard icon to ride directly on the 3D map. Hold W to move, A or D
 
 Surf mode spaces the island centers 25% farther apart to open up the ocean between beaches. Island sizes, shorelines and bearings stay the same. Leaving surf mode restores the original atlas spacing.
 
+Open **Relax** on the water. **R** sits on the board and lets you drag to look around. **P** paddles with alternating strokes, with A and D to steer. **C** starts Sunset Cruise and steers around beaches. Select **Enjoy the sunset** when the light turns gold for the same ride. Press W or choose **Resume surfing** to take over. Hold **Shift** to paddle faster, sprint with W on the water or run on land. Your previous lighting returns.
+
+Switch on **Peaceful mode** in Relax to explore without the Kraken, storms, power-ups or trick alerts. It stays on when you resume surfing. The music and sound controls remain independent.
+
 Choose **Boards** during a ride to preview the five shapes and equip one. Press **Q** or tap its skill for Wave guard (Compass), Fin dash (Manta), Sky sail (Aurora), Spring tide (Daybreak), or Rodeo rush (Vector). They share a ten-second recharge. Ride into a glowing pickup to store High jump, Dive, Glide or Surge separately. Dive takes the board underwater for four seconds, then launches it out in clear water. Steer as usual. Activate it with **E** or tap it. You can hide pickups in Tricks.
 
 Build speed, hold Space or Jump, then release. Automatic tricks choose a backflip, rodeo flip or air reverse based on your takeoff angle and available airtime. Short hops stay level.

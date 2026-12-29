@@ -1,3 +1,4 @@
+import type { QuietMode } from "./quietRide";
 import type { BossState } from "./kraken";
 import type { Power } from "./powers";
 import type { Aerial } from "./aerials";
@@ -32,6 +33,10 @@ const empty = {
   points: 0,
   wipeout: false,
   offAxis: false,
+  peaceful: false,
+  quiet: undefined as QuietMode | undefined,
+  sunset: false,
+  canRest: true,
   sound: true,
   music: true,
   automatic: true,
@@ -87,6 +92,7 @@ export function createRideScore() {
     chain = deadline = boostEnd = clearAt = 0;
     publish({
       ...empty,
+      peaceful: state.peaceful,
       sound: state.sound,
       music: state.music,
       automatic: state.automatic,
@@ -225,6 +231,20 @@ export function createRideScore() {
         /* Session only. */
       }
       publish({ board });
+    },
+    relaxation(
+      quiet: QuietMode | undefined,
+      peaceful: boolean,
+      sunset: boolean,
+      canRest: boolean,
+    ) {
+      if (
+        quiet !== state.quiet ||
+        peaceful !== state.peaceful ||
+        sunset !== state.sunset ||
+        canRest !== state.canRest
+      )
+        publish({ quiet, peaceful, sunset, canRest });
     },
     encounter(boss?: BossState, onArm = false) {
       if (boss?.hp === 0 && !state.trophy) {

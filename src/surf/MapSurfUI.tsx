@@ -8,6 +8,10 @@ import {
 } from "react";
 import {
   Swords,
+  Waves,
+  Leaf,
+  Sailboat,
+  Armchair,
   Shield,
   Bomb,
   Crown,
@@ -119,14 +123,15 @@ function RideGuide({ input }: { input: RideInput }) {
           <label className="rideAssist">
             <input
               type="checkbox"
-              checked={hud.pickups}
+              disabled={hud.peaceful || !!hud.quiet}
+              checked={hud.pickups && !hud.peaceful && !hud.quiet}
               onChange={(e) => rideHud.setPickups(e.target.checked)}
             />
             Show ocean pickups
           </label>
           <button
             className="stormRide"
-            disabled={hud.storm}
+            disabled={hud.storm || hud.peaceful || !!hud.quiet}
             onClick={() => {
               setOpen(false);
               input("Storm", true);
@@ -135,6 +140,11 @@ function RideGuide({ input }: { input: RideInput }) {
             {hud.storm ? "Storm in progress" : "Ride a storm"}
           </button>
           <dl>
+            <dt>Relax</dt>
+            <dd>
+              R to sit and drift, P to paddle, C to cruise at sunset. Drag to
+              look around while sitting. Press W to surf again.
+            </dd>
             <dt>Storms</dt>
             <dd>
               Storms pass through occasionally. Run with the wind for speed and
@@ -145,8 +155,8 @@ function RideGuide({ input }: { input: RideInput }) {
             <dd>
               <span className="rideKeyboard">
                 Use WASD or the arrow keys. S slows the board or walks backward.
-                Hold Shift to run forward on land. Escape closes this guide or
-                exits the ride.
+                Hold Shift to surf or paddle faster, or run forward on land.
+                Escape closes this guide or exits the ride.
               </span>
               <span className="rideMobile">
                 Slide between the arrows to steer. Hold Forward and slide to
@@ -367,6 +377,112 @@ const RidePads = memo(function RidePads({
   );
 });
 
+function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
+  const hud = useSyncExternalStore(rideHud.subscribe, rideHud.getSnapshot);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function outside(e: PointerEvent) {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    }
+    function close(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", outside, true);
+    window.addEventListener("keydown", close, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("keydown", close, true);
+    };
+  }, [open]);
+  function choose(key: string) {
+    setOpen(false);
+    input(key, true);
+  }
+  const rest = hud.quiet;
+  const label =
+    rest === "sit"
+      ? "Drifting"
+      : rest === "paddle"
+        ? "Paddling"
+        : rest === "cruise"
+          ? "Sunset cruise"
+          : hud.peaceful
+            ? "Peaceful"
+            : "Relax";
+  return (
+    <div className="relax" ref={box}>
+      <button
+        aria-expanded={open}
+        aria-controls="relaxOptions"
+        onClick={() => setOpen(!open)}
+      >
+        {rest === "cruise" ? <Sunset /> : hud.peaceful ? <Leaf /> : <Waves />}
+        {label}
+      </button>
+      {rest && (
+        <button className="stand" onClick={() => choose("Stand")}>
+          Resume surfing
+        </button>
+      )}
+      {!rest && !open && surfing && hud.sunset && !hud.boss && hud.canRest && (
+        <button className="sunInvite" onClick={() => choose("KeyC")}>
+          <Sunset />
+          Enjoy the sunset
+        </button>
+      )}
+      {open && (
+        <div id="relaxOptions">
+          {surfing && !hud.boss && (
+            <>
+              {(
+                [
+                  ["KeyR", "Sit and drift", Armchair, "sit"],
+                  ["KeyP", "Paddle", Sailboat, "paddle"],
+                  ["KeyC", "Sunset cruise", Sunset, "cruise"],
+                ] as const
+              ).map(([key, title, Icon, mode]) => (
+                <button
+                  key={key}
+                  disabled={!hud.canRest && !rest}
+                  aria-pressed={rest === mode}
+                  onClick={() => choose(key)}
+                >
+                  <Icon />
+                  {title}
+                  <kbd className="rideKeyboard">{key.slice(-1)}</kbd>
+                </button>
+              ))}
+              {!hud.canRest && !rest && (
+                <small>Land on the water to relax.</small>
+              )}
+            </>
+          )}
+          <button
+            className="peaceToggle"
+            role="switch"
+            aria-checked={hud.peaceful}
+            onClick={() => choose("Peaceful")}
+          >
+            <Leaf />
+            Peaceful mode
+            <span />
+          </button>
+          <small>
+            {hud.boss
+              ? "Leave the fight and explore calmly."
+              : "Explore without battles, storms, power-ups or trick alerts."}
+          </small>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function RideControls({
   status,
   lighting,
@@ -413,7 +529,12 @@ export function RideControls({
   )[lighting];
   const LightIcon = { Night: Moon, Day: Sun, Auto: Clock3, Sunset }[next];
   return (
-    <div className="travelHud">
+    <div
+      className="travelHud"
+      data-rest={hud.quiet}
+      data-peace={hud.peaceful || !!hud.quiet || undefined}
+    >
+      <RelaxMenu input={input} surfing={surfing} />
       <div className="rideReadout">
         <div className="rideFeedback" role="status" aria-atomic="true">
           {trick && (
@@ -484,21 +605,26 @@ export function RideControls({
           )}
         </div>
       ) : (
-        <button
-          className="krakenSail"
-          title="Visit the Red Kraken at the red skull in deep water"
-          aria-label="Kraken"
-          onClick={() => input("KeyK", true)}
-        >
-          <Swords />
-          Kraken <kbd className="rideKeyboard">K</kbd>
-        </button>
+        !hud.peaceful &&
+        !hud.quiet && (
+          <button
+            className="krakenSail"
+            title="Visit the Red Kraken at the red skull in deep water"
+            aria-label="Kraken"
+            onClick={() => input("KeyK", true)}
+          >
+            <Swords />
+            Kraken <kbd className="rideKeyboard">K</kbd>
+          </button>
+        )
       )}
       <div className="rideTools">
-        {!surfing && (
+        {(!surfing || hud.quiet === "sit") && (
           <button
-            title="Center walking camera"
-            aria-label="Center walking camera"
+            title="Center camera"
+            aria-label={
+              surfing ? "Center seated camera" : "Center walking camera"
+            }
             onClick={() => input("Center", true)}
           >
             <Crosshair />
@@ -531,7 +657,7 @@ export function RideControls({
         </button>
       </div>
 
-      {surfing && !hud.onArm && (
+      {surfing && !hud.onArm && !hud.peaceful && !hud.quiet && (
         <div className="rideActions">
           <div className="rideAbilities">
             {boss && boss.hp > 0 && boss.hearts > 0 && (
@@ -605,21 +731,33 @@ export function RideControls({
             <div style={{ transform: "scaleX(" + hud.charge + ")" }} />
           </div>
         )}
-        <div className="rideKeyboard">
-          <kbd>W</kbd> {surfing ? "Ride" : "Walk"}
-          <kbd>A</kbd>
-          <kbd>D</kbd> Steer
-          {surfing ? (
-            <>
-              <kbd>S</kbd> Brake <kbd>Space</kbd> Charge jump
-            </>
-          ) : (
-            <>
-              <kbd>S</kbd> Back <kbd>Shift</kbd> Run <kbd>Drag</kbd> Look{" "}
-              <kbd>Scroll</kbd> Zoom
-            </>
-          )}
-        </div>
+        {hud.quiet ? (
+          <div className="rideKeyboard">
+            {hud.quiet === "sit"
+              ? "Drag to look around"
+              : hud.quiet === "paddle"
+                ? "A / D to steer · Shift to paddle faster"
+                : "Steer to take control"}{" "}
+            <kbd>W</kbd> Surf
+          </div>
+        ) : (
+          <div className="rideKeyboard">
+            <kbd>W</kbd> {surfing ? "Ride" : "Walk"}
+            <kbd>A</kbd>
+            <kbd>D</kbd> Steer
+            {surfing ? (
+              <>
+                <kbd>S</kbd> Brake <kbd>Shift</kbd> Sprint <kbd>Space</kbd>{" "}
+                Charge jump
+              </>
+            ) : (
+              <>
+                <kbd>S</kbd> Back <kbd>Shift</kbd> Run <kbd>Drag</kbd> Look{" "}
+                <kbd>Scroll</kbd> Zoom
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       <RidePads input={input} surfing={surfing} />

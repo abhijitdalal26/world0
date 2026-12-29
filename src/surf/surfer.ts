@@ -9,6 +9,7 @@ import {
 } from "./board";
 import { findBoard, findRider } from "./loadout";
 import { riderHand } from "./riderHand";
+import { paddlePhase } from "./paddlePhase";
 import type { Ride } from "./ride";
 
 // Each ring is height, left/right radius, front/back radius and optional
@@ -529,8 +530,187 @@ export function surfer() {
     });
   }
   const { lerp, smoothstep } = T.MathUtils;
+  // Called after pose(), so transitions use the moving rider's actual stance,
+  // including the last carve, instead of interpolating from a fixed idle rig.
+  const poseTarget = new T.Vector3(),
+    poseAngles = new T.Euler(0, 0, 0, "YXZ");
+  function relax(sit: number, paddle: number, time: number, strokeTime = time) {
+    const mix = Math.min(1, sit + paddle);
+    if (mix <= 0) return;
+    const prone = paddle / (sit + paddle);
+    const breath = Math.sin(time * 1.68);
+    const glance = Math.sin(0.52 * time);
+    const cycle = paddlePhase(strokeTime);
+    const pull = Math.sin(cycle);
+    // Brace over the rails midway through the pop-up. Once seated keep
+    // the pelvis on the deck, with the breathing motion in the shoulders.
+    const brace = 4 * mix * (1 - mix);
+    const z = lerp(-0.11, -0.17, prone);
+    torso.position.lerp(
+      poseTarget.set(0, deckHeight(z) + lerp(0.155, 0.145, prone), z),
+      mix,
+    );
+    torso.position.z += 0.085 * brace;
+    torso.rotation.x =
+      lerp(
+        torso.rotation.x,
+        lerp(
+          0.085 + 0.023 * breath - 0.24 * root.rotation.x,
+          1.37 + 0.018 * Math.cos(2 * cycle),
+          prone,
+        ),
+        mix,
+      ) +
+      0.34 * brace;
+    torso.rotation.y = lerp(
+      torso.rotation.y,
+      lerp(0.09 * glance, 0.066 * Math.cos(cycle), prone),
+      mix,
+    );
+    torso.rotation.z = lerp(
+      torso.rotation.z,
+      lerp(
+        -0.38 * root.rotation.z + 0.035 * Math.sin(time),
+        -0.16 * pull,
+        prone,
+      ),
+      mix,
+    );
+    torso.updateMatrix();
+
+    // Keep sight of the horizon independently of alternating shoulder roll.
+    gaze.set(
+      lerp(0.025 + 0.045 * breath, 0.23 + 0.04 * Math.cos(2 * cycle), prone) -
+        0.47 * root.rotation.x,
+      lerp(
+        0.45 * glance + 0.13 * Math.sin(1.28 * time),
+        0.18 * smoothLean,
+        prone,
+      ),
+      -0.5 * root.rotation.z,
+    );
+    neck
+      .copy(torso.quaternion)
+      .invert()
+      .multiply(deltaRotation.setFromEuler(gaze));
+    head.quaternion.slerp(neck, mix);
+    for (const tie of ties)
+      tie.rotation.x = lerp(
+        tie.rotation.x,
+        0.22 + 0.12 * prone + 0.04 * breath,
+        mix,
+      );
+    // The standing ankle loop is submerged with the foot or under the shin.
+    if (mix > 0.15) leash.visible = false;
+    for (const l of legs) {
+      const side = -l.side;
+      const swing = Math.sin(1.85 * time + side);
+      hip.set(0.12 * side, -0.046, 0).applyMatrix4(torso.matrix);
+      ankle
+        .set(0, 0.095, 0)
+        .applyQuaternion(l.foot.quaternion)
+        .add(l.foot.position);
+      // Open each knee first, then lower the feet outside the widest rail.
+      // When prone the knees rest on deck and the ankles flutter above the pad.
+      poseTarget.set(
+        side * lerp(0.476 + 0.018 * swing, 0.145, prone),
+        lerp(-0.25, 0.248 + 0.052 * (1 + side * pull), prone),
+        lerp(0.005 + 0.07 * swing, -0.998 + 0.014 * side * pull, prone),
+      );
+      ankle.lerp(poseTarget, mix);
+      ankle.y += brace * lerp(0.17, 0.11, prone);
+      ankle.x +=
+        side *
+        (brace * lerp(0.225, 0.125, prone) + 0.98 * prone * (1 - prone) * mix);
+      ankle.y += 0.66 * prone * (1 - prone) * mix;
+      delta.subVectors(ankle, hip).clampLength(0.12, 0.813);
+      ankle.copy(hip).add(delta);
+      forwardKnee
+        .set(0.86, 0.25, 0.5 * l.side)
+        .lerp(
+          poseTarget.set(
+            side * lerp(0.52, 0.26, prone),
+            lerp(0.53, -0.28, prone),
+            1,
+          ),
+          mix,
+        );
+      solve(hip, ankle, forwardKnee, 0.405, 0.409, knee);
+      // The prone knee is supported by the board, rather than free to
+      // fold below it when a foot kicks up.
+      if (paddle > 0) {
+        poseTarget.set(side * 0.126, deckHeight(-0.62) + 0.084, -0.62);
+        delta.subVectors(poseTarget, hip).setLength(0.405);
+        knee.lerp(poseTarget.copy(hip).add(delta), paddle);
+        // Swing around the rail rather than shortening the leg while
+        // bringing the knee back underneath the body.
+        knee.x += side * 0.8 * paddle * (1 - paddle);
+        delta.subVectors(knee, hip).setLength(0.405);
+        knee.copy(hip).add(delta);
+        delta.subVectors(ankle, knee).setLength(0.409);
+        ankle.copy(knee).add(delta);
+      }
+      segment(l.thigh, hip, knee);
+      segment(l.calf, knee, ankle);
+      l.knee.position.copy(knee);
+      poseAngles.set(
+        lerp(0.62 + 0.08 * swing, 0.21 + 0.11 * side * pull, prone),
+        side * lerp(0.18, Math.PI - 0.09, prone),
+        0.08 * side,
+      );
+      l.foot.quaternion.slerp(deltaRotation.setFromEuler(poseAngles), mix);
+      l.foot.position
+        .set(0, -0.095, 0)
+        .applyQuaternion(l.foot.quaternion)
+        .add(ankle);
+    }
+
+    for (const a of arms) {
+      const side = a.side;
+      const stroke = side * pull;
+      const reach = side * Math.cos(cycle);
+      const recovery = Math.max(0, -stroke);
+      shoulder.set(side * 0.178, 0.369, 0.005).applyMatrix4(torso.matrix);
+      // Each hand spears in ahead of the shoulder, sweeps towards the hip
+      // under water and returns above the rail with the elbow leading.
+      poseTarget.copy(shoulder);
+      poseTarget.x += side * (0.205 + 0.13 * recovery + 0.03 * stroke);
+      poseTarget.y -= 0.205 + 0.256 * stroke;
+      poseTarget.z += 0.42 * reach + 0.044;
+      const skim = smoothstep(side * glance, 0.48, 0.97);
+      wrist
+        .set(
+          side * (0.265 + 0.15 * skim),
+          0.152 - 0.06 * skim,
+          -0.25 + 0.025 * breath + 0.085 * skim,
+        )
+        .lerp(poseTarget, prone);
+      wrist.lerp(poseTarget.set(side * 0.26, 0.17, 0.24), brace * 0.68);
+      wrist.lerp(a.hand.position, 1 - mix);
+      delta.subVectors(wrist, shoulder).clampLength(0.15, 0.567);
+      wrist.copy(shoulder).add(delta);
+      elbowAim
+        .set(-0.65, 0.18, -side * 0.62)
+        .lerp(poseTarget.set(side, 0.1 + 0.77 * prone, -1 + 0.64 * prone), mix);
+      solve(shoulder, wrist, elbowAim, 0.287, 0.287, elbow);
+      segment(a.upper, shoulder, elbow);
+      segment(a.fore, elbow, wrist);
+      a.elbow.position.copy(elbow);
+      a.hand.position.copy(wrist);
+      poseAngles.set(
+        lerp(-1.19 + 0.55 * skim, -1.02 * reach - 0.23 * recovery, prone),
+        -0.16 * side,
+        side * 0.09,
+      );
+      a.hand.quaternion.slerp(deltaRotation.setFromEuler(poseAngles), mix);
+      a.flex(0.18 + 0.19 * prone * Math.max(0, stroke));
+    }
+  }
+
   return {
     root,
+    relax,
+    hands: arms.map((arm) => arm.hand),
     setLoadout,
     setBoard,
     mapOutfit() {

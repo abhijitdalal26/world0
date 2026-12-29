@@ -39,7 +39,7 @@ main[data-travel]
   ) {
   display: none !important;
 }
-main[data-travel] .miniworld {
+main[data-travel]:not(:has(.travelHud[data-rest="cruise"])) .miniworld {
   display: block !important;
   height: auto;
   right: auto;

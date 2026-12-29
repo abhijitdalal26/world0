@@ -18,6 +18,8 @@ import { createSurfSound } from "./sound";
 import { boardYaw, newRide, step, surface, type RideEvent } from "./ride";
 import { ridingWater, riderScale as unit } from "./mapWater";
 import { batchOutfit } from "./rigBatch";
+import { handWash } from "./handWash";
+import { quietRide, type QuietMode } from "./quietRide";
 import { surfer } from "./surfer";
 
 // The gold catches sway by less than 0.2 world units. Center the sheltered
@@ -135,6 +137,14 @@ export function launchChannel(island: Island, islands: Island[]) {
 export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
   const climate = weatherCycle();
+  const quiet = quietRide();
+  const wash = handWash(water.group);
+  let peaceful = rideHud.getSnapshot().peaceful;
+  const activities: Record<string, QuietMode> = {
+    KeyR: "sit",
+    KeyP: "paddle",
+    KeyC: "cruise",
+  };
   const pod = dolphins(water.group, water.depthAt, water.heightAt);
   const tricks = waveTricks();
   const air = aerials();
@@ -250,6 +260,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     castOnLand(false);
     water.reset();
     pod.reset();
+    quiet.reset();
     rideHud.reset();
     sound.setEnabled(rideHud.getSnapshot().sound);
     climate.reset();
@@ -272,9 +283,60 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     status("Surfing");
     model.root.position.set(ride.x * unit, 0, ride.z * unit);
   }
+  function canRest() {
+    return (
+      !land &&
+      !beach &&
+      !ride.air &&
+      !ride.recovery &&
+      !boss.state &&
+      powers.active !== "Dive"
+    );
+  }
+  function settle() {
+    keys.clear();
+    trigger = pop = activate = skill = false;
+    ride.charge = 0;
+    tricks.reset(ride.elapsed);
+    air.reset();
+    powers.beach(ride.elapsed);
+    climate.reset();
+    rideHud.endChain();
+  }
   function input(code: string, down: boolean) {
     if (down && code !== "Music") music.resume();
     if (down && code !== "Sound") sound.resume();
+    if (down && code === "Peaceful") {
+      peaceful = !peaceful;
+      if (peaceful) {
+        if (boss.path.mounted) ride.air = Math.max(0, boss.path.height / unit);
+        boss.reset();
+        foley.reset();
+        settle();
+      }
+      return;
+    }
+    if (down && activities[code]) {
+      if (canRest() || quiet.mode) {
+        settle();
+        quiet.toggle(activities[code]);
+      }
+      return;
+    }
+    if (
+      down &&
+      quiet.mode &&
+      (code === "Stand" ||
+        ["KeyW", "ArrowUp", "KeyS", "ArrowDown", "Space"].includes(code) ||
+        (quiet.mode === "cruise" &&
+          ["KeyA", "KeyD", "ArrowLeft", "ArrowRight"].includes(code)))
+    )
+      quiet.stop();
+    if (
+      (peaceful || quiet.mode) &&
+      ["Storm", "KeyK", "KeyF", "KeyQ", "KeyE", "Harpoon"].includes(code)
+    )
+      return;
     if (down && code === "Storm") {
       climate.preview();
       return;
@@ -282,6 +344,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     if (down && code === "KeyK") {
       if (boss.near) return;
       ride = newRide(0, 0, 0, ride.boardId);
+      quiet.reset();
       boss.enter(ride);
       pod.reset();
       foley.reset();
@@ -349,7 +412,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   ) {
     const fight = boss.state;
     const weather = climate.update(
-      dt,
+      peaceful || quiet.mode ? 0 : dt,
       ride.heading,
       reduced,
       fight?.hearts ? fight.hp : 0,
@@ -380,7 +443,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         weather.strength,
         weather.darkness * (1 - exposed),
         tipDistance,
-      ),
+      ) *
+        (1 - 0.48 * quiet.sit - 0.32 * quiet.paddle - 0.16 * quiet.cruise),
       weather.darkness,
     );
     rideHud.setStorm(weather.active);
@@ -390,6 +454,15 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     const steer =
       Number(keys.has("KeyA") || keys.has("ArrowLeft")) -
       Number(keys.has("KeyD") || keys.has("ArrowRight"));
+    const fast = keys.has("ShiftLeft") || keys.has("ShiftRight");
+    const sprint =
+      fast &&
+      drive &&
+      !reverse &&
+      !quiet.mode &&
+      !boss.path.mounted &&
+      !land &&
+      powers.active !== "Dive";
     const tick = 1 / 60;
     let impact = 0;
     while (carry >= tick) {
@@ -402,7 +475,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         1,
       );
       let event: RideEvent | undefined;
-      if (boss.path.mounted) {
+      if (quiet.update(ride, tick, steer, wet, limits, fast)) {
+        // No automatic takeoffs or power spawns while drifting or cruising.
+      } else if (boss.path.mounted) {
         ride.elapsed += tick;
         boss.rideRail(ride, tick, steer, drive, pop);
         powers.advance(ride, tick, steer, wet);
@@ -413,10 +488,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         ride.heading += steer * tick * 2.65;
         const stride = Number(drive) - Number(reverse);
         const walk = T.MathUtils.smoothstep(beach, 0.47, 1);
-        const pace =
-          stride > 0 && (keys.has("ShiftLeft") || keys.has("ShiftRight"))
-            ? 1.5
-            : 1;
+        const pace = stride > 0 && fast ? 1.5 : 1;
         const distance =
           (stride * pace * tick * (0.27 + 0.82 * walk) * shoreScale) / unit;
         const movement =
@@ -442,6 +514,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         // More bite as the rail sets. Keep the first few degrees gentle
         // for small course corrections through the island channels.
         const grip = 1 + 0.26 * Math.abs(ride.lean) + 0.12 * ride.compression;
+        // Leave the top of the speed range for boosts and wave momentum.
+        if (sprint && !ride.air && !ride.recovery && ride.speed < 14)
+          ride.speed = Math.min(14, ride.speed + tick * 4);
         // The earned burst adds drive while the player is pumping.
         // Airborne momentum and release-to-coast behavior stay unchanged.
         if (
@@ -522,7 +597,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         if (grounded && !event) {
           tricks.update(
             ride,
-            drive && powers.active !== "Dive" && hud.automatic && !boss.near,
+            drive &&
+              !peaceful &&
+              powers.active !== "Dive" &&
+              hud.automatic &&
+              !boss.near,
             manual || beach > 0,
             water.barrel.cover > 0.03 || water.barrel.approaching,
             water.sample,
@@ -559,7 +638,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           );
           if (!spinning && air.move) sound.cue("spin");
         }
-        if (powers.collect(ride, wet, hud.pickups && !boss.state))
+        if (powers.collect(ride, wet, !peaceful && hud.pickups && !boss.state))
           sound.cue("pickup", 0.92);
       }
       if (!land) {
@@ -568,7 +647,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         const surfaceY = boss.near
           ? water.heightAt(ride.x * unit, ride.z * unit)
           : 0;
-        boss.update(ride, powers, drive, surfaceY);
+        if (!peaceful && !quiet.mode)
+          boss.update(ride, powers, drive, surfaceY);
         if (
           powers.active !== "Dive" &&
           (trigger || keys.has("KeyF") || keys.has("Harpoon")) &&
@@ -612,6 +692,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         // Stepping backward into the sea must carry you away from shore.
         remountTurn = !next && reverse && !drive ? Math.PI : 0;
         ride.heading += remountTurn;
+        quiet.reset();
         land = next;
         if (land) shoreScale = pedestrianScale(land);
         powers.beach(ride.elapsed);
@@ -651,10 +732,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     const previousBoost = water.barrel.exitBoost;
     const depth = water.update(
       ride,
-      !!land || ridingArm || powers.active === "Dive",
+      !!land || ridingArm || powers.active === "Dive" || !!quiet.mode,
       dt,
       impact,
-      !!boss.state,
+      !!boss.state || peaceful,
     );
     const encounter = !!boss.state || ridingArm;
     if (!previousBoost && water.barrel.exitBoost) sound.cue("power", 0.7);
@@ -665,6 +746,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           encounter ||
           weather.strength > 0.35 ||
           water.barrel.cover > 0.2,
+        quiet.sit > 0.9,
       )
     )
       sound.cue("splash", 0.58);
@@ -673,6 +755,12 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
 
     if (boss.state?.hp === 0 && rideHud.getSnapshot().boss?.hp !== 0)
       climate.calm();
+    rideHud.relaxation(
+      quiet.mode,
+      peaceful,
+      quiet.cruise < 0.01 && water.material.uniforms.warm.value > 0.86,
+      canRest(),
+    );
     rideHud.encounter(boss.state, ridingArm);
     rideHud.ability(powers.skillId, powers.cooldown(ride.elapsed));
     const { cover, side } = water.barrel;
@@ -803,7 +891,14 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       ride.spin,
       ride.grab,
     );
-    music.update(moonlight.value, cover, !!land, boss.warning, boss.state);
+    music.update(
+      moonlight.value,
+      cover,
+      !!land,
+      boss.warning,
+      boss.state,
+      !!quiet.mode || peaceful,
+    );
     foley.update(boss.state, boss.warning);
     if (rideHud.getSnapshot().sound) {
       sound.update({
@@ -832,11 +927,19 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       air.tuck,
       beachCarry(fraction),
     );
+    model.relax(quiet.sit, quiet.paddle, ride.elapsed, quiet.strokeTime);
+    if (
+      wash(ride.elapsed, model.root, model.hands, at, quiet.sit + quiet.paddle)
+    )
+      sound.cue("splash", quiet.paddle > 0.5 ? 0.27 : 0.12);
     air.apply(model.root, ride);
     return {
       x,
       z,
       height,
+      sit: quiet.sit,
+      paddle: quiet.paddle,
+      cruise: quiet.cruise,
       dive,
       cover,
       air: ride.air * unit,
@@ -850,6 +953,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       boss: boss.state,
       finale: boss.finale(ride.elapsed),
       boosting:
+        (sprint && ride.speed > 10) ||
         barrelBoost ||
         powers.skillId === "manta" ||
         powers.active === "Surge" ||
@@ -862,6 +966,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     };
   }
   return {
+    get cruising() {
+      return quiet.mode === "cruise";
+    },
     get beacons() {
       return powers.beacons;
     },

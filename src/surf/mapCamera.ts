@@ -1,13 +1,22 @@
 import * as T from "three";
 import type { BossState } from "./kraken";
 import { den } from "./krakenPath";
+import { sunsetHeading } from "./quietRide";
 import { coastalRain, stormShader } from "./stormSky";
 import type { WeatherFrame } from "./weather";
 import type { mapRider } from "./mapRider";
 
 type Frame = ReturnType<ReturnType<typeof mapRider>["update"]>;
 type Extras =
-  "dive" | "finale" | "vertical" | "recovery" | "waterline" | "wallSide";
+  | "sit"
+  | "paddle"
+  | "cruise"
+  | "dive"
+  | "finale"
+  | "vertical"
+  | "recovery"
+  | "waterline"
+  | "wallSide";
 type Player = Omit<Frame, Extras | "weather" | "boss"> &
   Partial<Pick<Frame, Extras>> & { weather?: WeatherFrame; boss?: BossState };
 
@@ -188,6 +197,10 @@ export function mapCamera(
   deep.add(shoal, bubbles);
   deep.visible = false;
   sky.add(deep);
+  let seated = false,
+    cruiseTime = 0,
+    quietYaw = 0,
+    lastQuiet = 0;
   let orbit = 0,
     elevation = 0,
     zoom = 1,
@@ -243,7 +256,14 @@ export function mapCamera(
     obstacles: T.Object3D[],
   ) {
     const ease = (rate: number) => (reset ? 1 : -Math.expm1(-rate * dt));
-    if (reset || p.wet) {
+    const sit = p.sit ?? 0,
+      paddle = p.paddle ?? 0,
+      cruise = p.cruise ?? 0;
+    const quiet = Math.min(1, sit + paddle + cruise);
+    seated = sit > 0.05;
+    if (!cruise || reset) cruiseTime = 0;
+    else if (!reduced) cruiseTime += dt;
+    if (reset || (p.wet && !seated)) {
       orbit = elevation = 0;
       zoom = 1;
     }
@@ -307,13 +327,18 @@ export function mapCamera(
       flight * (1 - arena) * 3 +
       4 * tube +
       Math.max(0, 1 - aspect) * 19;
+    camera.fov = T.MathUtils.lerp(
+      camera.fov,
+      46 + 20 * Math.max(0, 1 - aspect),
+      quiet,
+    );
     camera.updateProjectionMatrix();
     // A small quartering offset separates the two feet and exposes the deck.
     // Ease across the tail on heel-side turns so the board still points
     // into the bend, including during a quick reversal.
     const bias = (0.26 - 0.19 * turn) * (1 - onFoot) * Math.min(1, aspect);
     offset += (bias - offset) * ease(5);
-    const angle =
+    const chaseAngle =
       yaw +
       orbit * onFoot +
       0.24 * reveal * Math.min(1, aspect) -
@@ -321,6 +346,27 @@ export function mapCamera(
         (offset * (1 - tube) +
           0.34 * flight * Math.min(1, aspect) +
           0.22 * wall * Math.min(1, aspect));
+    // Swing the lens around the rider, never through the board, even
+    // when entering a cruise facing directly away from the sunset.
+    const portrait = Math.min(1, aspect);
+    const sweep = reduced ? 0 : Math.sin(cruiseTime * 0.16);
+    const sunsetAngle = sunsetHeading + portrait * (0.29 + 0.16 * sweep);
+    const relaxedAngle =
+      cruise > Math.max(sit, paddle)
+        ? sunsetAngle
+        : yaw + (sit > paddle ? orbit - 0.94 : -0.68);
+    // Dampen a single continuous yaw rather than interpolating positions
+    // across the board. Release immediately as the activity fades out.
+    const leaving = quiet < 0.999 && quiet < lastQuiet;
+    lastQuiet = quiet;
+    const desired = leaving ? chaseAngle : relaxedAngle;
+    const change = desired - quietYaw;
+    if (quiet < 0.001) quietYaw = chaseAngle;
+    else
+      quietYaw +=
+        Math.atan2(Math.sin(change), Math.cos(change)) *
+        ease(leaving ? 6 : seated ? 9 : 3);
+    const angle = quietYaw;
     const back = T.MathUtils.lerp(
       2.04 +
         arena * 1.51 +
@@ -354,13 +400,30 @@ export function mapCamera(
       p.height + T.MathUtils.lerp(0.23, size * 1.24, onFoot),
       p.z,
     );
-    eye.set(p.x - dx * back, y, p.z - dz * back);
+    // Keep enough deck in frame for the paddle stroke on a narrow phone.
+    const width = Math.max(0, 1 - aspect) * 0.68;
+    const seatDistance = Math.max(1.16, 1.47 * zoom * Math.cos(elevation));
+    const distance =
+      back * (1 - quiet) +
+      sit * seatDistance +
+      paddle * 1.62 +
+      cruise * (2.17 + 0.18 * sweep) +
+      width * quiet;
+    const level = base * 0.57 + p.height * 0.43;
+    const seatHeight = 0.64 + zoom * (0.12 + Math.sin(elevation));
+    const eyeY =
+      y * (1 - quiet) +
+      quiet * level +
+      sit * seatHeight +
+      paddle * 0.94 +
+      cruise * 0.89;
+    eye.set(p.x - dx * distance, eyeY, p.z - dz * distance);
     // A following swell can overtake the lens in the trough. Stay above
     // the actual displaced surface, including during a low barrel ride.
     if (p.wet && p.waterline) {
       eye.y = Math.max(eye.y, p.waterline(eye.x, eye.z) + 0.21);
       // A tall crest halfway to the tail can hide the rider even with a dry lens.
-      if (p.encounter) {
+      if (p.encounter || quiet > 0.001) {
         const mid = p.waterline((eye.x + p.x) * 0.5, (eye.z + p.z) * 0.5);
         eye.y = Math.max(eye.y, 2 * (mid + 0.08) - target.y);
       }
@@ -399,6 +462,19 @@ export function mapCamera(
         ),
       p.z + Math.cos(facing) * look,
     );
+    if (quiet) {
+      // The low camera retains the horizon, with the glint offset from
+      // the rider. For manual orbit, keep the pivot on the seated torso.
+      const lead = 0.07 * sit + 0.24 * paddle + 0.48 * cruise;
+      const side = 0.3 * portrait * cruise;
+      target.x = T.MathUtils.lerp(target.x, p.x, quiet) + dx * lead - dz * side;
+      target.z = T.MathUtils.lerp(target.z, p.z, quiet) + dz * lead + dx * side;
+      target.y =
+        T.MathUtils.lerp(target.y, level, quiet) +
+        sit * 0.21 +
+        paddle * 0.17 +
+        cruise * 0.56;
+    }
     if (!reduced && p.finale != null && p.finale >= 0) {
       // Swing wide on the launch side to keep the escaping board and mantle in frame.
       const blend =
@@ -521,6 +597,9 @@ export function mapCamera(
     recenter() {
       orbit = elevation = 0;
       zoom = 1;
+    },
+    get seated() {
+      return seated;
     },
     get closeUp() {
       return clearance * zoom < 0.4;

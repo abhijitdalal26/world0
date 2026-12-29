@@ -62,8 +62,8 @@ export function illumination(
       mode = next;
       start = performance.now() / 1000;
     },
-    update(now: number, dt: number, reduced: boolean) {
-      const target = phase(mode, now - start);
+    update(now: number, dt: number, reduced: boolean, cruise = false) {
+      const target = cruise ? 1 : phase(mode, now - start);
       level =
         reduced || Math.abs(level - target) < 0.002
           ? target

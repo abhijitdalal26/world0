@@ -152,8 +152,9 @@ export function rideMusic(onChange: (playing: boolean) => void) {
       land: boolean,
       warning: boolean,
       boss?: BossState,
+      quiet = false,
     ) {
-      const next = soundtrack(night, boss);
+      const next = quiet ? "night-drift" : soundtrack(night, boss);
       if (boss && next === "undertow" && hp !== boss.hp) {
         hp = boss.hp;
         mix = battleMix(hp);
@@ -163,13 +164,15 @@ export function rideMusic(onChange: (playing: boolean) => void) {
       // remains distinct even with the final phase's stronger bass.
       const level = warning
         ? 0.105
-        : next === "undertow"
-          ? mix.volume
-          : land
-            ? 0.15
-            : cover > 0.35
-              ? 0.12
-              : 0.255;
+        : quiet
+          ? 0.16
+          : next === "undertow"
+            ? mix.volume
+            : land
+              ? 0.15
+              : cover > 0.35
+                ? 0.12
+                : 0.255;
       if (volume !== level) {
         volume = level;
         if (ctx && gain && next === target)
