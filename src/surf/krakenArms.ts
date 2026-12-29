@@ -192,7 +192,8 @@ export function krakenArms(sample: Sample, compact = false) {
   const skin = new T.MeshStandardMaterial({
     map,
     color: map ? 0xffffff : 0xb3292a,
-    roughness: 0.34,
+    roughness: 0.26,
+    metalness: 0.06,
     emissiveMap: map,
     emissive: 0xffaa74,
   });

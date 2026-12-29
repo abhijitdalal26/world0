@@ -1,14 +1,27 @@
 import { Euler, MathUtils, Quaternion, Vector3, type Object3D } from "three";
 import type { Ride } from "./ride";
 
-export type Aerial = "Backflip" | "Rodeo flip" | "Air reverse";
+export type Aerial =
+  | "Backflip"
+  | "Rodeo flip"
+  | "Air reverse"
+  | "Cork 540"
+  | "Method air";
 type Sample = (x: number, z: number, t: number) => { height: number };
 
-const automatic: Aerial[] = ["Backflip", "Rodeo flip", "Air reverse"];
+const automatic: Aerial[] = [
+  "Backflip",
+  "Rodeo flip",
+  "Air reverse",
+  "Cork 540",
+  "Method air",
+];
 const minimum: Record<Aerial, number> = {
   Backflip: 0.76,
   "Rodeo flip": 0.85,
   "Air reverse": 0.6,
+  "Cork 540": 0.92,
+  "Method air": 0.56,
 };
 
 // Airborne speed and heading are constant in step(). Bracket the first
@@ -71,9 +84,15 @@ export function aerials(random = Math.random) {
       } else {
         // Commit once per launch. Favor the takeoff line and vary repeats
         // without ever asking the rider to finish a flip below the surface.
-        if (duration < minimum["Air reverse"]) return;
+        if (duration < minimum["Method air"]) return;
         const carve = Math.min(1, Math.abs(r.lean));
-        const weights = [1 + 5 * (1 - carve), 1 + 6 * carve, 1 + 2 * carve];
+        const weights = [
+          1 + 6 * (1 - carve),
+          1 + 6 * carve,
+          1 + 2 * carve,
+          0.8 + 4 * carve,
+          0.8 + 1.5 * (1 - carve),
+        ];
         const choices = automatic.filter((name) => duration >= minimum[name]);
         if (choices.length > 1 && previous && choices.includes(previous))
           choices.splice(choices.indexOf(previous), 1);
@@ -104,6 +123,22 @@ export function aerials(random = Math.random) {
         -stance * 0.48 * Math.sin(turn),
         direction * turn,
         bank * turn,
+      );
+    } else if (move === "Cork 540") {
+      // Off-axis diagonal flip with a fast 540° whip back onto the line.
+      const whip = 1.5 * turn;
+      angles.set(
+        -stance * 0.72 * Math.sin(turn) - stance * turn * 0.85,
+        direction * whip,
+        bank * 0.82 * Math.sin(turn),
+      );
+    } else if (move === "Method air") {
+      // Stylish tweaked grab: kick the board sideways high beneath the hips.
+      const tweak = Math.sin(Math.PI * phase);
+      angles.set(
+        -stance * 0.44 * tweak,
+        direction * 0.85 * tweak,
+        bank * 0.78 * tweak,
       );
     } else {
       // Full-rotation air reverse: kick the tail up, then flatten the rails.

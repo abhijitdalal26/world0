@@ -1001,18 +1001,24 @@ export function surfer() {
       if (atlas) {
         const opacity = lerp(1, carryBoard, pickup);
         board.visible = opacity > 0.001;
-        for (const material of deckMaterials) material.opacity = opacity;
+        for (const material of deckMaterials) {
+          if (material instanceof T.MeshStandardMaterial)
+            material.alphaHash = opacity < 0.99;
+          material.opacity = opacity;
+        }
         leash.visible = beach < 0.25 && fall < 0.12;
         board.rotation.set(
-          (-0.072 + 0.036 * swing) * pickup - 0.11 * fall,
-          (0.07 + 0.045 * support) * pickup + 0.2 * fall,
-          (1.84 + 0.045 * support) * pickup + 0.42 * fall - 0.16 * pull,
+          (-0.085 + 0.036 * swing) * pickup - 0.11 * fall,
+          (0.11 + 0.045 * support) * pickup + 0.2 * fall,
+          (1.62 + 0.045 * support) * pickup + 0.42 * fall - 0.16 * pull,
         );
+        // Hold the board cleanly outside the left hip/arm on land so the
+        // deck and fins never slice through the surfer's torso.
         board.position.set(
           -0.535 * smoothstep(beach, 0.26, 0.46) +
-            (0.122 - 0.028 * support) * pickup +
+            (0.295 - 0.028 * support) * pickup +
             0.46 * fall,
-          (1.015 + 0.028 * bounce) * pickup,
+          (0.96 + 0.028 * bounce) * pickup,
           -0.06 * dip + 0.08 * fall + 0.05 * swing * pickup,
         );
       }
@@ -1282,14 +1288,16 @@ export function surfer() {
           ? windBank
           : lerp(ribbonBank, windBank, response(8, dt));
         for (let j = 0; j < ties.length; j++) {
-          const flutter = Math.sin(11 * r.elapsed + j * 1.7);
+          const flutter =
+            Math.sin((12 + 5 * pace) * r.elapsed + j * 1.7) * 0.72 +
+            Math.sin(21 * r.elapsed + j * 3.1) * 0.28;
           ties[j].rotation.set(
             lerp(ribbonPitch, 0.34, fall) +
-              flutter * (0.055 + 0.15 * pace) * (1 - fall),
+              flutter * (0.065 + 0.22 * pace + 0.1 * Number(airborne)) * (1 - fall),
             0,
             (j ? 1 : -1) * 0.29 +
               ribbonBank * (1 - fall) +
-              0.095 * Math.sin(7 * r.elapsed + j),
+              0.12 * Math.sin(8.5 * r.elapsed + j),
             "ZXY",
           );
         }
@@ -1455,8 +1463,8 @@ export function surfer() {
             const curl = Math.sin(Math.PI * smoothstep(pickup, 0.065, 0.41));
             delta
               .set(
-                lerp(0.3, carryRail + 0.083, cradle) + 0.09 * curl,
-                0.113 - 0.197 * smoothstep(pickup, 0.11, 0.35) + 0.036 * cradle,
+                lerp(0.3, carryRail + 0.04, cradle) + 0.09 * curl,
+                0.08 - 0.197 * smoothstep(pickup, 0.11, 0.35) + 0.036 * cradle,
                 0.045,
               )
               .applyQuaternion(board.quaternion)

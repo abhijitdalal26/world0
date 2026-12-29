@@ -73,7 +73,7 @@ export function raceShield() {
   const vertices = [],
     colors = [],
     indices = [];
-  const shades = [0x071727, 0x123f58, 0x186d83, 0x70e7ee, 0x186888, 0x12263b];
+  const shades = [0x061322, 0x0f3b58, 0x167892, 0x8ef7ff, 0x18749a, 0x0e1f34];
   const rows = [0, 0.12, 0.45, 0.65, 0.75, 1];
   const width = 33;
   for (let j = 0; j < rows.length; j++)
@@ -88,10 +88,10 @@ export function raceShield() {
       );
       const color = new T.Color(
         i === 0 || i === width - 1 || j === 0 || j === rows.length - 1
-          ? 0x081421
+          ? 0x07111e
           : shades[j],
       );
-      color.multiplyScalar(0.8 + 0.2 * Math.cos(a * 6 + 0.9));
+      color.multiplyScalar(0.82 + 0.22 * Math.cos(a * 6 + 0.9));
       colors.push(color.r, color.g, color.b);
       if (j && i) {
         const p = j * width + i;
@@ -105,7 +105,11 @@ export function raceShield() {
   g.computeVertexNormals();
   return new T.Mesh(
     g,
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.22 }),
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.11,
+      metalness: 0.36,
+    }),
   );
 }
 

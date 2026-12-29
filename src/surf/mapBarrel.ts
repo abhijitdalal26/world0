@@ -99,7 +99,7 @@ export function mapBarrel(
       }`,
     fragmentShader: `
       uniform float t,warm,night;
-      uniform vec3 haze,target,storm;
+      uniform vec3 haze,target,storm,profile;
       varying vec3 world;
       varying vec2 sheet;
       varying float rise;
@@ -112,7 +112,11 @@ export function mapBarrel(
         vec3 aim=target-cameraPosition;
         float q=clamp(dot(-view,aim)/max(.01,dot(aim,aim)),0.,1.);
         float clear=smoothstep(.37,1.04,length(view+q*aim));
-        float opacity=clear*smoothstep(.56,1.32,dist)*smoothstep(.015,.36,rise);
+        // Taper the barrel shoulders and foot edges so the curling sheet
+        // dissolves naturally into spray instead of slicing off flat.
+        float endFade=smoothstep(0.,2.2,sheet.x)*smoothstep(profile.z,profile.z-2.2,sheet.x);
+        float edgeFade=smoothstep(0.,.06,sheet.y)*smoothstep(1.,.92,sheet.y);
+        float opacity=clear*endFade*edgeFade*smoothstep(.56,1.32,dist)*smoothstep(.015,.36,rise);
         if(opacity<.01)discard;
         float rim=1.-abs(dot(n,view/dist));
         vec2 uv=sheet*vec2(2.25,13.)-vec2(.45,2.9)*t;

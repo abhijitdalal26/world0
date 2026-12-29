@@ -351,9 +351,11 @@ export function krakenHead(compact = false) {
         side > 0,
       );
     }
-    disc(0.67, 2.985, 0.36, 0.228, 0.242, 0xff6405);
-    disc(0.67, 2.985, 0.38, 0.134, 0.176, 0x200914);
-    disc(0.62, 3.06, 0.4, 0.042, 0.048, 0xffffed);
+    disc(0.67, 2.985, 0.36, 0.245, 0.265, 0xff5405);
+    disc(0.67, 2.985, 0.372, 0.19, 0.215, 0xffae12);
+    // Vertical abyssal slit pupil for a ferocious sea-monster glare.
+    disc(0.67, 2.985, 0.388, 0.056, 0.205, 0x16030a);
+    disc(0.64, 3.07, 0.402, 0.028, 0.036, 0xffffea);
     fold(side, (u) => [x(u), bottom(u) - 0.055, 0.22], 0.108, 0.145, 0x721322);
     fold(
       side,
@@ -427,18 +429,24 @@ export function krakenHead(compact = false) {
     const count = upper ? 8 : 7;
     for (let i = 0; i < count; i++) {
       const span = 1.62 / count;
+      // Vary fang length so the outer tusks and canines jut sharply.
+      const tusk = 1 + 0.42 * Math.abs((i + 0.5) / count - 0.5) * 2;
       skin.patch(compact ? 6 : 8, compact ? 4 : 6, (u, v) => {
         const x = -0.81 + span * (i + u),
-          edge = Math.pow(2 * u - 1, 4);
+          edge = Math.pow(2 * u - 1, 2);
         const line = 1.755 - 0.34 * x * x;
-        const end = line + (upper ? 1 : -1) * (0.014 + 0.051 * edge);
+        const point = (upper ? -1 : 1) * (0.085 * tusk * (1 - edge));
+        const end = line + point + (upper ? 1 : -1) * (0.025 + 0.07 * edge);
         const y = upper
           ? T.MathUtils.lerp(end, lip(x), v)
           : T.MathUtils.lerp(jaw(x), end, v);
-        const shade = 0.91 - 0.45 * edge - 0.37 * (upper ? v : 1 - v);
+        const tipGlow = 1 - (upper ? v : 1 - v);
+        const shade = 0.96 - 0.38 * edge - 0.35 * (upper ? v : 1 - v);
         return [
-          face(x, y, 0.24 + 0.069 * sin(PI * u) + 0.032 * sin(PI * v)),
-          new T.Color(0xffe2bd).multiplyScalar(shade),
+          face(x, y, 0.24 + 0.075 * sin(PI * u) * (0.6 + 0.4 * tipGlow)),
+          new T.Color(0xfff0d4)
+            .lerp(new T.Color(0xffb47a), 0.18 * (upper ? v : 1 - v))
+            .multiplyScalar(shade),
         ];
       });
     }
@@ -460,12 +468,14 @@ export function krakenHead(compact = false) {
 
   const flesh = new T.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.39,
+    roughness: 0.26,
+    metalness: 0.08,
     emissive: 0xff3920,
   });
   const basalt = new T.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.52,
+    roughness: 0.42,
+    metalness: 0.16,
   });
   const glow = new T.MeshBasicMaterial({
     vertexColors: true,
@@ -547,7 +557,7 @@ export function krakenHead(compact = false) {
       .setRGB(0.34 * eruption + exposed, 0.04 * eruption + exposed * 0.47, 0.01)
       .multiplyScalar(1 - dim);
     flesh.emissiveIntensity =
-      (0.026 + 0.038 * rage + 0.14 * pulse + 0.75 * hit) * (1 - dim);
+      (0.032 + 0.055 * rage + 0.18 * pulse + 0.85 * hit) * (1 - dim);
     basalt.color.setScalar(1 - 0.5 * dim);
     flesh.color.setRGB(
       1 - dim * 0.62 - eruption * 0.28,

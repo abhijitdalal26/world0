@@ -113,6 +113,22 @@ export function buildSurfEffects(context: BaseAudioContext) {
   source.loop = true;
   master.gain.value = 0;
 
+  // Dynamics compressor prevents distortion when booms, thunder, and trident
+  // strikes overlap during intense Kraken phases.
+  const bus =
+    typeof context.createDynamicsCompressor === "function"
+      ? (() => {
+          const comp = context.createDynamicsCompressor();
+          comp.threshold.value = -16;
+          comp.knee.value = 18;
+          comp.ratio.value = 6;
+          comp.attack.value = 0.008;
+          comp.release.value = 0.16;
+          master.connect(comp);
+          return comp;
+        })()
+      : master;
+
   // Two mono bandpass branches of a single loop. The synth has no worklet,
   // JavaScript audio callback or timer to run every sample or frame.
   const layer = (frequency: number, q: number) => {
@@ -152,6 +168,39 @@ export function buildSurfEffects(context: BaseAudioContext) {
     if (thunder && heard !== undefined && thunder > heard) cue("thunder");
     heard = thunder;
   }
+  // Optional tonal voice helper: layers pitched sub-bass, chimes, electric
+  // snaps, or boss horns over the noise transients on real Web Audio contexts.
+  function toneVoice(
+    type: OscillatorType,
+    startHz: number,
+    endHz: number,
+    peak: number,
+    attack: number,
+    duration: number,
+    delay = 0,
+  ) {
+    if (typeof context.createOscillator !== "function") return;
+    const now = context.currentTime + delay;
+    const osc = context.createOscillator(),
+      env = context.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(24, startHz), now);
+    osc.frequency.exponentialRampToValueAtTime(
+      Math.max(24, endHz),
+      now + duration,
+    );
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.exponentialRampToValueAtTime(peak, now + attack);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(env).connect(master);
+    osc.onended = () => {
+      osc.disconnect();
+      env.disconnect();
+    };
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
   function cue(kind: SurfSoundCue, force = 1) {
     const now = context.currentTime;
     const priority = ["warning", "slam", "impact", "crash", "thunder"].includes(
@@ -193,6 +242,69 @@ export function buildSurfEffects(context: BaseAudioContext) {
     // Diversify the transients without another sound file/noise allocation.
     noise.start(now, (++serial * 0.618) % 1.65, duration);
     noise.stop(now + duration);
+
+    // Layer pitched harmonics for punchy AAA game feel.
+    switch (kind) {
+      case "pickup":
+        toneVoice("triangle", 523.25, 659.25, 0.22 * intensity, 0.01, 0.16, 0);
+        toneVoice("sine", 783.99, 1046.5, 0.2 * intensity, 0.015, 0.28, 0.055);
+        break;
+      case "power":
+        toneVoice("triangle", 329.63, 659.25, 0.2 * intensity, 0.03, 0.36);
+        toneVoice("sine", 493.88, 987.77, 0.16 * intensity, 0.04, 0.46, 0.05);
+        break;
+      case "tidalGuard":
+        toneVoice("sine", 246.94, 493.88, 0.22 * intensity, 0.04, 0.45);
+        toneVoice("triangle", 369.99, 739.99, 0.15 * intensity, 0.05, 0.5, 0.04);
+        break;
+      case "spin":
+        toneVoice("sine", 260, 620, 0.12 * intensity, 0.04, 0.34);
+        break;
+      case "takeoff":
+        toneVoice("sine", 190, 420, 0.11 * intensity, 0.015, 0.14);
+        break;
+      case "splash":
+        toneVoice("sine", 118, 42, 0.22 * intensity, 0.01, 0.24);
+        break;
+      case "crash":
+      case "slam":
+        toneVoice("sine", 132, 32, 0.46 * intensity, 0.012, 0.55);
+        toneVoice("triangle", 96, 28, 0.24 * intensity, 0.018, 0.45);
+        break;
+      case "depthCharge":
+        toneVoice("sine", 160, 30, 0.48 * intensity, 0.015, 0.62);
+        toneVoice("sawtooth", 140, 48, 0.14 * intensity, 0.02, 0.38);
+        break;
+      case "ultimate":
+        toneVoice("sine", 180, 28, 0.54 * intensity, 0.04, 1.05);
+        toneVoice("sawtooth", 220, 110, 0.14 * intensity, 0.08, 0.72);
+        toneVoice("triangle", 440, 880, 0.12 * intensity, 0.1, 0.65, 0.12);
+        break;
+      case "impact":
+        toneVoice("sine", 185, 52, 0.32 * intensity, 0.005, 0.18);
+        toneVoice("triangle", 520, 140, 0.14 * intensity, 0.004, 0.09);
+        break;
+      case "harpoon":
+        toneVoice("sawtooth", 390, 95, 0.18 * intensity, 0.003, 0.11);
+        toneVoice("triangle", 760, 210, 0.12 * intensity, 0.003, 0.07);
+        break;
+      case "trident":
+        toneVoice("sawtooth", 1280, 340, 0.14 * intensity, 0.004, 0.18);
+        toneVoice("square", 2100, 480, 0.07 * intensity, 0.003, 0.12, 0.03);
+        toneVoice("sine", 140, 44, 0.24 * intensity, 0.01, 0.28);
+        break;
+      case "warning":
+        // Ominous low brass swell for incoming Kraken attacks.
+        toneVoice("sawtooth", 82.41, 77.78, 0.16 * intensity, 0.22, 1.15);
+        toneVoice("sawtooth", 123.47, 116.54, 0.1 * intensity, 0.24, 1.08);
+        break;
+      case "ignition":
+        toneVoice("sine", 95, 290, 0.24 * intensity, 0.04, 0.65);
+        break;
+      case "cutback":
+        toneVoice("sine", 340, 175, 0.11 * intensity, 0.012, 0.16);
+        break;
+    }
   }
   const samples = creatureSamples(context, master);
   function mute() {
@@ -212,7 +324,7 @@ export function buildSurfEffects(context: BaseAudioContext) {
     lastBurst = -Infinity;
     heard = undefined;
     if (connected) {
-      master.disconnect(context.destination);
+      bus.disconnect(context.destination);
       connected = false;
     }
   }
@@ -222,7 +334,7 @@ export function buildSurfEffects(context: BaseAudioContext) {
     sample: samples.play,
     play() {
       if (!connected) {
-        master.connect(context.destination);
+        bus.connect(context.destination);
         connected = true;
       }
       audible = true;
@@ -245,6 +357,7 @@ export function buildSurfEffects(context: BaseAudioContext) {
       rain.tone.disconnect();
       rain.gain.disconnect();
       master.disconnect();
+      if (bus !== master) bus.disconnect();
     },
   };
 }
