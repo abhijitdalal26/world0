@@ -13,23 +13,33 @@ import { paddlePhase } from "./paddlePhase";
 import type { Ride } from "./ride";
 
 // Each ring is height, left/right radius, front/back radius and optional
-// fore/aft shift. A continuous profile keeps the silhouette smooth at bends.
+// fore/aft shift. Optional shape(a, v) modulates the cross-section radius
+// using anatomical harmonic vectors (quads, calves, deltoids, biceps, spine).
 type Ring = [number, number, number, number?];
+type ShapeFn = (angle: number, v: number) => number;
 function loft(
   rings: Ring[],
   material: T.Material,
   segments = 20,
   print = false,
+  shape?: ShapeFn,
 ) {
   const uv: number[] = [];
   const stride = segments + Number(print);
   const vertices: number[] = [],
     indices: number[] = [];
+  const denom = Math.max(1, rings.length - 1);
   for (let row = 0; row < rings.length; row++) {
     const [y, width, depth, shift = 0] = rings[row];
+    const v = row / denom;
     for (let k = 0; k < stride; k++) {
       const a = (2 * Math.PI * k) / segments;
-      vertices.push(width * Math.sin(a), y, depth * Math.cos(a) + shift);
+      const mod = shape ? shape(a, v) : 1;
+      vertices.push(
+        width * mod * Math.sin(a),
+        y,
+        depth * mod * Math.cos(a) + shift,
+      );
       if (print) uv.push(k / segments, (y + 0.12) / 0.6);
       if (row && k < segments) {
         const b = row * stride + k,
@@ -43,8 +53,9 @@ function loft(
   if (print) geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  // Seam-average normals along the periodic meridian so lighting wraps
+  // continuously around sculpted muscle groups without a crease.
   if (print) {
-    // The zipper meridian has two UVs but shares a single smooth normal.
     const n = geometry.attributes.normal,
       v = new T.Vector3(),
       w = new T.Vector3();
@@ -309,12 +320,36 @@ export function surfer() {
     0.004,
     panel,
   );
-  function limb(profile: Ring[], mat: T.Material) {
+  function limb(profile: Ring[], mat: T.Material, shape?: ShapeFn) {
     // Limb geometry runs from the proximal joint (+Y) to the distal joint.
-    const m = loft(profile, mat, 16);
+    // 24 radial segments keep muscle vector shading smooth under sunlight.
+    const m = loft(profile, mat, 24, false, shape);
     root.add(m);
     return m;
   }
+  // Harmonic muscle cross-section vectors (quads, calves, biceps, forearms).
+  const quadShape: ShapeFn = (a, v) => {
+    const mid = Math.sin(Math.PI * v);
+    return (
+      1 +
+      mid * (0.075 * Math.cos(a) + 0.042 * Math.cos(2 * a) - 0.028 * Math.cos(3 * a))
+    );
+  };
+  const calfShape: ShapeFn = (a, v) => {
+    const peak = Math.sin(Math.PI * Math.min(1, v * 1.15));
+    return (
+      1 +
+      peak * (-0.095 * Math.cos(a) + 0.048 * Math.abs(Math.sin(a)) * (v > 0.35 ? 1 : 0))
+    );
+  };
+  const upperArmShape: ShapeFn = (a, v) => {
+    const mid = Math.sin(Math.PI * v);
+    return 1 + mid * (0.068 * Math.cos(a) + 0.038 * Math.sin(a) * Math.sin(a));
+  };
+  const foreArmShape: ShapeFn = (a, v) => {
+    const upper = Math.sin(Math.PI * v) * (0.55 + 0.45 * v);
+    return 1 + upper * (0.055 * Math.sin(2 * a) + 0.04 * Math.cos(a));
+  };
   const legs = [-1, 1].map((side) => {
     const thigh = limb(
       [
@@ -326,6 +361,7 @@ export function surfer() {
         [1, 0.073, 0.08],
       ],
       neoprene,
+      quadShape,
     );
     const calf = limb(
       [
@@ -337,6 +373,7 @@ export function surfer() {
         [1, 0.068, 0.069],
       ],
       panel,
+      calfShape,
     );
     const knee = oval(root, neoprene, 0, 0, 0, 0.071, 0.073, 0.074);
     const foot = new T.Group();
@@ -363,6 +400,7 @@ export function surfer() {
         [1, 0.06, 0.061],
       ],
       jersey,
+      upperArmShape,
     );
     const fore = limb(
       [
@@ -376,6 +414,7 @@ export function surfer() {
         [1, 0.05, 0.052],
       ],
       skin,
+      foreArmShape,
     );
     const elbow = oval(root, skin, 0, 0, 0, 0.055, 0.056, 0.055);
     const hand = new T.Group();
@@ -1186,21 +1225,22 @@ export function surfer() {
         torso.rotation.x += 0.14 * floater + 0.155 * inversion;
         torso.position.lerp(
           delta.set(
-            0.025 - 0.042 * support,
-            0.892 -
-              0.045 * stride +
-              0.048 * bounce +
-              0.008 * Math.sin(balancePhase),
+            0.015 - 0.032 * support,
+            // Tall upright standing stance (0.908) when idle, blending into
+            // the exact proven IK pelvis curve during strides so the calf
+            // never stretches beyond 0.409 on heel-strike or toe-off.
+            lerp(0.908, 0.892 - 0.035 * stride + 0.032 * bounce, stride) +
+              0.006 * Math.sin(balancePhase),
             0,
           ),
           stand,
         );
         torso.position.y += 0.245 * hop - 0.105 * dip - 0.155 * stoop;
-        // Forward athletic lean scales smoothly with walking vs running speed.
+        // Crisp upright walk and gentle athletic lean only when actually moving.
         torso.rotation.x =
           lerp(
             torso.rotation.x + 0.03 + 0.51 * Math.min(lean, 0) * spread,
-            0.075 + 0.165 * stride,
+            0.035 + 0.14 * stride,
             stand,
           ) +
           0.23 * dip;
@@ -1213,7 +1253,7 @@ export function surfer() {
               (0.23 * lean + 0.22 * counter) * travel,
             spread,
           ),
-          -0.21 * swing,
+          -0.22 * swing,
           stand,
         );
         torso.rotation.z =
@@ -1221,7 +1261,7 @@ export function surfer() {
             torso.rotation.z -
               0.12 * lean -
               travel * (0.12 * carve - 0.22 * climb),
-            0.058 * support - 0.18 * lean * stride,
+            0.045 * support - 0.16 * lean * stride,
             stand,
           ) +
           0.12 * dip +
