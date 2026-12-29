@@ -5,7 +5,7 @@ import { waterNoise } from "./waterLight";
 
 type Depth = (x: number, z: number) => number;
 const columns = 84,
-  rows = 32;
+  rows = 56;
 const smooth = T.MathUtils.smoothstep;
 
 // A breaking section follows the incoming primary swell. Once launched it has a

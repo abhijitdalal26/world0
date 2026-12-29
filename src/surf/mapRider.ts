@@ -231,6 +231,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     phase = 0,
     carry = 0,
     walkPace = 0,
+    hitStop = 0,
     pressure = 0,
     previousRise = 0,
     pop = false;
@@ -480,6 +481,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       weather.darkness,
     );
     rideHud.setStorm(weather.active);
+    if (hitStop > 0) {
+      hitStop = Math.max(0, hitStop - dt);
+      dt *= 0.22;
+    }
     carry += Math.min(0.09, dt);
     const drive = keys.has("KeyW") || keys.has("ArrowUp"),
       reverse = keys.has("KeyS") || keys.has("ArrowDown");
@@ -755,6 +760,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           boss.special(ride, surfaceY, weapon, special)
         ) {
           castThisFrame = true;
+          hitStop = reduced ? 0 : special === "ultimate" ? 0.065 : 0.04;
           sound.cue(
             special === "ultimate"
               ? "ultimate"
@@ -790,6 +796,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           tricks.reset(ride.elapsed);
           air.reset();
           event = undefined;
+          if (boss.path.across && !reduced) hitStop = 0.045;
           sound.cue(boss.path.across ? "impact" : "grind", 0.9);
         }
       }

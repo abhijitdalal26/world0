@@ -201,7 +201,7 @@ export function buildSurfEffects(context: BaseAudioContext) {
     osc.stop(now + duration + 0.02);
   }
 
-  function cue(kind: SurfSoundCue, force = 1) {
+  function cue(kind: SurfSoundCue, force = 1, pan = 0) {
     const now = context.currentTime;
     const priority = ["warning", "slam", "impact", "crash", "thunder"].includes(
       kind,
@@ -214,6 +214,11 @@ export function buildSurfEffects(context: BaseAudioContext) {
     const noise = context.createBufferSource(),
       tone = context.createBiquadFilter(),
       envelope = context.createGain();
+    const panner =
+      pan !== 0 && typeof context.createStereoPanner === "function"
+        ? context.createStereoPanner()
+        : null;
+    if (panner) panner.pan.value = Math.max(-1, Math.min(1, pan));
     tone.type = "bandpass";
     tone.Q.value = kind === "pickup" || kind === "warning" ? 4 : 0.55;
     tone.frequency.setValueAtTime(freq, now);
@@ -230,12 +235,15 @@ export function buildSurfEffects(context: BaseAudioContext) {
       envelope.gain.exponentialRampToValueAtTime(1.36, now + 0.51);
       envelope.gain.exponentialRampToValueAtTime(0.52, now + 1.48);
     }
-    noise.connect(tone).connect(envelope).connect(master);
+    noise.connect(tone).connect(envelope);
+    if (panner) envelope.connect(panner).connect(master);
+    else envelope.connect(master);
     const done = () => {
       bursts.delete(noise);
       noise.disconnect();
       tone.disconnect();
       envelope.disconnect();
+      panner?.disconnect();
     };
     bursts.set(noise, done);
     noise.onended = done;
@@ -429,8 +437,8 @@ export function createSurfSound(options: SurfSoundOptions) {
     sample(name: CreatureSound) {
       if (active && context?.state === "running") void effects?.sample(name);
     },
-    cue(kind: SurfSoundCue, force?: number) {
-      if (active && context?.state === "running") effects?.cue(kind, force);
+    cue(kind: SurfSoundCue, force?: number, pan?: number) {
+      if (active && context?.state === "running") effects?.cue(kind, force, pan);
     },
   };
 }
