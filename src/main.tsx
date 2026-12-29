@@ -78,7 +78,7 @@ import {
   type Company,
 } from "./layout";
 import { figureFor } from "./people";
-import { readVisit, visitLink } from "./visitLink";
+import { readVisit, surfRoute, travelUrl, visitLink } from "./visitLink";
 import { createView } from "./scene";
 
 const metric = "value" as const;
@@ -170,15 +170,16 @@ function App({ world }: { world: World }) {
     setChartOpen(false);
     view.current?.travelInput("Guide",false);
   }
-  const launchOnLoad=useRef(new URL(location.href).searchParams.get("surf"));
+  const launchOnLoad = useRef(surfRoute(new URL(location.href)));
   function endTravel(){
     setChartOpen(false);
     view.current?.stopTravel();
-    const url=new URL(location.href);url.searchParams.delete("surf");history.replaceState(history.state,"",url);
+    history.replaceState(history.state, "", travelUrl(new URL(location.href), false));
   }
   function toggleTravel(){
     if(travel){endTravel();return;}
     visits.dismiss();setMenu("");setFlat(false);view.current?.startTravel(sel);
+    history.replaceState(history.state, "", travelUrl(new URL(location.href), true));
   }
   const menuButton = useRef<HTMLButtonElement>(null);
   const restore = useRef<HTMLButtonElement>(null);
@@ -248,8 +249,8 @@ function App({ world }: { world: World }) {
     );
     if (location.href !== next.href)
       history.replaceState(history.state, "", next.href);
-    document.title = company ? company.name + (expanded ? " · Company profile" : "") + " | World0" : "World0 | Explore the world of companies";
-  }, [company, district, expanded]);
+    document.title = travel ? "World Zero Surf" : company ? company.name + (expanded ? " · Company profile" : "") + " | World0" : "World0 | Explore the world of companies";
+  }, [company, district, expanded, !!travel]);
   effect(() => {
     function restoreVisit() {
       const v = readVisit(new URL(location.href), companies);
@@ -1657,6 +1658,13 @@ function App({ world }: { world: World }) {
     </>
   );
 }
+// Keep the public address slashless after the static host's directory redirect.
+const entryUrl = new URL(location.href);
+if (surfRoute(entryUrl) !== null) {
+  document.querySelector("base[data-surf]")?.remove();
+  history.replaceState(history.state, "", travelUrl(entryUrl, true));
+}
+
 const container = createRoot(document.getElementById("root")!);
 let previous = "";
 async function load() {

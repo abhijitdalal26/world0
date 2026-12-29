@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readVisit, surfLink, visitLink } from "../src/visitLink";
+import { readVisit, surfLink, surfRoute, travelUrl, visitLink } from "../src/visitLink";
 import { areasFor } from "../src/campus";
 import { people, hosts, figureFor } from "../src/people";
 import type { World } from "../src/layout";
@@ -49,10 +49,28 @@ test("surf launches preserve the selected company under a hosted subpath", () =>
   const page = new URL("https://example.org/world0/?company=TM&view=profile#old");
   for (const id of ["TM", "R&D + SEA/1", null]) {
     const launch = new URL(surfLink(id), page);
-    assert.equal(launch.pathname, "/world0/");
-    assert.ok(launch.searchParams.has("surf"));
+    assert.equal(launch.pathname, "/world0/surfing");
+    assert.equal(surfRoute(launch), "");
     assert.equal(launch.searchParams.get("company"), id);
     assert.equal(launch.searchParams.has("view"), false);
     assert.equal(launch.hash, "");
+  }
+});
+
+test("surf URLs survive directory redirects and preserve legacy destinations", () => {
+  const root = new URL("https://example.org/world0/");
+  assert.equal(surfRoute(root), null);
+  for (const link of ["surfing", "surfing/", "surfing/index.html", "?surf"]) {
+    const url = new URL(link, root);
+    assert.equal(surfRoute(url), "");
+    const ride = travelUrl(url, true);
+    assert.equal(ride.href, root.href + "surfing");
+    assert.equal(travelUrl(ride, false).href, root.href);
+  }
+  for (const route of ["north", "bamboo"]) {
+    const url = new URL("?surf=" + route + "&company=TM#pin", root);
+    const ride = travelUrl(url, true);
+    assert.equal(surfRoute(ride), route);
+    assert.equal(travelUrl(ride, false).href, root.href + "?company=TM#pin");
   }
 });

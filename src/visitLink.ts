@@ -31,7 +31,21 @@ export function visitLink(
   return next;
 }
 
+const surfPath = /\/surfing(?:\/index\.html|\/)?$/;
+
+export function surfRoute(url: URL) {
+  return url.searchParams.get("surf") ?? (surfPath.test(url.pathname) ? "" : null);
+}
+
+export function travelUrl(url: URL, riding: boolean) {
+  const next = new URL(url);
+  const root = next.pathname.replace(surfPath, "/").replace(/\/index\.html$/, "/");
+  next.pathname = riding ? root + "surfing" : root;
+  if (!riding || next.searchParams.get("surf") === "") next.searchParams.delete("surf");
+  return next;
+}
+
 // Both map launchers use the same island neighborhood, even in immersive mode.
 export function surfLink(companyId?: string | null): string {
-  return "./?surf" + (companyId ? "&company=" + encodeURIComponent(companyId) : "");
+  return "./surfing" + (companyId ? "?company=" + encodeURIComponent(companyId) : "");
 }

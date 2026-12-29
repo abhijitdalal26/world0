@@ -10,7 +10,7 @@ out = base / "output" / "World0-static.zip"
 out.parent.mkdir(exist_ok=True)
 world = json.loads((dist / "world.json").read_text(encoding="utf8"))
 html = (dist / "index.html").read_text(encoding="utf8")
-files = {"index.html", "atlas.svg", "world.json", "history.json", "prices.json", "closes.json", "segments.json", "news.json", "international.json", "exploration.mp3", "CREDITS.txt"}
+files = {"surfing/index.html", "index.html", "atlas.svg", "world.json", "history.json", "prices.json", "closes.json", "segments.json", "news.json", "international.json", "exploration.mp3", "CREDITS.txt"}
 files.update("audio/"+name+".mp3" for name in ["island-current","night-drift","undertow","beacon","roar","submerge"])
 files.update("models/"+name+".glb" for name in ["Satellite","Starbase","Volt","AmazonSpheres","GigaTexas","BayView","SalesforceTower"])
 roster=json.loads((base/"src/leadership.json").read_text(encoding="utf8"))
