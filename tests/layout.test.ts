@@ -52,3 +52,32 @@ test("production map reproduces every island and shoreline after a JSON round tr
   assert.deepEqual(restored, original);
   assert.equal(restored[0].points, restored[0].points);
 });
+
+test("financial refresh preserves authored geometry while using current company data", () => {
+  const world: World = JSON.parse(readFileSync("public/world.json", "utf8"));
+  const before = mapIslands(world);
+  // A valuation re-ranking or workforce change must not shift the ocean.
+  const revised: World = {
+    ...world,
+    mapLayout: undefined,
+    companies: [...world.companies].reverse().map((company, index) => ({
+      ...company,
+      value: company.value * (index % 2 ? 0.1 : 10),
+      people: company.people == null ? null : company.people * 2,
+      revenue: company.revenue == null ? null : company.revenue * 3,
+    })),
+  };
+  const after = mapIslands(revised);
+  assert.deepEqual(mapPositions(after), mapPositions(before));
+  assert.deepEqual(after.map(i => i.points), before.map(i => i.points));
+  const current = new Map(revised.companies.map(c => [c.id, c]));
+  for (const island of after) assert.equal(island.company, current.get(island.company.id));
+});
+
+test("catalog changes cannot silently drop islands or leave undefined companies", () => {
+  const world: World = JSON.parse(readFileSync("public/world.json", "utf8"));
+  assert.throws(() => mapIslands({ ...world, mapLayout: undefined,
+    companies: world.companies.slice(1) }), /repin the map/);
+  assert.throws(() => mapIslands({ ...world, mapLayout: undefined,
+    companies: [...world.companies, { ...world.companies[0], id: "NEW-ID" }] }), /repin the map/);
+});

@@ -1,4 +1,6 @@
 import { campusUnits, breadth } from "./campus";
+import atlasLayout from "./atlas-layout.json";
+export const atlasGeometryDate = atlasLayout.fetched;
 export type Metric = "revenue" | "people" | "value";
 export interface Company {
   id: string;
@@ -263,12 +265,21 @@ export function mapPositions(islands: Island[]): NonNullable<World["mapLayout"]>
   ]);
 }
 
-// Reuse the collision solver's result, but recreate the original coastlines
-// from the seeds instead of transferring thousands of vertices.
+// The atlas is an authored map, with static surf landmarks, ice and courses.
+// Financial refreshes update the company objects, not the collision geometry.
+// Explicit atlas releases repin the coordinates and run the geometry tests.
+// Recreate the original coastlines from seeds instead of transferring vertices.
 export function mapIslands(world: World): Island[] {
-  if (!world.mapLayout) return layout(world.companies, "value", true);
+  const positions = world.mapLayout?.positions ??
+    atlasLayout.positions as NonNullable<World["mapLayout"]>["positions"];
   const companies = new Map(world.companies.map(c => [c.id, c]));
-  return world.mapLayout.positions.map(
+  const ids = new Set(positions.map(p => p[0]));
+  if (companies.size !== world.companies.length ||
+    ids.size !== positions.length || ids.size !== companies.size ||
+    positions.some(p => !companies.has(p[0]))) {
+    throw new Error("Atlas company IDs changed: repin the map and validate the authored surf routes before publishing.");
+  }
+  return positions.map(
     ([id, x, z, r, outer, siteRadius, seed]) => ({
       company: companies.get(id)!, x, z, r, outer, siteRadius, seed,
       points: shoreline(random(seed), r, true),

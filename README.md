@@ -78,7 +78,7 @@ Hop off at the shore and carry the board across the sand. It fades out as you le
 
 ## How the map works
 
-World0 groups companies by sector. The default campus view blends valuation, employee count and revenue, then adjusts for the type of work. A factory and a software office have different space requirements. The resulting islands are illustrations. Their areas do not represent acreage, and the tiny workers do not represent department headcounts.
+World0 groups companies by sector. The default campus view blends valuation, employee count and revenue, then adjusts for the type of work. A factory and a software office have different space requirements. The resulting islands are illustrations. Their areas do not represent acreage, and the tiny workers do not represent department headcounts. The authored atlas is pinned to a geometry snapshot so daily financial updates never move surf courses, icebergs or island approaches; profile figures and rankings continue to use refreshed data. To intentionally revise the atlas, run `npm run pin-map` against the intended `public/world.json`, then run the full geometry tests and adjust course locations if needed. A change in the company ID set requires this explicit repin.
 
 The app uses React, TypeScript, Three.js and Vite. Python prepares a static snapshot, so exploring the published map requires only a browser.
 

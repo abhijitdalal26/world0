@@ -69,6 +69,7 @@ import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import {
   mapIslands,
+  atlasGeometryDate,
   metricNames,
   fmt,
   sectors,
@@ -1619,6 +1620,11 @@ function App({ world }: { world: World }) {
                   every six hours. The local server checks hourly. Prices can lag by
                   minutes or hours. Figures stay cached when a source is
                   unavailable.
+                </p>
+                <p>
+                  Island geometry uses the {new Date(atlasGeometryDate).toLocaleDateString("en-GB")}
+                  {" "}atlas snapshot so surf routes stay navigable. Financial figures and
+                  rankings update independently.
                 </p>
                 <p>
                   TTM means trailing 12 months. Sales and pretax earnings,
