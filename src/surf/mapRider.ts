@@ -29,7 +29,7 @@ import { batchOutfit } from "./rigBatch";
 import { handWash } from "./handWash";
 import { quietRide, type QuietMode } from "./quietRide";
 import { slalomGates } from "./slalom";
-import { surfer } from "./riptide";
+import { surfer } from "./compass";
 
 // The gold catches sway by less than 0.2 world units. Center the sheltered
 // patches on their rest positions instead of shifting the sea with each arm.
@@ -1128,7 +1128,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     if (ramp) height = ramp.y + 0.012;
     const dive = powers.dive(ride.elapsed);
     height = T.MathUtils.lerp(height, -3.8, dive);
-    showPowers(powers, ride, height, at);
+    showPowers(powers, ride, height, at, !!land || !!quiet.mode);
     model.root.position.set(x, height, z);
     model.root.rotation.set(
       -Math.atan2(ahead - behind, 0.68) * contact -

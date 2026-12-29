@@ -29,7 +29,6 @@ import {
   Shield,
   Bomb,
   Crown,
-  Heart,
   BookOpen,
   Crosshair,
   ChevronsUp,
@@ -654,7 +653,7 @@ function RelaxMenu({
             <small>
               {hud.weapon === "gun"
                 ? "Depth charge explodes on impact. Barrage launches nine shells."
-                : "Tidal guard shields you for 2.5s. Tempest restores one heart."}{" "}
+                : "Tidal guard shields you for 2.5s. Tempest restores one health segment."}{" "}
               Hits fill your ultimate.
             </small>
           </div>
@@ -1004,7 +1003,12 @@ export function RideControls({
       </div>
 
       {boss ? (
-        <div className="krakenHealth" role="status" data-phase={phase}>
+        <div
+          className="krakenHealth"
+          data-clear={!boss.hp}
+          role="status"
+          data-phase={phase}
+        >
           {phase && (
             <section className="phaseCall" key={phase}>
               <small>
@@ -1035,17 +1039,32 @@ export function RideControls({
                 </small>
               )}
             </b>
-            <span>
+            <span
+              className="riderVitals"
+              role="meter"
+              aria-label="Rider health"
+              aria-valuenow={boss.hearts}
+              aria-valuemin={0}
+              aria-valuemax={3}
+            >
+              You{" "}
               {[1, 2, 3].map((i) => (
-                <Heart key={i} fill={boss.hearts >= i ? "#ff775d" : "none"} />
+                <i key={i} data-full={boss.hearts >= i} />
               ))}
             </span>
             <strong>{boss.seconds}s</strong>
           </div>
-          <div className="krakenBar">
+          <div
+            className="krakenBar"
+            role="meter"
+            aria-label="Kraken health"
+            aria-valuenow={boss.hp}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
             <div style={{ width: boss.hp + "%" }} />
           </div>
-          {boss.cue}
+          {boss.hp > 0 && boss.cue}
           {(!boss.hp || !boss.hearts) && (
             <button onClick={() => input("KeyK", true)}>
               {boss.hp ? "Retry" : "Replay"}

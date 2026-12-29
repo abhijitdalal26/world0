@@ -735,3 +735,51 @@ main[data-travel]:has(.travelHud[data-rest="cruise"]) .rideCoast,
     top: calc(100% + 68px);
   }
 }
+
+.travelHud .krakenHealth {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #031829d9 14% 86%,
+    transparent
+  );
+  border-radius: 0;
+  color: #f4fafb;
+  box-shadow: none;
+  text-shadow: 0 1px 3px #001320;
+}
+.krakenHealth .riderVitals {
+  margin-left: auto;
+  color: #d7fff8;
+  font-size: 10px;
+  align-items: center;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.riderVitals i {
+  height: 6px;
+  width: 10px;
+  transform: skewX(-21deg);
+  background: #57707c;
+}
+.riderVitals i[data-full="true"] {
+  background: #79f8db;
+  box-shadow: 0 0 6px #58efcf4a;
+}
+.krakenHealth .krakenBar {
+  height: 4px;
+  margin: 6px 0;
+}
+.krakenHealth > div > strong {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.travelHud .krakenHealth[data-clear="true"] > div {
+  display: none;
+}
+.travelHud .krakenHealth[data-clear="true"] {
+  background: none;
+}
+.travelHud .krakenHealth[data-clear="true"] button {
+  margin: 0;
+}

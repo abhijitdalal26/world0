@@ -60,7 +60,16 @@ function sculpture(parent: T.Group, compact: boolean) {
   const spear = new T.Group();
   const glow = new T.MeshBasicMaterial({ color: 0x81faff, fog: false });
   const barb = new T.Mesh(new T.ConeGeometry(0.16, 0.52, 5), glow);
-  const trail = new T.Mesh(new T.ConeGeometry(0.065, 1.65, 6), glow);
+  const trail = new T.Mesh(
+    new T.ConeGeometry(0.075, 1.65, 10),
+    new T.MeshBasicMaterial({
+      color: 0x90faff,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+  );
   trail.position.y = -1;
   trail.rotation.z = Math.PI;
   const fork = new T.Group();
@@ -73,8 +82,13 @@ function sculpture(parent: T.Group, compact: boolean) {
   spear.add(barb, trail, fork);
   spear.visible = false;
   const arc = new T.InstancedMesh(
-    new T.CylinderGeometry(1, 1, 1, 5, 1, true),
-    glow,
+    new T.CylinderGeometry(1, 1, 1, 6, 1, true),
+    new T.MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      fog: false,
+    }),
     12,
   );
   arc.visible = arc.frustumCulled = false;
@@ -611,7 +625,7 @@ export function kraken(
 
     m.special.update(castWeapon, casting, t - castAt, castTime, origin, target);
     m.spear.visible = flying && end < 0;
-    m.arc.visible = m.spear.visible && firedWeapon === "trident";
+    m.arc.visible = m.spear.visible;
     if (m.spear.visible) {
       const f = clamp((t - fired) / 0.32, 0, 1);
       const bolt = firedWeapon === "trident";
@@ -629,18 +643,26 @@ export function kraken(
       segment.y += lift * (1 - 2 * f);
       m.spear.quaternion.setFromUnitVectors(axis, segment.normalize());
       if (m.arc.visible) {
-        arcStart.copy(muzzle);
+        // Reconstruct the same ballistic path for the luminous tail, including airborne shots.
+        const begin = bolt ? 0 : Math.max(0, f - 0.38);
+        arcStart.lerpVectors(muzzle, point, begin);
+        arcStart.y += lift * begin * (1 - begin);
+        m.arc.material.color.setHex(bolt ? 0x85eaff : 0xffbc5a);
+        m.arc.material.opacity = (bolt ? 0.78 : 0.58) * (1 - 0.65 * f);
         for (let i = 1; i <= 12; i++) {
-          arcEnd.lerpVectors(muzzle, m.spear.position, i / 12);
+          const along = begin + ((f - begin) * i) / 12;
+          arcEnd.lerpVectors(muzzle, point, along);
+          arcEnd.y += lift * along * (1 - along);
           const phase = fired * 19 + i * 17 + Math.floor(f * 5);
-          if (i < 12) {
+          if (bolt && i < 12) {
             arcEnd.x += Math.sin(phase) * 0.18;
             arcEnd.y += Math.cos(phase * 1.9) * 0.28;
             arcEnd.z += Math.sin(phase * 1.4) * 0.21;
           }
           segment.subVectors(arcEnd, arcStart);
           ember.position.lerpVectors(arcStart, arcEnd, 0.5);
-          ember.scale.set(0.034, segment.length() + 0.02, 0.034);
+          const radius = (bolt ? 0.039 : 0.031) * Math.sqrt(i / 12);
+          ember.scale.set(radius, segment.length() + 0.012, radius);
           ember.quaternion.setFromUnitVectors(axis, segment.normalize());
           ember.updateMatrix();
           m.arc.setMatrixAt(i - 1, ember.matrix);
@@ -717,7 +739,13 @@ export function kraken(
           3.2 + Math.sin(i * 6) * (1 - flash) * 4.5,
           den.z + d * Math.cos(a),
         );
-        ember.scale.setScalar(flash * (1.8 + 0.7 * (i % 3)));
+        // Taper sparks along their outbound velocity instead of drawing floating chunks.
+        segment
+          .set(Math.sin(a), 0.95 * Math.sin(i * 6), Math.cos(a))
+          .normalize();
+        ember.quaternion.setFromUnitVectors(axis, segment);
+        const width = flash * (0.55 + 0.16 * (i % 3));
+        ember.scale.set(width, width * (2.7 + (i % 4)), width);
         ember.updateMatrix();
         flares.setMatrixAt(i, ember.matrix);
       }

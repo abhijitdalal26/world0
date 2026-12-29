@@ -2884,7 +2884,7 @@ const powerTint = {
   abyss: 0xffc867,
 };
 export type RiderPower = keyof typeof powerTint;
-function powerKit(
+export function powerKit(
   root: T.Group,
   arms: Chain[],
   textile: T.MeshStandardMaterial,

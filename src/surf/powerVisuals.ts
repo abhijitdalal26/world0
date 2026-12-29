@@ -1,3 +1,4 @@
+import { boardTrail } from "./boardTrail";
 import * as T from "three";
 import { findBoard } from "./loadout";
 import type { ArenaPower, Power, powerRun } from "./powers";
@@ -127,37 +128,33 @@ export function powerVisuals(parent: T.Group, scale: number) {
   );
   ring.rotation.x = Math.PI / 2;
   const shield = new T.Group();
-  const rim = new T.Mesh(
-    new T.TorusGeometry(0.51, 0.012, 8, 72),
-    new T.MeshBasicMaterial({ color: "#fffcc8" }),
-  );
-  const glow = new T.Mesh(
-    new T.TorusGeometry(0.51, 0.058, 8, 72),
-    new T.MeshBasicMaterial({
-      color: "#ff873d",
-      transparent: true,
-      opacity: 0.4,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
-  shield.add(rim, glow);
-  shield.rotation.x = Math.PI / 2;
-  const traces = new T.InstancedMesh(
-    new T.OctahedronGeometry(1),
-    new T.MeshBasicMaterial(),
-    36,
-  );
-  const skillColor = new T.Color(),
-    powerColor = new T.Color();
-  traces.frustumCulled = false;
-  const speck = new T.Object3D();
-  parent.add(...Object.values(icons), ring, shield, traces);
+  // The protective field is transparent through its centre so the rider stays visible.
+  const field = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    uniforms: { ink: { value: new T.Color() }, time: { value: 0 } },
+    vertexShader: `varying float edge;varying vec3 local;
+ void main(){vec4 v=modelViewMatrix*vec4(position,1.);
+ edge=1.-clamp(dot(normalMatrix*normal/length(normalMatrix*normal),normalize(-v.xyz)),0.,1.);
+ local=position;gl_Position=projectionMatrix*v;}`,
+    fragmentShader: `uniform vec3 ink;uniform float time;varying float edge;varying vec3 local;
+ void main(){float wave=.5+.5*sin(23.*local.y-time*4.+sin(6.*local.x+time));
+ float a=pow(edge,2.6)*(.48+.31*wave)+.095*pow(wave,6.)*edge;
+ gl_FragColor=vec4(ink+vec3(.25)*edge,a);
+ #include <colorspace_fragment>
+ }`,
+  });
+  shield.add(new T.Mesh(new T.SphereGeometry(0.48, 40, 24), field));
+  const trail = boardTrail(parent, scale),
+    tint = new T.Color();
+  parent.add(...Object.values(icons), ring, shield);
   return (
     p: ReturnType<typeof powerRun>,
     r: Ride,
     height: number,
     at: (x: number, z: number) => number,
+    disabled = false,
   ) => {
     const spot = p.pickup;
     for (const icon of Object.values(icons)) icon.visible = false;
@@ -211,60 +208,22 @@ export function powerVisuals(parent: T.Group, scale: number) {
     shield.visible =
       skill === "compass" || skill === "abyss" || p.active === "Aegis";
     if (shield.visible) {
-      glow.material.color.set(
+      field.uniforms.ink.value.set(
         p.active === "Aegis"
           ? colors.Aegis
           : skill === "abyss"
             ? colors.Lightning
-            : "#ff873d",
+            : "#ffba5b",
       );
-      const pulse = Math.sin(5 * r.elapsed);
-      shield.position.set(
-        r.x * scale,
-        height + 0.16 + 0.06 * pulse,
-        r.z * scale,
-      );
-      shield.scale.setScalar(1 + 0.04 * pulse);
-      glow.material.opacity = 0.45 + 0.18 * pulse;
+      field.uniforms.time.value = r.elapsed;
+      shield.position.set(r.x * scale, height + 0.205, r.z * scale);
+      shield.scale.setScalar(1 + 0.025 * Math.sin(5 * r.elapsed));
     }
-    traces.visible = !!p.active || !!skill;
-    if (!p.active && !skill) return;
-    if (skill) skillColor.set(findBoard(skill).accent);
-    if (p.active) powerColor.set(colors[p.active]);
-    const flying = p.active === "Glide" || skill === "aurora";
-    const orbit = skill === "vector" || shield.visible;
-    const dx = Math.sin(r.heading),
-      dz = Math.cos(r.heading);
-    for (let j = 0; j < traces.count; j++) {
-      const u = (j / traces.count + r.elapsed * 1.9) % 1;
-      const angle = j * 2.4 + r.elapsed * 5;
-      const width = orbit
-        ? 0.5 * Math.sin(angle)
-        : (0.11 + u * (flying ? 0.68 : 0.29)) * (j % 2 ? 1 : -1);
-      const back = orbit
-        ? 0.5 * Math.cos(angle)
-        : 0.23 + u * (skill === "manta" ? 1.7 : 1.15);
-      const rise = orbit
-        ? u * 0.48
-        : skill === "daybreak"
-          ? -u * 0.78
-          : 0.04 + 0.06 * Math.sin(j * 8 + u * 5);
-      speck.position.set(
-        r.x * scale + dz * width - dx * back,
-        height + (p.active === "Dive" ? u * 1.45 : rise),
-        r.z * scale - dx * width - dz * back,
-      );
-      speck.rotation.y = r.heading + (orbit ? Math.PI / 2 - angle : 0);
-      const size = 0.018 * (1 - u);
-      speck.scale.set(size, size, size * 6);
-      speck.updateMatrix();
-      traces.setMatrixAt(j, speck.matrix);
-      traces.setColorAt(
-        j,
-        p.active && (!skill || j % 4 < 2) ? powerColor : skillColor,
-      );
-    }
-    traces.instanceColor!.needsUpdate = true;
-    traces.instanceMatrix.needsUpdate = true;
+    const ink = p.active
+      ? tint.set(colors[p.active])
+      : skill
+        ? tint.set(findBoard(skill).accent)
+        : undefined;
+    trail(r, height, ink, p.active === "Dive", disabled);
   };
 }

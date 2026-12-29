@@ -1,3 +1,4 @@
+import { diveReef } from "./diveReef";
 import * as T from "three";
 import type { BossState } from "./kraken";
 import { den } from "./krakenPath";
@@ -257,6 +258,7 @@ export function mapCamera(
     compact ? 42 : 90,
   );
   bubbles.frustumCulled = false;
+  let reef: ReturnType<typeof diveReef> | undefined;
   deep.add(shoal, bubbles);
   deep.visible = false;
   sky.add(deep);
@@ -510,8 +512,7 @@ export function mapCamera(
     // Subtle kinetic shake on heavy impacts / Kraken casts and gentle stride
     // bob when jogging across an island beach (always skipped in reduced motion).
     if (!reduced) {
-      const shake =
-        impact * 0.085 + (p.boss?.casting ? 0.055 : 0);
+      const shake = impact * 0.085 + (p.boss?.casting ? 0.055 : 0);
       if (shake > 0.004) {
         const phaseShake = entry * 41 + speed * 19;
         camera.position.x += Math.sin(phaseShake) * shake;
@@ -557,7 +558,7 @@ export function mapCamera(
     if (!reduced && p.finale != null && p.finale >= 0) {
       // Swing wide on the launch side to keep the escaping board and mantle in frame.
       const blend =
-        T.MathUtils.smoothstep(p.finale, 0, 1.65) *
+        (0.78 + 0.22 * T.MathUtils.smoothstep(p.finale, 0, 1.3)) *
         (1 - T.MathUtils.smoothstep(p.finale, 3.9, 5.9));
       const dx = p.x - den.x,
         dz = p.z - den.z;
@@ -579,10 +580,17 @@ export function mapCamera(
     if (depth) {
       eye.set(p.x - 2.35 * dx, p.height + 0.35, p.z - 2.35 * dz);
       camera.position.lerp(eye, Math.min(1, depth * 1.8));
-      target.y += 0.24 * depth;
+      eye.set(p.x + dx, p.height + 0.12, p.z + dz);
+      target.lerp(eye, depth);
     }
+    const entering = !deep.visible;
     deep.visible = depth > 0 && camera.position.y < -0.18;
     if (deep.visible) {
+      if (!reef) {
+        reef = diveReef(compact);
+        deep.add(reef.root);
+      }
+      reef.update(dt, p.speed, entering, reduced);
       const time = (deep.material.uniforms.time.value += dt);
       deep.rotation.y = Math.atan2(dx, dz);
       for (let i = 0; i < shoal.count; i++) {
@@ -658,11 +666,15 @@ export function mapCamera(
       );
       launchPlume.rotation.z = -0.14 - easeUp * 0.45;
       const fade = Math.sin(Math.PI * pLaunch);
-      launchPlume.scale.set(0.8 + 0.5 * fade, 0.65 + 1.25 * pLaunch, 0.8 + 0.5 * fade);
+      launchPlume.scale.set(
+        0.8 + 0.5 * fade,
+        0.65 + 1.25 * pLaunch,
+        0.8 + 0.5 * fade,
+      );
       launchPlume.material.opacity = 0.78 * fade;
       launchTip.material.opacity = 0.95 * fade;
     }
-    polar = polarWeight(p.x,p.z);
+    polar = polarWeight(p.x, p.z);
     // Leave a short dry band at the snow line. Storm gusts blow a
     // denser flurry across the same course as the warm ocean's rain.
     const snow = T.MathUtils.smoothstep(polar, 0.26, 0.9);
@@ -715,6 +727,7 @@ export function mapCamera(
         batch.geometry.dispose();
         batch.material.dispose();
       }
+      reef?.dispose();
       deep.geometry.dispose();
       deep.material.dispose();
     },
