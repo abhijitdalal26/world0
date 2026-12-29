@@ -1,3 +1,10 @@
+import {
+  audioLevels,
+  defaultLevels,
+  savedLevels,
+  mixKey,
+  type Levels,
+} from "./audioLevels";
 import { savedWeapon, weaponKey, type Weapon } from "./weapons";
 import type { QuietMode } from "./quietRide";
 import type { BossState } from "./kraken";
@@ -40,6 +47,7 @@ const empty = {
   quiet: undefined as QuietMode | undefined,
   sunset: false,
   canRest: true,
+  levels: defaultLevels,
   sound: true,
   music: true,
   automatic: true,
@@ -80,6 +88,7 @@ function trickName(turns: number, grab: boolean) {
 export function createRideScore() {
   let state = {
       ...empty,
+      levels: savedLevels(),
       weapon: savedWeapon(),
       board: savedBoard(),
       trophy: earnedTrophy(),
@@ -101,6 +110,7 @@ export function createRideScore() {
     publish({
       ...empty,
       peaceful: state.peaceful,
+      levels: state.levels,
       sound: state.sound,
       music: state.music,
       automatic: state.automatic,
@@ -303,6 +313,15 @@ export function createRideScore() {
     setAutomatic: (automatic: boolean) => publish({ automatic }),
     setMove(move: string) {
       if (state.move !== move) publish({ move });
+    },
+    setLevels(value: Levels) {
+      const levels = audioLevels(value);
+      publish({ levels });
+      try {
+        localStorage.setItem(mixKey, JSON.stringify(levels));
+      } catch {
+        // The mix still works for this session in private browsing.
+      }
     },
     setMusic: (music: boolean) => publish({ music }),
     boosting: (time: number) => time < boostEnd,

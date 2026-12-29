@@ -124,3 +124,93 @@
     max-width: calc(100vw - 135px);
   }
 }
+
+#ride-drawer .rideTools > .audioToggle {
+  grid-column: span 2;
+  background: #ccf4e7;
+  color: #08655f;
+}
+#ride-drawer:has(.rideMixer) {
+  display: block;
+  max-height: calc(100dvh - var(--float-top) - 74px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.rideMixer {
+  color: #103e4a;
+  font-size: 14px;
+}
+.rideMixer .mixHeader,
+.rideMixer .mixRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rideMixer .mixHeader {
+  padding-bottom: 6px;
+}
+.rideMixer .mixHeader strong {
+  font-size: 16px;
+}
+.rideMixer .mixHeader button:last-child {
+  margin-left: auto;
+  color: #08776d;
+  padding: 0 12px;
+}
+.rideMixer button {
+  min-width: 42px;
+  min-height: 42px;
+  display: grid;
+  place-items: center;
+  box-shadow: none;
+}
+.rideMixer button svg {
+  height: 19px;
+  width: 19px;
+}
+.mixRow {
+  border-top: 1px solid #155e6420;
+  padding: 9px 5px 4px 0;
+}
+.mixRow button {
+  color: #077065;
+  background: #d2f2eb;
+}
+.mixRow label {
+  flex: 1;
+  min-width: 0;
+}
+.mixRow span {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 750;
+}
+.mixRow b {
+  font-size: 13px;
+  color: #08776d;
+}
+.mixRow small {
+  display: block;
+  font-size: 11px;
+  color: #47666f;
+}
+.mixRow input[type="range"] {
+  display: block;
+  accent-color: #087b70;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+@media (max-height: 430px) {
+  .rideMixer .mixHeader {
+    padding-bottom: 2px;
+  }
+  .mixRow {
+    padding: 4px 4px 2px 0;
+  }
+  .mixRow small {
+    display: none;
+  }
+}

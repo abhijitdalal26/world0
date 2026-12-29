@@ -495,11 +495,7 @@ main[data-travel]:has(.travelHud[data-rest="cruise"]) .rideCoast,
 .travelHud[data-rest="sit"] .travelTouch,
 .travelHud[data-rest]
   .rideTools
-  > :not(
-    [aria-label="Surf music"],
-    [aria-label="Surf sounds"],
-    [aria-label="Center seated camera"]
-  ) {
+  > :not(.audioToggle, [aria-label="Center seated camera"]) {
   display: none;
 }
 @media (max-width: 560px) {

@@ -1,3 +1,4 @@
+import { defaultLevels, type Levels } from "./audioLevels";
 import { creatureSamples, type CreatureSound } from "./encounterAudio";
 import type { WeatherFrame } from "./weather";
 export type SurfSoundFrame = {
@@ -102,7 +103,10 @@ export function surfNoise(frameCount: number) {
   return values;
 }
 
-export function buildSurfEffects(context: BaseAudioContext) {
+export function buildSurfEffects(
+  context: BaseAudioContext,
+  levels: Levels = defaultLevels,
+) {
   const buffer = context.createBuffer(
     1,
     context.sampleRate * 3,
@@ -114,6 +118,12 @@ export function buildSurfEffects(context: BaseAudioContext) {
   source.buffer = buffer;
   source.loop = true;
   master.gain.value = 0;
+  const ocean = context.createGain(),
+    actions = context.createGain();
+  ocean.gain.value = levels.surf / 100;
+  actions.gain.value = levels.effects / 100;
+  ocean.connect(master);
+  actions.connect(master);
 
   // Dynamics compressor prevents distortion when booms, thunder, and trident
   // strikes overlap during intense Kraken phases.
@@ -140,7 +150,7 @@ export function buildSurfEffects(context: BaseAudioContext) {
     tone.frequency.value = frequency;
     tone.Q.value = q;
     gain.gain.value = 0;
-    source.connect(tone).connect(gain).connect(master);
+    source.connect(tone).connect(gain).connect(ocean);
     return { tone, gain };
   };
   const wash = layer(530, 0.53),
@@ -180,6 +190,7 @@ export function buildSurfEffects(context: BaseAudioContext) {
     attack: number,
     duration: number,
     delay = 0,
+    channel = actions,
   ) {
     if (typeof context.createOscillator !== "function") return;
     const now = context.currentTime + delay;
@@ -194,7 +205,7 @@ export function buildSurfEffects(context: BaseAudioContext) {
     env.gain.setValueAtTime(0.0001, now);
     env.gain.exponentialRampToValueAtTime(peak, now + attack);
     env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(env).connect(master);
+    osc.connect(env).connect(channel);
     osc.onended = () => {
       osc.disconnect();
       env.disconnect();
@@ -238,8 +249,9 @@ export function buildSurfEffects(context: BaseAudioContext) {
       envelope.gain.exponentialRampToValueAtTime(0.52, now + 1.48);
     }
     noise.connect(tone).connect(envelope);
-    if (panner) envelope.connect(panner).connect(master);
-    else envelope.connect(master);
+    const channel = kind === "splash" || kind === "thunder" ? ocean : actions;
+    if (panner) envelope.connect(panner).connect(channel);
+    else envelope.connect(channel);
     const done = () => {
       bursts.delete(noise);
       noise.disconnect();
@@ -274,7 +286,7 @@ export function buildSurfEffects(context: BaseAudioContext) {
         toneVoice("sine", 190, 420, 0.11 * intensity, 0.015, 0.14);
         break;
       case "splash":
-        toneVoice("sine", 118, 42, 0.22 * intensity, 0.01, 0.24);
+        toneVoice("sine", 118, 42, 0.22 * intensity, 0.01, 0.24, 0, channel);
         break;
       case "crash":
       case "slam":
@@ -324,7 +336,7 @@ export function buildSurfEffects(context: BaseAudioContext) {
       }
     }
   }
-  const samples = creatureSamples(context, master);
+  const samples = creatureSamples(context, actions);
   function mute() {
     samples.mute();
     audible = false;
@@ -350,6 +362,10 @@ export function buildSurfEffects(context: BaseAudioContext) {
     update,
     cue,
     sample: samples.play,
+    setLevels(next: Levels) {
+      set(ocean.gain, next.surf / 100, 0.025);
+      set(actions.gain, next.effects / 100, 0.025);
+    },
     play() {
       if (!connected) {
         bus.connect(context.destination);
@@ -374,6 +390,8 @@ export function buildSurfEffects(context: BaseAudioContext) {
       wind.gain.disconnect();
       rain.tone.disconnect();
       rain.gain.disconnect();
+      ocean.disconnect();
+      actions.disconnect();
       master.disconnect();
       if (bus !== master) bus.disconnect();
     },
@@ -381,6 +399,7 @@ export function buildSurfEffects(context: BaseAudioContext) {
 }
 
 export type SurfSoundOptions = {
+  levels?: Levels;
   enabled: boolean;
   createContext: () => AudioContext;
   onFailure?: () => void;
@@ -389,6 +408,7 @@ export type SurfSoundOptions = {
 // The game calls resume only from its Ride/Resume controls. A saved opt-in
 // never starts a context during initial rendering or from its animation loop.
 export function createSurfSound(options: SurfSoundOptions) {
+  let levels = options.levels ?? defaultLevels;
   let enabled = options.enabled,
     active = false,
     generation = 0;
@@ -421,7 +441,7 @@ export function createSurfSound(options: SurfSoundOptions) {
       const run = ++generation;
       try {
         context ??= options.createContext();
-        effects ??= buildSurfEffects(context);
+        effects ??= buildSurfEffects(context, levels);
         // Resume in the gesture's synchronous stack; don't await setup first.
         void context
           .resume()
@@ -437,6 +457,10 @@ export function createSurfSound(options: SurfSoundOptions) {
     },
     pause,
     dispose,
+    setLevels(next: Levels) {
+      levels = next;
+      effects?.setLevels(next);
+    },
     setEnabled(value: boolean) {
       enabled = value;
       if (!enabled) dispose();

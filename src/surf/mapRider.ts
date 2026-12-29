@@ -178,8 +178,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         water.slamAt(x * unit, z * unit, t).height) /
       unit,
   });
-  const music = rideMusic(rideHud.setMusic);
+  const music = rideMusic(rideHud.setMusic, rideHud.getSnapshot().levels.music);
   const sound = createSurfSound({
+    levels: rideHud.getSnapshot().levels,
     enabled: rideHud.getSnapshot().sound,
     createContext: () => new AudioContext(),
     onFailure: () => rideHud.setSound(false),
@@ -317,6 +318,19 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     rideHud.endChain();
   }
   function input(code: string, down: boolean) {
+    if (code === "Mix") {
+      const { levels, music: musicOn, sound: soundOn } = rideHud.getSnapshot();
+      music.setVolume(levels.music);
+      sound.setLevels(levels);
+      if (!musicOn && levels.music) music.toggle();
+      else music.resume();
+      if (!soundOn && (levels.surf || levels.effects)) {
+        sound.setEnabled(true);
+        rideHud.setSound(true);
+      }
+      sound.resume();
+      return;
+    }
     if (down && code !== "Music") music.resume();
     if (down && code !== "Sound") sound.resume();
     if (down && rampStarts.some((s) => s.id === code)) {

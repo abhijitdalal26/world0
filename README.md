@@ -26,7 +26,7 @@ Surf mode spaces the island centers 75% farther apart to open up the ocean betwe
 
 Open **Relax** on the water. **R** sits on the board and lets you drag to look around. **P** paddles with alternating strokes, with A and D to steer. **C** starts Sunset Cruise and steers around beaches. Select **Enjoy the sunset** when the light turns gold for the same ride. Press W or choose **Resume surfing** to take over. Hold **Shift** to paddle faster, sprint with W on the water or run on land. Your previous lighting returns.
 
-Switch on **Peaceful mode** in Relax to explore without the Kraken, storms, power-ups or trick alerts. It stays on when you resume surfing. The music and sound controls remain independent.
+Switch on **Peaceful mode** in Relax to explore without the Kraken, storms, power-ups or trick alerts. It stays on when you resume surfing. Open the ride menu and choose **Audio** to balance Music, Surf (water and weather) and Effects (actions and combat). Tap a channel icon to mute or restore it. Settings are saved in this browser. Reset restores the default mix.
 
 Choose **Boards** during a ride to preview the five shapes and equip one. Press **Q** or tap its skill for Wave guard (Compass), Fin dash (Manta), Sky sail (Aurora), Spring tide (Daybreak), or Rodeo rush (Vector). They share a ten-second recharge. Ride into a glowing pickup to store High jump, Dive, Glide or Surge separately. Dive takes the board underwater for four seconds, then launches it out in clear water. Steer as usual. Activate it with **E** or tap it. You can hide pickups in Tricks.
 

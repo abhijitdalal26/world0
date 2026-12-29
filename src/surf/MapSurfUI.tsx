@@ -36,7 +36,7 @@ import {
   ChevronRight,
   Moon,
   Sun,
-  Music,
+  SlidersHorizontal,
   Music2,
   Clock3,
   Sunset,
@@ -48,6 +48,7 @@ import {
 import type { Lighting } from "../lighting";
 import { boardSkills } from "./powers";
 import { BoardRack } from "./BoardRack";
+import { defaultLevels, type Levels } from "./audioLevels";
 import { rideHud } from "./rideScore";
 import "./mapRide.css";
 import "./rideActions.css";
@@ -692,6 +693,83 @@ function RelaxMenu({
   );
 }
 
+function RideMixer({
+  input,
+  last,
+  back,
+}: {
+  input: RideInput;
+  last: Levels;
+  back: () => void;
+}) {
+  const hud = useSyncExternalStore(rideHud.subscribe, rideHud.getSnapshot);
+  const levels = hud.levels;
+  function apply(next: Levels) {
+    rideHud.setLevels(next);
+    input("Mix", true);
+  }
+  return (
+    <section className="rideMixer" aria-label="Audio settings">
+      <div className="mixHeader">
+        <button onClick={back} aria-label="Back to ride menu">
+          <ChevronLeft />
+        </button>
+        <strong>Audio</strong>
+        <button
+          onClick={() => {
+            Object.assign(last, defaultLevels);
+            apply(defaultLevels);
+          }}
+        >
+          Reset
+        </button>
+      </div>
+      {(
+        [
+          ["music", "Music", "Background soundtrack", Music2],
+          ["surf", "Surf", "Waves, splashes and weather", Waves],
+          ["effects", "Effects", "Tricks, pickups and combat", Volume2],
+        ] as const
+      ).map(([key, name, description, Icon]) => {
+        const value = levels[key];
+        const active = key === "music" ? hud.music : hud.sound;
+        const muted = !active || value === 0;
+        function change(n: number) {
+          if (value) last[key] = value;
+          apply({ ...levels, [key]: n });
+        }
+        return (
+          <div className="mixRow" key={key}>
+            <button
+              aria-label={(muted ? "Unmute " : "Mute ") + name}
+              title={(muted ? "Unmute " : "Mute ") + name}
+              onClick={() => change(muted ? value || last[key] : 0)}
+            >
+              {muted ? <VolumeX /> : <Icon />}
+            </button>
+            <label>
+              <span>
+                {name}
+                <b>{!active ? "Off" : value + "%"}</b>
+              </span>
+              <small>{description}</small>
+              <input
+                type="range"
+                aria-label={name + " volume"}
+                aria-valuetext={value + "%"}
+                min={0}
+                max={100}
+                step={1}
+                value={value}
+                onChange={(e) => change(e.currentTarget.valueAsNumber)}
+              />
+            </label>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
 export function RideControls({
   openChart,
   status,
@@ -736,7 +814,8 @@ export function RideControls({
             : boss.hp > 40
               ? "Ink veil"
               : "Maelstrom";
-  const [menu, showMenu] = useState(false);
+  const [menu, showMenu] = useState<boolean | "audio">(false);
+  const lastMix = useRef({ ...defaultLevels });
   const dock = useRef<HTMLDivElement>(null);
   const [hints, showHints] = useState(true);
   useEffect(() => {
@@ -755,7 +834,7 @@ export function RideControls({
       )
         return;
       e.stopPropagation();
-      showMenu(false);
+      showMenu(menu === "audio");
     }
     document.addEventListener("pointerdown", outside, true);
     window.addEventListener("keydown", escape, true);
@@ -780,7 +859,7 @@ export function RideControls({
         <button
           aria-label="Ride menu"
           className="rideMenuToggle"
-          aria-expanded={menu}
+          aria-expanded={!!menu}
           aria-controls="ride-drawer"
           onClick={() => showMenu(!menu)}
         >
@@ -794,65 +873,68 @@ export function RideControls({
                 showMenu(false);
             }}
           >
-            <RelaxMenu
-              input={input}
-              surfing={surfing}
-              dismiss={() => showMenu(false)}
-            />
-            <div className="rideTools">
-              {(!surfing || hud.quiet === "sit") && (
-                <button
-                  title="Center camera"
-                  aria-label={
-                    surfing ? "Center seated camera" : "Center walking camera"
-                  }
-                  onClick={() => input("Center", true)}
-                >
-                  <Crosshair />
-                  Center
-                </button>
-              )}
-              <BoardRack
-                trophy={hud.trophy}
-                equipped={hud.board}
+            {menu === "audio" ? (
+              <RideMixer
                 input={input}
+                last={lastMix.current}
+                back={() => showMenu(true)}
               />
-              <RideGuide input={input} />
-              <button
-                title="Surf map (M)"
-                onClick={() => {
-                  showMenu(false);
-                  openChart();
-                }}
-              >
-                <MapIcon />
-                Surf map
-              </button>
-              <button
-                title={`Lighting · ${lighting}. Switch to ${next}`}
-                aria-label={`Switch to ${next}`}
-                onClick={() => setLighting(next)}
-              >
-                <LightIcon />
-                Light · {lighting}
-              </button>
-              <button
-                title="Adaptive soundtrack · Music"
-                aria-label="Surf music"
-                aria-pressed={hud.music}
-                onClick={() => input("Music", true)}
-              >
-                {hud.music ? <Music2 /> : <Music />}Music
-              </button>
-              <button
-                title="Surf sounds"
-                aria-label="Surf sounds"
-                aria-pressed={hud.sound}
-                onClick={() => input("Sound", true)}
-              >
-                {hud.sound ? <Volume2 /> : <VolumeX />}Sound
-              </button>
-            </div>
+            ) : (
+              <>
+                <RelaxMenu
+                  input={input}
+                  surfing={surfing}
+                  dismiss={() => showMenu(false)}
+                />
+                <div className="rideTools">
+                  {(!surfing || hud.quiet === "sit") && (
+                    <button
+                      title="Center camera"
+                      aria-label={
+                        surfing
+                          ? "Center seated camera"
+                          : "Center walking camera"
+                      }
+                      onClick={() => input("Center", true)}
+                    >
+                      <Crosshair />
+                      Center
+                    </button>
+                  )}
+                  <BoardRack
+                    trophy={hud.trophy}
+                    equipped={hud.board}
+                    input={input}
+                  />
+                  <RideGuide input={input} />
+                  <button
+                    title="Surf map (M)"
+                    onClick={() => {
+                      showMenu(false);
+                      openChart();
+                    }}
+                  >
+                    <MapIcon />
+                    Surf map
+                  </button>
+                  <button
+                    title={`Lighting · ${lighting}. Switch to ${next}`}
+                    aria-label={`Switch to ${next}`}
+                    onClick={() => setLighting(next)}
+                  >
+                    <LightIcon />
+                    Light · {lighting}
+                  </button>
+                  <button
+                    className="audioToggle"
+                    onClick={() => showMenu("audio")}
+                  >
+                    <SlidersHorizontal />
+                    Audio
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>

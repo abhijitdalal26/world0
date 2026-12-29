@@ -1,3 +1,4 @@
+import { defaultLevels } from "./audioLevels";
 import type { BossState } from "./kraken";
 
 export type Track = "island-current" | "night-drift" | "undertow" | "beacon";
@@ -51,7 +52,13 @@ function scoreFilter(
 
 // A context unlocked by the first ride input lets a wave or lighting transition
 // change the score without a second user gesture. Only decode tracks on demand.
-export function rideMusic(onChange: (playing: boolean) => void) {
+export function rideMusic(
+  onChange: (playing: boolean) => void,
+  level = defaultLevels.music,
+) {
+  // Apply user volume after adaptive fades so it also covers outgoing tracks.
+  let output: GainNode | undefined;
+  const masterLevel = () => (level * 1.75) / 100;
   let ctx: AudioContext | undefined, gain: GainNode | undefined;
   let playing: AudioBufferSourceNode | undefined;
   let moodFilter: BiquadFilterNode | undefined;
@@ -69,7 +76,7 @@ export function rideMusic(onChange: (playing: boolean) => void) {
     if (ctx) void ctx.close().catch(() => {});
     shape = undefined;
     moodFilter = undefined;
-    ctx = playing = gain = undefined;
+    ctx = playing = gain = output = undefined;
     onChange(false);
   }
   async function change() {
@@ -116,7 +123,7 @@ export function rideMusic(onChange: (playing: boolean) => void) {
         playing.connect(filter).connect(gain);
         moodFilter = filter;
       }
-      gain.connect(context.destination);
+      gain.connect(output!);
       gain.gain.setTargetAtTime(
         volume,
         context.currentTime,
@@ -129,10 +136,13 @@ export function rideMusic(onChange: (playing: boolean) => void) {
   }
   let enabled = true;
   function resume() {
-    if (!enabled || !paused) return;
+    if (!enabled || !paused || level === 0) return;
     if (!ctx) {
       try {
         ctx = new AudioContext();
+        output = ctx.createGain();
+        output.gain.value = masterLevel();
+        output.connect(ctx.destination);
         void change();
       } catch {
         stop();
@@ -146,6 +156,11 @@ export function rideMusic(onChange: (playing: boolean) => void) {
     });
   }
   return {
+    setVolume(value: number) {
+      level = value;
+      if (ctx && output)
+        output.gain.setTargetAtTime(masterLevel(), ctx.currentTime, 0.025);
+    },
     toggle() {
       if (enabled) return stop();
       enabled = true;

@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { battleMix, rideMusic, soundtrack } from "../src/surf/rideMusic";
+import { defaultLevels, audioLevels, mixKey } from "../src/surf/audioLevels";
+import { createRideScore } from "../src/surf/rideScore";
 import { encounterAudio } from "../src/surf/encounterAudio";
 
 const boss = { hp: 100, hearts: 3, seconds: 1, cue: "", returning: false };
@@ -72,7 +74,9 @@ test("late unmute, phase transitions and warning ducks share a single battle sou
   });
   const node = { connect: (target: unknown) => target };
   const rate = param(),
+    output = param(),
     gain = param();
+  let gains = 0;
   let starts = 0;
   class Audio {
     currentTime = 0;
@@ -92,7 +96,7 @@ test("late unmute, phase transitions and warning ducks share a single battle sou
       };
     }
     createGain() {
-      return { ...node, gain };
+      return { ...node, gain: gains++ === 0 ? output : gain };
     }
     createBiquadFilter() {
       return { ...node, frequency: param(), gain: param(), Q: param() };
@@ -114,9 +118,14 @@ test("late unmute, phase transitions and warning ducks share a single battle sou
     music.resume();
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(rate.value, battleMix(65).rate);
+    music.setVolume(0);
+    assert.equal(output.ramps.at(-1), 0);
     update(38, true);
     assert.ok(gain.ramps.at(-1)! < 0.12);
     update(38);
+    assert.equal(gain.ramps.at(-1), battleMix(38).volume);
+    music.setVolume(50);
+    assert.equal(output.ramps.at(-1), 0.875);
     assert.equal(gain.ramps.at(-1), battleMix(38).volume);
     update(1);
     update(1);
@@ -127,5 +136,38 @@ test("late unmute, phase transitions and warning ducks share a single battle sou
     Object.assign(globalThis, previous);
     if (!previous.AudioContext)
       Reflect.deleteProperty(globalThis, "AudioContext");
+  }
+});
+
+test("volume percentages clamp without losing independent mute settings", () => {
+  assert.deepEqual(audioLevels({ music: 105, surf: -3, effects: NaN }), {
+    music: 100,
+    surf: 0,
+    effects: defaultLevels.effects,
+  });
+  assert.deepEqual(audioLevels(null), defaultLevels);
+});
+
+test("mix survives a new ride and reload, including zero, and tolerates broken storage", () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const data = new Map([[mixKey, "corrupted"]]);
+  try {
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key: string) => data.get(key) ?? null,
+        setItem: (key: string, value: string) => data.set(key, value),
+      },
+    });
+    const hud = createRideScore();
+    assert.deepEqual(hud.getSnapshot().levels, defaultLevels);
+    const mix = { music: 61, surf: 0, effects: 40 };
+    hud.setLevels(mix);
+    hud.reset();
+    assert.deepEqual(hud.getSnapshot().levels, mix);
+    assert.deepEqual(createRideScore().getSnapshot().levels, mix);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+    else Reflect.deleteProperty(globalThis, "localStorage");
   }
 });
