@@ -148,6 +148,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     KeyX: "Rodeo flip",
     KeyC: "Air reverse",
   };
+  let trigger = false;
   let activate = false,
     skill = false;
   const boss = kraken(water.group);
@@ -160,7 +161,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   });
   const music = rideMusic(rideHud.setMusic);
   const sound = createSurfSound({
-    enabled: false,
+    enabled: rideHud.getSnapshot().sound,
     createContext: () => new AudioContext(),
     onFailure: () => rideHud.setSound(false),
   });
@@ -194,6 +195,28 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     };
   }
   model.root.traverseVisible(shade);
+  // Compact deck launcher stays on the nose when switching boards.
+  const launcher = new T.Group();
+  const housing = new T.MeshStandardMaterial({
+    color: 0x193344,
+    metalness: 0.55,
+  });
+  const lumen = new T.MeshBasicMaterial({ color: 0x72faff });
+  const stock = new T.Mesh(new T.BoxGeometry(0.24, 0.1, 0.34), housing);
+  const barrel = new T.Mesh(
+    new T.CylinderGeometry(0.064, 0.085, 0.42, 8),
+    housing,
+  );
+  barrel.rotation.x = Math.PI / 2;
+  barrel.position.set(0, 0.08, 0.08);
+  const sight = new T.Mesh(new T.BoxGeometry(0.036, 0.03, 0.28), lumen);
+  sight.position.y = 0.155;
+  const muzzle = new T.Mesh(new T.TorusGeometry(0.065, 0.015, 5, 12), lumen);
+  muzzle.position.set(0, 0.08, 0.29);
+  launcher.add(stock, barrel, sight, muzzle);
+  launcher.position.set(0, 0.13, 0.77);
+  launcher.visible = false;
+  model.root.add(launcher);
   // The water shader supplies the moving contact shadow at sea. Only
   // rasterize the articulated silhouette into the map shadow on land.
   function castOnLand(enabled: boolean) {
@@ -236,6 +259,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     water.reset();
     pod.reset();
     rideHud.reset();
+    sound.setEnabled(rideHud.getSnapshot().sound);
     climate.reset();
     powers.reset();
     boss.reset();
@@ -250,6 +274,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     pressure = previousRise = 0;
     carry = 0;
     keys.clear();
+    trigger = false;
     pop = false;
     model.root.visible = true;
     status("Surfing");
@@ -282,7 +307,14 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       status("Surfing");
       return;
     }
-    if (code === "KeyQ" || code === "KeyF") {
+    if (code === "KeyF" || code === "Harpoon") {
+      if (down && boss.near) {
+        keys.add(code);
+        trigger = true;
+      } else keys.delete(code);
+      return;
+    }
+    if (code === "KeyQ") {
       if (down && !land && !boss.path.mounted) skill = true;
       return;
     }
@@ -347,7 +379,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       for (const tip of rampTips) {
         tipDistance = Math.min(
           tipDistance,
-          Math.hypot(ride.x * unit - den.x - tip.x, ride.z * unit - den.z - tip.z),
+          Math.hypot(
+            ride.x * unit - den.x - tip.x,
+            ride.z * unit - den.z - tip.z,
+          ),
         );
       }
     }
@@ -494,15 +529,19 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           !grounded && (tricks.move || gliding || air.move || protectedLanding)
             ? 0
             : steer,
-          !beach && keys.has("Space"),
-          !beach && pop,
+          !beach && powers.active !== "Dive" && keys.has("Space"),
+          !beach && powers.active !== "Dive" && pop,
           water.sample,
           powers.skillId === "manta" ? grip * 1.55 : grip,
         );
         if (grounded && !event) {
           tricks.update(
             ride,
-            drive && hud.automatic && !hud.armed && !boss.near,
+            drive &&
+              powers.active !== "Dive" &&
+              hud.automatic &&
+              !hud.armed &&
+              !boss.near,
             manual || beach > 0,
             water.barrel.cover > 0.03 || water.barrel.approaching,
             water.sample,
@@ -512,6 +551,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         if (grounded && ride.air) {
           // A loaded, deliberate trick pop gets enough lift to rotate on a
           // small swell. Short releases still need a steep ramp.
+          if (powers.skillId === "compass" && pop)
+            ride.vertical = Math.max(ride.vertical, 9);
           if (hud.armed && charge >= 0.8 && ride.speed > 4)
             ride.vertical = Math.max(
               ride.vertical,
@@ -539,7 +580,18 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       if (!land) {
         const mounted = boss.path.mounted;
         boss.follow(ride, steer, tick);
-        boss.update(ride, powers, drive);
+        const surfaceY = boss.near
+          ? water.heightAt(ride.x * unit, ride.z * unit)
+          : 0;
+        boss.update(ride, powers, drive, surfaceY);
+        if (
+          powers.active !== "Dive" &&
+          (trigger || keys.has("KeyF") || keys.has("Harpoon")) &&
+          boss.fire(ride, surfaceY)
+        )
+          sound.cue("harpoon");
+        trigger = false;
+        if (!boss.near || boss.path.mounted) keys.delete("Harpoon");
         water.material.uniforms.attack.value.copy(boss.water);
         water.material.uniforms.lair.value.set(den.x, den.z, Number(boss.near));
         water.syncSlam(ride.elapsed);
@@ -615,7 +667,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     const previousBoost = water.barrel.exitBoost;
     const depth = water.update(
       ride,
-      !!land || ridingArm,
+      !!land || ridingArm || powers.active === "Dive",
       dt,
       impact,
       !!boss.state,
@@ -632,6 +684,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       )
     )
       sound.cue("splash", 0.58);
+    launcher.visible = boss.near;
     boss.render(ride);
 
     if (boss.state?.hp === 0 && rideHud.getSnapshot().boss?.hp !== 0)
@@ -719,6 +772,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         Math.max(height, boss.path.height),
         boss.path.blend,
       );
+    const dive = powers.dive(ride.elapsed);
+    height = T.MathUtils.lerp(height, -3.8, dive);
     showPowers(powers, ride, height, at);
     model.root.position.set(x, height, z);
     model.root.rotation.set(
@@ -798,6 +853,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       x,
       z,
       height,
+      dive,
       cover,
       air: ride.air * unit,
       compression: ride.compression,
@@ -835,16 +891,19 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       sound.resume();
       music.resume();
     },
-    stopSound() {
+    disposeSound() {
       music.stop();
       sound.setEnabled(false);
-      rideHud.setSound(false);
+    },
+    stopSound() {
+      music.pause();
+      sound.pause();
     },
     release() {
       music.pause();
       sound.pause();
       keys.clear();
-      activate = skill = false;
+      trigger = activate = skill = false;
       pop = false;
       ride.charge = 0;
       rideHud.frame(ride.elapsed, 0, ride.air > 0, ride.spin, ride.grab);

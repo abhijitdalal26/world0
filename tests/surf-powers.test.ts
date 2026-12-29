@@ -145,7 +145,11 @@ test("aerial board skills need open water and end on contact", () => {
       assert.ok(r.heading > 5);
       assert.equal(p.skillId, id);
     }
-    for (let i = 0; i < 180; i++) tick();
+    if (id === "daybreak") {
+      for (let i = 0; i < 84; i++) tick();
+      assert.ok(r.vertical > 3 && r.air > 6);
+    }
+    for (let i = 0; i < 210; i++) tick();
     assert.equal(p.skillId, undefined);
     assert.equal(r.air, 0);
     assert.equal(r.recovery, 0);
@@ -168,4 +172,30 @@ test("the equipped board changes the landing cue and aerial credit requires a la
   );
   assert.equal(hud.getSnapshot().message, "Backflip");
   assert.equal(hud.getSnapshot().score, 180);
+});
+test("Dive submerges the rider, blocks other launches, then breaches in open water", () => {
+  const p = powerRun(),
+    r = newRide(0, 0, 0);
+  for (const kind of ["High jump", "Dive"]) {
+    r.elapsed += 5;
+    p.collect(r, deep, true);
+    const spot = p.pickup!;
+    assert.equal(spot.kind, kind);
+    r.x = spot.x;
+    r.z = spot.z;
+    p.collect(r, deep, true);
+    assert.ok(p.activate(r, deep, false));
+    if (kind === "High jump") {
+      r.air = 0;
+      p.advance(r, 1 / 60, 0, deep);
+    }
+  }
+  assert.equal(p.dive(r.elapsed), 0);
+  r.elapsed += 1;
+  assert.equal(p.dive(r.elapsed), 1);
+  assert.equal(p.skill(r, deep, false), false);
+  r.elapsed += 3;
+  p.advance(r, 1 / 60, 0, deep);
+  assert.equal(p.dive(r.elapsed), 0);
+  assert.ok(r.air > 0 && r.vertical > 7);
 });

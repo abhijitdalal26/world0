@@ -111,7 +111,7 @@ test("late unmute, phase transitions and warning ducks share a single battle sou
     music.update(0, 0, false, warning, { ...boss, hp });
   try {
     update(65);
-    music.toggle();
+    music.resume();
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(rate.value, battleMix(65).rate);
     update(38, true);

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { surface, swells, type Ride } from "./ride";
+import { primaryPhase, surface, swells, type Ride } from "./ride";
 import { waveCode } from "./waveShader";
 import { waterNoise } from "./waterLight";
 
@@ -8,7 +8,7 @@ const columns = 84,
   rows = 32;
 const smooth = T.MathUtils.smoothstep;
 
-// A local train crosses the long swell obliquely. Once launched it has a
+// A breaking section follows the incoming primary swell. Once launched it has a
 // fixed course and speed. The player is free to miss it or turn out early.
 export function mapBarrel(
   ocean: T.ShaderMaterial,
@@ -216,16 +216,14 @@ export function mapBarrel(
   let next = 1.35,
     born = -Infinity,
     speed = 0,
-    sequence = 0,
+    lastCrest = Infinity,
     inside = 0,
     previous = 0,
     boostUntil = -Infinity,
     rewarded = false;
-  // Longer rests after the two biggest waves in each train.
-  const spacing = [15, 19, 12, 16, 18, 13];
-  const heights = [1, 1.53, 0.91, 1.13, 1.67, 0.96];
   function reset() {
-    sequence = inside = previous = state.exitBoost = 0;
+    lastCrest = Infinity;
+    inside = previous = state.exitBoost = 0;
     boostUntil = -Infinity;
     rewarded = state.big = false;
     next = 1.35;
@@ -265,31 +263,33 @@ export function mapBarrel(
       !ride.recovery &&
       depth(x, z) > 0.65
     ) {
-      const [, kx, kz] = swells[0];
-      // Use the side that rolls with the wind unless it would put
-      // the wall ashore. Sample the channel ahead just once per set.
-      let bias = (kx * fz - kz * fx) * 0.84;
-      let open = true;
-      for (const d of [2, 4, 6, 8]) {
-        if (depth(x + d * fx, z + d * fz) < 0.82) open = false;
-        bias +=
-          depth(x + d * fx - fz, z + d * fz + fx) -
-          depth(x + d * fx + fz, z + d * fz - fx);
-      }
-      const side = bias >= 0 ? 1 : -1;
-      normal
-        .set(0.32 * fx + 0.9474 * side * fz, 0.32 * fz - 0.9474 * side * fx)
-        .normalize();
+      const [, kx, kz, omega] = swells[0];
+      // Predict the crest crossing two seconds ahead. Grow the lip on
+      // that line, never on an arbitrary side of the surfer.
+      const lead = 2;
+      const px = ride.x + lead * fx * ride.speed;
+      const pz = ride.z + lead * fz * ride.speed;
+      const phase = primaryPhase(px, pz, t + lead);
+      const crest = Math.round((phase - Math.PI / 2) / (2 * Math.PI));
+      const error = phase - (Math.PI / 2 + crest * 2 * Math.PI);
+      if (crest === lastCrest || Math.abs(error) > 0.34) return;
+      if (depth(px * scale, pz * scale) < 0.82) return;
+      const k = Math.hypot(kx, kz);
+      normal.set(kx / k, kz / k);
+      const side = normal.x * fz - normal.y * fx >= 0 ? 1 : -1;
       tangent.set(side * -normal.y, side * normal.x);
-      speed = 0.32 * scale * T.MathUtils.clamp(ride.speed + 1.85, 3.6, 12.5);
-      start.set(x, z).addScaledVector(tangent, 5.84);
+      speed = (omega * scale) / k;
+      start
+        .set(px * scale, pz * scale)
+        .addScaledVector(normal, -speed * lead - (error * scale) / k);
       born = t;
-      const slot = sequence++ % heights.length;
-      const peak = open
-        ? Math.min(1.96, heights[slot] + (0.57 * (storm.value.z - 1)) / 0.54)
-        : Math.min(1, heights[slot]);
+      lastCrest = crest;
+      const big = crest % 4 === 0;
+      const peak = big
+        ? Math.min(1.96, 1.55 + 0.7 * (storm.value.z - 1))
+        : 0.78 + 0.45 * (storm.value.z - 1);
       profile.set(peak, 1 + 0.39 * (peak - 1), 15 + 8 * (peak - 1));
-      next = t + spacing[slot] * (1 - 0.52 * (storm.value.z - 1));
+      next = t + (big ? 7.7 : 6.1);
       rewarded = false;
       inside = 0;
     }
@@ -306,7 +306,7 @@ export function mapBarrel(
     const cross = (x - center.x) * normal.x + (z - center.y) * normal.y;
     if (Math.abs(cross) > 12 || Math.abs(along) > length * 0.5 + 12) return;
     state.approaching =
-      age < 3.4 && Math.abs(cross) < 1.6 && Math.abs(along) < length * 0.5;
+      age < 3.4 && Math.abs(cross) < 12 && Math.abs(along) < length * 0.5;
     mat.uniforms.night = ocean.uniforms.night;
     mat.uniforms.warm = ocean.uniforms.warm;
     const strength =

@@ -15,6 +15,7 @@ import {
   BookOpen,
   Crosshair,
   ChevronsUp,
+  ChevronsDown,
   Wind,
   ChevronLeft,
   ChevronRight,
@@ -155,18 +156,18 @@ function RideGuide({ input }: { input: RideInput }) {
             </dd>
             <dt>Kraken</dt>
             <dd>
-              Follow the red skull on the minimap. After each victory it moves to new
-              open water. Tap Kraken or press K to travel there. Aim at its head and fire a
-              board skill or ocean power. Hold Forward into a gold tip to surf
-              up the arm. Stay on for a crown strike or jump off early. Skills
-              and tricks return when you leave the arm. Steer to leave the
-              return current or stay on it to surf beneath an arch. When the
-              tentacles lift, hold Jump or Space. Release on the jump cue to
-              clear the orange crest, or carve through a teal gap for speed.
-              Steer through the gaps between purple ink streaks and carve across
-              the turquoise undertow before the next slam. When the crown is
-              exposed, ride a gold tip to finish the fight and unlock the Abyss
-              Crown board. Ride away to leave.
+              Follow the red skull on the minimap. After each victory it moves
+              to new open water. Tap Kraken or press K to travel there. Hold F
+              or Harpoon to fire guided shots from the water. Ride into any gold
+              tip or land on its slope to climb. Stay on for a crown strike or
+              jump off early. Skills and tricks return when you leave the arm.
+              Steer to leave the return current or stay on it to surf beneath an
+              arch. When the tentacles lift, hold Jump or Space. Release on the
+              jump cue to clear the orange crest, or carve through a teal gap
+              for speed. Steer through the gaps between purple ink streaks and
+              carve across the turquoise undertow before the next slam. When the
+              crown is exposed, fire harpoons or ride a gold tip to unlock the
+              Abyss Crown board. Ride away to leave.
             </dd>
             <dt>Battle pickups</dt>
             <dd>
@@ -184,6 +185,11 @@ function RideGuide({ input }: { input: RideInput }) {
             <dd>
               Ride through a glowing token. Press E or tap its name to use it.
               Carry one at a time.
+            </dd>
+            <dt>Dive</dt>
+            <dd>
+              Submerge for four seconds. Steer underwater and burst out
+              automatically.
             </dd>
             <dt>Glide</dt>
             <dd>
@@ -386,7 +392,9 @@ export function RideControls({
           ? Zap
           : power === "Glide"
             ? Wind
-            : ChevronsUp;
+            : power === "Dive"
+              ? ChevronsDown
+              : ChevronsUp;
   const phase =
     !boss || !boss.hearts
       ? ""
@@ -526,6 +534,26 @@ export function RideControls({
       {surfing && !hud.onArm && (
         <div className="rideActions">
           <div className="rideAbilities">
+            {boss && boss.hp > 0 && boss.hearts > 0 && (
+              <button
+                className="harpoon"
+                title="Hold to fire guided harpoons"
+                onPointerDown={(e) => {
+                  if (e.button !== 0) return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  input("Harpoon", true);
+                }}
+                onLostPointerCapture={() => input("Harpoon", false)}
+                onClick={(e) => {
+                  if (!e.detail) {
+                    input("Harpoon", true);
+                    input("Harpoon", false);
+                  }
+                }}
+              >
+                <Crosshair /> Harpoon <kbd className="rideKeyboard">F</kbd>
+              </button>
+            )}
             <button
               className="boardSkill"
               title={ability.description}
@@ -564,19 +592,28 @@ export function RideControls({
               (move, i) => (
                 <button
                   key={move}
+                  title="Select, then hold and release Jump at speed"
                   aria-label={move}
                   aria-pressed={hud.armed === move}
                   {...quickAction(input, "Digit" + (i + 1))}
                 >
                   <kbd className="rideKeyboard">{i + 1}</kbd>
-                  {move}
+                  {hud.armed === move ? (
+                    <>
+                      Hold &amp; release{" "}
+                      <span className="rideKeyboard">Space</span>
+                      <span className="rideMobile">Jump</span>
+                    </>
+                  ) : (
+                    move
+                  )}
                 </button>
               ),
             )}
           </div>
           {hud.armed && (
             <span className="rideArmed">
-              {hud.armed} ready · Hold{" "}
+              {hud.armed} ready · Build speed, hold and release{" "}
               <span className="rideKeyboard">Space</span>
               <span className="rideMobile">Jump</span>
             </span>

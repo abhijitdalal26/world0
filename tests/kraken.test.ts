@@ -83,3 +83,52 @@ test("a shockwave only removes one heart and a retry resets the fight", () => {
   battle.update(r, p, false);
   assert.equal(battle.state?.hearts, 3);
 });
+test("all three gold slopes catch sideways approaches and descending jumps but allow overhead clearance", () => {
+  for (let i = 0; i < 3; i++) {
+    for (const u of [0.54, 0.7, 0.85, 0.93]) {
+      const point = armSample(i, u, 3, new Vector4());
+      const at = worldPoint(point.x, point.z);
+      const ride = newRide(at.x / unit, at.z / unit, 0);
+      ride.elapsed = 3;
+      const path = krakenPath();
+      ride.air = (point.y + point.w + 2) / unit;
+      ride.vertical = -4;
+      path.catchTip(ride, 0, false);
+      assert.equal(path.mounted, false);
+      ride.air = (point.y + point.w + 0.02) / unit;
+      path.catchTip(ride, 0, false);
+      assert.ok(path.mounted);
+      assert.equal(ride.air, 0);
+      assert.ok(Math.abs(path.height - point.y - point.w) < 0.32);
+      for (let n = 0; n < 340 && !path.crown; n++) {
+        ride.elapsed += 1 / 60;
+        path.rideRail(ride, 1 / 60, 0, true, false);
+      }
+      assert.ok(path.crown);
+    }
+    const tip = armSample(i, 0.9, 0, new Vector4());
+    const at = worldPoint(tip.x, tip.z);
+    const path = krakenPath();
+    path.catchTip(newRide(at.x / unit, at.z / unit, -Math.PI / 2), 0, false);
+    assert.ok(path.mounted);
+  }
+});
+test("a harpoon-only win needs no climb or stored power and survives simultaneous fire requests", () => {
+  const b = kraken(new Group()),
+    p = powerRun(),
+    r = newRide(0, 0, 0);
+  b.enter(r);
+  let shots = 0;
+  for (let i = 0; i < 2400; i++) {
+    r.elapsed = i / 60;
+    r.air = 1;
+    b.update(r, p, false);
+    if (!b.state?.hp) break;
+    if (b.fire(r)) shots++;
+    assert.equal(b.fire(r), false);
+    assert.equal(b.path.mounted, false);
+  }
+  assert.equal(shots, 50);
+  assert.equal(b.state?.hp, 0);
+  assert.equal(b.fire(r), false);
+});

@@ -9,6 +9,7 @@ const colors = {
   Blast: "#ff8950",
   "High jump": "#ffb745",
   Glide: "#70eeff",
+  Dive: "#6094ff",
   Surge: "#beff68",
 };
 const symbols = {
@@ -19,6 +20,7 @@ const symbols = {
     "M128 45L146 90L187 69L166 110L211 128L166 146L187 187L146 166L128 211L110 166L69 187L90 146L45 128L90 110L69 69L110 90ZM128 103A25 25 0 1 0 128 153A25 25 0 1 0 128 103Z",
   "High jump": "M66 121L128 61L190 121M66 183L128 123L190 183",
   Glide: "M55 94L128 121L201 94L161 140L128 171L95 140ZM128 124V164",
+  Dive: "M58 62L128 118L198 62V104L128 160L58 104ZM58 136L128 192L198 136V166L128 222L58 166Z",
   Surge: "M148 48L82 141H132L108 208L185 108H134Z",
 };
 function token(kind: Power) {
@@ -96,6 +98,7 @@ export function powerVisuals(parent: T.Group, scale: number) {
     "High jump": token("High jump"),
     Glide: token("Glide"),
     Surge: token("Surge"),
+    Dive: token("Dive"),
   };
   const stations = {
     Lightning: beacon("Lightning"),
@@ -248,7 +251,7 @@ export function powerVisuals(parent: T.Group, scale: number) {
           : 0.04 + 0.06 * Math.sin(j * 8 + u * 5);
       speck.position.set(
         r.x * scale + dz * width - dx * back,
-        height + rise,
+        height + (p.active === "Dive" ? u * 1.45 : rise),
         r.z * scale - dx * width - dz * back,
       );
       speck.rotation.y = r.heading + (orbit ? Math.PI / 2 - angle : 0);

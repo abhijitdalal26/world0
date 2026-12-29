@@ -108,29 +108,61 @@ export function krakenPath() {
     offset = 0;
   const p = new T.Vector4(),
     q = new T.Vector4();
+  let detached = -Infinity;
   function reset() {
+    detached = -Infinity;
     rail = -1;
     crown = false;
     t = offset = floor = tilt = 0;
   }
-  function catchTip(r: Ride) {
-    if (r.air > 0.5 || r.recovery || rail >= 0) return;
+  // Sample at the mesh ring spacing. At 60 Hz the fastest board moves
+  // less than 0.1 world units per tick, well inside the narrowest catch.
+  function catchTip(r: Ride, waterline = 0, drive = true) {
+    if (rail >= 0 || r.elapsed - detached < 0.42) return;
+    const x = r.x * unit - den.x,
+      z = r.z * unit - den.z;
+    const localX = x * cos - z * sin,
+      localZ = x * sin + z * cos;
+    const deck = waterline + r.air * unit;
+    let nearest = Infinity;
     for (let i = 0; i < 3; i++) {
-      armSample(i, 0.915, r.elapsed, p);
-      armSample(i, 0.83, r.elapsed, q);
-      const tip = worldPoint(p.x, p.z);
-      const distance = Math.hypot(r.x * unit - tip.x, r.z * unit - tip.z);
-      const dir = den.yaw + Math.atan2(q.x - p.x, q.z - p.z);
-      if (distance > 1.24 || Math.cos(dir - r.heading) < 0.58) continue;
-      rail = i;
-      t = 0.94;
-      floor = 0;
-      offset = 0;
-      r.air = r.vertical = r.spin = r.charge = r.turn = r.lastArc = 0;
-      r.switchStance = r.grab = false;
-      r.speed = Math.max(8, r.speed);
-      return;
+      for (let j = 36; j >= 1; j--) {
+        const u = j / 36;
+        armSample(i, u, r.elapsed, p);
+        const d2 = (localX - p.x) ** 2 + (localZ - p.z) ** 2;
+        const tip = u >= 0.83;
+        const width = tip && drive ? 1.28 : p.w + 0.27;
+        if (d2 >= nearest || d2 > width * width) continue;
+        const top = p.y + p.w;
+        // Keep overhead sections open. Catch descending jumps at deck
+        // height and intercept side contact before the rider enters the arm.
+        if (deck + 0.55 < p.y - p.w) continue;
+        if (r.air && r.vertical > 0 && deck > top) continue;
+        if (deck > top + (r.air ? 0.15 : 0.55) && !(tip && drive && !r.air))
+          continue;
+        armSample(i, u - 0.03, r.elapsed, q);
+        const dir = den.yaw + Math.atan2(q.x - p.x, q.z - p.z);
+        // Only assist distant tip approaches when aimed roughly inward.
+        if (d2 > (p.w + 0.27) ** 2 && Math.cos(dir - r.heading) < 0.05)
+          continue;
+        nearest = d2;
+        rail = i;
+        t = Math.min(0.94, u);
+        floor = Math.max(top, deck);
+      }
     }
+    if (rail < 0) return;
+    offset = 0;
+    r.air =
+      r.vertical =
+      r.spin =
+      r.charge =
+      r.turn =
+      r.lastArc =
+      r.recovery =
+        0;
+    r.switchStance = r.grab = false;
+    r.speed = Math.max(8, r.speed);
   }
   const origin = new T.Vector4();
   function course(u: number, time: number, out: T.Vector4) {
@@ -203,6 +235,7 @@ export function krakenPath() {
       r.vertical = drop ? 5 : 1.1;
       r.speed = hit ? 12 : 10;
       reset();
+      detached = r.elapsed;
     }
   }
   return {

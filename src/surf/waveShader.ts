@@ -1,4 +1,4 @@
-import { swells, sweep } from "./ride";
+import { swells, sweep, setPeriod, setPeak } from "./ride";
 export const waveCode = swells
   .map(
     ([a, k, l, w], index) => `{
@@ -9,7 +9,13 @@ export const waveCode = swells
         ? `float bend=dot(p0,vec2(${sweep.x},${sweep.z}))-${sweep.speed}*t;
       p+=${sweep.amplitude}*sin(bend);
       grad+=${sweep.amplitude}*cos(bend)*vec2(${sweep.x},${sweep.z});
-      phase=p;`
+      phase=p;
+      float offsetSet=mod(p+${setPeriod / 2 - Math.PI / 2},${setPeriod})-${setPeriod / 2};
+      if(abs(offsetSet)<3.141593){
+        float shoulderSet=.5+.5*cos(offsetSet);
+        h+=${a * setPeak}*shoulderSet*shoulderSet;
+        slope-=grad*${a * setPeak}*shoulderSet*sin(offsetSet);
+      }`
         : ""
     }
     // Double-angle identities keep the exact CPU wave with one sin/cos pair.

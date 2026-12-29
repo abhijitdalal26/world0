@@ -49,7 +49,7 @@ function scoreFilter(
   };
 }
 
-// A context unlocked by the music button lets a wave or lighting transition
+// A context unlocked by the first ride input lets a wave or lighting transition
 // change the score without a second user gesture. Only decode tracks on demand.
 export function rideMusic(onChange: (playing: boolean) => void) {
   let ctx: AudioContext | undefined, gain: GainNode | undefined;
@@ -62,6 +62,7 @@ export function rideMusic(onChange: (playing: boolean) => void) {
     mix = battleMix(hp);
   let shape: ReturnType<typeof scoreFilter> | undefined;
   function stop() {
+    enabled = false;
     generation++;
     paused = true;
     if (ctx) void ctx.close().catch(() => {});
@@ -114,8 +115,18 @@ export function rideMusic(onChange: (playing: boolean) => void) {
       if (request === generation) stop();
     }
   }
+  let enabled = true;
   function resume() {
-    if (!ctx || !paused) return;
+    if (!enabled || !paused) return;
+    if (!ctx) {
+      try {
+        ctx = new AudioContext();
+        void change();
+      } catch {
+        stop();
+        return;
+      }
+    }
     paused = false;
     const audio = ctx;
     void audio.resume().catch(() => {
@@ -124,15 +135,10 @@ export function rideMusic(onChange: (playing: boolean) => void) {
   }
   return {
     toggle() {
-      if (ctx) return stop();
-      try {
-        ctx = new AudioContext();
-        onChange(true);
-        resume();
-        void change();
-      } catch {
-        stop();
-      }
+      if (enabled) return stop();
+      enabled = true;
+      onChange(true);
+      resume();
     },
     pause() {
       paused = true;

@@ -32,8 +32,8 @@ const empty = {
   points: 0,
   wipeout: false,
   offAxis: false,
-  sound: false,
-  music: false,
+  sound: true,
+  music: true,
   automatic: true,
   storm: false,
   onArm: false,
@@ -88,6 +88,8 @@ export function createRideScore() {
     chain = deadline = boostEnd = clearAt = 0;
     publish({
       ...empty,
+      sound: state.sound,
+      music: state.music,
       automatic: state.automatic,
       pickups: state.pickups,
       board: state.board,

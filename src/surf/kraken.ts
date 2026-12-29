@@ -4,7 +4,13 @@ import { krakenFate } from "./krakenFate";
 import * as T from "three";
 import { krakenHead } from "./krakenHead";
 import { krakenArms } from "./krakenArms";
-import { advanceDen, armSample, den, krakenPath, worldPoint } from "./krakenPath";
+import {
+  advanceDen,
+  armSample,
+  den,
+  krakenPath,
+  worldPoint,
+} from "./krakenPath";
 import { riderScale as unit } from "./mapWater";
 import type { Ride } from "./ride";
 import type { Power, powerRun } from "./powers";
@@ -34,6 +40,15 @@ function sculpture(parent: T.Group, compact: boolean) {
     new T.OctahedronGeometry(0.25),
     new T.MeshBasicMaterial({ color: 0xfffaac }),
   );
+  const spear = new T.Group();
+  const glow = new T.MeshBasicMaterial({ color: 0x81faff, fog: false });
+  const barb = new T.Mesh(new T.ConeGeometry(0.16, 0.52, 5), glow);
+  const trail = new T.Mesh(new T.ConeGeometry(0.065, 1.65, 6), glow);
+  trail.position.y = -1;
+  trail.rotation.z = Math.PI;
+  spear.add(barb, trail);
+  spear.visible = false;
+  parent.add(spear);
   const thunder = new T.InstancedMesh(
     new T.CylinderGeometry(1, 1, 1, 5, 1, true),
     new T.MeshBasicMaterial({ color: 0xd6fcff, fog: false }),
@@ -65,6 +80,7 @@ function sculpture(parent: T.Group, compact: boolean) {
     head,
     arms,
     bolt,
+    spear,
     thunder,
     blast,
     flares,
@@ -91,6 +107,25 @@ export function kraken(
   let shot: Power | undefined;
   let queued: Power | undefined;
   let inFlight = false;
+  let fired = -Infinity,
+    flying = false,
+    crownShot = false;
+  const muzzle = new T.Vector3();
+  function fire(r: Ride, waterline = 0) {
+    if (
+      start < 0 ||
+      end >= 0 ||
+      path.mounted ||
+      r.recovery ||
+      r.elapsed - fired < 0.62
+    )
+      return false;
+    fired = r.elapsed;
+    flying = true;
+    crownShot = vulnerable();
+    muzzle.set(r.x * unit, waterline + r.air * unit + 0.1, r.z * unit);
+    return true;
+  }
   let impactColor = 0xffb241;
   const vulnerable = () => hp > 0 && hp <= 12 && hearts > 0;
   const attacks = krakenAttacks();
@@ -167,6 +202,8 @@ export function kraken(
     hearts = 3;
     start = end = -1;
     hit = hurt = bolt = -100;
+    fired = -Infinity;
+    flying = false;
     shot = queued = undefined;
     inFlight = false;
     near = false;
@@ -176,7 +213,8 @@ export function kraken(
     returning = launched = false;
     path.reset();
     if (model)
-      model.root.visible =
+      model.spear.visible =
+        model.root.visible =
         model.thunder.visible =
         model.blast.visible =
         model.bolt.visible =
@@ -191,14 +229,25 @@ export function kraken(
     r.heading = den.yaw + Math.PI;
     r.speed = 5;
   }
-  function strike(time: number, damage: number, cue: string, crown = false) {
+  function strike(
+    time: number,
+    damage: number,
+    cue: string,
+    crown = false,
+    harpoon = false,
+  ) {
     if (!hp || !hearts) return;
-    // Expose a final target even if a single heavy hit would be lethal.
-    if (crown && vulnerable()) hp = 0;
+    // The repeating weapon can finish the exposed crown from the water.
+    if (harpoon && vulnerable()) hp = Math.max(0, hp - damage);
+    else if (crown && vulnerable()) hp = 0;
     else hp = Math.max(1, hp - damage);
     if (crown) hearts = Math.min(3, hearts + 1);
     if (vulnerable()) attacks.reset();
-    impactColor = !crown && shot === "Lightning" ? 0x63e5ff : 0xffb241;
+    impactColor = harpoon
+      ? 0x81faff
+      : !crown && shot === "Lightning"
+        ? 0x63e5ff
+        : 0xffb241;
     hit = time;
     lastCue = cue;
     if (!hp) {
@@ -223,7 +272,12 @@ export function kraken(
       queued = power;
       return;
     }
-    if (!area && (r.elapsed - bolt < 2 || r.elapsed - hit < 0.55)) return;
+    if (
+      !area &&
+      (r.elapsed - bolt < 2 ||
+        (lastCue !== "Harpoon hit" && r.elapsed - hit < 0.55))
+    )
+      return;
     const dx = den.x - r.x * unit,
       dz = den.z - r.z * unit;
     if (
@@ -241,6 +295,7 @@ export function kraken(
     r: Ride,
     powers: ReturnType<typeof powerRun>,
     drive: boolean,
+    waterline = 0,
   ) {
     const x = r.x * unit - den.x,
       z = r.z * unit - den.z;
@@ -262,6 +317,11 @@ export function kraken(
         state = { ...state, cue: "Keeper \u00b7 Channel clear" };
       return;
     }
+    if (flying && t - fired >= 0.32) {
+      flying = false;
+      strike(t, 2, "Harpoon hit", false, true);
+      if (!hp) return;
+    }
     if (inFlight && t - bolt >= 0.38 && !vulnerable()) {
       inFlight = false;
       if (shot === "Lightning") strike(t, 22, "Lightning strike");
@@ -274,8 +334,15 @@ export function kraken(
       queued = undefined;
       shoot(r, power);
     }
-    if (!returning && !path.mounted && drive && hp > 0 && dist > 9)
-      path.catchTip(r);
+    if (
+      powers.active !== "Dive" &&
+      !returning &&
+      !launched &&
+      !path.mounted &&
+      dist < 17 &&
+      dist > 3.2
+    )
+      path.catchTip(r, waterline, drive);
     if (!path.mounted && dist < 3.18) {
       const angle = Math.atan2(x, z);
       r.x = (den.x + 3.22 * Math.sin(angle)) / unit;
@@ -294,7 +361,8 @@ export function kraken(
           x,
           z,
           path.mounted,
-          powers.skillId === "compass" ||
+          powers.dive(t) > 0.4 ||
+            powers.skillId === "compass" ||
             powers.skillId === "abyss" ||
             powers.active === "Aegis",
         );
@@ -312,13 +380,15 @@ export function kraken(
         }
       }
     }
-    let cue = "Follow a gold tip or aim a power";
+    let cue = "Fire harpoons or ride a gold arm";
     if (!hearts) cue = compact ? "Washed out" : "Washed out · K to retry";
     else if (vulnerable())
       cue = path.mounted
         ? "Finish on the crown"
-        : "Crown exposed · Ride a gold tip";
+        : "Crown exposed · Fire or climb";
     else if (t - feedbackAt < 1) cue = feedback;
+    else if (lastCue === "Harpoon hit" && attacks.cue && !path.mounted)
+      cue = attacks.cue;
     else if (t - hit < 1.2) cue = lastCue;
     else if (t - start < 2.1) cue = "Keeper · The channel is blocked!";
     else if (path.mounted)
@@ -356,7 +426,20 @@ export function kraken(
       return;
     }
 
-    const flash = 1 - smooth(t - hit, 0, 0.55);
+    m.spear.visible = flying && end < 0;
+    if (m.spear.visible) {
+      const f = clamp((t - fired) / 0.32, 0, 1);
+      point.set(den.x, crownShot ? 6.4 : 3.5, den.z);
+      m.spear.position.lerpVectors(muzzle, point, f);
+      m.spear.position.y += 4 * f * (1 - f);
+      segment.subVectors(point, muzzle);
+      segment.y += 4 - 8 * f;
+      m.spear.quaternion.setFromUnitVectors(axis, segment.normalize());
+    }
+    const flash =
+      lastCue === "Harpoon hit"
+        ? 0.48 * (1 - smooth(t - hit, 0, 0.22))
+        : 1 - smooth(t - hit, 0, 0.55);
     if (head.group.visible)
       head.update(t, hp / 100, flash, warning, death, vulnerable());
     if (arms.group.visible)
@@ -434,6 +517,7 @@ export function kraken(
     update,
     render,
     shoot,
+    fire,
     path,
     follow,
     rideRail(

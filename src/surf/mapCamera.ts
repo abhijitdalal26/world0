@@ -6,7 +6,8 @@ import type { WeatherFrame } from "./weather";
 import type { mapRider } from "./mapRider";
 
 type Frame = ReturnType<ReturnType<typeof mapRider>["update"]>;
-type Extras = "finale" | "vertical" | "recovery" | "waterline" | "wallSide";
+type Extras =
+  "dive" | "finale" | "vertical" | "recovery" | "waterline" | "wallSide";
 type Player = Omit<Frame, Extras | "weather" | "boss"> &
   Partial<Pick<Frame, Extras>> & { weather?: WeatherFrame; boss?: BossState };
 
@@ -124,6 +125,69 @@ export function mapCamera(
   sky.visible = false;
   const rain = coastalRain(compact);
   sky.add(rain);
+  const deep = new T.Mesh(
+    new T.SphereGeometry(6.8, 24, 12),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      uniforms: { time: { value: 0 } },
+      vertexShader: `varying vec3 ray;
+        void main(){ ray=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `varying vec3 ray; uniform float time;
+        void main(){
+          vec3 d=normalize(ray);
+          float glow=smoothstep(-.62,.85,d.y);
+          vec2 p=d.xz/(.25+abs(d.y));
+          vec2 wave=sin(9.*p+time+sin(p.yx*4.-time));
+          float caustic=pow(max(0.,1.-abs(wave.x+wave.y)),5.);
+          float shafts=pow(.5+.5*sin(33.*d.x+12.*d.z+sin(66.*d.x+time)),4.);
+          vec3 color=mix(vec3(.002,.012,.058),vec3(.015,.48,.59),glow*glow);
+          color+=vec3(.14,.55,.52)*(caustic*smoothstep(.12,.6,d.y)+.24*shafts*glow);
+          gl_FragColor=vec4(color,1.);
+          #include <colorspace_fragment>
+        }`,
+    }),
+  );
+  // Single instanced shoal. Tail flex trails the narrow end of each body.
+  const fishShape = new T.BufferGeometry();
+  fishShape.setAttribute(
+    "position",
+    new T.Float32BufferAttribute(
+      [
+        1, 0, 0, 0.14, 0.34, 0, -0.78, 0, 0, 0.12, -0.3, 0, -0.62, 0, 0, -1.18,
+        0.36, 0, -1.06, 0, 0, -1.18, -0.36, 0, 0.33, 0.22, 0, -0.23, 0.51, 0,
+        -0.24, 0.17, 0, 0.1, 0, 0.21, 0.1, 0, -0.21,
+      ],
+      3,
+    ),
+  );
+  fishShape.setIndex([
+    0, 1, 11, 1, 2, 11, 2, 3, 11, 3, 0, 11, 0, 1, 12, 1, 2, 12, 2, 3, 12, 3, 0,
+    12, 4, 5, 6, 4, 6, 7, 8, 9, 10,
+  ]);
+  const shoal = new T.InstancedMesh(
+    fishShape,
+    new T.MeshBasicMaterial({
+      color: 0x073553,
+      side: T.DoubleSide,
+    }),
+    compact ? 14 : 25,
+  );
+  shoal.frustumCulled = false;
+  const fish = new T.Object3D();
+  const bubbles = new T.InstancedMesh(
+    new T.IcosahedronGeometry(1, 1),
+    new T.MeshBasicMaterial({
+      color: 0x9defff,
+      transparent: true,
+      opacity: 0.4,
+      depthWrite: false,
+    }),
+    compact ? 42 : 90,
+  );
+  bubbles.frustumCulled = false;
+  deep.add(shoal, bubbles);
+  deep.visible = false;
+  sky.add(deep);
   let orbit = 0,
     elevation = 0,
     zoom = 1,
@@ -356,6 +420,50 @@ export function mapCamera(
       );
       camera.position.lerp(eye, blend);
     }
+    const depth = p.dive ?? 0;
+    if (depth) {
+      eye.set(p.x - 2.35 * dx, p.height + 0.35, p.z - 2.35 * dz);
+      camera.position.lerp(eye, Math.min(1, depth * 1.8));
+      target.y += 0.24 * depth;
+    }
+    deep.visible = depth > 0 && camera.position.y < -0.18;
+    if (deep.visible) {
+      const time = (deep.material.uniforms.time.value += dt);
+      deep.rotation.y = Math.atan2(dx, dz);
+      for (let i = 0; i < shoal.count; i++) {
+        const s = i * 13.73;
+        const a = time * 0.52 + s * 0.04;
+        const size = 0.09 + 0.04 * Math.sin(s);
+        fish.position.set(
+          3.25 * Math.sin(a) + 0.65 * Math.sin(s),
+          0.68 + 0.45 * Math.sin(s * 1.74 + time),
+          3.8 + 0.7 * Math.cos(s * 0.62),
+        );
+        fish.rotation.set(
+          0,
+          (Math.cos(a) > 0 ? 0 : Math.PI) + 0.35 * Math.sin(s + time * 10),
+          0.08 * Math.cos(time * 4 + s),
+        );
+        fish.scale.setScalar(size);
+        fish.updateMatrix();
+        shoal.setMatrixAt(i, fish.matrix);
+      }
+      shoal.instanceMatrix.needsUpdate = true;
+      for (let i = 0; i < bubbles.count; i++) {
+        const phase = (time * 0.44 + i * 0.618) % 1;
+        const size =
+          (0.006 + 0.008 * (1 + Math.sin(i * 134))) * Math.sin(Math.PI * phase);
+        fish.position.set(
+          2.8 * Math.sin(5.3 * i) + 0.14 * Math.sin(i + time * 2),
+          phase * 4 - 2,
+          0.7 + 3.5 * ((i * 0.417) % 1),
+        );
+        fish.scale.setScalar(size);
+        fish.updateMatrix();
+        bubbles.setMatrixAt(i, fish.matrix);
+      }
+      bubbles.instanceMatrix.needsUpdate = true;
+    }
     camera.lookAt(target);
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
@@ -370,7 +478,7 @@ export function mapCamera(
       u.bearing.value.set(Math.sin(weather.bearing), Math.cos(weather.bearing));
     if (!reduced) u.drift.value += dt * (0.027 + storm * 0.21);
     const amount = T.MathUtils.smoothstep(storm, 0.16, 0.88);
-    rain.visible = !reduced && amount > 0;
+    rain.visible = !deep.visible && !reduced && amount > 0;
     if (rain.visible) {
       rain.material.uniforms.clock.value = weather?.time ?? 0;
       rain.material.uniforms.amount.value =
@@ -396,7 +504,16 @@ export function mapCamera(
     camera,
     fog,
     sky,
-    dispose: () => field.dispose(),
+    dispose() {
+      field.dispose();
+      for (const batch of [shoal, bubbles]) {
+        batch.dispose();
+        batch.geometry.dispose();
+        batch.material.dispose();
+      }
+      deep.geometry.dispose();
+      deep.material.dispose();
+    },
     follow,
     light,
     lookAround,

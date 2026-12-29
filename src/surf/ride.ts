@@ -9,6 +9,23 @@ export const swells = [
 ];
 // Bend the primary swell along its crest. The renderer uses the same constants.
 export const sweep = { x: 0.042, z: -0.019, speed: 0.18, amplitude: 0.69 };
+// One tall crest in four. The compact shoulder has zero value and
+// derivative on either side, leaving the three regular crests unchanged.
+export const setPeriod = 8 * Math.PI;
+export const setPeak = 1.05;
+export function setOffset(phase: number) {
+  const delta = phase - Math.PI / 2;
+  return delta - Math.round(delta / setPeriod) * setPeriod;
+}
+export function primaryPhase(x: number, z: number, time: number) {
+  const [, k, l, w] = swells[0];
+  return (
+    k * x +
+    l * z -
+    w * time +
+    sweep.amplitude * Math.sin(sweep.x * x + sweep.z * z - sweep.speed * time)
+  );
+}
 export const lipStart = 0.86;
 export const lipTop = 0.978;
 const clamp = (n: number, min: number, max: number) =>
@@ -48,6 +65,15 @@ export function surface(x: number, z: number, time: number) {
       kx += sweep.x * derivative;
       kz += sweep.z * derivative;
       crest = crestStrength(p);
+      const offset = setOffset(p);
+      if (Math.abs(offset) < Math.PI) {
+        const shoulder = 0.5 + 0.5 * Math.cos(offset);
+        const gradient = -a * setPeak * shoulder * Math.sin(offset);
+        height += a * setPeak * shoulder * shoulder;
+        dx += gradient * kx;
+        dz += gradient * kz;
+        heightRate -= gradient * (w + sweep.speed * derivative);
+      }
       // Local normal and phase speed of the moving primary swell. Include
       // the time derivative of the same crest bend used by the shader.
       const k = Math.hypot(kx, kz);

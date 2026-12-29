@@ -986,6 +986,9 @@ export function createView(
     if (e.type === "keydown" && (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement)) return;
     e.preventDefault();if(!e.repeat)traveller?.input(e.code,e.type==="keydown");
   }
+  window.addEventListener("pointerdown",()=>{
+    if(travel && !readingTricks) traveller?.resumeSound();
+  },options);
   window.addEventListener("keydown",travelKey,options);window.addEventListener("keyup",travelKey,options);
   window.addEventListener("blur",()=>traveller?.release(),options);
   document.addEventListener("visibilitychange",()=>{
@@ -1955,7 +1958,7 @@ export function createView(
       standing.dispose();
       guide?.dispose();
       chase.dispose();
-      traveller?.stopSound();
+      traveller?.disposeSound();
       traveller?.water.beach.dispose();
       traveller?.water.dispose();
       for (const crowd of pool.values()) if (!crowd.g.parent) remove(crowd.g);

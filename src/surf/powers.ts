@@ -13,24 +13,27 @@ export const boardSkills: Record<
   },
   compass: {
     name: "Wave guard",
-    description: "Block shockwaves and steady landings for 5 seconds.",
+    description: "Shield for 5 seconds and bounce off waves with super jumps.",
   },
   manta: {
     name: "Fin dash",
-    description: "Sprint and carve tighter for 3 seconds.",
+    description: "Rocket to top speed and carve tight turns for 3 seconds.",
   },
   aurora: {
     name: "Sky sail",
-    description: "Steer above the waves for 5 seconds.",
+    description: "Fly high and bank through the sky for 5 seconds.",
   },
   daybreak: {
     name: "Spring tide",
-    description: "Launch extra high for more airtime.",
+    description: "Blast off with a second burst at the top of your leap.",
   },
-  vector: { name: "Rodeo rush", description: "Leap into a spinning attack." },
+  vector: {
+    name: "Rodeo rush",
+    description: "Spin through a rodeo jump and boost on landing.",
+  },
 };
 
-export const powers = ["High jump", "Glide", "Surge"] as const;
+export const powers = ["High jump", "Dive", "Glide", "Surge"] as const;
 type OceanPower = (typeof powers)[number];
 export type ArenaPower = "Lightning" | "Aegis" | "Blast";
 export type Power = OceanPower | ArenaPower;
@@ -80,7 +83,9 @@ export function powerRun() {
   let end = 0,
     next = 0,
     slot = 0;
-  let warning = 0;
+  let warning = 0,
+    submergedAt = 0;
+  let secondBurst = false;
   let skillId: BoardId | undefined;
   let skillEnd = 0,
     readyAt = 0;
@@ -195,7 +200,8 @@ export function powerRun() {
   }
 
   function skill(r: Ride, wet: Depth, covered: boolean) {
-    if (r.elapsed < readyAt || r.recovery || r.air) return false;
+    if (active === "Dive" || r.elapsed < readyAt || r.recovery || r.air)
+      return false;
     const id = r.boardId;
     if (id !== "compass" && id !== "manta") {
       const impulse =
@@ -208,6 +214,8 @@ export function powerRun() {
     }
     warning = 0;
     skillId = id;
+    secondBurst = id === "daybreak";
+    if (id === "manta") r.speed = 17;
     skillEnd = r.elapsed + (id === "manta" ? 3 : 5);
     readyAt = r.elapsed + 10;
     return true;
@@ -224,6 +232,19 @@ export function powerRun() {
       return true;
     }
     if (r.air) return false;
+    if (stored === "Dive") {
+      if (covered || !clearRun(r, wet, 14)) {
+        warning = r.elapsed + 1.6;
+        return false;
+      }
+      active = stored;
+      stored = undefined;
+      submergedAt = r.elapsed;
+      end = r.elapsed + 4;
+      warning = 0;
+      r.charge = 0;
+      return true;
+    }
     if (stored !== "Surge") {
       if (
         !launch(
@@ -246,16 +267,32 @@ export function powerRun() {
   // Apply lift before gravity. A spring settles at cruising height. Releasing
   // lift restores ordinary flight and the same water-contact solver as a jump.
   function advance(r: Ride, dt: number, steer: number, wet: Depth) {
+    if (active === "Dive") {
+      if (!clearRun(r, wet, 10)) end = Math.min(end, r.elapsed + 0.5);
+      if (r.elapsed >= end) {
+        if (!r.recovery && clearRun(r, wet, r.speed * 1.6)) {
+          r.air = 0.01;
+          r.vertical = 7.5;
+        }
+        active = undefined;
+        next = r.elapsed + 1.5;
+      } else r.speed = Math.max(10, r.speed);
+    }
     if (
       active &&
       (r.recovery ||
-        (active === "Surge" || isArenaPower(active)
+        (active === "Dive" || active === "Surge" || isArenaPower(active)
           ? r.elapsed >= end
           : !r.air))
     ) {
       active = undefined;
       next = r.elapsed + 1.5;
     }
+    if (skillId === "daybreak" && secondBurst && r.air && r.vertical <= 0) {
+      secondBurst = false;
+      if (clearRun(r, wet, r.speed * 2)) r.vertical = 8;
+    }
+    if (skillId === "vector" && !r.air && !r.recovery) r.speed = 17;
     const timed =
       skillId === "manta" || skillId === "compass" || skillId === "abyss";
     if (r.recovery || (timed ? r.elapsed >= skillEnd : !r.air))
@@ -273,7 +310,7 @@ export function powerRun() {
         else end = r.elapsed;
         return;
       }
-      const lift = (4.8 - r.air) * 6 - 4 * r.vertical;
+      const lift = ((sailing ? 9 : 4.8) - r.air) * 6 - 4 * r.vertical;
       r.vertical += dt * (10 + Math.min(9, Math.max(-12, lift)));
     }
   }
@@ -297,6 +334,14 @@ export function powerRun() {
     },
     get pickup() {
       return pickup;
+    },
+    dive(time: number) {
+      if (active !== "Dive") return 0;
+      const u = Math.max(
+        0,
+        Math.min(1, (time - submergedAt) / 0.8, (end - time) / 0.5),
+      );
+      return u * u * (3 - 2 * u);
     },
     get active() {
       return active;

@@ -125,6 +125,19 @@
   display: flex;
   gap: 7px;
 }
+.rideAbilities .harpoon {
+  background: #8df6ee;
+  color: #082e42;
+  gap: 5px;
+  padding: 0 10px;
+  touch-action: none;
+}
+.rideAbilities .harpoon:active {
+  background: white;
+}
+.rideAbilities .harpoon svg {
+  width: 17px;
+}
 .rideAbilities .boardSkill {
   padding: 0 11px;
   gap: 6px;
