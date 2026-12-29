@@ -1,4 +1,25 @@
 {
+ "002475.SZ": {
+  "intro": "Luxshare Precision Industry Co. Ltd. is a Chinese electronic components manufacturer, headquartered in Bao'an, Shenzhen, Guangdong.",
+  "detail": "It manufactures connectors, cables and precision components for electronics, plus assembles devices for smartphones, EVs and data centers.",
+  "title": "Luxshare",
+  "url": "https://en.wikipedia.org/wiki/Luxshare",
+  "checked": "2026-12-29"
+ },
+ "0267.HK": {
+  "intro": "CITIC Limited is a conglomerate headquartered in Hong Kong.",
+  "detail": "It is a Chinese state-owned investment conglomerate spanning finance, resources, manufacturing and technology.",
+  "title": "CITIC Limited",
+  "url": "https://en.wikipedia.org/wiki/CITIC_Limited",
+  "checked": "2026-12-29"
+ },
+ "0390.HK": {
+  "intro": "China Railway Group Limited, known as CREC, is a Chinese construction company.",
+  "detail": "It builds railways, tunnels and urban rail systems, mainly in China, and also invests in property.",
+  "title": "China Railway Group Limited",
+  "url": "https://en.wikipedia.org/wiki/China_Railway_Group_Limited",
+  "checked": "2026-12-29"
+ },
  "0941.HK": {
   "intro": "China Mobile Limited is a Chinese state-owned telecommunications operator.",
   "detail": "It is the world's largest mobile network operator by subscribers, providing mobile and broadband services across China and investing in digital infrastructure overseas.",
@@ -20,6 +41,13 @@
   "url": "https://en.wikipedia.org/wiki/MediaTek",
   "checked": "2026-12-29"
  },
+ "267250.KS": {
+  "intro": "HD Hyundai Co., Ltd. is one of the largest South Korean conglomerates engaged in shipbuilding, heavy equipment, machinery.",
+  "detail": "It is a South Korean heavy industry group making ships, engines, construction equipment and hydrogen solutions.",
+  "title": "HD Hyundai",
+  "url": "https://en.wikipedia.org/wiki/HD_Hyundai",
+  "checked": "2026-12-29"
+ },
  "600519.SS": {
   "intro": "Kweichow Moutai Co., Ltd. is a Chinese producer of Moutai baijiu, a premium sorghum liquor.",
   "detail": "Its flagship Maotai spirit is one of China's best-known alcoholic beverages, sold through company shops and a nationwide distributor network.",
@@ -32,6 +60,13 @@
   "detail": "It builds railways, highways, bridges and urban infrastructure, mostly for state-backed projects in China and overseas.",
   "title": "China Railway Construction",
   "url": "https://en.wikipedia.org/wiki/China_Railway_Construction",
+  "checked": "2026-12-29"
+ },
+ "601319.SS": {
+  "intro": "The People's Insurance Company of China Limited, known as PICC Group or just PICC, is a Chinese listed insurer.",
+  "detail": "It is China's largest property and casualty insurer, offering auto, property, liability and health coverage.",
+  "title": "People's Insurance Company of China",
+  "url": "https://en.wikipedia.org/wiki/People's_Insurance_Company_of_China",
   "checked": "2026-12-29"
  },
  "6098.T": {
@@ -55,11 +90,32 @@
   "url": "https://en.wikipedia.org/wiki/ChangXin_Memory_Technologies",
   "checked": "2026-12-29"
  },
+ "8001.T": {
+  "intro": "Itochu Corporation is a Japanese corporation based in Umeda, Kita-ku, Osaka and Aoyama, Minato, Tokyo.",
+  "detail": "It trades in metals, energy, food, machinery and chemicals, and also runs finance, real estate and retail businesses.",
+  "title": "Itochu",
+  "url": "https://en.wikipedia.org/wiki/Itochu",
+  "checked": "2026-12-29"
+ },
+ "8031.T": {
+  "intro": "Mitsui Group is a group of autonomous Japanese multinational companies.",
+  "detail": "It is a Japanese sogo shosha trading company dealing in metals, energy, machinery and consumer goods.",
+  "title": "Mitsui",
+  "url": "https://en.wikipedia.org/wiki/Mitsui",
+  "checked": "2026-12-29"
+ },
  "8058.T": {
   "intro": "Mitsubishi Corporation is a Japanese general trading company and a core member of the Mitsubishi Group.",
   "detail": "It is a Japanese sogo shosha trading company dealing in metals, machinery, energy, chemicals and food across global supply chains.",
   "title": "Mitsubishi Corporation",
   "url": "https://en.wikipedia.org/wiki/Mitsubishi_Corporation",
+  "checked": "2026-12-29"
+ },
+ "8750.T": {
+  "intro": "Dai-ichi Life Insurance Company is Japan's third-largest life insurer.",
+  "detail": "It offers life insurance, annuities and healthcare products to individuals and companies in Japan and overseas markets.",
+  "title": "Daiichi Life",
+  "url": "https://en.wikipedia.org/wiki/Daiichi_Life",
   "checked": "2026-12-29"
  },
  "8766.T": {
@@ -76,11 +132,25 @@
   "url": "https://en.wikipedia.org/wiki/Fast_Retailing",
   "checked": "2026-12-29"
  },
+ "ACI": {
+  "intro": "Albertsons Companies, Inc. is an American grocery company founded and headquartered in Boise, Idaho.",
+  "detail": "It runs grocery stores and pharmacies under banners like Safeway, Vons and Jewel-Osco.",
+  "title": "Albertsons",
+  "url": "https://en.wikipedia.org/wiki/Albertsons",
+  "checked": "2026-12-29"
+ },
  "ADI": {
   "intro": "Analog Devices, Inc., also known simply as Analog, is an American multinational semiconductor company.",
   "detail": "It designs analog, mixed-signal and power management chips used in industrial, automotive, healthcare and consumer electronics.",
   "title": "Analog Devices",
   "url": "https://en.wikipedia.org/wiki/Analog_Devices",
+  "checked": "2026-12-29"
+ },
+ "ADM": {
+  "intro": "Archer Daniels Midland Company is an American agribusiness and food processing corporation.",
+  "detail": "It crushes oilseeds, mills grains and produces sweeteners, starches and nutrition ingredients for food, feed and industrial markets.",
+  "title": "Archer Daniels Midland",
+  "url": "https://en.wikipedia.org/wiki/Archer_Daniels_Midland",
   "checked": "2026-12-29"
  },
  "ADP": {
@@ -111,6 +181,20 @@
   "url": "https://en.wikipedia.org/wiki/American_Express",
   "checked": "2026-12-29"
  },
+ "BAS.DE": {
+  "intro": "BASF SE is a German multinational chemical company.",
+  "detail": "It produces chemicals, plastics, performance materials and agricultural solutions across six industrial segments.",
+  "title": "BASF",
+  "url": "https://en.wikipedia.org/wiki/BASF",
+  "checked": "2026-12-29"
+ },
+ "BG": {
+  "intro": "Bunge Global SA is a global agribusiness and food company, incorporated in Geneva, Switzerland.",
+  "detail": "It crushes oilseeds and processes grains into vegetable oils, animal feed and food ingredients.",
+  "title": "Bunge Global",
+  "url": "https://en.wikipedia.org/wiki/Bunge_Global",
+  "checked": "2026-12-29"
+ },
  "BMO": {
   "intro": "The Bank of Montreal, abbreviated as BMO, is a Canadian multinational investment bank and financial services company.",
   "detail": "It offers personal and commercial banking, wealth management and capital markets services, mainly in North America.",
@@ -137,6 +221,13 @@
   "detail": "It serves retail, business and institutional customers with accounts, loans, cards and wealth management across Australia and New Zealand.",
   "title": "Commonwealth Bank",
   "url": "https://en.wikipedia.org/wiki/Commonwealth_Bank",
+  "checked": "2026-12-29"
+ },
+ "CHTR": {
+  "intro": "Charter Communications, Inc., is an American telecommunications and mass media company with services branded as Spectrum.",
+  "detail": "It provides cable television, internet and phone services under the Spectrum brand in the United States.",
+  "title": "Charter Communications",
+  "url": "https://en.wikipedia.org/wiki/Charter_Communications",
   "checked": "2026-12-29"
  },
  "CTSH": {
@@ -167,6 +258,34 @@
   "url": "https://en.wikipedia.org/wiki/Siemens_Energy",
   "checked": "2026-12-29"
  },
+ "EXO.AS": {
+  "intro": "Exor NV is the listed holding company of the Italian Agnelli family.",
+  "detail": "It is the Agnelli family's listed investment holding, owning stakes in Ferrari, Stellantis, CNH Industrial and other companies.",
+  "title": "Exor (company)",
+  "url": "https://en.wikipedia.org/wiki/Exor_(company)",
+  "checked": "2026-12-29"
+ },
+ "GLCNF": {
+  "intro": "Glencore plc is an Anglo-Swiss multinational commodity trading and mining company with headquarters in Baar, Switzerland.",
+  "detail": "It markets and produces commodities such as copper, cobalt, coal and oil, and trades physical and financial commodities worldwide.",
+  "title": "Glencore",
+  "url": "https://en.wikipedia.org/wiki/Glencore",
+  "checked": "2026-12-29"
+ },
+ "GLE.PA": {
+  "intro": "Société Générale S.A., colloquially known in English-speaking countries as SocGen.",
+  "detail": "It provides retail, corporate and investment banking, plus markets and securities services, mainly in Europe.",
+  "title": "Société Générale",
+  "url": "https://en.wikipedia.org/wiki/Soci%C3%A9t%C3%A9_G%C3%A9n%C3%A9rale",
+  "checked": "2026-12-29"
+ },
+ "HMC": {
+  "intro": "Honda Motor Co., Ltd., commonly known as Honda, is a Japanese multinational conglomerate automotive manufacturer.",
+  "detail": "It manufactures automobiles, motorcycles, power products and engines, and provides financial services.",
+  "title": "Honda",
+  "url": "https://en.wikipedia.org/wiki/Honda",
+  "checked": "2026-12-29"
+ },
  "IBE.MC": {
   "intro": "Iberdrola, S.A. is a Spanish multinational electric utility company based in Bilbao, Spain.",
   "detail": "It generates and distributes electricity from wind, solar, hydro and nuclear sources and sells energy to customers in several countries.",
@@ -195,11 +314,32 @@
   "url": "https://en.wikipedia.org/wiki/Maersk",
   "checked": "2026-12-29"
  },
+ "MPC": {
+  "intro": "Marathon Petroleum Corporation is an American petroleum refining, marketing, and transportation company.",
+  "detail": "It operates refineries that turn crude oil into gasoline, diesel and jet fuel, and sells fuels through branded stations.",
+  "title": "Marathon Petroleum",
+  "url": "https://en.wikipedia.org/wiki/Marathon_Petroleum",
+  "checked": "2026-12-29"
+ },
  "NVS": {
   "intro": "Novartis AG is a Swiss multinational pharmaceutical corporation based in Basel, Switzerland.",
   "detail": "It researches and sells innovative medicines and advanced therapies across therapeutic areas.",
   "title": "Novartis",
   "url": "https://en.wikipedia.org/wiki/Novartis",
+  "checked": "2026-12-29"
+ },
+ "OMU.JO": {
+  "intro": "Old Mutual is a South African investment, savings, insurance, and banking group, operating across Africa.",
+  "detail": "It provides life insurance, savings, investments and banking services across Africa and the UK.",
+  "title": "Old Mutual",
+  "url": "https://en.wikipedia.org/wiki/Old_Mutual",
+  "checked": "2026-12-29"
+ },
+ "ORA.PA": {
+  "intro": "Orange S.A. is a French multinational telecommunications corporation founded in 1988.",
+  "detail": "It is a French telecommunications operator providing mobile, broadband and TV services in Europe and Africa.",
+  "title": "Orange Group",
+  "url": "https://en.wikipedia.org/wiki/Orange_Group",
   "checked": "2026-12-29"
  },
  "PDD": {
@@ -223,6 +363,13 @@
   "url": "https://en.wikipedia.org/wiki/PayPal",
   "checked": "2026-12-29"
  },
+ "RAMP": {
+  "intro": "Ramp Business Corporation is an American multinational financial technology company.",
+  "detail": "It provides corporate cards, expense management and accounts-payable automation software for businesses.",
+  "title": "Ramp (company)",
+  "url": "https://en.wikipedia.org/wiki/Ramp_(company)",
+  "checked": "2026-12-29"
+ },
  "RO.SW": {
   "intro": "Roche Holding AG is a Swiss multinational healthcare company focused on pharmaceuticals and diagnostics.",
   "detail": "It discovers and develops medicines for oncology, immunology and other areas, and supplies laboratory diagnostics used in hospitals and research.",
@@ -242,6 +389,20 @@
   "detail": "It provides personal and business banking, wealth management and capital markets services across Canada, the U.S. and overseas.",
   "title": "Royal Bank of Canada",
   "url": "https://en.wikipedia.org/wiki/Royal_Bank_of_Canada",
+  "checked": "2026-12-29"
+ },
+ "SBK.JO": {
+  "intro": "Standard Bank is the largest bank in Africa, as well as the continent's largest lender by assets.",
+  "detail": "It offers corporate, investment and retail banking across South Africa and several African markets.",
+  "title": "Standard Bank",
+  "url": "https://en.wikipedia.org/wiki/Standard_Bank",
+  "checked": "2026-12-29"
+ },
+ "SECU-B.ST": {
+  "intro": "Securitas AB is a Swedish group devoted to security services, such as security guarding, mobile patrolling, monitoring.",
+  "detail": "It provides security guard services, alarm monitoring and facility services to businesses and public institutions.",
+  "title": "Securitas AB",
+  "url": "https://en.wikipedia.org/wiki/Securitas_AB",
   "checked": "2026-12-29"
  },
  "STRIPE": {
@@ -265,6 +426,20 @@
   "url": "https://en.wikipedia.org/wiki/Tata_Consultancy_Services",
   "checked": "2026-12-29"
  },
+ "TEAM": {
+  "intro": "Atlassian is a multinational proprietary software company.",
+  "detail": "It makes team collaboration software including Jira, Confluence, Trello and Loom.",
+  "title": "Atlassian",
+  "url": "https://en.wikipedia.org/wiki/Atlassian",
+  "checked": "2026-12-29"
+ },
+ "TTWO": {
+  "intro": "Take-Two Interactive Software, Inc. is an American video game holding company.",
+  "detail": "It develops and publishes video games through Rockstar Games, 2K and other labels, including Grand Theft Auto and NBA 2K.",
+  "title": "Take-Two Interactive",
+  "url": "https://en.wikipedia.org/wiki/Take-Two_Interactive",
+  "checked": "2026-12-29"
+ },
  "UNP": {
   "intro": "Union Pacific Corporation is an American railroad company.",
   "detail": "It operates the largest freight railroad network in the United States, hauling agricultural, industrial and intermodal goods.",
@@ -272,11 +447,25 @@
   "url": "https://en.wikipedia.org/wiki/Union_Pacific_Corporation",
   "checked": "2026-12-29"
  },
+ "VALE": {
+  "intro": "Vale, formerly Companhia Vale do Rio Doce, is a Brazilian multinational corporation engaged in metals and mining.",
+  "detail": "It mines iron ore and copper and operates logistics and energy businesses, mainly in Brazil.",
+  "title": "Vale S.A.",
+  "url": "https://en.wikipedia.org/wiki/Vale_S.A.",
+  "checked": "2026-12-29"
+ },
  "WELL": {
   "intro": "Welltower Inc. is an American real estate investment trust.",
   "detail": "It invests in senior housing and healthcare real estate, leasing properties to operators of senior living and medical facilities.",
   "title": "Welltower",
   "url": "https://en.wikipedia.org/wiki/Welltower",
+  "checked": "2026-12-29"
+ },
+ "WOW.AX": {
+  "intro": "Woolworths Group Limited is an Australian multinational retail and financial services company, currently.",
+  "detail": "It operates supermarkets and convenience stores in Australia, plus Big W department stores and petrol stations.",
+  "title": "Woolworths Group",
+  "url": "https://en.wikipedia.org/wiki/Woolworths_Group",
   "checked": "2026-12-29"
  }
 }
