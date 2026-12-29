@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Group, Vector4 } from "three";
+import { Group, Mesh, Vector4 } from "three";
+import { krakenHead } from "../src/surf/krakenHead";
 import { kraken } from "../src/surf/kraken";
 import { krakenPath, armSample, worldPoint, den } from "../src/surf/krakenPath";
 import { riderScale as unit } from "../src/surf/mapWater";
@@ -192,5 +193,21 @@ test("shipwreck launches on either rail touch down once on the crown and ride cl
     assert.equal(b.state?.hp, 72);
     assert.equal(b.path.mounted, false);
     assert.ok(r.x * unit < den.x - 3.2);
+  }
+});
+
+test("both Kraken detail levels have finite teeth, normals and bounds", () => {
+  for (const compact of [false, true]) {
+    const { group } = krakenHead(compact);
+    group.traverse((part) => {
+      if (!(part instanceof Mesh)) return;
+      const geometry = part.geometry;
+      for (const name of ["position", "normal", "color"]) {
+        const attribute = geometry.getAttribute(name);
+        if (attribute) assert.ok(attribute.array.every(Number.isFinite), name);
+      }
+      geometry.computeBoundingSphere();
+      assert.ok(Number.isFinite(geometry.boundingSphere.radius));
+    });
   }
 });
