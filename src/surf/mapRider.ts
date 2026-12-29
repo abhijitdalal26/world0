@@ -182,7 +182,14 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     createContext: () => new AudioContext(),
     onFailure: () => rideHud.setSound(false),
   });
-  const foley = encounterAudio(sound.cue, sound.sample);
+    const foley = encounterAudio((kind) => {
+    // Compute stereo pan from the Kraken's bearing relative to the rider.
+    const bx = den.x - ride.x * unit,
+      bz = den.z - ride.z * unit;
+    const dist = Math.hypot(bx, bz) || 1;
+    const right = (bx * Math.cos(ride.heading) - bz * Math.sin(ride.heading)) / dist;
+    sound.cue(kind, 1, boss.near ? right * 0.72 : 0);
+  }, sound.sample);
   const model = surfer();
   model.mapOutfit();
   batchOutfit(model.root);
@@ -846,6 +853,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         else {
           impact = event.kind === "wipeout" ? 1 : ride.compression;
           sound.cue(event.kind === "wipeout" ? "crash" : "splash", impact);
+          if (event.kind === "landing")
+            sound.cue("combo", rideHud.getSnapshot().combo);
         }
       }
     }
@@ -1070,6 +1079,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       boss.warning,
       boss.state,
       !!quiet.mode || peaceful,
+      dive > 0.25,
     );
     foley.update(boss.state, boss.warning);
     if (rideHud.getSnapshot().sound) {

@@ -31,6 +31,7 @@ const effectsBank: Record<string, [number, number, number, number, number?]> = {
   crash: [940, 0.88, 0.035, 0.84, 260],
   grind: [2550, 0.49, 0.06, 0.69, 610],
   spin: [870, 0.37, 0.12, 0.48, 3100],
+  combo: [1320, 0.32, 0.015, 0.34, 2640],
 };
 export type SurfSoundCue =
   | "ignition"
@@ -51,7 +52,8 @@ export type SurfSoundCue =
   | "thunder"
   | "crash"
   | "grind"
-  | "spin";
+  | "spin"
+  | "combo";
 
 const unit = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -312,6 +314,14 @@ export function buildSurfEffects(context: BaseAudioContext) {
       case "cutback":
         toneVoice("sine", 340, 175, 0.11 * intensity, 0.012, 0.16);
         break;
+      case "combo": {
+        // Ascending harmonic stinger scaled by combo intensity (1x/2x/3x).
+        const mult = 1 + 0.25 * Math.min(2, Math.max(0, Math.round(force) - 1));
+        toneVoice("triangle", 523.25 * mult, 523.25 * mult, 0.18, 0.01, 0.22, 0);
+        toneVoice("sine", 659.25 * mult, 659.25 * mult, 0.16, 0.015, 0.28, 0.045);
+        toneVoice("sine", 783.99 * mult, 1046.5 * mult, 0.14, 0.02, 0.38, 0.09);
+        break;
+      }
     }
   }
   const samples = creatureSamples(context, master);

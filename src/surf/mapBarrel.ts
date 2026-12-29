@@ -339,13 +339,16 @@ export function mapBarrel(
         depth(cx + profile.y * normal.x, cz + profile.y * normal.y),
       );
       const edge = length * 0.5 - Math.abs(a);
-      // The crest pitches progressively down the line and unravels
-      // behind the surfer. Station time is independent of board speed.
-      const peel = age - 0.15 * a;
+      // Vary peel speed by wave size and storm intensity so calm sunset
+      // tubes hold open while big storm sets peel fast and aggressively.
+      const peelRate =
+        (0.115 + 0.065 * Math.min(1, Math.max(0, profile.x - 0.8))) *
+        (1 + 0.25 * storm.value.x);
+      const peel = age - peelRate * a;
       const energy =
         strength *
-        smooth(peel, 0, 1.62) *
-        (1 - smooth(peel, 3.5, 5.4)) *
+        smooth(peel, 0, 1.52) *
+        (1 - smooth(peel, 3.6, 5.6)) *
         smooth(edge, 0, 2.7) *
         smooth(clear, 0.32, 0.86) *
         (0.96 + 0.045 * h);
@@ -377,6 +380,9 @@ export function mapBarrel(
       inside = 0;
     }
     for (let i = 0; i <= columns; i++) station(length * (i / columns - 0.5), i);
+    // Boost lip spray mist intensity briefly on a clean barrel exit spit.
+    mist.material.uniforms.t = ocean.uniforms.t;
+    mist.scale.setScalar(state.exitBoost > 0.2 ? 1.12 : 1);
     mesh.visible = maxEnergy > 0.04;
     sections.needsUpdate = true;
   }

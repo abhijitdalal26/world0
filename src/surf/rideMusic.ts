@@ -54,6 +54,7 @@ function scoreFilter(
 export function rideMusic(onChange: (playing: boolean) => void) {
   let ctx: AudioContext | undefined, gain: GainNode | undefined;
   let playing: AudioBufferSourceNode | undefined;
+  let moodFilter: BiquadFilterNode | undefined;
   let target: Track | null = "island-current",
     volume = 0.26,
     paused = true;
@@ -67,6 +68,7 @@ export function rideMusic(onChange: (playing: boolean) => void) {
     paused = true;
     if (ctx) void ctx.close().catch(() => {});
     shape = undefined;
+    moodFilter = undefined;
     ctx = playing = gain = undefined;
     onChange(false);
   }
@@ -103,7 +105,17 @@ export function rideMusic(onChange: (playing: boolean) => void) {
       if (track === "undertow") {
         shape = scoreFilter(context, playing, gain);
         shape(mix, true);
-      } else playing.connect(gain);
+        moodFilter = undefined;
+      } else {
+        // Gentle master low-pass filter so barrels and underwater dives
+        // dynamically muffle the soundtrack like a AAA ocean mixer.
+        const filter = context.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 18000;
+        filter.Q.value = 0.7;
+        playing.connect(filter).connect(gain);
+        moodFilter = filter;
+      }
       gain.connect(context.destination);
       gain.gain.setTargetAtTime(
         volume,
@@ -153,12 +165,23 @@ export function rideMusic(onChange: (playing: boolean) => void) {
       warning: boolean,
       boss?: BossState,
       quiet = false,
+      submerged = false,
     ) {
       const next = quiet ? "night-drift" : soundtrack(night, boss);
       if (boss && next === "undertow" && hp !== boss.hp) {
         hp = boss.hp;
         mix = battleMix(hp);
         shape?.(mix);
+      }
+      if (ctx && moodFilter) {
+        const cutoff = submerged
+          ? 420
+          : cover > 0.25
+            ? 1400 + (1 - Math.min(1, cover)) * 2200
+            : land
+              ? 6800
+              : 18000;
+        moodFilter.frequency.setTargetAtTime(cutoff, ctx.currentTime, 0.14);
       }
       // Duck quickly before a hit and recover more slowly so the slam
       // remains distinct even with the final phase's stronger bass.

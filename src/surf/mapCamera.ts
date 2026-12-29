@@ -96,7 +96,10 @@ export function mapCamera(
         vec3 tint=mix(vec3(1.,.84,.55),vec3(1.,.43,.15),sunset);
         tint=mix(tint,vec3(.41,.68,1.),moon);
         vec3 sky=mix(horizon,high,smoothstep(-.016,.226,dir.y));
-        sky+=tint*haze*(1.-.74*moon)*(.27*exp(-4.*r)+.67*exp(-25.*r));
+        // Warm atmospheric horizon scatter adds depth across distant islands.
+        float band=exp(-abs(dir.y)*9.5);
+        sky+=mix(vec3(.09,.06,.02),vec3(.24,.11,.03),sunset)*band*(1.-.85*moon)*(1.-.6*storm);
+        sky+=tint*haze*(1.-.74*moon)*(.34*exp(-3.4*r)+.78*exp(-22.*r));
         float disc=1.-smoothstep(.021,.0235,r);
         sky=mix(sky,mix(vec3(1.,1.,.91),vec3(.78,.9,1.),moon),disc*haze);
         if(moon>.01){

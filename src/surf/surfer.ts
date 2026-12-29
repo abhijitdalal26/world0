@@ -1170,8 +1170,11 @@ export function surfer() {
           Math.max(0, Math.abs(smoothLean) - Math.abs(lean)) * spread;
         torso.position.z +=
           travel * (0.19 * release + 0.075 * rebound + 0.12 * climb);
-        torso.position.y += 0.095 * release - 0.065 * carve;
-        torso.rotation.x += 0.18 * rebound + 0.14 * release;
+        // Carve anticipation dip + asymmetric landing absorption.
+        const carveDip = Math.abs(counter) * 0.055 * spread;
+        torso.position.y += 0.095 * release - 0.065 * carve - carveDip;
+        torso.rotation.x += 0.18 * rebound + 0.14 * release + 0.11 * carveDip;
+        torso.rotation.z += travel * impact * 0.09 * spread;
         // Lean forward into the tube. Shift the hips toward the wall
         // while the leading shoulder ducks and points down the open line.
         torso.position.z += travel * (0.115 * floater + 0.117 * pocket);
@@ -1375,9 +1378,10 @@ export function surfer() {
           // mirroring the leading knee out towards the tail.
           forwardKnee.z += travel * (0.25 + 0.25 * carve) * (1 - smoothGrab);
           forwardKnee.y += 0.28 * inversion;
+          // Staggered landing: front knee absorbs load slightly before rear.
           forwardKnee.z +=
             travel *
-            (l.side * travel < 0 ? 0.26 : -0.09) *
+            (l.side * travel < 0 ? 0.31 : -0.13) *
             impact *
             (1 - stand);
           forwardKnee.lerp(delta.set(-0.08 * l.side, 0.2, 1), stand);
