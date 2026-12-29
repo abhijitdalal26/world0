@@ -147,3 +147,19 @@ test("takeoff lean weights the choice and a jump never rerolls in flight", () =>
     assert.notEqual(trick.move, first);
   }
 });
+
+test("Cork 540 settles without a last-frame snap in either stance", () => {
+  for (const switchStance of [false, true])
+    for (const lean of [-1, 1]) {
+      const r = { ...flight(), switchStance, lean };
+      const trick = aerials(),
+        root = new Group();
+      trick.update(r, flat, "Cork 540", true, 1.2);
+      r.elapsed += 1.14;
+      trick.update(r, flat);
+      assert.equal(trick.move, "Cork 540");
+      trick.apply(root, r);
+      assert.ok(root.quaternion.angleTo(new Group().quaternion) < 0.01);
+      assert.ok(root.position.length() < 0.01);
+    }
+});

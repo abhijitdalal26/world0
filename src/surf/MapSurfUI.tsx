@@ -256,6 +256,11 @@ function RideGuide({ input }: { input: RideInput }) {
               Ride forward. Skim a breaking crest for a floater or hit a steep
               lip at speed for an air. Jump manually any time.
             </dd>
+            <dt>Buoys</dt>
+            <dd>
+              Cross the gold lines in order for a burst of speed. Hold jump
+              after the third pair and release at the fourth for an aerial.
+            </dd>
             <dt>Barrel</dt>
             <dd>
               Steer along the opening as the wave curls. Stay under the lip for

@@ -330,7 +330,10 @@ export function mapBarrel(
       const px = center.x + a * tangent.x,
         pz = center.y + a * tangent.y;
       const h = surface(px / scale, pz / scale, t).height;
-      const bend = 0.13 * h;
+      // A travelling shoulder breaks up the straight lip. Use the same
+      // displacement for the visible curl and the rider's cover test.
+      const shoulder = Math.sin(a * 0.67 - age * 1.4);
+      const bend = 0.13 * h + 0.12 * shoulder * profile.y;
       const cx = px + normal.x * bend,
         cz = pz + normal.y * bend;
       const clear = Math.min(
@@ -351,7 +354,7 @@ export function mapBarrel(
         (1 - smooth(peel, 3.6, 5.6)) *
         smooth(edge, 0, 2.7) *
         smooth(clear, 0.32, 0.86) *
-        (0.96 + 0.045 * h);
+        (0.96 + 0.045 * h + 0.035 * shoulder);
       if (column < 0) {
         // The cover region lies entirely inside the arch, away from
         // the foot and the lip. Cue only while riding on the water.

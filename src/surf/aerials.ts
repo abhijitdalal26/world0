@@ -125,12 +125,12 @@ export function aerials(random = Math.random) {
         bank * turn,
       );
     } else if (move === "Cork 540") {
-      // Off-axis diagonal flip with a fast 540° whip back onto the line.
+      // Odd half turns on all three YXZ axes finish level and facing forward.
       const whip = 1.5 * turn;
       angles.set(
-        -stance * 0.72 * Math.sin(turn) - stance * turn * 0.85,
+        -stance * 0.72 * Math.sin(turn) - stance * turn * 0.5,
         direction * whip,
-        bank * 0.82 * Math.sin(turn),
+        bank * (turn * 0.5 + 0.82 * Math.sin(turn)),
       );
     } else if (move === "Method air") {
       // Stylish tweaked grab: kick the board sideways high beneath the hips.

@@ -1,12 +1,18 @@
 import { defaultLevels } from "./audioLevels";
 import type { BossState } from "./kraken";
 
-export type Track = "island-current" | "night-drift" | "undertow" | "beacon";
-export function soundtrack(night: number, boss?: BossState): Track | null {
+export type Track =
+  "island-current" | "night-drift" | "undertow" | "beacon" | "exploration";
+export function soundtrack(
+  night: number,
+  boss?: BossState,
+  cruise = false,
+): Track | null {
   if (boss) {
     if (!boss.hearts) return null;
     return boss.hp ? "undertow" : "beacon";
   }
+  if (cruise) return "exploration";
   return night > 0.5 ? "night-drift" : "island-current";
 }
 
@@ -98,7 +104,11 @@ export function rideMusic(
     }
     if (!track) return;
     try {
-      const res = await fetch("./audio/" + track + ".mp3");
+      const res = await fetch(
+        track === "exploration"
+          ? "./exploration.mp3"
+          : "./audio/" + track + ".mp3",
+      );
       if (!res.ok) throw Error("Music unavailable");
       const data = await res.arrayBuffer();
       if (request !== generation) return;
@@ -181,8 +191,10 @@ export function rideMusic(
       boss?: BossState,
       quiet = false,
       submerged = false,
+      cruise = false,
     ) {
-      const next = quiet ? "night-drift" : soundtrack(night, boss);
+      const next =
+        quiet && !cruise ? "night-drift" : soundtrack(night, boss, cruise);
       if (boss && next === "undertow" && hp !== boss.hp) {
         hp = boss.hp;
         mix = battleMix(hp);
@@ -202,15 +214,17 @@ export function rideMusic(
       // remains distinct even with the final phase's stronger bass.
       const level = warning
         ? 0.105
-        : quiet
-          ? 0.16
-          : next === "undertow"
-            ? mix.volume
-            : land
-              ? 0.15
-              : cover > 0.35
-                ? 0.12
-                : 0.255;
+        : next === "exploration"
+          ? 0.39
+          : quiet
+            ? 0.16
+            : next === "undertow"
+              ? mix.volume
+              : land
+                ? 0.15
+                : cover > 0.35
+                  ? 0.12
+                  : 0.255;
       if (volume !== level) {
         volume = level;
         if (ctx && gain && next === target)

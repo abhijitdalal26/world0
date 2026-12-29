@@ -145,7 +145,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
   const ice = icebergs(islands, water.heightAt);
   const jumps = rampArt();
-  const slalom = slalomGates(water.group);
+  const slalom = slalomGates(
+    water.group,
+    (x, z) => navigable(x / unit, z / unit) > 0.5 && !rampAt(x, z, 10),
+  );
   water.group.add(ice.group, jumps.group);
   let mountains: T.Group | undefined;
   const climate = weatherCycle();
@@ -906,12 +909,20 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         z,
         ride.heading,
         ride.elapsed,
-        !land && !encounter && !peaceful && !quiet.mode,
+        !land &&
+          !encounter &&
+          !peaceful &&
+          !quiet.mode &&
+          powers.active !== "Dive" &&
+          !ride.recovery,
         water.heightAt,
+        ride.charge,
+        ride.speed * unit,
       )
     ) {
       ride.speed = Math.min(17, ride.speed + 2.4);
-      sound.cue("pickup", 0.95);
+      if (slalom.complete) sound.cue("combo", 0.82);
+      else sound.cue("pickup", 0.48);
     }
     rideHud.setNorth(polarWeight(x, z) >= 0.5);
     if (!previousBoost && water.barrel.exitBoost) sound.cue("power", 0.7);
@@ -989,6 +1000,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     rideHud.setMove(
       ramp?.a.name ??
         air.move ??
+        (!ride.air && (cover < 0.1 || slalom.finalApproach) ? slalom.hint : undefined) ??
         hint ??
         tricks.move ??
         (water.barrel.exitBoost && !ride.air
@@ -1088,10 +1100,14 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
             (w.dx * Math.sin(ride.heading) + w.dz * Math.cos(ride.heading)));
     const acceleration = (rise - previousRise) / Math.max(1 / 120, dt);
     previousRise = rise;
+    // Compress into the bottom turn and extend up the face as the board rises.
+    const railLoad =
+      Math.abs(ride.lean) *
+      (0.22 - 0.17 * T.MathUtils.smoothstep(rise, 0, 0.85));
     const load =
       contact *
       T.MathUtils.clamp(
-        acceleration * 0.23 + 0.14 * Math.abs(ride.lean) + 0.09 * w.crest,
+        acceleration * 0.23 + railLoad + 0.09 * w.crest,
         -0.1,
         0.34,
       );
@@ -1111,6 +1127,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       boss.state,
       !!quiet.mode || peaceful,
       dive > 0.25,
+      quiet.mode === "cruise",
     );
     foley.update(boss.state, boss.warning);
     if (rideHud.getSnapshot().sound) {

@@ -11,6 +11,8 @@ test("combat overrides daylight until victory, wipeout or leaving the basin", ()
   assert.equal(soundtrack(0), "island-current");
   assert.equal(soundtrack(1), "night-drift");
   assert.equal(soundtrack(1, boss), "undertow");
+  assert.equal(soundtrack(1, undefined, true), "exploration");
+  assert.equal(soundtrack(1, boss, true), "undertow");
   assert.equal(soundtrack(0, { ...boss, hp: 0 }), "beacon");
   assert.equal(soundtrack(1, { ...boss, hearts: 0 }), null);
 });
