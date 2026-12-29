@@ -186,16 +186,18 @@ function RideGuide({ input }: { input: RideInput }) {
             <dd>
               Follow the red skull on the minimap. After each victory it moves
               to new open water. Tap Kraken or press K to travel there. Hold F
-              or Harpoon to fire guided shots from the water. Ride into any gold
-              tip or land on its slope to climb. Stay on for a crown strike or
-              jump off early. Skills and tricks return when you leave the arm.
-              Steer to leave the return current or stay on it to surf beneath an
-              arch. When the tentacles lift, hold Jump or Space. Release on the
-              jump cue to clear the orange crest, or carve through a teal gap
-              for speed. Steer through the gaps between purple ink streaks and
-              carve across the turquoise undertow before the next slam. When the
-              crown is exposed, fire harpoons or ride a gold tip to unlock the
-              Abyss Crown board. Ride away to leave.
+              or Harpoon to fire guided shots from the water. Follow the dashed
+              gold line and ride up the shipwreck for a direct crown strike.
+              Turn back when the boundary warning appears to keep your progress.
+              Ride into any gold tip or land on its slope to climb. Stay on for
+              a crown strike or jump off early. Skills and tricks return when
+              you leave the arm. Steer to leave the return current or stay on it
+              to surf beneath an arch. When the tentacles lift, hold Jump or
+              Space. Release on the jump cue to clear the orange crest, or carve
+              through a teal gap for speed. Steer through the gaps between
+              purple ink streaks and carve across the turquoise undertow before
+              the next slam. When the crown is exposed, fire harpoons or ride a
+              gold tip to unlock the Abyss Crown board. Ride away to leave.
             </dd>
             <dt>Battle pickups</dt>
             <dd>

@@ -1190,6 +1190,9 @@ function App({ world }: { world: World }) {
                   <path fill="#a4dcb0"/>
                   <path fill="#ffe497"/>
                   <path fill="#eaf9ff" stroke="#9fcee7"/>
+                  {kickers.filter(a=>a.style==="wreck").map(a=><path key={"run-"+a.id}
+                    d={`M${a.x-a.dx*a.run} ${a.z-a.dz*a.run}L${a.x} ${a.z}`}
+                    stroke="#ffda63" strokeWidth=".57" strokeDasharray="1.4 1.4"/>)}
                   {kickers.map(a=><path key={a.id} transform={`translate(${a.x} ${a.z}) rotate(${Math.atan2(a.dx,-a.dz)*180/Math.PI})`}
                     d="M-1.45 1.25 0-1.55 1.45 1.25 0 .65Z" fill="#ffda63" stroke="#284456" strokeWidth=".42" strokeLinejoin="round"/>)}
                   <path data-kraken-arms="" d="M0 1V14 M-1 0L-11 6 M1 0L11 6" fill="none" stroke="#ffb257" strokeLinecap="round" strokeWidth=".85"/>

@@ -52,12 +52,18 @@ export function aerials(random = Math.random) {
     phase = 0;
   }
 
-  function update(r: Ride, sample: Sample, requested?: Aerial, assist = false) {
+  function update(
+    r: Ride,
+    sample: Sample,
+    requested?: Aerial,
+    assist = false,
+    flightTime?: number,
+  ) {
     if (!r.air || r.recovery) return reset();
     launch ??= r.elapsed;
     if (!move) {
       if ((!requested && !assist) || r.elapsed - launch > 0.28) return;
-      landing ??= r.elapsed + airtime(r, sample);
+      landing ??= r.elapsed + (flightTime ?? airtime(r, sample));
       const duration = landing - r.elapsed;
       if (requested) {
         if (duration < minimum[requested]) return;

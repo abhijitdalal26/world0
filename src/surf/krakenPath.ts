@@ -95,7 +95,9 @@ function face(r: Ride, angle: number) {
   const delta = angle - r.heading;
   r.heading += Math.atan2(Math.sin(delta), Math.cos(delta));
 }
+export const crownHeight = 6.68;
 export function krakenPath() {
+  let across = false;
   let rail = -1,
     t = 0,
     floor = 0,
@@ -107,6 +109,7 @@ export function krakenPath() {
   let detached = -Infinity;
   function reset() {
     detached = -Infinity;
+    across = false;
     rail = -1;
     crown = false;
     t = offset = floor = tilt = 0;
@@ -160,6 +163,17 @@ export function krakenPath() {
     r.switchStance = r.grab = false;
     r.speed = Math.max(8, r.speed);
   }
+  // A board arriving from above continues across the head in its
+  // original direction instead of turning back toward the shipwreck.
+  function landCrown(r: Ride) {
+    reset();
+    across = crown = true;
+    floor = crownHeight;
+    r.air = r.vertical = r.spin = r.charge = 0;
+    r.compression = 0.65;
+    r.grab = false;
+    r.speed = 12;
+  }
   const origin = new T.Vector4();
   function course(u: number, time: number, out: T.Vector4) {
     if (u > 0) {
@@ -178,7 +192,11 @@ export function krakenPath() {
       (rail === 0 ? 1.46 * rise : 0) -
       4.65 * smooth(progress, 0.62, 1.13);
     out.y =
-      T.MathUtils.lerp(scratch.y + scratch.w, 6.68, smooth(-u, 0, 0.21)) +
+      T.MathUtils.lerp(
+        scratch.y + scratch.w,
+        crownHeight,
+        smooth(-u, 0, 0.21),
+      ) +
       0.94 * Math.sin(k * Math.PI) +
       0.84 * smooth(progress, 0.64, 0.9);
   }
@@ -189,6 +207,19 @@ export function krakenPath() {
     drive: boolean,
     drop: boolean,
   ) {
+    if (across) {
+      t += dt;
+      r.compression *= Math.exp(-8 * dt);
+      r.x += Math.sin(r.heading) * r.speed * dt;
+      r.z += Math.cos(r.heading) * r.speed * dt;
+      if (t >= 0.55 || drop) {
+        r.air = floor / unit;
+        r.vertical = drop ? 5 : 2;
+        reset();
+        detached = r.elapsed;
+      }
+      return;
+    }
     const last = t;
     t -= dt * (drive ? 0.268 : 0.202);
     offset = t > 0.16 ? offset + steer * dt * 1.48 : offset * Math.exp(-dt * 6);
@@ -236,10 +267,14 @@ export function krakenPath() {
   }
   return {
     catchTip,
+    landCrown,
+    get across() {
+      return across;
+    },
     rideRail,
     reset,
     get mounted() {
-      return rail >= 0;
+      return across || rail >= 0;
     },
     get crown() {
       return crown;

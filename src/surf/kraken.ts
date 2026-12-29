@@ -6,6 +6,7 @@ import { krakenHead } from "./krakenHead";
 import { krakenArms } from "./krakenArms";
 import {
   advanceDen,
+  crownHeight,
   armSample,
   den,
   krakenPath,
@@ -104,6 +105,25 @@ export function kraken(
     near = false,
     feedbackAt = -100,
     feedback = "";
+  let crownArrival = 0;
+  // The wreck has a fixed takeoff point but the rider can use the whole
+  // width of the deck. Solve the flight to the head from the actual lip.
+  function launchCrown(r: Ride, sea: number) {
+    if (start < 0 || end >= 0 || !r.air || r.recovery || path.mounted) return;
+    const dx = den.x - r.x * unit,
+      dz = den.z - r.z * unit;
+    const distance = Math.hypot(dx, dz);
+    const heading = Math.atan2(dx, dz);
+    if (distance > 18 || distance < 14 || Math.cos(heading - r.heading) < 0.78)
+      return;
+    const duration = 3.2;
+    r.heading = heading;
+    r.speed = distance / (unit * duration);
+    r.vertical =
+      (crownHeight - sea - r.air * unit) / (unit * duration) + 5 * duration;
+    crownArrival = r.elapsed + duration;
+    return duration;
+  }
   let shot: Power | undefined;
   let queued: Power | undefined;
   let inFlight = false;
@@ -198,6 +218,7 @@ export function kraken(
       advanceDen();
       model?.root.position.set(den.x, 0, den.z);
     }
+    crownArrival = 0;
     hp = 100;
     hearts = 3;
     start = end = -1;
@@ -302,7 +323,9 @@ export function kraken(
     const dist = Math.hypot(x, z);
     const t = r.elapsed;
     if (!hp && t - end > 7) return reset();
-    if (dist > 26 && hp) {
+    // Keep the original aggro radius. Allow a full turn beyond the
+    // 56-unit wreck run-up before ending an established encounter.
+    if (dist > 68 && hp) {
       if (near || start >= 0) reset();
       return;
     }
@@ -334,6 +357,21 @@ export function kraken(
       queued = undefined;
       shoot(r, power);
     }
+    if (crownArrival && (!r.air || t > crownArrival + 0.35)) crownArrival = 0;
+    const deck = waterline + r.air * unit;
+    if (
+      !path.mounted &&
+      r.air &&
+      r.vertical < 0 &&
+      dist < 1.45 &&
+      deck <= crownHeight + 0.08 &&
+      deck >= crownHeight - 0.38
+    ) {
+      crownArrival = 0;
+      path.landCrown(r);
+      strike(t, 28, "Crown strike", true);
+      if (!hp) return;
+    }
     if (
       powers.active !== "Dive" &&
       !returning &&
@@ -343,7 +381,7 @@ export function kraken(
       dist > 3.2
     )
       path.catchTip(r, waterline, drive);
-    if (!path.mounted && dist < 3.18) {
+    if (!path.mounted && dist < 3.18 && deck < crownHeight - 0.38) {
       const angle = Math.atan2(x, z);
       r.x = (den.x + 3.22 * Math.sin(angle)) / unit;
       r.z = (den.z + 3.22 * Math.cos(angle)) / unit;
@@ -382,6 +420,9 @@ export function kraken(
     }
     let cue = "Fire harpoons or ride a gold arm";
     if (!hearts) cue = compact ? "Washed out" : "Washed out · K to retry";
+    else if (dist > 58) cue = "Turn back to stay in the fight";
+    else if (crownArrival) cue = "Incoming crown strike";
+    else if (dist > 28) cue = "Follow the gold line to the wreck";
     else if (vulnerable())
       cue = path.mounted
         ? "Finish on the crown"
@@ -513,6 +554,7 @@ export function kraken(
   }
   return {
     enter,
+    launchCrown,
     reset,
     update,
     render,
@@ -527,9 +569,10 @@ export function kraken(
       drive: boolean,
       drop: boolean,
     ) {
-      const was = path.crown;
+      const was = path.crown,
+        crossing = path.across;
       path.rideRail(r, dt, steer, drive, drop);
-      if (was && !path.mounted && end < 0) launched = true;
+      if (was && !crossing && !path.mounted && end < 0) launched = true;
       if (!was && path.crown) strike(r.elapsed, 28, "Crown strike", true);
     },
     get warning() {

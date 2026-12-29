@@ -36,6 +36,8 @@ Follow the red skull on the minimap into deep water to trigger the **Red Kraken*
 
 Ride through a colored beacon to collect one power. Press **E** or tap its name to activate. Blue Lightning deals 22 damage and returns after 10 seconds. Orange Blast deals 18 and returns after 8 seconds. Green Aegis blocks attacks for 5 seconds and returns after 12. Each timer starts at collection. Dim dots on the minimap show recharging sites. These battle pickups are separate from the ocean pickup setting and expire when the encounter ends.
 
+For a direct crown strike, select the shipwreck in **Ramps** before combat or follow its dashed gold approach on the minimap. Hold forward through the lip to launch onto the head for 28 damage and one heart. The Kraken wakes within 21 map units. Once fighting, you can swing out to the full run-up at 56 units. A warning appears beyond 58 and the encounter resets beyond 68.
+
 Hold **F** or the Harpoon button to fire guided shots from your board every 0.62 seconds for 2 damage each, without spending power-ups. Aim a board skill or ocean power at the head for a 14-damage shot. Hold Forward into any of the three gold tips or jump onto a slope to ride up a tentacle for 28 damage and recover one heart. Steer to leave the return current. At 12 HP or less, attacks stop and you can finish with harpoons or a crown ride. Victory unlocks **Abyss Crown** in Boards on this browser. Its Crown dive combines a high jump with five seconds of protection.
 
 - **Slam** raises two tentacles. Jump the orange breaker as it reaches your board or block with Wave guard.

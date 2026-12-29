@@ -5,7 +5,9 @@ import { kraken } from "../src/surf/kraken";
 import { krakenPath, armSample, worldPoint, den } from "../src/surf/krakenPath";
 import { riderScale as unit } from "../src/surf/mapWater";
 import { powerRun } from "../src/surf/powers";
-import { newRide } from "../src/surf/ride";
+import { kickers } from "../src/surf/polar";
+import { slide } from "../src/surf/iceRamps";
+import { newRide, step, surface } from "../src/surf/ride";
 
 test("all eight arms remain finite and two arches clear the board and rider", () => {
   const v = new Vector4();
@@ -131,4 +133,64 @@ test("a harpoon-only win needs no climb or stored power and survives simultaneou
   assert.equal(shots, 50);
   assert.equal(b.state?.hp, 0);
   assert.equal(b.fire(r), false);
+});
+
+test("the full shipwreck run-up preserves damage without widening initial aggro", () => {
+  const b = kraken(new Group()),
+    p = powerRun(),
+    r = newRide((den.x + 56) / unit, (den.z + 5) / unit, -Math.PI / 2);
+  b.update(r, p, true);
+  assert.equal(b.near, false);
+  b.enter(r);
+  b.update(r, p, true);
+  b.shoot(r);
+  r.elapsed += 0.5;
+  b.update(r, p, true);
+  r.x = (den.x + 56) / unit;
+  r.z = (den.z + 5) / unit;
+  b.update(r, p, true);
+  assert.equal(b.state?.hp, 86);
+  r.x = (den.x + 64) / unit;
+  b.update(r, p, true);
+  assert.match(b.state!.cue, /Turn back/);
+  r.x = (den.x + 69) / unit;
+  b.update(r, p, true);
+  assert.equal(b.near, false);
+});
+
+test("shipwreck launches on either rail touch down once on the crown and ride clear", () => {
+  const lip = kickers.find(
+    (a) => a.style === "wreck" && Math.hypot(a.x - den.x, a.z - den.z) < 20,
+  )!;
+  for (const edge of [-1.6, 0, 1.6]) {
+    const b = kraken(new Group()),
+      p = powerRun(),
+      r = newRide((lip.x - 0.01) / unit, (lip.z + edge) / unit, -Math.PI / 2);
+    r.speed = 12;
+    b.update(r, p, true);
+    assert.ok(slide(r, lip.x + 0.01, lip.z + edge, 0, true));
+    assert.ok(b.launchCrown(r, 0));
+    const flat = (x: number, z: number, t: number) => ({
+      ...surface(x, z, t),
+      height: 0,
+    });
+    let peak = 0,
+      landed = false;
+    for (let i = 0; i < 270; i++) {
+      if (b.path.mounted) {
+        r.elapsed += 1 / 60;
+        b.rideRail(r, 1 / 60, 0, true, false);
+      } else step(r, 1 / 60, true, 0, false, false, flat);
+      b.update(r, p, true);
+      peak = Math.max(peak, r.air * unit);
+      if (b.path.across) {
+        landed = true;
+        assert.ok(b.path.height > 6.6);
+      }
+    }
+    assert.ok(peak > 7.5 && landed);
+    assert.equal(b.state?.hp, 72);
+    assert.equal(b.path.mounted, false);
+    assert.ok(r.x * unit < den.x - 3.2);
+  }
 });

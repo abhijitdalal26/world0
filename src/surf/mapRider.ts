@@ -620,6 +620,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           water.sample,
           powers.skillId === "manta" ? grip * 1.55 : grip,
         );
+        let crownFlight: number | undefined;
         const lane = powers.active !== "Dive" && rampAt(x, z, 14);
         if (
           lane ||
@@ -639,7 +640,18 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
             if (lane && ride.vertical > 0) {
               if (lane.style === "rocket") sound.cue("ignition");
               if (lane.style === "neon") sound.cue("power", 0.9);
-              if (lane.style === "wreck") sound.cue("impact", 0.5);
+              if (lane.style === "wreck") {
+                if (
+                  !peaceful &&
+                  !rampAt(ride.x * unit, ride.z * unit) &&
+                  ride.x * unit <= lane.x
+                )
+                  crownFlight = boss.launchCrown(
+                    ride,
+                    project(ride.x, ride.z, ride.elapsed).height * unit,
+                  );
+                sound.cue("impact", 0.5);
+              }
             }
           }
           if (airborne && !ride.air) {
@@ -674,7 +686,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
             );
           // Redirect a charged pop up the approaching wall. Limit the steep
           // lip's inherited vertical speed to avoid launching out of the den.
-          if (pop && boss.launchWindow)
+          if (!crownFlight && pop && boss.launchWindow)
             ride.vertical = T.MathUtils.clamp(
               ride.vertical,
               7 + 5.8 * charge,
@@ -689,6 +701,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
             project,
             powers.skillId === "vector" ? "Rodeo flip" : undefined,
             hud.automatic && (ride.vertical > 0 || tricks.move === "Air grab"),
+            crownFlight,
           );
           if (!spinning && air.move) sound.cue("spin");
         }
@@ -740,7 +753,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           tricks.reset(ride.elapsed);
           air.reset();
           event = undefined;
-          sound.cue("grind", 0.9);
+          sound.cue(boss.path.across ? "impact" : "grind", 0.9);
         }
       }
       pop = false;
@@ -806,7 +819,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       !!land || !!ramp || ridingArm || powers.active === "Dive" || !!quiet.mode,
       dt,
       impact,
-      !!boss.state || peaceful || !!rampAt(x,z,44),
+      !!boss.state || peaceful || !!rampAt(x, z, 44),
     );
     const encounter = !!boss.state || ridingArm;
     if (z < -thaw + 40 && !mountains) {
