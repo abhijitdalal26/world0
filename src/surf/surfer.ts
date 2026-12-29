@@ -724,12 +724,20 @@ export function surfer() {
       jersey.color.setHex(0x132943);
       trim.color.setHex(0xffce46);
       hair.color.setHex(0x301f2a);
-      // All the laminated parts of a joint share a finish, so batchOutfit
-      // can fold their colored panels and cuffs into a single draw.
-      const amber = material(0xffa42b, 0.49);
-      for (const part of [jersey, neoprene, panel, trim, sole])
-        part.roughness = amber.roughness;
-      torso.scale.set(1.065, 1.09, 1.09);
+      // Keep laminated suit/trim/sole parts on one roughness so batchOutfit()
+      // still merges them into minimal draw calls, while jersey and skin stay
+      // distinctly matte for natural material contrast.
+      const amber = material(0xffa42b, 0.36);
+      neoprene.roughness =
+        panel.roughness =
+        trim.roughness =
+        sole.roughness =
+          amber.roughness;
+      neoprene.metalness = 0.08;
+      jersey.roughness = 0.62;
+      skin.roughness = 0.58;
+      // Athletic V-taper: broader shoulders and trimmer waist silhouette.
+      torso.scale.set(1.095, 1.09, 1.08);
       head.position.y = 0.443;
       head.scale.setScalar(1.015);
       piping.visible = false;
@@ -1001,18 +1009,24 @@ export function surfer() {
       if (atlas) {
         const opacity = lerp(1, carryBoard, pickup);
         board.visible = opacity > 0.001;
-        for (const material of deckMaterials) material.opacity = opacity;
+        for (const material of deckMaterials) {
+          if (material instanceof T.MeshStandardMaterial)
+            material.alphaHash = opacity < 0.99;
+          material.opacity = opacity;
+        }
         leash.visible = beach < 0.25 && fall < 0.12;
         board.rotation.set(
-          (-0.072 + 0.036 * swing) * pickup - 0.11 * fall,
-          (0.07 + 0.045 * support) * pickup + 0.2 * fall,
-          (1.84 + 0.045 * support) * pickup + 0.42 * fall - 0.16 * pull,
+          (-0.085 + 0.036 * swing) * pickup - 0.11 * fall,
+          (0.11 + 0.045 * support) * pickup + 0.2 * fall,
+          (1.62 + 0.045 * support) * pickup + 0.42 * fall - 0.16 * pull,
         );
+        // Hold the board cleanly outside the left hip/arm on land so the
+        // deck and fins never slice through the surfer's torso.
         board.position.set(
           -0.535 * smoothstep(beach, 0.26, 0.46) +
-            (0.122 - 0.028 * support) * pickup +
+            (0.295 - 0.028 * support) * pickup +
             0.46 * fall,
-          (1.015 + 0.028 * bounce) * pickup,
+          (0.96 + 0.028 * bounce) * pickup,
           -0.06 * dip + 0.08 * fall + 0.05 * swing * pickup,
         );
       }
@@ -1169,23 +1183,25 @@ export function surfer() {
         torso.rotation.x += 0.14 * floater + 0.155 * inversion;
         torso.position.lerp(
           delta.set(
-            0.025 - 0.035 * support,
+            0.025 - 0.042 * support,
             0.892 -
-              0.035 * stride +
-              0.032 * bounce +
-              0.006 * Math.sin(balancePhase),
+              0.045 * stride +
+              0.048 * bounce +
+              0.008 * Math.sin(balancePhase),
             0,
           ),
           stand,
         );
         torso.position.y += 0.245 * hop - 0.105 * dip - 0.155 * stoop;
+        // Forward athletic lean scales smoothly with walking vs running speed.
         torso.rotation.x =
           lerp(
             torso.rotation.x + 0.03 + 0.51 * Math.min(lean, 0) * spread,
-            0.085 + 0.093 * stride,
+            0.075 + 0.165 * stride,
             stand,
           ) +
           0.23 * dip;
+        // Natural counter-rotation: shoulders twist opposite the leading leg.
         torso.rotation.y = lerp(
           lerp(
             torso.rotation.y - 0.24 - 0.14 * lean + 0.16 * twist,
@@ -1194,7 +1210,7 @@ export function surfer() {
               (0.23 * lean + 0.22 * counter) * travel,
             spread,
           ),
-          -0.14 * swing,
+          -0.21 * swing,
           stand,
         );
         torso.rotation.z =
@@ -1202,7 +1218,7 @@ export function surfer() {
             torso.rotation.z -
               0.12 * lean -
               travel * (0.12 * carve - 0.22 * climb),
-            0.043 * support,
+            0.058 * support - 0.18 * lean * stride,
             stand,
           ) +
           0.12 * dip +
@@ -1282,14 +1298,16 @@ export function surfer() {
           ? windBank
           : lerp(ribbonBank, windBank, response(8, dt));
         for (let j = 0; j < ties.length; j++) {
-          const flutter = Math.sin(11 * r.elapsed + j * 1.7);
+          const flutter =
+            Math.sin((12 + 5 * pace) * r.elapsed + j * 1.7) * 0.72 +
+            Math.sin(21 * r.elapsed + j * 3.1) * 0.28;
           ties[j].rotation.set(
             lerp(ribbonPitch, 0.34, fall) +
-              flutter * (0.055 + 0.15 * pace) * (1 - fall),
+              flutter * (0.065 + 0.22 * pace + 0.1 * Number(airborne)) * (1 - fall),
             0,
             (j ? 1 : -1) * 0.29 +
               ribbonBank * (1 - fall) +
-              0.095 * Math.sin(7 * r.elapsed + j),
+              0.12 * Math.sin(8.5 * r.elapsed + j),
             "ZXY",
           );
         }
@@ -1328,8 +1346,13 @@ export function surfer() {
               0.255 * hop,
             lerp(z, offset * stride, plant) + 0.07 * lift,
           );
+          // Heel-strike to toe-off foot roll for a grounded beach stride.
+          const footRoll =
+            flight > 0
+              ? 0.34 - 0.62 * step
+              : -0.18 * Math.cos(phase + (l.side > 0 ? 0 : Math.PI));
           l.foot.rotation.set(
-            0.23 * lift + flight * stride * plant * (0.29 - 0.55 * step),
+            0.23 * lift + footRoll * stride * plant,
             lerp(front ? 1.08 : 1.42, -l.side * 0.075, plant),
             0,
             "YXZ",
@@ -1453,18 +1476,26 @@ export function surfer() {
           if (carrying && beach > 0.28) {
             const cradle = smoothstep(pickup, 0.28, 0.94);
             const curl = Math.sin(Math.PI * smoothstep(pickup, 0.065, 0.41));
+            // Keep fingertips wrapped cleanly around the lower rail without
+            // sinking into the board thickness.
             delta
               .set(
                 lerp(0.3, carryRail + 0.083, cradle) + 0.09 * curl,
-                0.113 - 0.197 * smoothstep(pickup, 0.11, 0.35) + 0.036 * cradle,
+                0.095 - 0.197 * smoothstep(pickup, 0.11, 0.35) + 0.036 * cradle,
                 0.045,
               )
               .applyQuaternion(board.quaternion)
               .add(board.position);
             wrist.lerp(delta, smoothstep(beach, 0.28, 0.54));
           } else if (!carrying && stand > 0) {
+            // Energetic bent-arm running pump that rises higher with sprint speed.
+            const runPump = Math.max(0, stride - 0.6);
             wrist.lerp(
-              delta.set(0.292, 0.765 + 0.09 * swing * swing, 0.34 * swing),
+              delta.set(
+                0.28 - 0.06 * Math.max(0, swing),
+                0.785 + 0.14 * swing * swing + 0.08 * runPump,
+                0.44 * swing + 0.12 * runPump,
+              ),
               stand,
             );
           }

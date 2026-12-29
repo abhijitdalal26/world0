@@ -8,11 +8,13 @@ export function specialEffects(parent: T.Group) {
     fog: false,
     transparent: true,
     depthWrite: false,
+    blending: T.AdditiveBlending,
   });
   const rays = new T.InstancedMesh(new T.OctahedronGeometry(1), mat, 48);
-  const ring = new T.Mesh(new T.TorusGeometry(1, 0.024, 5, 48), mat);
+  const ring = new T.Mesh(new T.TorusGeometry(1, 0.068, 6, 48), mat);
+  const ring2 = new T.Mesh(new T.TorusGeometry(1, 0.04, 5, 48), mat);
   const group = new T.Group();
-  group.add(rays, ring);
+  group.add(rays, ring, ring2);
   parent.add(group);
   group.visible = false;
   rays.frustumCulled = false;
@@ -47,11 +49,15 @@ export function specialEffects(parent: T.Group) {
     mat.color.setHex(
       gun ? (ultimate ? 0xffb538 : 0xff6935) : ultimate ? 0xc0a2ff : 0x52ffff,
     );
-    mat.opacity = 1 - after * after;
+    mat.opacity = (1 - after * after) * 0.95;
     ring.rotation.x = Math.PI / 2;
     ring.visible = u >= 1 || !gun;
     ring.position.copy(target);
-    ring.scale.setScalar(0.2 + after * 4);
+    ring.scale.setScalar(0.25 + after * 6.8);
+    ring2.visible = u >= 1;
+    ring2.position.copy(target);
+    ring2.rotation.set(Math.PI / 2 + 0.52, 0.4 + after * 1.4, 0);
+    ring2.scale.setScalar(0.18 + after * 4.6);
     if (u < 1 && gun) {
       const count = ultimate ? 9 : 1;
       for (let i = 0; i < count; i++) {

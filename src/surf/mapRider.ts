@@ -230,6 +230,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     gait = 0,
     phase = 0,
     carry = 0,
+    walkPace = 0,
+    hitStop = 0,
     pressure = 0,
     previousRise = 0,
     pop = false;
@@ -479,6 +481,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       weather.darkness,
     );
     rideHud.setStorm(weather.active);
+    if (hitStop > 0) {
+      hitStop = Math.max(0, hitStop - dt);
+      dt *= 0.22;
+    }
     carry += Math.min(0.09, dt);
     const drive = keys.has("KeyW") || keys.has("ArrowUp"),
       reverse = keys.has("KeyS") || keys.has("ArrowDown");
@@ -518,15 +524,22 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         if (keys.has("Space")) ride.jumpInputConsumed = true;
       } else if (land) {
         ride.elapsed += tick;
-        ride.lean *= Math.exp(-tick * 8);
-        ride.heading += steer * tick * 2.65;
+        // Lean naturally into turns while walking or running on the island.
+        ride.lean += (steer * 0.45 - ride.lean) * Math.min(1, tick * 7);
+        ride.heading += steer * tick * (2.25 + 0.55 * Number(fast));
         const stride = Number(drive) - Number(reverse);
         const walk = T.MathUtils.smoothstep(beach, 0.47, 1);
-        const pace = stride > 0 && fast ? 1.5 : 1;
+        // Smooth momentum curve between idle, walk, and Shift sprint so
+        // starting, stopping, and accelerating feel grounded and athletic.
+        const targetPace = stride === 0 ? 0 : stride > 0 && fast ? 1.55 : 1;
+        walkPace += (targetPace - walkPace) * Math.min(1, tick * 9);
+        const pace = Math.max(0.001, walkPace);
+        const dirSign = stride === 0 ? 1 : Math.sign(stride);
         const distance =
-          (stride * pace * tick * (0.27 + 0.82 * walk) * shoreScale) / unit;
+          (dirSign * pace * tick * (0.27 + 0.84 * walk) * shoreScale) / unit;
+        ride.speed = stride === 0 ? ride.speed * Math.exp(-tick * 10) : 3.4 * pace;
         const movement =
-          stride &&
+          Math.abs(walkPace) > 0.04 &&
           streets.move(
             land,
             x,
@@ -539,11 +552,14 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           ride.x += movement.x / unit;
           ride.z += movement.z / unit;
           phase +=
-            (tick * 13 * pace * stride * walk * movement.length()) /
-            Math.abs(distance);
+            (tick * 12.2 * Math.max(0.65, pace) * dirSign * walk * movement.length()) /
+            Math.max(1e-4, Math.abs(distance));
           foley.walk(phase);
-          gait += (walk - gait) * 0.23;
-        } else gait *= 0.76;
+          gait += (walk * Math.min(1.15, pace) - gait) * 0.18;
+        } else {
+          walkPace *= 0.72;
+          gait *= 0.82;
+        }
       } else {
         // More bite as the rail sets. Keep the first few degrees gentle
         // for small course corrections through the island channels.
@@ -744,6 +760,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           boss.special(ride, surfaceY, weapon, special)
         ) {
           castThisFrame = true;
+          hitStop = reduced ? 0 : special === "ultimate" ? 0.065 : 0.04;
           sound.cue(
             special === "ultimate"
               ? "ultimate"
@@ -779,6 +796,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           tricks.reset(ride.elapsed);
           air.reset();
           event = undefined;
+          if (boss.path.across && !reduced) hitStop = 0.045;
           sound.cue(boss.path.across ? "impact" : "grind", 0.9);
         }
       }
@@ -814,7 +832,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           rideHud.endChain();
           sound.cue("splash", 0.42);
           phase = Math.PI / 2;
-          gait = 0;
+          gait = walkPace = 0;
         }
         ride.air = ride.spin = ride.charge = ride.compression = 0;
         ride.switchStance = false;

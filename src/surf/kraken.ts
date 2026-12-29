@@ -99,8 +99,14 @@ function sculpture(parent: T.Group, compact: boolean) {
   parent.add(bolt, thunder, blast);
   bolt.visible = false;
   const flares = new T.InstancedMesh(
-    new T.OctahedronGeometry(0.08),
-    new T.MeshBasicMaterial({ color: 0xffb241 }),
+    new T.OctahedronGeometry(0.11),
+    new T.MeshBasicMaterial({
+      color: 0xffb241,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      fog: false,
+    }),
     44,
   );
   flares.frustumCulled = false;
@@ -702,15 +708,16 @@ export function kraken(
     flares.visible = flash > 0;
     if (flash) {
       flares.material.color.set(impactColor);
+      flares.material.opacity = Math.min(1, flash * 1.25);
       for (let i = 0; i < flares.count; i++) {
         const a = i * 2.4,
-          d = 3 + (1 - flash) * (i % 5);
+          d = 2.8 + (1 - flash) * (i % 5) * 1.25;
         ember.position.set(
           den.x + d * Math.sin(a),
-          3 + Math.sin(i * 6) * (1 - flash) * 4,
+          3.2 + Math.sin(i * 6) * (1 - flash) * 4.5,
           den.z + d * Math.cos(a),
         );
-        ember.scale.setScalar(flash * 1.6);
+        ember.scale.setScalar(flash * (1.8 + 0.7 * (i % 3)));
         ember.updateMatrix();
         flares.setMatrixAt(i, ember.matrix);
       }
