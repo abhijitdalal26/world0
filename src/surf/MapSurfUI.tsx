@@ -1,3 +1,4 @@
+import { weapons } from "./weapons";
 import { den, dens } from "./krakenPath";
 import { rampStarts } from "./polar";
 import {
@@ -186,18 +187,19 @@ function RideGuide({ input }: { input: RideInput }) {
             <dd>
               Follow the red skull on the minimap. After each victory it moves
               to new open water. Tap Kraken or press K to travel there. Hold F
-              or Harpoon to fire guided shots from the water. Follow the dashed
-              gold line and ride up the shipwreck for a direct crown strike.
-              Turn back when the boundary warning appears to keep your progress.
-              Ride into any gold tip or land on its slope to climb. Stay on for
-              a crown strike or jump off early. Skills and tricks return when
-              you leave the arm. Steer to leave the return current or stay on it
-              to surf beneath an arch. When the tentacles lift, hold Jump or
-              Space. Release on the jump cue to clear the orange crest, or carve
-              through a teal gap for speed. Steer through the gaps between
-              purple ink streaks and carve across the turquoise undertow before
-              the next slam. When the crown is exposed, fire harpoons or ride a
-              gold tip to unlock the Abyss Crown board. Ride away to leave.
+              or the fire button to attack. Use Weapons or press V to switch
+              between the gun and trident. Follow the dashed gold line and ride
+              up the shipwreck for a direct crown strike. Turn back when the
+              boundary warning appears to keep your progress. Ride into any gold
+              tip or land on its slope to climb. Stay on for a crown strike or
+              jump off early. Skills and tricks return when you leave the arm.
+              Steer to leave the return current or stay on it to surf beneath an
+              arch. When the tentacles lift, hold Jump or Space. Release on the
+              jump cue to clear the orange crest, or carve through a teal gap
+              for speed. Steer through the gaps between purple ink streaks and
+              carve across the turquoise undertow before the next slam. When the
+              crown is exposed, fire your weapon or ride a gold tip to unlock
+              the Abyss Crown board. Ride away to leave.
             </dd>
             <dt>Battle pickups</dt>
             <dd>
@@ -430,9 +432,26 @@ function RampMenu({ choose }: { choose: (id: string) => void }) {
     </>
   );
 }
+function Trident() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 22V2m-3 4 3-4 3 4M4 5v5q0 4 8 4t8-4V5M2 8l2-3 2 3m12 0 2-3 2 3" />
+    </svg>
+  );
+}
 function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
   const hud = useSyncExternalStore(rideHud.subscribe, rideHud.getSnapshot);
-  const [open, setOpen] = useState<false | "relax" | "ramps">(false);
+  const [open, setOpen] = useState<false | "relax" | "ramps" | "weapons">(
+    false,
+  );
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -495,6 +514,43 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
           <ChevronsUp />
           Ramps
         </button>
+      )}
+      {!rest && surfing && !hud.peaceful && (
+        <button
+          className="weaponPicker"
+          aria-label="Weapons"
+          title="Weapons · V to switch"
+          aria-controls="relaxOptions"
+          aria-expanded={open === "weapons"}
+          onClick={() => setOpen(open === "weapons" ? false : "weapons")}
+        >
+          {hud.weapon === "gun" ? <Crosshair /> : <Trident />}
+          <span>Weapons</span>
+        </button>
+      )}
+      {open === "weapons" && (
+        <div id="relaxOptions" className="weaponOptions">
+          <strong>Kraken weapons</strong>
+          <small>Hold F to fire. Press V to switch anytime.</small>
+          {(["gun", "trident"] as const).map((id) => (
+            <button
+              key={id}
+              aria-pressed={hud.weapon === id}
+              onClick={() => choose("Weapon:" + id)}
+            >
+              {id === "gun" ? <Crosshair /> : <Trident />}
+              <span>
+                {weapons[id].name}
+                <small>
+                  {id === "gun"
+                    ? "Rapid fire · 2 damage per shot"
+                    : "Lightning · 4 damage, 6 up close"}
+                </small>
+              </span>
+              {hud.weapon === id && <span aria-label="Equipped">✓</span>}
+            </button>
+          ))}
+        </div>
       )}
       {rest && (
         <button className="stand" onClick={() => choose("Stand")}>
@@ -747,7 +803,8 @@ export function RideControls({
             {boss && boss.hp > 0 && boss.hearts > 0 && (
               <button
                 className="harpoon"
-                title="Hold to fire guided harpoons"
+                title={"Hold to fire " + weapons[hud.weapon].name}
+                data-weapon={hud.weapon}
                 onPointerDown={(e) => {
                   if (e.button !== 0) return;
                   e.currentTarget.setPointerCapture(e.pointerId);
@@ -761,7 +818,16 @@ export function RideControls({
                   }
                 }}
               >
-                <Crosshair /> Harpoon <kbd className="rideKeyboard">F</kbd>
+                {hud.weapon === "gun" ? (
+                  <>
+                    <Crosshair /> Harpoon
+                  </>
+                ) : (
+                  <>
+                    <Trident /> Trident
+                  </>
+                )}{" "}
+                <kbd className="rideKeyboard">F</kbd>
               </button>
             )}
             <button

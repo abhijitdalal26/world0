@@ -601,3 +601,46 @@ main[data-travel]:has(.travelHud[data-rest="cruise"]) .rideCoast,
     right: 10px;
   }
 }
+#relaxOptions.weaponOptions {
+  width: min(298px, 93vw);
+  color: #123d49;
+  padding-top: 14px;
+}
+.weaponOptions strong {
+  display: block;
+  padding: 0 13px 5px;
+  font-size: 16px;
+}
+#relaxOptions.weaponOptions button {
+  text-align: left;
+  min-height: 62px;
+  font-size: 14px;
+}
+#relaxOptions.weaponOptions button span small {
+  padding: 3px 0 0;
+  font-weight: 400;
+  font-size: 11px;
+}
+.weaponOptions [aria-label="Equipped"] {
+  margin-left: auto;
+}
+.rideAbilities .harpoon[data-weapon="trident"] {
+  background: #ffe294;
+  color: #543910;
+}
+@media (max-width: 900px) {
+  .travelHud:has(.krakenHealth) .weaponPicker span {
+    display: none;
+  }
+  .travelHud:has(.krakenHealth) .weaponPicker {
+    justify-content: center;
+  }
+}
+@media (max-width: 560px) {
+  .travelHud:has(.krakenHealth) .relax:has(.weaponPicker) {
+    top: calc(var(--float-top) + 142px);
+  }
+  .travelHud:has(.krakenHealth) #relaxOptions {
+    max-height: calc(100dvh - var(--float-top) - 200px);
+  }
+}

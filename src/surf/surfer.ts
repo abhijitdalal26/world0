@@ -970,6 +970,8 @@ export function surfer() {
       floater = 0,
       inversion = 0,
       carryBoard = 1,
+      weaponGrip = 0,
+      recoil = 0,
     ) {
       // Unweight the leading foot, step clear, then draw the near rail
       // under the arm. Run the same motion in reverse on re-entry.
@@ -1482,6 +1484,16 @@ export function surfer() {
             wrist.lerp(grabTarget, Math.min(1, fall + 0.36 * pull));
           }
         }
+        const armed = a.side === -1 ? weaponGrip : 0;
+        if (armed)
+          wrist.lerp(
+            grabTarget
+              .copy(shoulder)
+              .add(
+                delta.set(0.41, -0.055 + 0.09 * recoil, 0.33 - 0.11 * recoil),
+              ),
+            armed,
+          );
         delta.subVectors(wrist, shoulder).clampLength(0.15, 0.565);
         wrist.copy(shoulder).add(delta);
         elbowAim.set(-0.65, 0.18, -a.side * 0.62);
@@ -1547,7 +1559,16 @@ export function surfer() {
           0.11 * skim +
           0.085 * settle +
           0.025 * Math.sin(balancePhase + a.side) * (1 - skim);
-        a.flex(lerp(relaxed, 1, Math.max(carry, smoothstep(grasp, 0.46, 1))));
+        if (armed)
+          a.hand.quaternion.slerp(
+            deltaRotation.setFromEuler(
+              wristRotation.set(-Math.PI / 2, 0, -0.35),
+            ),
+            armed,
+          );
+        a.flex(
+          lerp(relaxed, 1, Math.max(armed, carry, smoothstep(grasp, 0.46, 1))),
+        );
       }
     },
   };

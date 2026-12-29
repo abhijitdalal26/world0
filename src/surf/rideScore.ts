@@ -1,3 +1,4 @@
+import { savedWeapon, weaponKey, type Weapon } from "./weapons";
 import type { QuietMode } from "./quietRide";
 import type { BossState } from "./kraken";
 import type { Power } from "./powers";
@@ -24,6 +25,7 @@ function savedBoard(): BoardId {
 }
 const bestKey = "world0.surf.best";
 const empty = {
+  weapon: "gun" as Weapon,
   score: 0,
   best: 0,
   combo: 0,
@@ -76,7 +78,12 @@ function trickName(turns: number, grab: boolean) {
 // The simulation owns elapsed time. Only publish visible changes to React,
 // even when a slow display runs several physics ticks between frames.
 export function createRideScore() {
-  let state = { ...empty, board: savedBoard(), trophy: earnedTrophy() },
+  let state = {
+      ...empty,
+      weapon: savedWeapon(),
+      board: savedBoard(),
+      trophy: earnedTrophy(),
+    },
     chain = 0,
     deadline = 0,
     boostEnd = 0,
@@ -99,6 +106,7 @@ export function createRideScore() {
       automatic: state.automatic,
       pickups: state.pickups,
       board: state.board,
+      weapon: state.weapon,
       trophy: state.trophy,
       best: Math.max(readBest(), state.best),
     });
@@ -227,6 +235,14 @@ export function createRideScore() {
     tube,
     setNorth(north: boolean) {
       if (north !== state.north) publish({ north });
+    },
+    setWeapon(weapon: Weapon) {
+      try {
+        localStorage.setItem(weaponKey, weapon);
+      } catch {
+        /* Session only. */
+      }
+      publish({ weapon });
     },
     setBoard(board: BoardId) {
       try {

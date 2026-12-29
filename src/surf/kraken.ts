@@ -1,3 +1,4 @@
+import { weapons, type Weapon } from "./weapons";
 import { slamSplash } from "./slamSplash";
 import { krakenAttacks } from "./krakenAttacks";
 import { krakenFate } from "./krakenFate";
@@ -47,9 +48,22 @@ function sculpture(parent: T.Group, compact: boolean) {
   const trail = new T.Mesh(new T.ConeGeometry(0.065, 1.65, 6), glow);
   trail.position.y = -1;
   trail.rotation.z = Math.PI;
-  spear.add(barb, trail);
+  const fork = new T.Group();
+  for (const side of [-1, 1]) {
+    const ray = new T.Mesh(new T.ConeGeometry(0.075, 1.22, 5), glow);
+    ray.position.set(0.25 * side, -0.46, 0);
+    ray.rotation.z = side * 0.29;
+    fork.add(ray);
+  }
+  spear.add(barb, trail, fork);
   spear.visible = false;
-  parent.add(spear);
+  const arc = new T.InstancedMesh(
+    new T.CylinderGeometry(1, 1, 1, 5, 1, true),
+    glow,
+    12,
+  );
+  arc.visible = arc.frustumCulled = false;
+  parent.add(spear, arc);
   const thunder = new T.InstancedMesh(
     new T.CylinderGeometry(1, 1, 1, 5, 1, true),
     new T.MeshBasicMaterial({ color: 0xd6fcff, fog: false }),
@@ -82,6 +96,9 @@ function sculpture(parent: T.Group, compact: boolean) {
     arms,
     bolt,
     spear,
+    arc,
+    fork,
+    glow,
     thunder,
     blast,
     flares,
@@ -131,16 +148,21 @@ export function kraken(
     flying = false,
     crownShot = false;
   const muzzle = new T.Vector3();
-  function fire(r: Ride, waterline = 0) {
+  let firedWeapon: Weapon = "gun",
+    damage = 0;
+  function fire(r: Ride, waterline = 0, weapon: Weapon = "gun") {
     if (
       start < 0 ||
       end >= 0 ||
       path.mounted ||
       r.recovery ||
-      r.elapsed - fired < 0.62
+      r.elapsed - fired < weapons[firedWeapon].delay
     )
       return false;
     fired = r.elapsed;
+    firedWeapon = weapon;
+    const close = Math.hypot(r.x * unit - den.x, r.z * unit - den.z) < 10;
+    damage = weapons[weapon].damage + (weapon === "trident" && close ? 2 : 0);
     flying = true;
     crownShot = vulnerable();
     muzzle.set(r.x * unit, waterline + r.air * unit + 0.1, r.z * unit);
@@ -234,7 +256,8 @@ export function kraken(
     returning = launched = false;
     path.reset();
     if (model)
-      model.spear.visible =
+      model.arc.visible =
+        model.spear.visible =
         model.root.visible =
         model.thunder.visible =
         model.blast.visible =
@@ -265,7 +288,9 @@ export function kraken(
     if (crown) hearts = Math.min(3, hearts + 1);
     if (vulnerable()) attacks.reset();
     impactColor = harpoon
-      ? 0x81faff
+      ? firedWeapon === "trident"
+        ? 0xffed72
+        : 0x81faff
       : !crown && shot === "Lightning"
         ? 0x63e5ff
         : 0xffb241;
@@ -284,6 +309,9 @@ export function kraken(
       };
     }
   }
+  function isWeaponHit() {
+    return lastCue === weapons.gun.cue || lastCue === weapons.trident.cue;
+  }
   function shoot(r: Ride, power?: Power) {
     if (power === "Aegis" || vulnerable()) return;
     const area = power === "Lightning" || power === "Blast";
@@ -295,8 +323,7 @@ export function kraken(
     }
     if (
       !area &&
-      (r.elapsed - bolt < 2 ||
-        (lastCue !== "Harpoon hit" && r.elapsed - hit < 0.55))
+      (r.elapsed - bolt < 2 || (!isWeaponHit() && r.elapsed - hit < 0.55))
     )
       return;
     const dx = den.x - r.x * unit,
@@ -342,7 +369,7 @@ export function kraken(
     }
     if (flying && t - fired >= 0.32) {
       flying = false;
-      strike(t, 2, "Harpoon hit", false, true);
+      strike(t, damage, weapons[firedWeapon].cue, false, true);
       if (!hp) return;
     }
     if (inFlight && t - bolt >= 0.38 && !vulnerable()) {
@@ -418,7 +445,7 @@ export function kraken(
         }
       }
     }
-    let cue = "Fire harpoons or ride a gold arm";
+    let cue = "Fire your weapon or ride a gold arm";
     if (!hearts) cue = compact ? "Washed out" : "Washed out · K to retry";
     else if (dist > 58) cue = "Turn back to stay in the fight";
     else if (crownArrival) cue = "Incoming crown strike";
@@ -428,8 +455,7 @@ export function kraken(
         ? "Finish on the crown"
         : "Crown exposed · Fire or climb";
     else if (t - feedbackAt < 1) cue = feedback;
-    else if (lastCue === "Harpoon hit" && attacks.cue && !path.mounted)
-      cue = attacks.cue;
+    else if (isWeaponHit() && attacks.cue && !path.mounted) cue = attacks.cue;
     else if (t - hit < 1.2) cue = lastCue;
     else if (t - start < 2.1) cue = "Keeper · The channel is blocked!";
     else if (path.mounted)
@@ -459,7 +485,9 @@ export function kraken(
     m.fate.update(t - start, death, !hp);
     m.splash(attacks.kind === "slam" && end < 0 ? t - attacks.at : -1);
     if (!root.visible) {
-      m.bolt.visible =
+      m.arc.visible =
+        m.spear.visible =
+        m.bolt.visible =
         m.blast.visible =
         m.thunder.visible =
         flares.visible =
@@ -468,7 +496,10 @@ export function kraken(
     }
 
     m.spear.visible = flying && end < 0;
+    m.arc.visible = m.spear.visible && firedWeapon === "trident";
     if (m.spear.visible) {
+      m.fork.visible = firedWeapon === "trident";
+      m.glow.color.setHex(m.fork.visible ? 0xffed72 : 0x81faff);
       const f = clamp((t - fired) / 0.32, 0, 1);
       point.set(den.x, crownShot ? 6.4 : 3.5, den.z);
       m.spear.position.lerpVectors(muzzle, point, f);
@@ -476,11 +507,30 @@ export function kraken(
       segment.subVectors(point, muzzle);
       segment.y += 4 - 8 * f;
       m.spear.quaternion.setFromUnitVectors(axis, segment.normalize());
+      if (m.arc.visible) {
+        arcStart.copy(muzzle);
+        for (let i = 1; i <= 12; i++) {
+          arcEnd.lerpVectors(muzzle, m.spear.position, i / 12);
+          const phase = fired * 19 + i * 17 + Math.floor(f * 5);
+          if (i < 12) {
+            arcEnd.x += Math.sin(phase) * 0.18;
+            arcEnd.y += Math.cos(phase * 1.9) * 0.28;
+            arcEnd.z += Math.sin(phase * 1.4) * 0.21;
+          }
+          segment.subVectors(arcEnd, arcStart);
+          ember.position.lerpVectors(arcStart, arcEnd, 0.5);
+          ember.scale.set(0.034, segment.length() + 0.02, 0.034);
+          ember.quaternion.setFromUnitVectors(axis, segment.normalize());
+          ember.updateMatrix();
+          m.arc.setMatrixAt(i - 1, ember.matrix);
+          arcStart.copy(arcEnd);
+        }
+        m.arc.instanceMatrix.needsUpdate = true;
+      }
     }
-    const flash =
-      lastCue === "Harpoon hit"
-        ? 0.48 * (1 - smooth(t - hit, 0, 0.22))
-        : 1 - smooth(t - hit, 0, 0.55);
+    const flash = isWeaponHit()
+      ? 0.48 * (1 - smooth(t - hit, 0, 0.22))
+      : 1 - smooth(t - hit, 0, 0.55);
     if (head.group.visible)
       head.update(t, hp / 100, flash, warning, death, vulnerable());
     if (arms.group.visible)
@@ -560,6 +610,9 @@ export function kraken(
     render,
     shoot,
     fire,
+    setMuzzle(point: T.Vector3) {
+      if (flying) muzzle.copy(point);
+    },
     path,
     follow,
     rideRail(

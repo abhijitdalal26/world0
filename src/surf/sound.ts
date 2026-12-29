@@ -18,6 +18,7 @@ const effectsBank: Record<string, [number, number, number, number, number?]> = {
   cutback: [1250, 0.28, 0.032, 0.23],
   step: [510, 0.25, 0.009, 0.15],
   pickup: [1100, 0.39, 0.022, 0.32, 4900],
+  trident: [4600, 0.66, 0.034, 0.52, 110],
   harpoon: [3800, 0.35, 0.004, 0.18, 260],
   power: [380, 0.63, 0.08, 0.64, 3000],
   warning: [270, 0.85, 0.24, 1.24, 1650],
@@ -36,6 +37,7 @@ export type SurfSoundCue =
   | "step"
   | "pickup"
   | "harpoon"
+  | "trident"
   | "power"
   | "warning"
   | "slam"

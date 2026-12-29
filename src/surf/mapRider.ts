@@ -1,3 +1,4 @@
+import { combatRig } from "./combatRig";
 import { beachCarry, pedestrianScale, type streetWalk } from "./streetWalk";
 import * as T from "three";
 import { polarTerrain } from "./polarTerrain";
@@ -210,28 +211,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     };
   }
   model.root.traverseVisible(shade);
-  // Compact deck launcher stays on the nose when switching boards.
-  const launcher = new T.Group();
-  const housing = new T.MeshStandardMaterial({
-    color: 0x193344,
-    metalness: 0.55,
-  });
-  const lumen = new T.MeshBasicMaterial({ color: 0x72faff });
-  const stock = new T.Mesh(new T.BoxGeometry(0.24, 0.1, 0.34), housing);
-  const barrel = new T.Mesh(
-    new T.CylinderGeometry(0.064, 0.085, 0.42, 8),
-    housing,
-  );
-  barrel.rotation.x = Math.PI / 2;
-  barrel.position.set(0, 0.08, 0.08);
-  const sight = new T.Mesh(new T.BoxGeometry(0.036, 0.03, 0.28), lumen);
-  sight.position.y = 0.155;
-  const muzzle = new T.Mesh(new T.TorusGeometry(0.065, 0.015, 5, 12), lumen);
-  muzzle.position.set(0, 0.08, 0.29);
-  launcher.add(stock, barrel, sight, muzzle);
-  launcher.position.set(0, 0.13, 0.77);
-  launcher.visible = false;
-  model.root.add(launcher);
+  const gear = combatRig(model.root);
+  let previewUntil = -1;
   // The water shader supplies the moving contact shadow at sea. Only
   // rasterize the articulated silhouette into the map shadow on land.
   function castOnLand(enabled: boolean) {
@@ -267,6 +248,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       islands.reduce((a, b) =>
         Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b,
       );
+    previewUntil = -1;
     const start = rampStarts.find((s) => s.id === id);
     ride = start
       ? newRide(start.x / unit, start.z / unit, start.heading)
@@ -324,6 +306,23 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     if (down && code !== "Sound") sound.resume();
     if (down && rampStarts.some((s) => s.id === code)) {
       if (!boss.state) locateStart(code, 0, 0);
+      return;
+    }
+    if (
+      down &&
+      (code === "KeyV" || code === "Weapon:gun" || code === "Weapon:trident")
+    ) {
+      const current = rideHud.getSnapshot().weapon;
+      rideHud.setWeapon(
+        code === "KeyV"
+          ? current === "gun"
+            ? "trident"
+            : "gun"
+          : code === "Weapon:gun"
+            ? "gun"
+            : "trident",
+      );
+      previewUntil = ride.elapsed + 5;
       return;
     }
     if (down && code === "KeyN") {
@@ -489,7 +488,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       !land &&
       powers.active !== "Dive";
     const tick = 1 / 60;
-    let impact = 0;
+    let impact = 0,
+      shotThisFrame = false;
+    const weapon = rideHud.getSnapshot().weapon;
     while (carry >= tick) {
       carry -= tick;
       const x = ride.x * unit,
@@ -732,9 +733,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         if (
           powers.active !== "Dive" &&
           (trigger || keys.has("KeyF") || keys.has("Harpoon")) &&
-          boss.fire(ride, surfaceY)
-        )
-          sound.cue("harpoon");
+          boss.fire(ride, surfaceY, weapon)
+        ) {
+          shotThisFrame = true;
+          sound.cue(weapon === "gun" ? "harpoon" : "trident");
+        }
         trigger = false;
         if (!boss.near || boss.path.mounted) keys.delete("Harpoon");
         water.material.uniforms.attack.value.copy(boss.water);
@@ -842,8 +845,14 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       )
     )
       sound.cue("splash", 0.58);
-    launcher.visible = boss.near;
-    boss.render(ride);
+    const armed =
+      (boss.near || ride.elapsed < previewUntil) &&
+      !land &&
+      !quiet.mode &&
+      !ridingArm &&
+      !ride.recovery &&
+      powers.active !== "Dive";
+    const grip = gear.update(weapon, armed, ride.elapsed, dt, shotThisFrame);
 
     if (boss.state?.hp === 0 && rideHud.getSnapshot().boss?.hp !== 0)
       climate.calm();
@@ -1043,6 +1052,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       float,
       air.tuck,
       beachCarry(fraction),
+      grip.mix,
+      grip.kick,
     );
     model.relax(quiet.sit, quiet.paddle, ride.elapsed, quiet.strokeTime);
     if (
@@ -1050,6 +1061,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     )
       sound.cue("splash", quiet.paddle > 0.5 ? 0.27 : 0.12);
     air.apply(model.root, ride);
+    if (armed) {
+      const tip = gear.grip(model.hands[0]);
+      if (shotThisFrame) boss.setMuzzle(tip);
+    }
+    boss.render(ride);
     return {
       x,
       z,
