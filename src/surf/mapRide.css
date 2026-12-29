@@ -86,8 +86,10 @@ main[data-travel] canvas {
 }
 .rideReadout {
   left: 74px;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;
+  z-index: 9;
 }
 .rideHints .rideKeyboard,
 .rideHints strong,

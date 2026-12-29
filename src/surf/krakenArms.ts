@@ -191,11 +191,11 @@ export function krakenArms(sample: Sample, compact = false) {
   const map = skinAtlas(compact);
   const skin = new T.MeshStandardMaterial({
     map,
-    color: map ? 0xffffff : 0xb3292a,
-    roughness: 0.26,
-    metalness: 0.06,
+    color: map ? 0xc29090 : 0x560e16,
+    roughness: 0.24,
+    metalness: 0.08,
     emissiveMap: map,
-    emissive: 0xffaa74,
+    emissive: 0xff8c48,
   });
   const body = new T.Mesh(tube, skin);
   const cups = new T.InstancedMesh(
@@ -343,22 +343,35 @@ export function krakenArms(sample: Sample, compact = false) {
               (ink * 1.38 - heat * (2.9 + wave * 1.6));
           }
           if (arm < 3) p.y -= group.position.y * smooth(u, 0.08, 0.7);
-          else if (attack === "ink" && arm < 7) {
-            // Pinch toward the mantle, then fan out along the ink lanes.
-            const reach = smooth(u, 0.48, 1);
-            p.x += Math.sign(p.x) * reach * (2.9 * fan - 3.2 * gather);
-            p.y += reach * (1.74 * gather - 1.8 * fan);
-          } else if (attack === "undertow" && gather > 0) {
-            // Turn all free tips with the inward spiral on the water.
-            const pull = gather * smooth(u, 0.49, 1);
-            const x = p.x,
-              z = p.z,
-              a = 0.48 * pull;
-            p.x = (x * Math.cos(a) + z * Math.sin(a)) * (1 - 0.22 * pull);
-            p.z = (z * Math.cos(a) - x * Math.sin(a)) * (1 - 0.22 * pull);
-            p.y -= 1.4 * pull;
-          } else if (attack === "slam" && (arm === 3 || arm === 4)) {
-            poseSlam(p, arm === 3 ? -1 : 1, u, impact);
+          else {
+            // Organic serpentine whip travelling out along each free tentacle.
+            // Intensity scales with Kraken rage so Phase II/III feel alive and wild.
+            const whip = smooth(u, 0.18, 1) * (0.48 + 0.28 * rage);
+            p.x +=
+              whip *
+              (Math.sin(2.05 * time - u * 5.2 + arm * 1.37) * 0.85 +
+                Math.cos(3.3 * time - u * 8.4 + arm * 2.1) * 0.3);
+            p.y +=
+              whip * Math.sin(1.75 * time - u * 4.6 + arm * 1.9) * 0.62;
+            p.z +=
+              whip * Math.cos(1.9 * time - u * 4.9 + arm * 1.1) * 0.45;
+            if (attack === "ink" && arm < 7) {
+              // Pinch toward the mantle, then fan out along the ink lanes.
+              const reach = smooth(u, 0.48, 1);
+              p.x += Math.sign(p.x) * reach * (2.9 * fan - 3.2 * gather);
+              p.y += reach * (1.74 * gather - 1.8 * fan);
+            } else if (attack === "undertow" && gather > 0) {
+              // Turn all free tips with the inward spiral on the water.
+              const pull = gather * smooth(u, 0.49, 1);
+              const x = p.x,
+                z = p.z,
+                a = 0.48 * pull;
+              p.x = (x * Math.cos(a) + z * Math.sin(a)) * (1 - 0.22 * pull);
+              p.z = (z * Math.cos(a) - x * Math.sin(a)) * (1 - 0.22 * pull);
+              p.y -= 1.4 * pull;
+            } else if (attack === "slam" && (arm === 3 || arm === 4)) {
+              poseSlam(p, arm === 3 ? -1 : 1, u, impact);
+            }
           }
         } else {
           // The last contraction runs outward from each socket. Arches

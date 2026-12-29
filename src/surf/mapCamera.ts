@@ -453,6 +453,22 @@ export function mapCamera(
     lift += (rise - lift) * ease(rise ? 13 : 3);
     camera.position.copy(eye);
     camera.position.y += lift;
+    // Subtle kinetic shake on heavy impacts / Kraken casts and gentle stride
+    // bob when jogging across an island beach (always skipped in reduced motion).
+    if (!reduced) {
+      const shake =
+        impact * 0.085 + (p.boss?.casting ? 0.055 : 0);
+      if (shake > 0.004) {
+        const phaseShake = entry * 41 + speed * 19;
+        camera.position.x += Math.sin(phaseShake) * shake;
+        camera.position.y += Math.cos(phaseShake * 1.37) * shake * 0.72;
+      }
+      if (!p.wet && p.speed > 0.35) {
+        const bobAmp =
+          size * 0.065 * T.MathUtils.smoothstep(p.speed, 0.35, 3.4);
+        camera.position.y += Math.sin(performance.now() * 0.014) * bobAmp;
+      }
+    }
     camera.position.lerp(target, 1 - clearance);
     const look = T.MathUtils.lerp(0.91, size * 1.4, onFoot);
     const facing = yaw + orbit * onFoot + 0.16 * turn;

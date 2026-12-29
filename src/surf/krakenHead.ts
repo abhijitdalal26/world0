@@ -87,8 +87,9 @@ export function krakenHead(compact = false) {
     return seed / 4294967296;
   }
 
-  const red = new T.Color(0xb3292a),
-    bright = new T.Color(0xe34126);
+  // Deep abyssal volcanic crimson instead of bright cartoon red.
+  const red = new T.Color(0x560e16),
+    bright = new T.Color(0xa61d1a);
   skin.patch(compact ? 72 : 96, compact ? 40 : 54, (u, v) => {
     const a = tau * u,
       y = 6.6 - 7.5 * (1 - v) ** 1.45;
@@ -97,8 +98,8 @@ export function krakenHead(compact = false) {
       sin(9 * p.x + sin(18 * y)) * cos(9 * y + 3 * p.z) +
       sin(17 * p.z + 8 * y) * 0.48;
     const heat =
-      0.35 + 0.36 * mottle + 0.17 * cos(a * 11 + y) + 0.35 * random();
-    const shade = 0.55 + 0.42 * T.MathUtils.smoothstep(y, 0.5, 4);
+      0.28 + 0.34 * mottle + 0.16 * cos(a * 11 + y) + 0.3 * random();
+    const shade = 0.45 + 0.48 * T.MathUtils.smoothstep(y, 0.5, 4);
     const c = red.clone().lerp(bright, heat).multiplyScalar(shade);
     return [p, c];
   });
@@ -303,11 +304,12 @@ export function krakenHead(compact = false) {
   }
 
   for (const side of [-1, 1]) {
-    const top = (u: number) => 2.79 + 1.02 * u + 0.1 * sin(PI * u);
+    // Wider-set, narrower, deeper-set predator eyes tucked beneath dark brow plates.
+    const top = (u: number) => 2.94 + 0.72 * u + 0.08 * sin(PI * u);
     const bottom = (u: number) =>
-      2.79 + 1.02 * u - 0.87 * Math.pow(Math.max(0, sin(PI * u)), 0.68);
-    const x = (u: number) => 0.13 + 1.51 * u;
-    // The glowing aperture is a curved wedge under a heavy diagonal lid.
+      2.94 + 0.72 * u - 0.52 * Math.pow(Math.max(0, sin(PI * u)), 0.72);
+    const x = (u: number) => 0.38 + 1.38 * u;
+    // Deep recessed smoldering amber socket instead of large flat yellow stickers.
     fire.patch(
       compact ? 24 : 36,
       16,
@@ -315,15 +317,15 @@ export function krakenHead(compact = false) {
         const y = T.MathUtils.lerp(bottom(u), top(u), v);
         const edge = Math.min(v, 1 - v, u, 1 - u);
         const light =
-          edge < 0.07
-            ? 0x340918
-            : edge < 0.13
-              ? 0xc52805
-              : edge < 0.21
-                ? 0xff8605
-                : 0xffdf37;
+          edge < 0.12
+            ? 0x16030a
+            : edge < 0.22
+              ? 0x7c1404
+              : edge < 0.32
+                ? 0xd84605
+                : 0xffa818;
         return [
-          face(side * x(u), y, 0.19 + 0.15 * sin(u * PI) * sin(v * PI)),
+          face(side * x(u), y, 0.11 + 0.1 * sin(u * PI) * sin(v * PI)),
           light,
         ];
       },
@@ -351,59 +353,58 @@ export function krakenHead(compact = false) {
         side > 0,
       );
     }
-    disc(0.67, 2.985, 0.36, 0.245, 0.265, 0xff5405);
-    disc(0.67, 2.985, 0.372, 0.19, 0.215, 0xffae12);
-    // Vertical abyssal slit pupil for a ferocious sea-monster glare.
-    disc(0.67, 2.985, 0.388, 0.056, 0.205, 0x16030a);
-    disc(0.64, 3.07, 0.402, 0.028, 0.036, 0xffffea);
-    fold(side, (u) => [x(u), bottom(u) - 0.055, 0.22], 0.108, 0.145, 0x721322);
+    disc(0.95, 3.08, 0.24, 0.17, 0.19, 0xff6208);
+    // Razor-thin vertical abyssal slit pupil.
+    disc(0.95, 3.08, 0.26, 0.036, 0.16, 0x0e0106);
+    disc(0.92, 3.15, 0.275, 0.018, 0.024, 0xffeeb0);
+    fold(side, (u) => [x(u), bottom(u) - 0.06, 0.2], 0.13, 0.16, 0x260812);
     fold(
       side,
-      (u) => [x(u) + 0.01, bottom(u) - 0.22, 0.09],
-      0.099,
-      0.109,
-      0xda3526,
-    );
-    fold(side, (u) => [x(u), top(u) + 0.035, 0.38], 0.094, 0.13, 0x350f19);
-    fold(
-      side,
-      (u) => [
-        0.015 + 2.27 * u,
-        2.78 + 1.53 * u + 0.37 * sin(PI * u),
-        0.31 - 0.27 * u,
-      ],
-      0.345,
-      0.335,
-      0xeb402b,
-    );
-    fold(
-      side,
-      (u) => [
-        0.18 + 2.1 * u,
-        3.05 + 1.29 * u + 0.31 * sin(PI * u),
-        0.55 - 0.47 * u,
-      ],
-      0.24,
-      0.21,
-      0x361e2c,
-    );
-    fold(
-      side,
-      (u) => [
-        0.08 + 1.74 * u,
-        3.04 + 1.35 * u + 0.19 * sin(PI * u),
-        0.63 - 0.29 * u,
-      ],
-      0.083,
-      0.09,
-      0xc12b25,
-    );
-    fold(
-      side,
-      (u) => [1.18 + 0.89 * u, 2.38 + 1.13 * u + 0.18 * sin(PI * u), 0.04],
-      0.158,
+      (u) => [x(u) + 0.02, bottom(u) - 0.24, 0.1],
+      0.11,
       0.13,
-      0xdb3327,
+      0x6e141a,
+    );
+    fold(side, (u) => [x(u), top(u) + 0.055, 0.42], 0.14, 0.18, 0x1a0810);
+    fold(
+      side,
+      (u) => [
+        0.12 + 2.24 * u,
+        2.92 + 1.38 * u + 0.34 * sin(PI * u),
+        0.38 - 0.26 * u,
+      ],
+      0.38,
+      0.37,
+      0x2c0e18,
+    );
+    fold(
+      side,
+      (u) => [
+        0.24 + 2.08 * u,
+        3.16 + 1.24 * u + 0.3 * sin(PI * u),
+        0.6 - 0.44 * u,
+      ],
+      0.27,
+      0.25,
+      0x18101c,
+    );
+    fold(
+      side,
+      (u) => [
+        0.15 + 1.72 * u,
+        3.16 + 1.28 * u + 0.18 * sin(PI * u),
+        0.68 - 0.26 * u,
+      ],
+      0.09,
+      0.1,
+      0x7c1718,
+    );
+    fold(
+      side,
+      (u) => [1.2 + 0.88 * u, 2.4 + 1.12 * u + 0.18 * sin(PI * u), 0.06],
+      0.165,
+      0.14,
+      0x6e141b,
     );
   }
 
@@ -418,34 +419,37 @@ export function krakenHead(compact = false) {
     );
   }
 
-  // A downturned gape, with individually rounded interlocking teeth.
-  const lip = (x: number) => 2.14 - 0.43 * x * x - 0.56 * x ** 6;
-  const jaw = (x: number) => 1.39 - 0.25 * x * x;
+  // A deep abyssal maw lined with slender, razor-sharp beak-like fangs.
+  const lip = (x: number) => 2.1 - 0.56 * x * x - 0.48 * x ** 6;
+  const jaw = (x: number) => 1.32 - 0.22 * x * x;
   skin.patch(compact ? 28 : 40, 6, (u, v) => {
-    const x = u * 2 - 1;
-    return [face(x, T.MathUtils.lerp(jaw(x), lip(x), v), 0.18), 0x210b12];
+    const x = (u * 2 - 1) * 0.92;
+    const throat = Math.exp(-x * x * 3.5) * Math.sin(v * PI);
+    return [
+      face(x, T.MathUtils.lerp(jaw(x), lip(x), v), 0.04),
+      new T.Color(0x110308).lerp(new T.Color(0x4d0d08), throat * 0.65),
+    ];
   });
   for (const upper of [true, false]) {
-    const count = upper ? 8 : 7;
+    const count = upper ? 7 : 6;
     for (let i = 0; i < count; i++) {
-      const span = 1.62 / count;
-      // Vary fang length so the outer tusks and canines jut sharply.
-      const tusk = 1 + 0.42 * Math.abs((i + 0.5) / count - 0.5) * 2;
+      const span = 1.48 / count;
+      const tusk = 1 + 0.68 * Math.pow(Math.abs((i + 0.5) / count - 0.5) * 2, 1.4);
       skin.patch(compact ? 6 : 8, compact ? 4 : 6, (u, v) => {
-        const x = -0.81 + span * (i + u),
-          edge = Math.pow(2 * u - 1, 2);
-        const line = 1.755 - 0.34 * x * x;
-        const point = (upper ? -1 : 1) * (0.085 * tusk * (1 - edge));
-        const end = line + point + (upper ? 1 : -1) * (0.025 + 0.07 * edge);
+        const x = -0.74 + span * (i + u),
+          edge = Math.pow(2 * u - 1, 1.8);
+        const midLine = 1.72 - 0.38 * x * x;
+        const point = (upper ? -1 : 1) * (0.14 * tusk * (1 - edge));
+        const end = midLine + point + (upper ? 1 : -1) * (0.04 + 0.09 * edge);
         const y = upper
           ? T.MathUtils.lerp(end, lip(x), v)
           : T.MathUtils.lerp(jaw(x), end, v);
-        const tipGlow = 1 - (upper ? v : 1 - v);
-        const shade = 0.96 - 0.38 * edge - 0.35 * (upper ? v : 1 - v);
+        const rootDark = upper ? v : 1 - v;
+        const shade = 0.88 - 0.42 * edge - 0.58 * rootDark;
         return [
-          face(x, y, 0.24 + 0.075 * sin(PI * u) * (0.6 + 0.4 * tipGlow)),
-          new T.Color(0xfff0d4)
-            .lerp(new T.Color(0xffb47a), 0.18 * (upper ? v : 1 - v))
+          face(x, y, 0.2 + 0.075 * sin(PI * u) * (1 - 0.45 * rootDark)),
+          new T.Color(0xdcc7ab)
+            .lerp(new T.Color(0x4c1d18), rootDark * 0.72)
             .multiplyScalar(shade),
         ];
       });
@@ -453,17 +457,17 @@ export function krakenHead(compact = false) {
   }
   fold(
     1,
-    (u) => [2 * u - 1, lip(2 * u - 1) + 0.018, 0.23],
-    0.115,
-    0.153,
-    0xdf4432,
+    (u) => [1.84 * u - 0.92, lip(1.84 * u - 0.92) + 0.03, 0.22],
+    0.13,
+    0.17,
+    0x4e1017,
   );
   fold(
     1,
-    (u) => [2 * u - 1, jaw(2 * u - 1) - 0.04, 0.19],
+    (u) => [1.84 * u - 0.92, jaw(1.84 * u - 0.92) - 0.045, 0.18],
+    0.15,
     0.17,
-    0.18,
-    0xc52b2a,
+    0x3a0c14,
   );
 
   const flesh = new T.MeshStandardMaterial({

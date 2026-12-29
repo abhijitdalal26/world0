@@ -142,7 +142,9 @@ export function sweptHair() {
         -0.111 + 0.018 * edge,
       ),
     ]);
-    const tone = new T.Color(i % 4 === 0 ? 0x58382c : 0x37252a);
+    const tone = new T.Color(
+      i % 4 === 0 ? 0x6b4331 : i % 3 === 0 ? 0x4b2f2a : 0x2e1e24,
+    );
     for (let k = 0; k <= 14; k++) {
       const t = k / 14;
       const center = sweep.getPoint(t),
@@ -162,9 +164,9 @@ export function sweptHair() {
           .addScaledVector(normal, Math.sin(a) * radius * 0.88);
         v.push(p.x, p.y, p.z);
         const light =
-          0.48 +
-          Math.max(0, normal.dot(up) * Math.sin(a)) * 0.72 +
-          0.28 * Math.sin(Math.PI * t);
+          0.52 +
+          Math.max(0, normal.dot(up) * Math.sin(a)) * 0.82 +
+          0.34 * Math.sin(Math.PI * t);
         rgb.push(tone.r * light, tone.g * light, tone.b * light);
         if (k) {
           const b = base + j,
@@ -181,6 +183,10 @@ export function sweptHair() {
   g.computeVertexNormals();
   return new T.Mesh(
     g,
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }),
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.34,
+      metalness: 0.08,
+    }),
   );
 }
