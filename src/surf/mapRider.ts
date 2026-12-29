@@ -1,6 +1,7 @@
 import { beachCarry, pedestrianScale, type streetWalk } from "./streetWalk";
 import * as T from "three";
 import { polarTerrain } from "./polarTerrain";
+import { iceRamps, iceSurface, rampAt, slide, slope } from "./iceRamps";
 import { icebergs } from "./icebergs";
 import { snowline, polarWeight } from "./polar";
 import { siteUnit, type Island } from "../layout";
@@ -140,7 +141,7 @@ export function launchChannel(island: Island, islands: Island[]) {
 export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
   const ice = icebergs(islands, water.heightAt);
-  water.group.add(ice.group);
+  water.group.add(ice.group, iceRamps());
   let mountains: T.Group | undefined;
   const climate = weatherCycle();
   const quiet = quietRide();
@@ -613,7 +614,29 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           water.sample,
           powers.skillId === "manta" ? grip * 1.55 : grip,
         );
-        if (grounded && !event) {
+        const lane = powers.active !== "Dive" && rampAt(x, z, 4);
+        if (
+          lane ||
+          (powers.active !== "Dive" && rampAt(ride.x * unit, ride.z * unit))
+        ) {
+          const airborne = !!ride.air;
+          if (
+            slide(
+              ride,
+              x,
+              z,
+              project(ride.x, ride.z, ride.elapsed).height * unit,
+              grounded,
+            )
+          )
+            tricks.reset(ride.elapsed);
+          if (airborne && !ride.air) {
+            air.reset();
+            tricks.reset(ride.elapsed);
+            sound.cue("grind", 0.7);
+          }
+        }
+        if (grounded && !event && !lane) {
           tricks.update(
             ride,
             drive &&
@@ -883,6 +906,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         Math.max(height, boss.path.height),
         boss.path.blend,
       );
+    const ramp =
+      !land && !ride.air && powers.active !== "Dive"
+        ? iceSurface(x, z, waterline)
+        : undefined;
+    if (ramp) height = ramp.y + 0.012;
     const dive = powers.dive(ride.elapsed);
     height = T.MathUtils.lerp(height, -3.8, dive);
     showPowers(powers, ride, height, at);
@@ -897,6 +925,12 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         (powers.active === "Glide" ? 0.42 * ride.lean : 0),
       "YXZ",
     );
+    if (ramp) {
+      const a = ramp.a,
+        grade = slope(a);
+      model.root.rotation.x = -Math.atan(grade * (dx * a.dx + dz * a.dz));
+      model.root.rotation.z = Math.atan(grade * (dz * a.dx - dx * a.dz)) - bank;
+    }
     if (ridingArm)
       model.root.rotation.x = T.MathUtils.lerp(
         model.root.rotation.x,

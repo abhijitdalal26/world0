@@ -12,7 +12,7 @@ import {
   slamFragment,
 } from "./slamWave";
 import { waveCode } from "./waveShader";
-import { frostGLSL } from "./polar";
+import { frostGLSL, kickers } from "./polar";
 import { wetSand } from "./wetSand";
 import { waterLight } from "./waterLight";
 
@@ -348,6 +348,23 @@ export function ridingWater(
       brush.closePath();
       brush.fill();
       brush.stroke();
+    }
+    // Break the swell around each anchored slab. The shared mask keeps
+    // the rendered crest and board physics below the takeoff edge.
+    if (oz < -390 && Math.abs(ox + 28) < 32) {
+      brush.fillStyle = brush.shadowColor = "#292929";
+      for (const a of kickers) {
+        const cx = a.x - (a.dx * a.length) / 2,
+          cz = a.z - (a.dz * a.length) / 2;
+        const w = a.dx ? a.length : a.width,
+          h = a.dx ? a.width : a.length;
+        brush.fillRect(
+          (cx - w / 2 - ox) * scale + pixels / 2,
+          (cz - h / 2 - oz) * scale + pixels / 2,
+          w * scale,
+          h * scale,
+        );
+      }
     }
     brush.shadowBlur = 0;
     mask.set(brush.getImageData(0, 0, pixels, pixels).data);

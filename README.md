@@ -20,7 +20,7 @@ Select the surfboard icon to ride directly on the 3D map. Hold W to move, A or D
 
 Surf mode spaces the island centers 25% farther apart to open up the ocean between beaches. Island sizes, shorelines and bearings stay the same. Leaving surf mode restores the original atlas spacing.
 
-**Snowline** covers the far northern islands. Follow the white shores on the minimap or launch directly with `?surf=north`. Press **N** or choose **Visit Snowline** in Relax to start a fresh ride in the northern channel. Use the same shortcut to return to the tropics outside a Kraken fight. Carve around icebergs or jump the low floes.
+**Snowline** covers the far northern islands. Follow the white shores on the minimap or launch directly with `?surf=north`. Press **N** or choose **Visit Snowline** in Relax to start a fresh ride in the northern channel. Use the same shortcut to return to the tropics outside a Kraken fight. Carve around icebergs or jump the low floes. Hold **W** from the Snowline launch to chain two ice ramps, then turn left along the glacier for the tallest jump. The gold arrows point uphill. The board launches automatically at the edge.
 
 Open **Relax** on the water. **R** sits on the board and lets you drag to look around. **P** paddles with alternating strokes, with A and D to steer. **C** starts Sunset Cruise and steers around beaches. Select **Enjoy the sunset** when the light turns gold for the same ride. Press W or choose **Resume surfing** to take over. Hold **Shift** to paddle faster, sprint with W on the water or run on land. Your previous lighting returns.
 
