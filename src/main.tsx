@@ -1,3 +1,4 @@
+import { SurfChart } from "./surf/SurfChart";
 import { kickers, rampStarts } from "./surf/polar";
 import { SurfboardButton, RideControls } from "./surf/MapSurfUI";
 import "./surf/channelLabels.css";
@@ -159,8 +160,19 @@ function App({ world }: { world: World }) {
     [full, setFull] = state(false);
   const [immersive, setImmersive] = state(!initial.company);
   const [travel,setTravel]=state("");
+  const [chartOpen,setChartOpen]=state(false);
+  function openChart(){
+    if(!view.current || document.querySelector("dialog[open],#ride-guide")) return;
+    view.current.travelInput("Guide",true);
+    setChartOpen(true);
+  }
+  function closeChart(){
+    setChartOpen(false);
+    view.current?.travelInput("Guide",false);
+  }
   const launchOnLoad=useRef(new URL(location.href).searchParams.get("surf"));
   function endTravel(){
+    setChartOpen(false);
     view.current?.stopTravel();
     const url=new URL(location.href);url.searchParams.delete("surf");history.replaceState(history.state,"",url);
   }
@@ -395,7 +407,11 @@ function App({ world }: { world: World }) {
   effect(() => {
     function key(e: KeyboardEvent) {
       if (document.querySelector("dialog[open]")) return;
-      if(travel){if(e.key==="Escape")endTravel();return;}
+      if(travel){
+        if(e.key==="Escape")endTravel();
+        if(e.code==="KeyM" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey){e.preventDefault();openChart();}
+        return;
+      }
       if (e.key === "Escape") {
         if (menu === "navigation") menuButton.current?.focus();
         if (menu) {
@@ -817,10 +833,11 @@ function App({ world }: { world: World }) {
         className={sel ? "visit" : ""}
       >
         <canvas
-          aria-label={travel ? "Surf the islands. W moves, A and D steer. Hold and release Space to jump, S to brake or walk back, Shift to surf, paddle or run faster. Q uses the board skill, E uses a pickup, F fires, G uses a heavy attack, X uses your ultimate and V swaps the gun and trident. N travels between Snowline and the tropics. R sits, P paddles and C starts a sunset cruise. Escape ends the ride." : "Company world. Drag or use arrow keys to pan. Pinch or wheel to zoom. Page Up and Page Down tilt the view."}
+          aria-label={travel ? "Surf the islands. W moves, A and D steer. Hold and release Space to jump, S to brake or walk back, Shift to surf, paddle or run faster. Q uses the board skill, E uses a pickup, F fires, G uses a heavy attack, X uses your ultimate and V swaps the gun and trident. M opens the surf map. N travels between Snowline and the tropics. R sits, P paddles and C starts a sunset cruise. Escape ends the ride." : "Company world. Drag or use arrow keys to pan. Pinch or wheel to zoom. Page Up and Page Down tilt the view."}
           tabIndex={0}
         />
-        {travel && <RideControls status={travel} lighting={lighting} setLighting={setLighting} input={(key,pressed)=>view.current?.travelInput(key,pressed)}/>}
+        {travel && chartOpen && view.current && <SurfChart chart={view.current.surfChart()} close={closeChart} mark={view.current.markDestination}/>}
+        {travel && <RideControls openChart={openChart} status={travel} lighting={lighting} setLighting={setLighting} input={(key,pressed)=>view.current?.travelInput(key,pressed)}/>}
         <svg className="flatMap" aria-hidden>
           <path fill="#8eca74" stroke="#ffe4a2" strokeWidth={3} />
         </svg>
@@ -1181,8 +1198,9 @@ function App({ world }: { world: World }) {
             className={
               "surface miniworld " + (sector === "World" ? "overview" : "")
             }
-            onClick={() => {if(travel)endTravel(); go(sector === "World" ? "Technology" : "World")}}
-            title="Change world view"
+            onClick={() => travel ? openChart() : go(sector === "World" ? "Technology" : "World")}
+            aria-label={travel ? "Open surf map" : undefined}
+            title={travel ? "Surf map (M)" : "Change world view"}
           >
             <svg viewBox={travel ? "-26 -20 52 32" : miniBounds} preserveAspectRatio="xMidYMid meet">
               {travel ? (
@@ -1231,11 +1249,12 @@ function App({ world }: { world: World }) {
                   <path stroke="#441322" strokeWidth=".36" d="M-.5 1.67v1M.5 1.67v1"/>
                 </g>
               )}
+              {travel && <g data-waypoint="" visibility="hidden"><path d="M0 -3 2.6 0 0 3 -2.6 0Z" fill="#b443ff" stroke="white" strokeWidth=".65"/></g>}
               {travel && <path d="M0 -3.5 -2.3 2.6 0 1.6 2.3 2.6Z" fill="#ff9148" stroke="white" strokeWidth=".65"/>}
             </svg>
             <span>
               <Scan />
-              {sector === "World" ? "Technology" : "World view"}
+              {travel ? <b data-destination="">Surf map</b> : sector === "World" ? "Technology" : "World view"}
             </span>
           </button>
         )}

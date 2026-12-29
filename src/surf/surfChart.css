@@ -1,0 +1,236 @@
+.surfChart {
+  margin: auto;
+  padding: 0;
+  width: min(1020px, 96vw);
+  height: min(800px, 94dvh);
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border: 1px solid #ffffff40;
+  border-radius: 22px;
+  background: #092e40;
+  color: white;
+  box-shadow: 0 22px 70px #00152288;
+}
+.surfChart[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.surfChart::backdrop {
+  background: #031f32a8;
+  backdrop-filter: blur(5px);
+}
+.surfChart button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 12px;
+  background: #16465b;
+  color: white;
+  min-width: 42px;
+  min-height: 42px;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0 10px;
+}
+.surfChart button:hover {
+  background: #246179;
+}
+.chartBar,
+.chartFoot {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  gap: 12px;
+  font-size: 14px;
+}
+.chartBar strong {
+  font-size: 18px;
+}
+.chartFind {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  background: #f3fcfb;
+  color: #144250;
+  border-radius: 13px;
+  margin-left: auto;
+  padding: 0 12px;
+  max-width: 420px;
+  z-index: 2;
+}
+.chartFind input {
+  font: inherit;
+  background: transparent;
+  border: none;
+  min-width: 0;
+  width: 100%;
+  height: 42px;
+  color: inherit;
+}
+.chartResults {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  background: #ecfcfb;
+  border-radius: 14px;
+  padding: 6px;
+  max-height: 55dvh;
+  overflow: auto;
+  width: min(340px, 76vw);
+  box-shadow: 0 6px 24px #0125;
+}
+.chartResults button {
+  width: 100%;
+  justify-content: space-between;
+  background: none;
+  color: #123949;
+  text-align: left;
+}
+.chartResults button:hover {
+  background: #caece8;
+}
+.chartResults small {
+  white-space: nowrap;
+}
+.chartSea {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 40% 50%, #2189a4, #135073 90%);
+}
+.chartSea > svg {
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+  display: block;
+}
+.chartSea > svg:active {
+  cursor: grabbing;
+}
+.chartSea text {
+  font-size: 12px;
+  font-weight: 750;
+  fill: white;
+  paint-order: stroke;
+  stroke: #0b384b;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.chartNorth,
+.chartLegend {
+  position: absolute;
+  left: 12px;
+  background: #052b40db;
+  pointer-events: none;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 750;
+}
+.chartNorth {
+  top: 12px;
+}
+.chartLegend {
+  bottom: 12px;
+  display: flex;
+  gap: 12px;
+}
+.chartLegend span:first-child {
+  color: #ffb27b;
+}
+.chartLegend span:nth-child(2) {
+  color: #ffdb84;
+}
+.chartLegend span:nth-child(3) {
+  color: #ff9297;
+}
+.chartZoom {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  gap: 5px;
+}
+.chartZoom button {
+  background: #092e40ed;
+}
+.chartFoot {
+  color: #c0e9ed;
+  font-size: 13px;
+}
+.chartFoot strong {
+  color: white;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chartFoot div {
+  min-width: 0;
+  margin-right: auto;
+}
+.chartFoot button:last-child {
+  background: #85f0d8;
+  color: #073e43;
+  white-space: nowrap;
+}
+.chartFoot > svg + button,
+.chartFoot > button:only-of-type {
+  margin-left: auto;
+}
+@media (max-width: 560px), (max-height: 480px) {
+  .chartBar,
+  .chartFoot {
+    gap: 6px;
+    padding: 6px;
+    font-size: 12px;
+  }
+  .chartBar strong {
+    font-size: 13px;
+  }
+  .chartFind {
+    padding: 0 6px;
+  }
+  .chartFind input {
+    font-size: 16px;
+  }
+  .chartFind input::placeholder {
+    font-size: 12px;
+  }
+  .chartFoot > svg {
+    display: none;
+  }
+  .chartZoom {
+    gap: 3px;
+    top: 4px;
+    right: 5px;
+  }
+  .chartZoom button {
+    min-height: 38px;
+  }
+  .chartFoot button:last-child {
+    font-size: 12px;
+  }
+}
+@media (max-height: 365px) {
+  .chartZoom {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.chartFoot small {
+  color: #c5e9ef;
+}
+.chartFind:focus-within {
+  box-shadow: 0 0 0 2px #83ead8;
+}
+.chartFind input:focus {
+  outline: none;
+}
+.chartBar button:focus:not(:focus-visible) {
+  outline: 0;
+}

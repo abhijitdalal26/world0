@@ -248,7 +248,10 @@ export function createView(
   // the marker, even when the atlas contains hundreds of islands.
   const outlines = new WeakMap<Island, string>();
   let chart: Element | null = null, chartX = Infinity, chartZ = Infinity;
+  let chartHeading = 0;
+  let waypoint: {x:number; z:number; name:string} | undefined;
   function updateChannel(x: number, z: number, heading: number) {
+    chartHeading = heading;
     const channel = root.querySelector("[data-channel]");
     if (!channel) return;
     if (chart !== channel || Math.hypot(x - chartX, z - chartZ) > 4) {
@@ -269,6 +272,23 @@ export function createView(
       chart = channel;
       chartX = x;
       chartZ = z;
+    }
+    const pin = channel.parentElement?.querySelector("[data-waypoint]");
+    if (pin && waypoint) {
+      const dx = waypoint.x - x, dz = waypoint.z - z;
+      const u = -dx*Math.cos(heading) + dz*Math.sin(heading);
+      const v = -dx*Math.sin(heading) - dz*Math.cos(heading);
+      const scale = Math.max(1, Math.abs(u)/22, v/8, -v/16);
+      pin.setAttribute("transform", `translate(${u/scale} ${v/scale})`);
+      pin.setAttribute("visibility", "visible");
+      const label = root.querySelector("[data-destination]");
+      const range = Math.round(Math.hypot(dx,dz)/riderScale);
+      const text = range < 10 ? "Arrived" : "◆ " + range + " m";
+      if (label && label.textContent !== text) label.textContent = text;
+    } else if(pin?.getAttribute("visibility")==="visible"){
+      pin.setAttribute("visibility","hidden");
+      const label = root.querySelector("[data-destination]");
+      if(label) label.textContent="Surf map";
     }
     const skull = channel.parentElement?.querySelector("[data-kraken-bearing]");
     if (skull) {
@@ -338,6 +358,7 @@ export function createView(
   function stopTravel(){
     if(!travel)return;
     walking = readingTricks = travel = false;
+    waypoint = undefined;
     if (mobile) updateBuffer();
     traveller!.release();
     traveller!.stopSound();
@@ -1883,6 +1904,8 @@ export function createView(
   raf = requestAnimationFrame(frame);
   return {
     set, startTravel, stopTravel,
+    surfChart: () => ({ islands, x: cam.x, z: cam.z, heading: chartHeading, waypoint }),
+    markDestination(point: typeof waypoint) { waypoint = point; },
     travelInput(key: string, pressed: boolean) {
       if (!travel) return;
       if (key === "Guide") {

@@ -33,6 +33,7 @@ async (preview) => {
     const wait = (t) => page.waitForTimeout(t);
     await page.goto(preview.url().split(/[?#]/)[0] + "?surf");
     await button("Kraken").waitFor();
+    await button("Ride menu").tap();
     await page.locator(".relax > button").first().tap();
     await page
       .locator("#relaxOptions button")
@@ -51,6 +52,7 @@ async (preview) => {
     await held();
     await page.setViewportSize({ width: 844, height: 390 });
     await wait(500);
+    await button("Ride menu").tap();
     await button("Tricks").tap();
     await button("Ride a storm").tap();
     const f = await point("Forward", 1),
@@ -78,6 +80,7 @@ async (preview) => {
     await wait(10300);
     // A storm ride can pick up a power that carries into combat. Start
     // with an empty reserve to test the Lightning station deterministically.
+    await button("Ride menu").tap();
     await page.locator(".rampPicker").tap();
     await page.locator(".rampOptions button").first().tap();
     await button("Kraken").tap();

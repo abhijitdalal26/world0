@@ -1,0 +1,126 @@
+.rideDock {
+  position: absolute;
+  top: var(--float-top);
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 15;
+}
+.travelHud .rideMenuToggle {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+}
+#ride-drawer {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(334px, 92vw);
+  border-radius: 20px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  pointer-events: auto;
+  background: #f0faf9f7;
+  padding: 9px;
+  box-shadow: 0 14px 36px #052c5066;
+}
+#ride-drawer .relax,
+#ride-drawer .rideTools {
+  display: contents;
+}
+#ride-drawer :is(.relax, .rideTools) > button,
+#ride-drawer .rideTools > div > button {
+  width: 100%;
+  padding: 5px;
+  min-width: 0;
+  min-height: 59px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 13px;
+  font-size: 12px;
+  box-shadow: none;
+}
+#ride-drawer .rackToggle span,
+#ride-drawer .weaponPicker span,
+#ride-drawer button[aria-controls="ride-guide"] svg {
+  display: block;
+}
+#ride-drawer :is(.relax, .rideTools) > button svg,
+#ride-drawer .rideTools > div > button svg {
+  width: 18px;
+  height: 18px;
+}
+#ride-drawer button[aria-pressed="true"] {
+  background: #ccf4e7;
+}
+#ride-drawer:has(#relaxOptions) .rideTools,
+#ride-drawer:has(#relaxOptions) .relax > button[aria-expanded="false"],
+#ride-drawer:has(#ride-guide) .relax,
+#ride-drawer:has(#ride-guide) .rideTools > button {
+  display: none;
+}
+#ride-drawer:has(#relaxOptions),
+#ride-drawer:has(#ride-guide) {
+  display: block;
+}
+#ride-drawer button[aria-expanded="true"] {
+  flex-direction: row;
+  min-height: 38px;
+  gap: 8px;
+}
+#ride-drawer #relaxOptions,
+#ride-drawer #ride-guide {
+  position: static;
+  width: 100%;
+  margin-top: 4px;
+  max-height: calc(100dvh - var(--float-top) - 145px);
+  box-shadow: none;
+  border-radius: 14px;
+  overflow: auto;
+}
+#ride-drawer #ride-guide {
+  background: #092f40;
+  color: white;
+}
+.rideRest {
+  position: absolute;
+  top: var(--float-top);
+  left: max(73px, calc(env(safe-area-inset-left) + 65px));
+  z-index: 10;
+}
+.rideRest button {
+  padding: 0 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rideRest .sunInvite {
+  background: #ffe1a1;
+  color: #583421;
+}
+.travelHud:has(.rideRest button) .rideReadout {
+  display: none;
+}
+.rideHints .rideKeyboard {
+  transition: opacity 0.5s;
+}
+.rideHints[data-hints="false"] .rideKeyboard {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-height: 400px) {
+  #ride-drawer {
+    max-height: calc(100dvh - var(--float-top) - 68px);
+    overflow: auto;
+  }
+}
+@media (max-width: 560px) {
+  .travelHud:not([data-rest]):not(:has(.krakenHealth)) .rideReadout {
+    left: 66px;
+    top: var(--float-top);
+    max-width: calc(100vw - 135px);
+  }
+}

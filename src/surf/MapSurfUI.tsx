@@ -10,6 +10,9 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
+  Globe2,
+  Map as MapIcon,
+  Menu,
   Snowflake,
   Mountain,
   Rocket,
@@ -49,6 +52,7 @@ import { rideHud } from "./rideScore";
 import "./mapRide.css";
 import "./rideActions.css";
 import "./boardRack.css";
+import "./rideDock.css";
 export function SurfboardButton({
   riding,
   withHeader,
@@ -61,24 +65,28 @@ export function SurfboardButton({
   return (
     <button
       className={"atlasBoard" + (withHeader && !riding ? " withHeader" : "")}
-      aria-label={riding ? "End ride" : "Surfboard"}
-      title={riding ? "Return to map controls (Esc)" : "Surfboard"}
+      aria-label={riding ? "Return to World Zero" : "Surfboard"}
+      title={riding ? "Return to World Zero (Esc)" : "Surfboard"}
       aria-pressed={riding}
       onClick={toggle}
     >
-      <svg viewBox="0 0 36 36" width="30" height="30" aria-hidden="true">
-        <g transform="rotate(37 18 18)">
-          <path
-            d="M18 2C10 9 10 23 14.5 32L18 30.7 21.5 32C26 23 26 9 18 2Z"
-            fill="#ffde9b"
-            stroke="#184854"
-            strokeWidth="1.7"
-          />
-          <path d="m12.7 16.5 10.1-5.3 1 3.3-11.7 6.1Z" fill="#198e87" />
-          <path d="m12.4 22.2 11.6-6-.1 2.5-10.9 5.7Z" fill="#ee784c" />
-          <path d="m15.4 26.5 5.1-2.6-.6 4.3-3.5 1Z" fill="#214750" />
-        </g>
-      </svg>
+      {riding ? (
+        <Globe2 size={26} color="#137668" />
+      ) : (
+        <svg viewBox="0 0 36 36" width="30" height="30" aria-hidden="true">
+          <g transform="rotate(37 18 18)">
+            <path
+              d="M18 2C10 9 10 23 14.5 32L18 30.7 21.5 32C26 23 26 9 18 2Z"
+              fill="#ffde9b"
+              stroke="#184854"
+              strokeWidth="1.7"
+            />
+            <path d="m12.7 16.5 10.1-5.3 1 3.3-11.7 6.1Z" fill="#198e87" />
+            <path d="m12.4 22.2 11.6-6-.1 2.5-10.9 5.7Z" fill="#ee784c" />
+            <path d="m15.4 26.5 5.1-2.6-.6 4.3-3.5 1Z" fill="#214750" />
+          </g>
+        </svg>
+      )}
     </button>
   );
 }
@@ -119,7 +127,8 @@ function RideGuide({ input }: { input: RideInput }) {
       </button>
       {open && (
         <div id="ride-guide">
-          <b>Surf tricks</b> <span className="ridePaused">Paused</span>
+          <b>Tricks &amp; controls</b>{" "}
+          <span className="ridePaused">Paused</span>
           <label className="rideAssist">
             <input
               type="checkbox"
@@ -174,8 +183,8 @@ function RideGuide({ input }: { input: RideInput }) {
             <dd>
               <span className="rideKeyboard">
                 Use WASD or the arrow keys. S slows the board or walks backward.
-                Hold Shift to surf or paddle faster, or run forward on land.
-                Escape closes this guide or exits the ride.
+                Hold Shift to surf or paddle faster, or run forward on land. M
+                opens the surf map. Escape closes this guide or exits the ride.
               </span>
               <span className="rideMobile">
                 Slide between the arrows to steer. Slide up from Forward to
@@ -486,7 +495,15 @@ function Trident() {
     </svg>
   );
 }
-function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
+function RelaxMenu({
+  input,
+  surfing,
+  dismiss,
+}: {
+  input: RideInput;
+  surfing: boolean;
+  dismiss: () => void;
+}) {
   const hud = useSyncExternalStore(rideHud.subscribe, rideHud.getSnapshot);
   const [open, setOpen] = useState<false | "relax" | "ramps" | "weapons">(
     false,
@@ -512,6 +529,7 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
   }, [open]);
   function choose(key: string) {
     setOpen(false);
+    dismiss();
     input(key, true);
   }
   const rest = hud.quiet;
@@ -614,17 +632,6 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
           </div>
         </div>
       )}
-      {rest && (
-        <button className="stand" onClick={() => choose("Stand")}>
-          Resume surfing
-        </button>
-      )}
-      {!rest && !open && surfing && hud.sunset && !hud.boss && hud.canRest && (
-        <button className="sunInvite" onClick={() => choose("KeyC")}>
-          <Sunset />
-          Enjoy the sunset
-        </button>
-      )}
       {open === "ramps" && !hud.boss && (
         <div id="relaxOptions" className="rampOptions">
           <RampMenu choose={choose} />
@@ -686,11 +693,13 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
 }
 
 export function RideControls({
+  openChart,
   status,
   lighting,
   setLighting,
   input,
 }: {
+  openChart: () => void;
   status: string;
   lighting: Lighting;
   setLighting: (value: Lighting) => void;
@@ -727,6 +736,34 @@ export function RideControls({
             : boss.hp > 40
               ? "Ink veil"
               : "Maelstrom";
+  const [menu, showMenu] = useState(false);
+  const dock = useRef<HTMLDivElement>(null);
+  const [hints, showHints] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => showHints(false), 7500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (!menu) return;
+    function outside(e: PointerEvent) {
+      if (!dock.current?.contains(e.target as Node)) showMenu(false);
+    }
+    function escape(e: KeyboardEvent) {
+      if (
+        e.key !== "Escape" ||
+        document.querySelector("dialog[open],#ride-guide,#relaxOptions")
+      )
+        return;
+      e.stopPropagation();
+      showMenu(false);
+    }
+    document.addEventListener("pointerdown", outside, true);
+    window.addEventListener("keydown", escape, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("keydown", escape, true);
+    };
+  }, [menu]);
   const kit = moves[hud.weapon];
   const trick = boss?.cast || hud.move || hud.air || hud.barrel || hud.message;
   const next = (
@@ -739,7 +776,104 @@ export function RideControls({
       data-rest={hud.quiet}
       data-peace={hud.peaceful || !!hud.quiet || undefined}
     >
-      <RelaxMenu input={input} surfing={surfing} />
+      <div className="rideDock" ref={dock}>
+        <button
+          aria-label="Ride menu"
+          className="rideMenuToggle"
+          aria-expanded={menu}
+          aria-controls="ride-drawer"
+          onClick={() => showMenu(!menu)}
+        >
+          {menu ? <X /> : <Menu />}
+        </button>
+        {menu && (
+          <div
+            id="ride-drawer"
+            onClick={(e) => {
+              if ((e.target as Element).closest(".rackRide,.stormRide"))
+                showMenu(false);
+            }}
+          >
+            <RelaxMenu
+              input={input}
+              surfing={surfing}
+              dismiss={() => showMenu(false)}
+            />
+            <div className="rideTools">
+              {(!surfing || hud.quiet === "sit") && (
+                <button
+                  title="Center camera"
+                  aria-label={
+                    surfing ? "Center seated camera" : "Center walking camera"
+                  }
+                  onClick={() => input("Center", true)}
+                >
+                  <Crosshair />
+                  Center
+                </button>
+              )}
+              <BoardRack
+                trophy={hud.trophy}
+                equipped={hud.board}
+                input={input}
+              />
+              <RideGuide input={input} />
+              <button
+                title="Surf map (M)"
+                onClick={() => {
+                  showMenu(false);
+                  openChart();
+                }}
+              >
+                <MapIcon />
+                Surf map
+              </button>
+              <button
+                title={`Lighting · ${lighting}. Switch to ${next}`}
+                aria-label={`Switch to ${next}`}
+                onClick={() => setLighting(next)}
+              >
+                <LightIcon />
+                Light · {lighting}
+              </button>
+              <button
+                title="Adaptive soundtrack · Music"
+                aria-label="Surf music"
+                aria-pressed={hud.music}
+                onClick={() => input("Music", true)}
+              >
+                {hud.music ? <Music2 /> : <Music />}Music
+              </button>
+              <button
+                title="Surf sounds"
+                aria-label="Surf sounds"
+                aria-pressed={hud.sound}
+                onClick={() => input("Sound", true)}
+              >
+                {hud.sound ? <Volume2 /> : <VolumeX />}Sound
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="rideRest">
+        {hud.quiet && (
+          <button className="stand" onClick={() => input("Stand", true)}>
+            Resume surfing
+          </button>
+        )}
+        {!hud.quiet &&
+          !menu &&
+          surfing &&
+          hud.sunset &&
+          !hud.boss &&
+          hud.canRest && (
+            <button className="sunInvite" onClick={() => input("KeyC", true)}>
+              <Sunset />
+              Enjoy the sunset
+            </button>
+          )}
+      </div>
       <div className="rideReadout">
         <div className="rideFeedback" role="status" aria-atomic="true">
           {trick && (
@@ -823,45 +957,6 @@ export function RideControls({
           </button>
         )
       )}
-      <div className="rideTools">
-        {(!surfing || hud.quiet === "sit") && (
-          <button
-            title="Center camera"
-            aria-label={
-              surfing ? "Center seated camera" : "Center walking camera"
-            }
-            onClick={() => input("Center", true)}
-          >
-            <Crosshair />
-          </button>
-        )}
-        <BoardRack trophy={hud.trophy} equipped={hud.board} input={input} />
-        <RideGuide input={input} />
-        <button
-          title={`Lighting · ${lighting}. Switch to ${next}`}
-          aria-label={`Switch to ${next}`}
-          onClick={() => setLighting(next)}
-        >
-          <LightIcon />
-        </button>
-        <button
-          title="Adaptive soundtrack · Music"
-          aria-label="Surf music"
-          aria-pressed={hud.music}
-          onClick={() => input("Music", true)}
-        >
-          {hud.music ? <Music2 /> : <Music />}
-        </button>
-        <button
-          title="Surf sounds"
-          aria-label="Surf sounds"
-          aria-pressed={hud.sound}
-          onClick={() => input("Sound", true)}
-        >
-          {hud.sound ? <Volume2 /> : <VolumeX />}
-        </button>
-      </div>
-
       {surfing && !hud.onArm && !hud.peaceful && !hud.quiet && (
         <div className="rideActions">
           {canAttack && (
@@ -963,7 +1058,7 @@ export function RideControls({
           </div>
         </div>
       )}
-      <div className="rideHints">
+      <div className="rideHints" data-hints={hints}>
         <strong role="status" hidden={surfing}>
           {status}
         </strong>
