@@ -302,6 +302,19 @@ export function createView(
       }
     }
     updateChannelLabels(root.querySelector<SVGGElement>("[data-island-names]"), nearby, x, z, heading);
+    // Keep live North (-Z) and South (+Z) markers pinned upright along the
+    // rotating minimap border so deep-ocean navigation is always clear.
+    const cardinal = channel.parentElement?.querySelector("[data-cardinal]");
+    if (cardinal) {
+      for (const [selector, dirZ] of [["[data-north]", -1], ["[data-south]", 1]] as const) {
+        const badge = cardinal.querySelector(selector);
+        if (!badge) continue;
+        const angle = heading - Math.atan2(0, dirZ);
+        const u = Math.sin(angle), v = -Math.cos(angle);
+        const edge = Math.min(22.2 / Math.max(1e-4, Math.abs(u)), (v < 0 ? 16.4 : 8.4) / Math.max(1e-4, Math.abs(v)));
+        badge.setAttribute("transform", `translate(${(edge * u).toFixed(2)} ${(edge * v).toFixed(2)})`);
+      }
+    }
     channel.setAttribute("transform", `rotate(${180+heading*180/Math.PI}) translate(${-x} ${-z})`);
   }
   scene.add(chase.sky);
