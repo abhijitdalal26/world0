@@ -33,6 +33,16 @@ async (preview) => {
     const wait = (t) => page.waitForTimeout(t);
     await page.goto(preview.url().split(/[?#]/)[0] + "?surf");
     await button("Kraken").waitFor();
+    await page.locator(".relax > button").first().tap();
+    await page
+      .locator("#relaxOptions button")
+      .filter({ hasText: "Paddle" })
+      .tap();
+    await send("touchStart", await point("Faster", 1));
+    await wait(160);
+    await held("Faster");
+    await send("touchEnd");
+    await page.locator(".stand").tap();
     await send("touchStart", await point("Brake", 1));
     await wait(140);
     await held("Brake");
@@ -49,17 +59,27 @@ async (preview) => {
     await send("touchStart", f, l);
     await wait(140);
     await held("Forward", "Left");
+    await send("touchMove", { ...f, y: f.y - 52 }, l);
+    await wait(150);
+    if ((await button("Forward").innerText()) !== "Sprint")
+      throw new Error("Swipe failed to sprint");
     await send("touchMove", await point("Jump", 1), await point("Right", 2));
     await wait(300);
     await held("Forward", "Jump", "Right");
     await page.locator(".rideCharge").waitFor({ timeout: 2000 });
     await send("touchMove", f, l);
     await wait(140);
+    if ((await button("Forward").innerText()) === "Sprint")
+      throw new Error("Sprint stuck after return");
     await held("Forward", "Left");
     await send("touchEnd");
     await wait(200);
     await held();
     await wait(10300);
+    // A storm ride can pick up a power that carries into combat. Start
+    // with an empty reserve to test the Lightning station deterministically.
+    await page.locator(".rampPicker").tap();
+    await page.locator(".rampOptions button").first().tap();
     await button("Kraken").tap();
     await page.locator(".krakenHealth").waitFor();
     await wait(600);

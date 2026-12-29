@@ -178,9 +178,10 @@ function RideGuide({ input }: { input: RideInput }) {
                 Escape closes this guide or exits the ride.
               </span>
               <span className="rideMobile">
-                Slide between the arrows to steer. Hold Forward and slide to
-                Jump to charge at speed. Slide back or lift to launch. Hold
-                Brake to slow down. On land, hold Run to sprint.
+                Slide between the arrows to steer. Slide up from Forward to
+                sprint. Slide right to Jump to charge at speed. Slide back or
+                lift to launch. Hold Brake to slow down. While paddling, hold
+                Faster. On land, hold Run to sprint.
               </span>
             </dd>
             <dt>Kraken</dt>
@@ -299,14 +300,16 @@ function quickAction(input: RideInput, code: string) {
 const RidePads = memo(function RidePads({
   input,
   surfing,
+  paddling,
 }: {
   input: RideInput;
   surfing: boolean;
+  paddling: boolean;
 }) {
   // One finger can own both Forward and Jump. Keep each key down until
   // its last owner lifts, even when a second finger lands on the same pad.
   const contacts = useRef(
-    new Map<number, { origin: string; keys: string[] }>(),
+    new Map<number, { origin: string; keys: string[]; startY: number }>(),
   ).current;
   const [held, setHeld] = useState(new Set<string>());
   const active = useRef(held);
@@ -354,11 +357,29 @@ const RidePads = memo(function RidePads({
     const over = document
       .elementFromPoint(e.clientX, e.clientY)
       ?.closest<HTMLButtonElement>(".travelTouch button")?.dataset.key;
+    // Use the captured Forward contact even above the pad. Crossing another
+    // action button while sliding should never trigger that action.
+    if (
+      surfing &&
+      touch.origin === "KeyW" &&
+      !over &&
+      touch.startY - e.clientY >= 30 &&
+      !touch.keys.includes("Space")
+    ) {
+      if (!touch.keys.includes("ShiftLeft")) {
+        touch.keys = ["KeyW", "ShiftLeft"];
+        sync();
+      }
+      return;
+    }
     if (!over || touch.keys.at(-1) === over) return;
     if (touch.origin === "KeyW") {
       if (over === "KeyW") touch.keys = ["KeyW"];
       else if (over === "Space" || over === "ShiftLeft")
-        touch.keys = ["KeyW", over];
+        touch.keys =
+          over === "Space" && touch.keys.includes("ShiftLeft")
+            ? ["KeyW", "ShiftLeft", "Space"]
+            : ["KeyW", over];
       else return;
     } else if (over === "KeyA" || over === "KeyD") touch.keys = [over];
     else return;
@@ -375,7 +396,8 @@ const RidePads = memo(function RidePads({
           e.currentTarget.setPointerCapture(e.pointerId);
           contacts.set(e.pointerId, {
             origin: code,
-            keys: code === "ShiftLeft" ? ["KeyW", code] : [code],
+            startY: e.clientY,
+            keys: code === "ShiftLeft" && !paddling ? ["KeyW", code] : [code],
           });
           sync();
         }}
@@ -395,9 +417,23 @@ const RidePads = memo(function RidePads({
     >
       {pad("KeyA", "Left", <ChevronLeft />)}
       {pad("KeyD", "Right", <ChevronRight />)}
-      {pad("KeyS", surfing ? "Brake" : "Back")}
-      {pad("KeyW", "Forward")}
-      {surfing ? pad("Space", "Jump") : pad("ShiftLeft", "Run")}
+      {paddling ? (
+        pad("ShiftLeft", "Faster")
+      ) : (
+        <>
+          {pad("KeyS", surfing ? "Brake" : "Back")}
+          {pad(
+            "KeyW",
+            "Forward",
+            surfing
+              ? held.has("ShiftLeft")
+                ? "Sprint"
+                : "Forward ↑"
+              : undefined,
+          )}
+          {surfing ? pad("Space", "Jump") : pad("ShiftLeft", "Run")}
+        </>
+      )}
     </div>
   );
 });
@@ -534,7 +570,12 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
       {open === "weapons" && (
         <div id="relaxOptions" className="weaponOptions">
           <strong>Kraken weapons</strong>
-          <small>Hold F to fire. Switch with V.</small>
+          <small>
+            <span className="rideKeyboard">Hold F to fire. Switch with V.</span>
+            <span className="rideMobile">
+              Tap a weapon to equip it. Hold its attack button to fire.
+            </span>
+          </small>
           {(["gun", "trident"] as const).map((id) => (
             <button
               key={id}
@@ -660,6 +701,8 @@ export function RideControls({
   const power = hud.stored ?? hud.active;
   const ability = boardSkills[hud.skill ?? hud.board];
   const boss = hud.boss;
+  const canAttack =
+    boss && boss.hp > 0 && boss.hearts > 0 && hud.active !== "Dive";
   const Icon =
     power === "Aegis"
       ? Shield
@@ -821,7 +864,7 @@ export function RideControls({
 
       {surfing && !hud.onArm && !hud.peaceful && !hud.quiet && (
         <div className="rideActions">
-          {boss && boss.hp > 0 && boss.hearts > 0 && (
+          {canAttack && (
             <div className="specialMoves">
               <button
                 className="heavyMove"
@@ -852,7 +895,7 @@ export function RideControls({
             </div>
           )}
           <div className="rideAbilities">
-            {boss && boss.hp > 0 && boss.hearts > 0 && (
+            {canAttack && (
               <button
                 className="harpoon"
                 title={"Hold to fire " + weapons[hud.weapon].name}
@@ -965,7 +1008,12 @@ export function RideControls({
         )}
       </div>
 
-      <RidePads input={input} surfing={surfing} />
+      <RidePads
+        key={hud.quiet ?? "ride"}
+        input={input}
+        surfing={surfing}
+        paddling={hud.quiet === "paddle"}
+      />
     </div>
   );
 }

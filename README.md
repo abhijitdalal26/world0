@@ -16,7 +16,7 @@ World0 (pronounced *World Zero*) turns more than 400 companies into a 3D archipe
 
 ## Surf the company islands
 
-Select the surfboard icon to ride directly on the 3D map. Hold W to move, A or D to steer, and hold and release Space to jump. S brakes on water and walks backward on land. Hold Shift to run forward on foot. Arrow keys also work. On touch screens, slide between the arrows to steer. Hold Forward and slide to Jump to charge without slowing down. Slide back to Forward or lift to launch. Tap a skill while steering to attack. Hold Brake to slow down, or Run to sprint on land. The chase camera follows the board through turns and rises on land. The minimap rotates around your heading, with the local coastlines ahead of you at the top.
+Select the surfboard icon to ride directly on the 3D map. Hold W to move, A or D to steer, and hold and release Space to jump. S brakes on water and walks backward on land. Hold Shift to run forward on foot. Arrow keys also work. On touch screens, slide between the arrows to steer. Slide up from Forward to sprint. Hold Faster when paddling. Slide from Forward to Jump to charge without slowing down. Slide back to Forward or lift to launch. Tap a skill while steering to attack. Hold Brake to slow down, or Run to sprint on land. The chase camera follows the board through turns and rises on land. The minimap rotates around your heading, with the local coastlines ahead of you at the top.
 
 Surf mode spaces the island centers 75% farther apart to open up the ocean between beaches. Island sizes, shorelines and bearings stay the same. Leaving surf mode restores the original atlas spacing.
 

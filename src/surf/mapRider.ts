@@ -307,6 +307,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   }
   function settle() {
     keys.clear();
+    special = undefined;
     trigger = pop = activate = skill = false;
     ride.charge = 0;
     tricks.reset(ride.elapsed);
