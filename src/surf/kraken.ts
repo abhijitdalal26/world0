@@ -4,7 +4,7 @@ import { krakenFate } from "./krakenFate";
 import * as T from "three";
 import { krakenHead } from "./krakenHead";
 import { krakenArms } from "./krakenArms";
-import { armSample, den, krakenPath, worldPoint } from "./krakenPath";
+import { advanceDen, armSample, den, krakenPath, worldPoint } from "./krakenPath";
 import { riderScale as unit } from "./mapWater";
 import type { Ride } from "./ride";
 import type { Power, powerRun } from "./powers";
@@ -104,7 +104,6 @@ export function kraken(
     arcEnd = new T.Vector3(),
     axis = new T.Vector3(0, 1, 0),
     segment = new T.Vector3();
-  const entrance = worldPoint(0, 19);
   // A current sweeps around the back, under the raised left arm and back
   // to the mouth of the central ramp. Steering releases it at any point.
   const loop = new T.CatmullRomCurve3(
@@ -160,6 +159,10 @@ export function kraken(
     if (progress >= 1) returning = false;
   }
   function reset() {
+    if (!hp) {
+      advanceDen();
+      model?.root.position.set(den.x, 0, den.z);
+    }
     hp = 100;
     hearts = 3;
     start = end = -1;
@@ -182,6 +185,7 @@ export function kraken(
   }
   function enter(r: Ride) {
     reset();
+    const entrance = worldPoint(0, 19);
     r.x = entrance.x / unit;
     r.z = entrance.z / unit;
     r.heading = den.yaw + Math.PI;
@@ -242,7 +246,8 @@ export function kraken(
       z = r.z * unit - den.z;
     const dist = Math.hypot(x, z);
     const t = r.elapsed;
-    if (dist > 26 && (hp || t - end > 7)) {
+    if (!hp && t - end > 7) return reset();
+    if (dist > 26 && hp) {
       if (near || start >= 0) reset();
       return;
     }
@@ -253,8 +258,7 @@ export function kraken(
       attacks.reset(t);
     }
     if (end >= 0) {
-      if (!hp && t - end > 7) state = undefined;
-      else if (!hp && state && t - end > 3.6 && state.cue === "Kraken defeated")
+      if (!hp && state && t - end > 3.6 && state.cue === "Kraken defeated")
         state = { ...state, cue: "Keeper \u00b7 Channel clear" };
       return;
     }

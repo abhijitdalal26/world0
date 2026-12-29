@@ -102,9 +102,18 @@ test("victory cancels attacks and returns to open water after the finale", () =>
   r.elapsed += 4;
   b.update(r, p, false);
   assert.match(b.state?.cue ?? "", /Channel clear/);
+  const old = worldPoint(0, 19);
   r.elapsed += 3.1;
   b.update(r, p, false);
   assert.equal(b.state, undefined);
+  const next = worldPoint(0, 19);
+  assert.notDeepEqual(next, old);
+  b.enter(r);
+  assert.equal(r.x, next.x / riderScale);
+  assert.equal(r.z, next.z / riderScale);
+  b.update(r, p, false);
+  assert.equal(b.state?.hp, 100);
+  assert.deepEqual(worldPoint(0, 19), next);
 });
 
 test("phase changes preserve active warnings, then switch patterns", () => {

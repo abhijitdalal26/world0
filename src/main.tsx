@@ -1,4 +1,3 @@
-import { den } from "./surf/krakenPath";
 import { SurfboardButton, RideControls } from "./surf/MapSurfUI";
 import "./surf/channelLabels.css";
 import { startTraffic } from "./traffic";
@@ -1184,10 +1183,7 @@ function App({ world }: { world: World }) {
                 <g data-channel="" stroke="#d3efc2" strokeWidth=".84">
                   <path fill="#a4dcb0"/>
                   <path fill="#ffe497"/>
-                  <g transform={`translate(${den.x} ${den.z}) rotate(${den.yaw*180/Math.PI})`}>
-                    <circle r="2.95" fill="#b52d1d" stroke="#ffd08e" strokeWidth=".62"/>
-                    <path d="M0 1V14 M-1 0L-11 6 M1 0L11 6" fill="none" stroke="#ffb257" strokeLinecap="round" strokeWidth=".85"/>
-                  </g>
+                  <path data-kraken-arms="" d="M0 1V14 M-1 0L-11 6 M1 0L11 6" fill="none" stroke="#ffb257" strokeLinecap="round" strokeWidth=".85"/>
                   <g data-beacons="" stroke="#092334" strokeWidth=".6">
                     {[0,1,2].map(id=><circle key={id} r="1.75" opacity="0"/>)}
                   </g>
@@ -1202,7 +1198,15 @@ function App({ world }: { world: World }) {
                 rx="3"
               />}
               {travel && <g data-island-names=""/>}
-              {travel && <path data-kraken-bearing="" visibility="hidden" d="M0 -2.8 2.5 2 0 1 -2.5 2Z" fill="#cb2f24" stroke="#ffedba" strokeWidth=".65" strokeLinejoin="round"/>}
+              {travel && (
+                <g data-kraken-bearing="" visibility="hidden" aria-label="Red Kraken">
+                  <title>Red Kraken</title>
+                  <circle r="3.55" fill="#441322" stroke="#fff2ce" strokeWidth=".45"/>
+                  <path fill="#ff5148" d="M-2.65 0a2.65 2.5 0 1 1 5.3 0Q2.65 1 1.5 1.32V2.4h-3V1.32Q-2.65 1-2.65 0"/>
+                  <path fill="#290d19" d="M-2-.65l1.65.43Q-1 1.55-2-.65M2-.65L.35-.22Q1 1.55 2-.65M0 .35l.45.85h-.9Z"/>
+                  <path stroke="#441322" strokeWidth=".36" d="M-.5 1.67v1M.5 1.67v1"/>
+                </g>
+              )}
               {travel && <path d="M0 -3.5 -2.3 2.6 0 1.6 2.3 2.6Z" fill="#ff9148" stroke="white" strokeWidth=".65"/>}
             </svg>
             <span>

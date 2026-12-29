@@ -24,7 +24,8 @@ import { surfer } from "./surfer";
 // patches on their rest positions instead of shifting the sea with each arm.
 const rampTips = [0, 1, 2].map((index) => {
   const point = armSample(index, 0.915, 0, new T.Vector4());
-  return worldPoint(point.x, point.z);
+  const tip = worldPoint(point.x, point.z);
+  return { x: tip.x - den.x, z: tip.z - den.z };
 });
 
 // Intersect the radial shoreline used by terrain(). Its sand and grass
@@ -346,7 +347,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       for (const tip of rampTips) {
         tipDistance = Math.min(
           tipDistance,
-          Math.hypot(ride.x * unit - tip.x, ride.z * unit - tip.z),
+          Math.hypot(ride.x * unit - den.x - tip.x, ride.z * unit - den.z - tip.z),
         );
       }
     }

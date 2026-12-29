@@ -66,11 +66,12 @@ function clearRun(r: Ride, wet: Depth, length: number, heading = r.heading) {
 }
 
 export function powerRun() {
-  const stations = [
+  const createStations = () => [
     station("Lightning", 0, 16.9, 10),
     station("Aegis", -9, -0.6, 12),
     station("Blast", 8.4, 11.6, 8),
   ];
+  let stations = createStations();
   const inactive: typeof stations = [];
   let inArena = false;
   let pickup: Pickup | undefined;
@@ -109,6 +110,7 @@ export function powerRun() {
     if (!inArena) {
       inArena = true;
       pickup = undefined;
+      stations = createStations();
       for (const s of stations) s.readyAt = r.elapsed;
     }
     for (const s of stations) s.ready = r.elapsed >= s.readyAt;

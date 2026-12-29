@@ -1,4 +1,4 @@
-import { den, worldPoint } from "../src/surf/krakenPath";
+import { den, dens, worldPoint } from "../src/surf/krakenPath";
 import { mapBounds } from "../src/navigation";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -39,15 +39,13 @@ test("the Kraken stays offshore with a clear approach from Apple Island", () => 
     mapIslands(JSON.parse(readFileSync("public/world.json", "utf8"))),
   );
   const bounds = mapBounds(ocean);
-  // Even from the outer retreat radius, the nearest shore is beyond the fog.
-  for (const i of ocean) {
-    assert.ok(
-      Math.hypot(i.x - den.x, i.z - den.z) - i.outer > 26 + 34,
-      i.company.id,
-    );
+  for (const site of dens) {
+    assert.ok(site.x - 26 > bounds.minX && site.x + 26 < bounds.maxX);
+    assert.ok(site.z - 26 > bounds.minZ && site.z + 26 < bounds.maxZ);
+    for (const i of ocean) {
+      assert.ok(Math.hypot(i.x - site.x, i.z - site.z) - i.outer > 60, i.company.id);
+    }
   }
-  assert.ok(den.x - 26 > bounds.minX && den.x + 26 < bounds.maxX);
-  assert.ok(den.z - 26 > bounds.minZ && den.z + 26 < bounds.maxZ);
   const apple = ocean.find((i) => i.company.id === "AAPL")!;
   const entry = worldPoint(0, 19);
   assert.ok(entry.x < den.x && entry.x > apple.x + apple.outer);

@@ -268,20 +268,19 @@ export function createView(
       chartX = x;
       chartZ = z;
     }
-    const arrow = channel.parentElement?.querySelector("[data-kraken-bearing]");
-    if (arrow) {
-      // Keep a bearing on the chart edge during the open-water approach.
+    const skull = channel.parentElement?.querySelector("[data-kraken-bearing]");
+    if (skull) {
+      // Keep the skull upright and pin distant targets to the chart edge.
       const dx = den.x - x, dz = den.z - z;
-      const distance = Math.hypot(dx, dz);
       const angle = heading - Math.atan2(dx, dz);
       const u = Math.sin(angle), v = -Math.cos(angle);
-      const edge = Math.min(22 / Math.abs(u), (v < 0 ? 16 : 8) / Math.abs(v));
-      if (distance > edge + 3 && distance < 112) {
-        arrow.setAttribute("visibility", "visible");
-        arrow.setAttribute("transform", `translate(${edge*u} ${edge*v}) rotate(${angle*180/Math.PI})`);
-      } else if (arrow.getAttribute("visibility") !== "hidden") {
-        arrow.setAttribute("visibility", "hidden");
-      }
+      const edge = Math.min(21.5 / Math.abs(u), (v < 0 ? 15.5 : 7.5) / Math.abs(v));
+      const distance = Math.min(Math.hypot(dx, dz), edge);
+      skull.setAttribute("visibility", "visible");
+      skull.setAttribute("transform", `translate(${distance*u} ${distance*v})`);
+      const arms = channel.querySelector("[data-kraken-arms]");
+      const pose = `translate(${den.x} ${den.z}) rotate(${den.yaw*180/Math.PI})`;
+      if (arms?.getAttribute("transform") !== pose) arms?.setAttribute("transform", pose);
     }
     const markers = channel.querySelector("[data-beacons]");
     if (markers && traveller) {

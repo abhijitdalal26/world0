@@ -155,8 +155,8 @@ function RideGuide({ input }: { input: RideInput }) {
             </dd>
             <dt>Kraken</dt>
             <dd>
-              Ride east from Apple Island and follow the red minimap arrow into
-              open water, or tap Kraken or press K. Aim at its head and fire a
+              Follow the red skull on the minimap. After each victory it moves to new
+              open water. Tap Kraken or press K to travel there. Aim at its head and fire a
               board skill or ocean power. Hold Forward into a gold tip to surf
               up the arm. Stay on for a crown strike or jump off early. Skills
               and tricks return when you leave the arm. Steer to leave the
@@ -478,7 +478,7 @@ export function RideControls({
       ) : (
         <button
           className="krakenSail"
-          title="Visit the Red Kraken in deep water east of Apple Island"
+          title="Visit the Red Kraken at the red skull in deep water"
           aria-label="Kraken"
           onClick={() => input("KeyK", true)}
         >
