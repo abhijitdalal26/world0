@@ -7,28 +7,6 @@
   flex-direction: column;
   align-items: flex-end;
 }
-.rideAerials {
-  display: flex;
-  gap: 4px;
-  padding: 5px;
-  border-radius: 15px;
-  background: var(--ridePanel);
-  box-shadow: var(--rideShade);
-}
-.rideAerials button {
-  color: white;
-  min-height: 32px;
-  background: none;
-  box-shadow: none;
-  gap: 5px;
-  padding: 0 7px;
-  font-size: 12px;
-  border-radius: 10px;
-}
-.rideAerials button[aria-pressed="true"] {
-  background: #9af1db;
-  color: #093a43;
-}
 .rideActions kbd {
   font: inherit;
   font-weight: 700;
@@ -56,35 +34,11 @@
 .ridePower kbd {
   border-color: #163b4744;
 }
-.rideArmed {
-  color: white;
-  background: var(--ridePanel);
-  border-radius: 10px;
-  padding: 6px 11px;
-  font-size: 12px;
-}
-@media (max-width: 1100px) {
-  .rideAerials {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .rideAerials button {
-    justify-content: flex-start;
-  }
-}
 @media (pointer: coarse), (max-width: 700px) {
   .rideActions {
     flex-direction: column-reverse;
     right: var(--touchRight);
     bottom: calc(var(--rideEdge) + var(--pad) + 10px);
-  }
-  .rideAerials {
-    gap: 0;
-  }
-  .rideAerials button {
-    min-height: 42px;
-    justify-content: center;
-    font-size: 11px;
   }
   .rideActions button {
     touch-action: none;
@@ -92,9 +46,6 @@
   }
   .rideActions .ridePower {
     font-size: 12px;
-  }
-  .rideArmed {
-    display: none;
   }
   .rideTools {
     gap: 4px;
@@ -114,9 +65,6 @@
 }
 @media (max-height: 490px) and (pointer: coarse),
   (max-height: 490px) and (max-width: 700px) {
-  .rideAerials {
-    flex-direction: row;
-  }
   .rideActions {
     gap: 3px;
   }

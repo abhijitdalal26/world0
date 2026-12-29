@@ -47,7 +47,6 @@ const empty = {
   active: undefined as Power | undefined,
   seconds: 0,
   blocked: false,
-  armed: undefined as Aerial | undefined,
   move: "",
   barrel: "",
   air: "",
@@ -244,9 +243,6 @@ export function createRideScore() {
         publish({ skill, cooldown });
     },
     setPickups: (pickups: boolean) => publish({ pickups }),
-    arm(armed?: Aerial) {
-      if (state.armed !== armed) publish({ armed });
-    },
     power(
       stored: Power | undefined,
       active: Power | undefined,

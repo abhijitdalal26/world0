@@ -198,12 +198,12 @@ function RideGuide({ input }: { input: RideInput }) {
             <dt>Surge</dt>
             <dd>Accelerate for four seconds, even without paddling.</dd>
             <dt>High jump</dt>
-            <dd>Launch off the water. Try selecting a flip before takeoff.</dd>
+            <dd>Launch high for extra airtime and automatic flips.</dd>
             <dt>Aerials</dt>
             <dd>
-              Choose 1 for a backflip, 2 for a rodeo flip or 3 for an air
-              reverse. On touch, tap the trick name. Charge a full jump at
-              speed. Tap again to cancel.
+              Jump at speed. Straight launches favor backflips, hard carves
+              favor rodeo flips and shorter jumps favor air reverses. Small hops
+              stay level when there is too little time to rotate.
             </dd>
             <dt>Auto</dt>
             <dd>
@@ -587,37 +587,6 @@ export function RideControls({
               </button>
             )}
           </div>
-          <div className="rideAerials">
-            {(["Backflip", "Rodeo flip", "Air reverse"] as const).map(
-              (move, i) => (
-                <button
-                  key={move}
-                  title="Select, then hold and release Jump at speed"
-                  aria-label={move}
-                  aria-pressed={hud.armed === move}
-                  {...quickAction(input, "Digit" + (i + 1))}
-                >
-                  <kbd className="rideKeyboard">{i + 1}</kbd>
-                  {hud.armed === move ? (
-                    <>
-                      Hold &amp; release{" "}
-                      <span className="rideKeyboard">Space</span>
-                      <span className="rideMobile">Jump</span>
-                    </>
-                  ) : (
-                    move
-                  )}
-                </button>
-              ),
-            )}
-          </div>
-          {hud.armed && (
-            <span className="rideArmed">
-              {hud.armed} ready · Build speed, hold and release{" "}
-              <span className="rideKeyboard">Space</span>
-              <span className="rideMobile">Jump</span>
-            </span>
-          )}
         </div>
       )}
       <div className="rideHints">

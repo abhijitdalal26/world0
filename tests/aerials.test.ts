@@ -112,12 +112,38 @@ test("short hops, late presses, and resets leave no partial rotation", () => {
   assert.equal(trick.tuck, 0);
 });
 
-test("assisted grabs cycle through full moves only on suitable launches", () => {
-  const trick = aerials();
-  for (const move of [undefined, "Backflip", "Rodeo flip", "Air reverse"]) {
-    const r = flight(move ? 6.25 : 4);
-    trick.update(r, flat, undefined, true);
-    assert.equal(trick.move, move);
+test("automatic jumps choose only moves with time to land", () => {
+  const trick = aerials(() => 0);
+  for (const [speed, expected] of [
+    [2.5, undefined],
+    [3.4, "Air reverse"],
+    [4, "Backflip"],
+    [6.25, "Rodeo flip"],
+  ] as const) {
+    trick.update(flight(speed), flat, undefined, true);
+    assert.equal(trick.move, expected);
     trick.reset();
+  }
+});
+
+test("takeoff lean weights the choice and a jump never rerolls in flight", () => {
+  for (const lean of [0, 1, -1]) {
+    let draws = 0;
+    const trick = aerials(() => {
+      draws++;
+      return 0.45;
+    });
+    const r = { ...flight(), lean };
+    trick.update(r, flat, undefined, true);
+    const first = trick.move;
+    assert.equal(first, lean ? "Rodeo flip" : "Backflip");
+    r.elapsed += 0.1;
+    r.lean = 0;
+    trick.update(r, flat, undefined, true);
+    assert.equal(trick.move, first);
+    assert.equal(draws, 1);
+    trick.reset();
+    trick.update(r, flat, undefined, true);
+    assert.notEqual(trick.move, first);
   }
 });

@@ -37,11 +37,11 @@ function airtime(r: Ride, sample: Sample) {
   return 0;
 }
 
-export function aerials() {
+export function aerials(random = Math.random) {
   let move: Aerial | undefined;
   let launch: number | undefined, landing: number | undefined;
-  let next = 0,
-    direction = 1,
+  let previous: Aerial | undefined;
+  let direction = 1,
     phase = 0;
   const angles = new Euler(0, 0, 0, "YXZ");
   const rotation = new Quaternion();
@@ -58,10 +58,25 @@ export function aerials() {
     if (!move) {
       if ((!requested && !assist) || r.elapsed - launch > 0.28) return;
       landing ??= r.elapsed + airtime(r, sample);
-      const candidate = requested ?? automatic[next % automatic.length];
-      if (landing - r.elapsed < (requested ? minimum[candidate] : 0.95)) return;
-      move = candidate;
-      if (!requested) next++;
+      const duration = landing - r.elapsed;
+      if (requested) {
+        if (duration < minimum[requested]) return;
+        move = requested;
+      } else {
+        // Commit once per launch. Favor the takeoff line and vary repeats
+        // without ever asking the rider to finish a flip below the surface.
+        if (duration < minimum["Air reverse"]) return;
+        const carve = Math.min(1, Math.abs(r.lean));
+        const weights = [1 + 5 * (1 - carve), 1 + 6 * carve, 1 + 2 * carve];
+        const choices = automatic.filter((name) => duration >= minimum[name]);
+        if (choices.length > 1 && previous && choices.includes(previous))
+          choices.splice(choices.indexOf(previous), 1);
+        const weight = (name: Aerial) => weights[automatic.indexOf(name)];
+        let draw =
+          random() * choices.reduce((sum, name) => sum + weight(name), 0);
+        move = choices.find((name) => (draw -= weight(name)) < 0) ?? choices[0];
+      }
+      previous = move;
       direction = Math.sign(r.spin || r.lean || 1);
       launch = r.elapsed;
     }

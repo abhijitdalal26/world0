@@ -980,7 +980,7 @@ export function createView(
     },
     options,
   );
-  const travelKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","KeyE","KeyZ","KeyX","KeyC","KeyF","KeyK","KeyQ","Digit1","Digit2","Digit3","ShiftLeft","ShiftRight"]);
+  const travelKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","KeyE","KeyF","KeyK","KeyQ","ShiftLeft","ShiftRight"]);
   function travelKey(e:KeyboardEvent){
     if (!travel || readingTricks || !travelKeys.has(e.code)) return;
     if (e.type === "keydown" && (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement)) return;

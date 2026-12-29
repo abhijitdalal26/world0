@@ -4,7 +4,7 @@ import { siteUnit, type Island } from "../layout";
 import { mapBounds } from "../navigation";
 import { swellScale, weatherCycle } from "./weather";
 import { dolphins } from "./dolphins";
-import { aerials, type Aerial } from "./aerials";
+import { aerials } from "./aerials";
 import { armSample, den, worldPoint } from "./krakenPath";
 import { kraken } from "./kraken";
 import { powerRun } from "./powers";
@@ -140,14 +140,6 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   const air = aerials();
   const powers = powerRun();
   const showPowers = powerVisuals(water.group, unit);
-  const moves: Record<string, Aerial> = {
-    Digit1: "Backflip",
-    Digit2: "Rodeo flip",
-    Digit3: "Air reverse",
-    KeyZ: "Backflip",
-    KeyX: "Rodeo flip",
-    KeyC: "Air reverse",
-  };
   let trigger = false;
   let activate = false,
     skill = false;
@@ -303,7 +295,6 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       water.reset();
       air.reset();
       rideHud.endChain();
-      rideHud.arm();
       status("Surfing");
       return;
     }
@@ -324,11 +315,6 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       ride.boardId = board.id;
       rideHud.setBoard(board.id);
       model.setBoard(board.id).traverseVisible(shade);
-      return;
-    }
-    if (down && moves[code] && !land && !boss.path.mounted) {
-      const move = moves[code];
-      rideHud.arm(rideHud.getSnapshot().armed === move ? undefined : move);
       return;
     }
     if (code === "KeyE") {
@@ -473,7 +459,6 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           (activate && powers.activate(ride, wet, water.barrel.cover > 0.05))
         ) {
           boss.shoot(ride, used ? undefined : powers.active);
-          if (used && ride.boardId === "vector") rideHud.arm("Rodeo flip");
           tricks.reset(ride.elapsed);
           sound.cue("power", 1);
         }
@@ -537,11 +522,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         if (grounded && !event) {
           tricks.update(
             ride,
-            drive &&
-              powers.active !== "Dive" &&
-              hud.automatic &&
-              !hud.armed &&
-              !boss.near,
+            drive && powers.active !== "Dive" && hud.automatic && !boss.near,
             manual || beach > 0,
             water.barrel.cover > 0.03 || water.barrel.approaching,
             water.sample,
@@ -553,7 +534,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           // small swell. Short releases still need a steep ramp.
           if (powers.skillId === "compass" && pop)
             ride.vertical = Math.max(ride.vertical, 9);
-          if (hud.armed && charge >= 0.8 && ride.speed > 4)
+          if (hud.automatic && pop && charge >= 0.8 && ride.speed > 4)
             ride.vertical = Math.max(
               ride.vertical,
               5.8 * findBoard(ride.boardId).handling.lift,
@@ -570,9 +551,13 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         }
         if (ride.air && !gliding) {
           const spinning = air.move;
-          air.update(ride, project, hud.armed, tricks.move === "Air grab");
+          air.update(
+            ride,
+            project,
+            powers.skillId === "vector" ? "Rodeo flip" : undefined,
+            hud.automatic && (ride.vertical > 0 || tricks.move === "Air grab"),
+          );
           if (!spinning && air.move) sound.cue("spin");
-          if (air.move && hud.armed) rideHud.arm();
         }
         if (powers.collect(ride, wet, hud.pickups && !boss.state))
           sound.cue("pickup", 0.92);
@@ -631,7 +616,6 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         if (land) shoreScale = pedestrianScale(land);
         powers.beach(ride.elapsed);
         air.reset();
-        rideHud.arm();
         tricks.reset(ride.elapsed);
         castOnLand(!!land);
         ride.recovery = ride.vertical = 0;
