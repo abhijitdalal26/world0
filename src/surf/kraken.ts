@@ -1,4 +1,13 @@
-import { weapons, type Weapon } from "./weapons";
+import { specialEffects } from "./specialEffects";
+import {
+  weapons,
+  moves,
+  heavyDelay,
+  shotMode,
+  type ShotMode,
+  type Special,
+  type Weapon,
+} from "./weapons";
 import { slamSplash } from "./slamSplash";
 import { krakenAttacks } from "./krakenAttacks";
 import { krakenFate } from "./krakenFate";
@@ -24,6 +33,12 @@ export type BossState = {
   seconds: number;
   returning: boolean;
   vulnerable?: boolean;
+  energy?: number;
+  heavy?: number;
+  mode?: ShotMode;
+  ward?: number;
+  cast?: string;
+  casting?: boolean;
 };
 const clamp = T.MathUtils.clamp;
 const smooth = T.MathUtils.smoothstep;
@@ -102,6 +117,7 @@ function sculpture(parent: T.Group, compact: boolean) {
     thunder,
     blast,
     flares,
+    special: specialEffects(parent),
     splash: slamSplash(root, compact),
     fate: krakenFate(root, head.group, arms.group, compact),
   };
@@ -148,6 +164,41 @@ export function kraken(
     flying = false,
     crownShot = false;
   const muzzle = new T.Vector3();
+  let energy = 0,
+    ready = 0,
+    wardUntil = 0,
+    castAt = -Infinity,
+    pending = false;
+  let casting: Special = "heavy",
+    castWeapon: Weapon = "gun",
+    castTime = 0.52,
+    mode: ShotMode = "basic";
+  const origin = new T.Vector3(),
+    target = new T.Vector3();
+  function special(r: Ride, waterline: number, weapon: Weapon, kind: Special) {
+    if (
+      start < 0 ||
+      end >= 0 ||
+      path.mounted ||
+      r.recovery ||
+      pending ||
+      (kind === "heavy" ? r.elapsed < ready : energy < 100)
+    )
+      return false;
+    if (kind === "ultimate") energy = 0;
+    else {
+      ready = r.elapsed + heavyDelay;
+      if (weapon === "trident") wardUntil = r.elapsed + 2.5;
+    }
+    castAt = r.elapsed;
+    castWeapon = weapon;
+    casting = kind;
+    castTime = kind === "heavy" ? 0.54 : 0.94;
+    pending = true;
+    origin.set(r.x * unit, waterline + r.air * unit + 0.4, r.z * unit);
+    target.set(den.x, vulnerable() ? 6.4 : 3.5, den.z);
+    return true;
+  }
   let firedWeapon: Weapon = "gun",
     damage = 0;
   function fire(r: Ride, waterline = 0, weapon: Weapon = "gun") {
@@ -161,8 +212,8 @@ export function kraken(
       return false;
     fired = r.elapsed;
     firedWeapon = weapon;
-    const close = Math.hypot(r.x * unit - den.x, r.z * unit - den.z) < 10;
-    damage = weapons[weapon].damage + (weapon === "trident" && close ? 2 : 0);
+    mode = shotMode(Math.hypot(r.x * unit - den.x, r.z * unit - den.z), r.air);
+    damage = moves[weapon][mode].damage;
     flying = true;
     crownShot = vulnerable();
     muzzle.set(r.x * unit, waterline + r.air * unit + 0.1, r.z * unit);
@@ -241,6 +292,10 @@ export function kraken(
       model?.root.position.set(den.x, 0, den.z);
     }
     crownArrival = 0;
+    energy = ready = wardUntil = 0;
+    pending = false;
+    castAt = -Infinity;
+    if (model) model.special.group.visible = false;
     hp = 100;
     hearts = 3;
     start = end = -1;
@@ -285,7 +340,10 @@ export function kraken(
     if (harpoon && vulnerable()) hp = Math.max(0, hp - damage);
     else if (crown && vulnerable()) hp = 0;
     else hp = Math.max(1, hp - damage);
-    if (crown) hearts = Math.min(3, hearts + 1);
+    if (crown) {
+      hearts = Math.min(3, hearts + 1);
+      energy = Math.min(100, energy + 30);
+    }
     if (vulnerable()) attacks.reset();
     impactColor = harpoon
       ? firedWeapon === "trident"
@@ -310,7 +368,11 @@ export function kraken(
     }
   }
   function isWeaponHit() {
-    return lastCue === weapons.gun.cue || lastCue === weapons.trident.cue;
+    return (
+      lastCue === weapons[firedWeapon].cue ||
+      lastCue === moves[firedWeapon].close.name ||
+      lastCue === moves[firedWeapon].air.name
+    );
   }
   function shoot(r: Ride, power?: Power) {
     if (power === "Aegis" || vulnerable()) return;
@@ -369,7 +431,26 @@ export function kraken(
     }
     if (flying && t - fired >= 0.32) {
       flying = false;
-      strike(t, damage, weapons[firedWeapon].cue, false, true);
+      energy = Math.min(100, energy + damage * 4);
+      strike(
+        t,
+        damage,
+        mode === "basic"
+          ? weapons[firedWeapon].cue
+          : moves[firedWeapon][mode].name,
+        false,
+        true,
+      );
+      if (!hp) return;
+    }
+    if (pending && t - castAt >= castTime) {
+      pending = false;
+      const move = moves[castWeapon][casting];
+      if (casting === "ultimate" && castWeapon === "trident")
+        hearts = Math.min(3, hearts + 1);
+      if (casting === "heavy") energy = Math.min(100, energy + 12);
+      strike(t, move.damage, move.name, false, true);
+      impactColor = castWeapon === "gun" ? 0xff872f : 0x78eaff;
       if (!hp) return;
     }
     if (inFlight && t - bolt >= 0.38 && !vulnerable()) {
@@ -426,7 +507,8 @@ export function kraken(
           x,
           z,
           path.mounted,
-          powers.dive(t) > 0.4 ||
+          t < wardUntil ||
+            powers.dive(t) > 0.4 ||
             powers.skillId === "compass" ||
             powers.skillId === "abyss" ||
             powers.active === "Aegis",
@@ -464,6 +546,13 @@ export function kraken(
     else if (t - start < 4.2) cue = "Keeper · Ride the gold tips";
     else if (returning) cue = "Return current · Steer to exit";
     else if (dist < 6) cue = "Turn out to the gold tips";
+    const heavy = Math.max(0, Math.ceil(ready - t)),
+      ward = Math.max(0, Math.ceil(wardUntil - t)),
+      automatic = shotMode(dist, r.air);
+    const cast =
+      t - castAt < castTime + 0.75
+        ? moves[castWeapon][casting].name
+        : undefined;
     const seconds = Math.floor((end < 0 ? t : end) - start);
     if (
       !state ||
@@ -471,9 +560,28 @@ export function kraken(
       state.cue !== cue ||
       state.hearts !== hearts ||
       state.seconds !== seconds ||
-      state.returning !== returning
+      state.returning !== returning ||
+      state.energy !== energy ||
+      state.heavy !== heavy ||
+      state.mode !== automatic ||
+      state.ward !== ward ||
+      state.casting !== pending ||
+      state.cast !== cast
     )
-      state = { hp, cue, hearts, seconds, returning, vulnerable: vulnerable() };
+      state = {
+        hp,
+        cue,
+        hearts,
+        seconds,
+        returning,
+        vulnerable: vulnerable(),
+        energy,
+        heavy,
+        mode: automatic,
+        ward,
+        casting: pending,
+        cast,
+      };
   }
   function render(r: Ride) {
     if (start < 0) return;
@@ -495,17 +603,24 @@ export function kraken(
       return;
     }
 
+    m.special.update(castWeapon, casting, t - castAt, castTime, origin, target);
     m.spear.visible = flying && end < 0;
     m.arc.visible = m.spear.visible && firedWeapon === "trident";
     if (m.spear.visible) {
-      m.fork.visible = firedWeapon === "trident";
-      m.glow.color.setHex(m.fork.visible ? 0xffed72 : 0x81faff);
       const f = clamp((t - fired) / 0.32, 0, 1);
+      const bolt = firedWeapon === "trident";
+      m.fork.visible = bolt || mode === "close";
+      m.fork.scale.x = mode === "close" ? 1 + 4 * Math.sin(Math.PI * f) : 1;
+      m.glow.color.setHex(
+        bolt ? 0xffed72 : mode === "air" ? 0xff8534 : 0x81faff,
+      );
+      m.spear.scale.setScalar(mode === "air" ? 1.45 : 1);
+      const lift = mode === "air" ? (bolt ? 26 : 13) : 4;
       point.set(den.x, crownShot ? 6.4 : 3.5, den.z);
       m.spear.position.lerpVectors(muzzle, point, f);
-      m.spear.position.y += 4 * f * (1 - f);
+      m.spear.position.y += lift * f * (1 - f);
       segment.subVectors(point, muzzle);
-      segment.y += 4 - 8 * f;
+      segment.y += lift * (1 - 2 * f);
       m.spear.quaternion.setFromUnitVectors(axis, segment.normalize());
       if (m.arc.visible) {
         arcStart.copy(muzzle);
@@ -610,6 +725,10 @@ export function kraken(
     render,
     shoot,
     fire,
+    special,
+    setSpecialMuzzle(point: T.Vector3) {
+      if (pending) origin.copy(point);
+    },
     setMuzzle(point: T.Vector3) {
       if (flying) muzzle.copy(point);
     },

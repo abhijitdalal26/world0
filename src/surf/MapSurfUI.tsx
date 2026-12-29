@@ -1,4 +1,4 @@
-import { weapons } from "./weapons";
+import { weapons, moves } from "./weapons";
 import { den, dens } from "./krakenPath";
 import { rampStarts } from "./polar";
 import {
@@ -188,18 +188,21 @@ function RideGuide({ input }: { input: RideInput }) {
               Follow the red skull on the minimap. After each victory it moves
               to new open water. Tap Kraken or press K to travel there. Hold F
               or the fire button to attack. Use Weapons or press V to switch
-              between the gun and trident. Follow the dashed gold line and ride
-              up the shipwreck for a direct crown strike. Turn back when the
-              boundary warning appears to keep your progress. Ride into any gold
-              tip or land on its slope to climb. Stay on for a crown strike or
-              jump off early. Skills and tricks return when you leave the arm.
-              Steer to leave the return current or stay on it to surf beneath an
-              arch. When the tentacles lift, hold Jump or Space. Release on the
-              jump cue to clear the orange crest, or carve through a teal gap
-              for speed. Steer through the gaps between purple ink streaks and
-              carve across the turquoise undertow before the next slam. When the
-              crown is exposed, fire your weapon or ride a gold tip to unlock
-              the Abyss Crown board. Ride away to leave.
+              between the gun and trident. Fire up close or in the air for a
+              stronger shot. Press G for a heavy attack every seven seconds.
+              Hits build charge. Press X at 100% for your ultimate. Follow the
+              dashed gold line and ride up the shipwreck for a direct crown
+              strike. Turn back when the boundary warning appears to keep your
+              progress. Ride into any gold tip or land on its slope to climb.
+              Stay on for a crown strike or jump off early. Skills and tricks
+              return when you leave the arm. Steer to leave the return current
+              or stay on it to surf beneath an arch. When the tentacles lift,
+              hold Jump or Space. Release on the jump cue to clear the orange
+              crest, or carve through a teal gap for speed. Steer through the
+              gaps between purple ink streaks and carve across the turquoise
+              undertow before the next slam. When the crown is exposed, fire
+              your weapon or ride a gold tip to unlock the Abyss Crown board.
+              Ride away to leave.
             </dd>
             <dt>Battle pickups</dt>
             <dd>
@@ -531,7 +534,7 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
       {open === "weapons" && (
         <div id="relaxOptions" className="weaponOptions">
           <strong>Kraken weapons</strong>
-          <small>Hold F to fire. Press V to switch anytime.</small>
+          <small>Hold F to fire. Switch with V.</small>
           {(["gun", "trident"] as const).map((id) => (
             <button
               key={id}
@@ -550,6 +553,24 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
               {hud.weapon === id && <span aria-label="Equipped">✓</span>}
             </button>
           ))}
+          <div className="attackList">
+            <strong>{weapons[hud.weapon].name} attacks</strong>
+            {(["basic", "close", "air", "heavy", "ultimate"] as const).map(
+              (m, i) => (
+                <div key={m}>
+                  <span>{["F", "Close", "Air", "G", "X"][i]}</span>
+                  {moves[hud.weapon][m].name}
+                  <b>{moves[hud.weapon][m].damage} dmg</b>
+                </div>
+              ),
+            )}
+            <small>
+              {hud.weapon === "gun"
+                ? "Depth charge explodes on impact. Barrage launches nine shells."
+                : "Tidal guard shields you for 2.5s. Tempest restores one heart."}{" "}
+              Hits fill your ultimate.
+            </small>
+          </div>
         </div>
       )}
       {rest && (
@@ -663,7 +684,8 @@ export function RideControls({
             : boss.hp > 40
               ? "Ink veil"
               : "Maelstrom";
-  const trick = hud.move || hud.air || hud.barrel || hud.message;
+  const kit = moves[hud.weapon];
+  const trick = boss?.cast || hud.move || hud.air || hud.barrel || hud.message;
   const next = (
     { Auto: "Night", Night: "Day", Day: "Sunset", Sunset: "Auto" } as const
   )[lighting];
@@ -799,6 +821,36 @@ export function RideControls({
 
       {surfing && !hud.onArm && !hud.peaceful && !hud.quiet && (
         <div className="rideActions">
+          {boss && boss.hp > 0 && boss.hearts > 0 && (
+            <div className="specialMoves">
+              <button
+                className="heavyMove"
+                disabled={boss.casting || !!boss.heavy}
+                title={kit.heavy.name}
+                {...quickAction(input, "KeyG")}
+              >
+                {hud.weapon === "gun" ? <Bomb /> : <Shield />}
+                {boss.ward
+                  ? "Guard " + boss.ward + "s"
+                  : boss.heavy
+                    ? boss.heavy + "s"
+                    : kit.heavy.name}
+                <kbd className="rideKeyboard">G</kbd>
+              </button>
+              <button
+                className="ultimateMove"
+                disabled={boss.casting || (boss.energy ?? 0) < 100}
+                title={kit.ultimate.name}
+                style={{ backgroundSize: (boss.energy ?? 0) + "% 100%" }}
+                {...quickAction(input, "KeyX")}
+              >
+                <Zap />
+                {kit.ultimate.name}{" "}
+                {(boss.energy ?? 0) < 100 ? boss.energy + "%" : "Ready"}
+                <kbd className="rideKeyboard">X</kbd>
+              </button>
+            </div>
+          )}
           <div className="rideAbilities">
             {boss && boss.hp > 0 && boss.hearts > 0 && (
               <button
@@ -820,11 +872,14 @@ export function RideControls({
               >
                 {hud.weapon === "gun" ? (
                   <>
-                    <Crosshair /> Harpoon
+                    <Crosshair /> {kit[boss.mode ?? "basic"].name}
                   </>
                 ) : (
                   <>
-                    <Trident /> Trident
+                    <Trident />{" "}
+                    {boss.mode === "basic"
+                      ? "Trident"
+                      : kit[boss.mode ?? "basic"].name}
                   </>
                 )}{" "}
                 <kbd className="rideKeyboard">F</kbd>

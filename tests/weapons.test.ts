@@ -75,3 +75,59 @@ test("a fresh ride keeps the selected weapon and the rig draws only that model",
     assert.equal(parent.children[0].visible, false);
   }
 });
+
+test("heavy attacks share a timer and guard starts before impact", () => {
+  const b = kraken(new Group()),
+    p = powerRun(),
+    r = newRide(0, 0, 0);
+  b.enter(r);
+  b.update(r, p, false);
+  assert.equal(b.special(r, 0, "gun", "ultimate"), false);
+  assert.ok(b.special(r, 0, "trident", "heavy"));
+  r.elapsed = 0.1;
+  b.update(r, p, false);
+  assert.ok(b.state?.ward);
+  assert.equal(b.state?.hp, 100);
+  r.elapsed = 0.55;
+  b.update(r, p, false);
+  assert.equal(b.state?.hp, 93);
+  assert.equal(b.state?.energy, 12);
+  r.elapsed = 6.99;
+  assert.equal(b.special(r, 0, "gun", "heavy"), false);
+  r.elapsed = 7;
+  assert.ok(b.special(r, 0, "gun", "heavy"));
+  r.elapsed = 7.6;
+  b.update(r, p, false);
+  assert.equal(b.state?.hp, 83);
+  assert.equal(b.state?.ward, 0);
+});
+
+for (const weapon of ["gun", "trident"] as const) {
+  test(
+    weapon + " ultimate spends earned charge once and locks the cast",
+    () => {
+      const b = kraken(new Group()),
+        p = powerRun(),
+        r = newRide(0, 0, 0);
+      b.enter(r);
+      for (let i = 0; i < 3; i++) {
+        r.air = 3;
+        r.elapsed = i * 1.3;
+        b.update(r, p, false);
+        assert.ok(b.fire(r, 0, "trident"));
+        r.air = 1;
+        r.elapsed += 0.35;
+        b.update(r, p, false);
+      }
+      assert.equal(b.state?.hp, 73);
+      assert.equal(b.state?.energy, 100);
+      assert.ok(b.special(r, 0, weapon, "ultimate"));
+      assert.equal(b.special(r, 0, "gun", "heavy"), false);
+      r.elapsed += 1;
+      b.update(r, p, false);
+      assert.equal(b.state?.energy, 0);
+      assert.equal(b.state?.hp, weapon === "gun" ? 49 : 55);
+      assert.equal(b.special(r, 0, weapon, "ultimate"), false);
+    },
+  );
+}

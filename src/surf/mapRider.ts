@@ -160,6 +160,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   const air = aerials();
   const powers = powerRun();
   const showPowers = powerVisuals(water.group, unit);
+  let special: "heavy" | "ultimate" | undefined;
   let trigger = false;
   let activate = false,
     skill = false;
@@ -249,6 +250,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b,
       );
     previewUntil = -1;
+    special = undefined;
     const start = rampStarts.find((s) => s.id === id);
     ride = start
       ? newRide(start.x / unit, start.z / unit, start.heading)
@@ -385,6 +387,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       status("Surfing");
       return;
     }
+    if (code === "KeyG" || code === "KeyX") {
+      if (down && boss.near && !boss.path.mounted && !quiet.mode && !peaceful)
+        special = code === "KeyG" ? "heavy" : "ultimate";
+      return;
+    }
     if (code === "KeyF" || code === "Harpoon") {
       if (down && boss.near) {
         keys.add(code);
@@ -489,7 +496,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       powers.active !== "Dive";
     const tick = 1 / 60;
     let impact = 0,
-      shotThisFrame = false;
+      shotThisFrame = false,
+      castThisFrame = false;
     const weapon = rideHud.getSnapshot().weapon;
     while (carry >= tick) {
       carry -= tick;
@@ -731,6 +739,21 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         if (!peaceful && !quiet.mode)
           boss.update(ride, powers, drive, surfaceY);
         if (
+          special &&
+          powers.active !== "Dive" &&
+          boss.special(ride, surfaceY, weapon, special)
+        ) {
+          castThisFrame = true;
+          sound.cue(
+            special === "ultimate"
+              ? "ultimate"
+              : weapon === "gun"
+                ? "depthCharge"
+                : "tidalGuard",
+          );
+        }
+        special = undefined;
+        if (
           powers.active !== "Dive" &&
           (trigger || keys.has("KeyF") || keys.has("Harpoon")) &&
           boss.fire(ride, surfaceY, weapon)
@@ -852,7 +875,13 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       !ridingArm &&
       !ride.recovery &&
       powers.active !== "Dive";
-    const grip = gear.update(weapon, armed, ride.elapsed, dt, shotThisFrame);
+    const grip = gear.update(
+      weapon,
+      armed,
+      ride.elapsed,
+      dt,
+      shotThisFrame || castThisFrame,
+    );
 
     if (boss.state?.hp === 0 && rideHud.getSnapshot().boss?.hp !== 0)
       climate.calm();
@@ -1064,6 +1093,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     if (armed) {
       const tip = gear.grip(model.hands[0]);
       if (shotThisFrame) boss.setMuzzle(tip);
+      if (castThisFrame) boss.setSpecialMuzzle(tip);
     }
     boss.render(ride);
     return {
@@ -1130,6 +1160,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       music.pause();
       sound.pause();
       keys.clear();
+      special = undefined;
       trigger = activate = skill = false;
       pop = false;
       ride.charge = 0;

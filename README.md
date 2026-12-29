@@ -38,7 +38,17 @@ Ride through a colored beacon to collect one power. Press **E** or tap its name 
 
 For a direct crown strike, select the shipwreck in **Ramps** before combat or follow its dashed gold approach on the minimap. Hold forward through the lip to launch onto the head for 28 damage and one heart. The Kraken wakes within 21 map units. Once fighting, you can swing out to the full run-up at 56 units. A warning appears beyond 58 and the encounter resets beyond 68.
 
-Choose **Weapons** or press **V** to switch between the harpoon gun and Storm trident before or during the encounter. Your browser remembers the selection. Hold **F** or the weapon button to fire guided shots without spending pickups. The gun deals 2 damage every 0.62 seconds. The trident strikes every 1.24 seconds for 4 damage, rising to 6 within 10 map units. Changing weapons preserves the last shot and its cooldown. Aim a board skill or ocean power at the head for a 14-damage shot. Hold Forward into any of the three gold tips or jump onto a slope to ride up a tentacle for 28 damage and recover one heart. Steer to leave the return current. At 12 HP or less, attacks stop and you can finish with either weapon or a crown ride. Victory unlocks **Abyss Crown** in Boards on this browser. Its Crown dive combines a high jump with five seconds of protection.
+Choose **Weapons** or press **V** to switch between the harpoon gun and Storm trident before or during the encounter. Your browser remembers the selection. Hold **F** or the weapon button to fire guided shots without spending pickups. The gun fires every 0.62 seconds and the trident every 1.24 seconds. Both share charge and cooldowns across swaps.
+
+| Action | Harpoon gun | Storm trident |
+| --- | --- | --- |
+| Hold F at range | Harpoon (2) | Lightning (4) |
+| Hold F within 10 map units | Scattershot (3) | Forked bolt (6) |
+| Hold F at jump height (takes priority) | Dive bomb (5) | Skyfall (9) |
+| G every 7 seconds | Depth charge (10) | Tidal guard (7 and 2.5 seconds of protection) |
+| X at full charge | Barrage (24) | Tempest (18 and one heart) |
+
+Regular shots add 4% charge per point of damage. Heavy hits add 12% and crown strikes add 30%. Aim a board skill or ocean power at the head for a 14-damage shot. Hold Forward into any of the three gold tips or jump onto a slope to ride up a tentacle for 28 damage and recover one heart. Steer to leave the return current. At 12 HP or less, attacks stop and you can finish with either weapon or a crown ride. Victory unlocks **Abyss Crown** in Boards on this browser. Its Crown dive combines a high jump with five seconds of protection.
 
 - **Slam** raises two tentacles. Jump the orange breaker as it reaches your board or block with Wave guard.
 - **Ink fan** marks purple lanes on the water. Carve into a gap before the ink slows you down.

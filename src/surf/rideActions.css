@@ -644,3 +644,98 @@ main[data-travel]:has(.travelHud[data-rest="cruise"]) .rideCoast,
     max-height: calc(100dvh - var(--float-top) - 200px);
   }
 }
+.attackList {
+  border-top: 1px solid #d4e6e3;
+  padding-top: 10px;
+  margin-top: 6px;
+}
+.attackList > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.attackList span {
+  width: 42px;
+  text-align: center;
+  border-radius: 5px;
+  background: #deefed;
+  color: #11635a;
+  padding: 3px;
+}
+.attackList b {
+  margin-left: auto;
+  color: #516a73;
+  font-size: 11px;
+}
+.attackList small {
+  margin-top: 7px;
+}
+.specialMoves {
+  display: flex;
+  gap: 6px;
+}
+.specialMoves button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  padding: 0 12px;
+  touch-action: none;
+}
+.specialMoves svg {
+  width: 16px;
+  height: 16px;
+}
+.specialMoves .heavyMove {
+  background: #d3edff;
+  color: #112d48;
+}
+.specialMoves .ultimateMove {
+  background: #173845 linear-gradient(90deg, #7c489e, #8b459c) left center
+    no-repeat;
+  color: white;
+  transition: background-size 0.2s;
+}
+.specialMoves .ultimateMove:enabled {
+  background: #ffdb72;
+  color: #4a270a;
+  box-shadow: 0 0 16px #ffbd4c88;
+}
+.specialMoves button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+@media (max-width: 1160px), (pointer: coarse) {
+  .rideActions .specialMoves {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .rideActions .specialMoves button {
+    font-size: 11px;
+    min-height: 44px;
+    padding-inline: 10px;
+  }
+}
+@media (max-height: 560px) {
+  .rideActions .specialMoves {
+    flex-direction: row;
+  }
+}
+@media (max-width: 560px) {
+  .travelHud:has(.krakenHealth) .rideReadout {
+    left: 160px;
+    top: calc(var(--float-top) + 145px);
+  }
+  .travelHud:has(.krakenHealth) .rideFeedback > div {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 560px) and (min-height: 491px) {
+  .krakenHealth .phaseCall {
+    top: calc(100% + 68px);
+  }
+}
