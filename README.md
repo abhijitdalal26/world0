@@ -60,6 +60,12 @@ Thunderstorms roll in after 90 to 150 seconds of riding. Each lasts 48 seconds, 
 
 Ride forward to trigger automatic tricks. At a breaking crest the rider can skim the foam in a floater, launch a straight air, or grab the rail on a faster, steeper approach. Every fourth primary swell carries a larger crest. Breaking lips travel with that same swell in open channels. Follow the opening for at least 0.55 seconds and keep driving as you exit into deep water for a brief burst of speed. A pair of dolphins sometimes breaches alongside you in clear water. Press **Tricks** to pause, toggle automatic tricks or expand **Ride stats** to see points. Manual jumps still work with assistance enabled.
 
+Open **Ride menu** and choose **Ramps** to start an arch run, carving trail, dolphin run or ramp challenge. You can also search the Surf Map for "arch", "carve", "dolphin", "sky rings" or "precision landing". The violet destination clears on arrival, including at the beach of a named island.
+
+At Sunstone Gates, carry speed through both arches. At Saffron S follow the gold marker through five turns. At Spinner Strait follow the pod east. Lighthouse Cove has two rings and Starbase has three. At Apple Bluff land in the gold oval. Complete a course for a speed burst.
+
+Barrels first become eligible after 18 to 30 seconds. Further openings wait 45 to 90 seconds plus the time to meet a suitable open-water crest. Giant curls become eligible after three to five minutes. Hold a barrel for 1.5 seconds to earn a longer exit boost. During a storm the offshore swell can surge up to 2.3 times its calm height. Turn into whitewater and straighten before the lip for a foam climb, or use High jump to land on a different crest for a wave transfer.
+
 Ride through four buoy pairs in order. The gold line marks the next gate. Hold jump after the third pair and release at the last line to launch with the speed boost.
 
 The minimap keeps nearby island names upright. Look for the single lighthouse on Alphabet Island. Use the moon button while riding to see its rotating beam. The lighting button cycles through Night, Day, Sunset and Auto. The music note enables *Island Current* by day, *Night Drift* at night, *Undertow* in battle and *Beacon* on victory. Auto-cruise plays Cleyton Kauffman’s *Exploration Theme* (CC0, see public/CREDITS.txt). Sound generated the four original tracks, Kraken roar and sinking splash. The speaker enables surf, footsteps, tricks, powers and combat cues. Both start on and unlock with the first ride input. You can mute them independently.

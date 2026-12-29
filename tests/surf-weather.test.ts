@@ -153,3 +153,12 @@ test("Kraken swell grows through every phase, even during an existing squall", (
     assert.equal(lastOpen, 1);
   }
 });
+
+test("storm trains surge offshore and subside without swamping ramp tips", () => {
+  const sea = Array.from({ length: 480 }, (_, i) =>
+    swellScale(1, 0, Infinity, i / 10),
+  );
+  assert.ok(Math.max(...sea) > 2.25 && Math.min(...sea) <= 1.54);
+  assert.ok(sea.every((v, i) => i === 0 || Math.abs(v - sea[i - 1]) < 0.09));
+  assert.equal(swellScale(1, 0, 1, 2.35), 1.2);
+});

@@ -1,5 +1,8 @@
 import { weapons, moves } from "./weapons";
 import { den, dens } from "./krakenPath";
+import { coastStarts, coastPins } from "./coastCourses";
+import { dolphinStart } from "./dolphins";
+import { airCourseName } from "./airCourses";
 import { rampStarts } from "./polar";
 import {
   type PointerEvent as PadEvent,
@@ -165,7 +168,7 @@ function RideGuide({ input }: { input: RideInput }) {
             </dd>
             <dt>Ramps</dt>
             <dd>
-              Pick a fresh run from Ramps or follow a gold arrow on the minimap.
+              Pick a fresh run from Ramps or search for a course on the surf map.
               Hold forward and line up with the arrows for automatic takeoff.
               Hold Shift for more speed.
             </dd>
@@ -256,6 +259,17 @@ function RideGuide({ input }: { input: RideInput }) {
               Ride forward. Skim a breaking crest for a floater or hit a steep
               lip at speed for an air. Jump manually any time.
             </dd>
+            <dt>Courses</dt>
+            <dd>
+              Open Ramps to ride through rings, land in an oval, weave along a
+              curved trail, or race through both arches. At Spinner Strait
+              follow the dolphins east for three leaps.
+            </dd>
+            <dt>Transfer</dt>
+            <dd>
+              Use High jump to launch from a crest into the next wave. Carve
+              into breaking foam and straighten out for a foam climb.
+            </dd>
             <dt>Buoys</dt>
             <dd>
               Cross the gold lines in order for a burst of speed. Hold jump
@@ -264,8 +278,8 @@ function RideGuide({ input }: { input: RideInput }) {
             <dt>Barrel</dt>
             <dd>
               Steer along the opening as the wave curls. Stay under the lip for
-              half a second, then ride out into deep water. Keep moving forward
-              to accelerate out of the barrel.
+              half a second, or 1.5 seconds for a longer boost, then exit. Keep
+              moving forward to accelerate out of the barrel.
             </dd>
             <dt>Jump</dt>
             <dd>
@@ -465,8 +479,15 @@ function RampMenu({ choose }: { choose: (id: string) => void }) {
   const active = dens.findIndex((d) => d.x === den.x && d.z === den.z);
   return (
     <>
-      <strong>Choose a ramp</strong>
+      <strong>Ramps and courses</strong>
       <small>Start a fresh ride. Hold forward to launch.</small>
+      {[dolphinStart, ...coastStarts].map((s, i) => (
+        <button key={s.id} data-style="bamboo" onClick={() => choose(s.id)}>
+          <Waves />
+          <span>{s.name}</span>
+          <em>{i ? coastPins[i - 1].tag : dolphinStart.tag}</em>
+        </button>
+      ))}
       {rampStarts
         .filter((s) => s.style !== "wreck" || s.id === "wreck-" + active)
         .map((s) => {
@@ -475,11 +496,12 @@ function RampMenu({ choose }: { choose: (id: string) => void }) {
             <button
               key={s.id}
               data-style={s.style}
+              title={label+" ramp"}
               onClick={() => choose(s.id)}
             >
               <Icon />
               <span>{s.name}</span>
-              <em>{label}</em>
+              <em>{airCourseName(s) ?? label}</em>
             </button>
           );
         })}

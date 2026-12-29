@@ -31,6 +31,35 @@ async (page) => {
   await page
     .locator("[data-waypoint][visibility=hidden]")
     .waitFor({ state: "attached" });
+  expect(
+    (await page.locator("[data-north]").count()) === 1 &&
+      !(await page.locator("[data-south]").count()),
+    "Expected a single compass",
+  );
+  await button("Open surf map").click();
+  await page.getByRole("searchbox").fill("carve");
+  await page
+    .locator(".chartResults button")
+    .filter({ hasText: "Saffron S" })
+    .waitFor();
+  await page.getByRole("searchbox").fill("");
+  const bounds = await page.locator(".chartSea > svg").boundingBox();
+  await page.mouse.click(
+    bounds.x + bounds.width / 2,
+    bounds.y + bounds.height / 2,
+  );
+  await button("Set course").click();
+  await page
+    .locator("[data-destination]")
+    .filter({ hasText: "Arrived" })
+    .waitFor();
+  await page
+    .locator("[data-waypoint][visibility=hidden]")
+    .waitFor({ state: "attached" });
+  await page
+    .locator("[data-destination]")
+    .filter({ hasText: "Surf map" })
+    .waitFor();
   await button("Ride menu").click();
   await button("Tricks").click();
   await press("Escape");

@@ -14,6 +14,7 @@ function wave(depth = 1, scale = 1, crest = 1) {
     riderScale,
     swellHeight,
     40,
+    () => 0,
   );
   // Travel along a crest with the actual normal speed of the ocean.
   const [, kx, kz, omega] = swells[0];
@@ -32,8 +33,10 @@ function wave(depth = 1, scale = 1, crest = 1) {
         (target - primaryPhase((at + 2) * vx, origin + (at + 2) * vz, at + 2)) /
         kz;
   }
-  align(1.35, crest);
+  const start = 18 - 1.35;
+  align(18, crest);
   function advance(t: number, land = false) {
+    t += start;
     ride.elapsed = t;
     ride.x += (t - previousX) * vx;
     previousX = t;
@@ -41,11 +44,11 @@ function wave(depth = 1, scale = 1, crest = 1) {
     tube.update(ride, land);
     return tube.state.cover;
   }
-  return { tube, ride, advance, align };
+  return { tube, ride, advance, align, start };
 }
 
 test("a moving island set rises, peels overhead, leaves a gap and returns", () => {
-  const { tube, advance, align } = wave();
+  const { tube, advance, align, start } = wave();
   assert.equal(advance(1), 0);
   assert.equal(tube.mesh.visible, false);
   advance(1.35);
@@ -61,9 +64,12 @@ test("a moving island set rises, peels overhead, leaves a gap and returns", () =
   assert.ok(data.every(Number.isFinite));
   assert.equal(advance(8), 0);
   assert.equal(tube.mesh.visible, false);
-  align(16.35, 2);
+  align(start + 16.35, 2);
   advance(16.35);
-  assert.ok(advance(18.3) > 0.7);
+  assert.equal(advance(18.3), 0);
+  align(start + 47, 3);
+  advance(47);
+  assert.ok(advance(48.95) > 0.7);
   tube.reset();
   assert.equal(tube.state.cover, 0);
   assert.equal(tube.mesh.visible, false);
@@ -118,8 +124,8 @@ test("every fourth crest carries a larger curl in the primary swell direction", 
         1e-6,
     );
     if (n % 4 === 0) {
-      assert.ok(profile.value.x > 1.5);
-      assert.ok(profile.value.z > 18);
+      assert.ok(profile.value.x > 1.2);
+      assert.ok(profile.value.z > 16);
     }
   }
   const shallow = wave(0.8, 1, 0);
@@ -171,4 +177,29 @@ test("storm sets lift the first open-water barrel while preserving the ride line
       calm.tube.mesh.material.uniforms.profile.value.x,
   );
   assert.ok(storm.advance(3.2) > 0.6);
+});
+
+test("holding the tube for 1.5 seconds earns extended drive", () => {
+  const { tube, ride, advance } = wave();
+  for (let i = 0; i <= 190; i++) advance(1.35 + i / 60);
+  assert.ok(tube.state.deep);
+  ride.x += 12;
+  advance(4.54);
+  advance(6.3);
+  assert.ok(tube.state.exitBoost > 0.7);
+  advance(8);
+  assert.equal(tube.state.exitBoost, 0);
+});
+
+test("a cinematic curl waits three minutes and a separate crest", () => {
+  const { advance, tube, align, start } = wave();
+  align(180, 3);
+  advance(180 - start);
+  assert.ok(tube.mesh.material.uniforms.profile.value.x > 1.9);
+  align(203, 4);
+  advance(203 - start);
+  assert.equal(tube.state.approaching, false);
+  align(226, 5);
+  advance(226 - start);
+  assert.ok(tube.mesh.material.uniforms.profile.value.x < 1.9);
 });

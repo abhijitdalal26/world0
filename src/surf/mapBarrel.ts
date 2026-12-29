@@ -16,6 +16,7 @@ export function mapBarrel(
   scale: number,
   height: number,
   windowSize: number,
+  random = Math.random,
 ) {
   const state = {
     cover: 0,
@@ -23,6 +24,7 @@ export function mapBarrel(
     approaching: false,
     big: false,
     exitBoost: 0,
+    deep: false,
   };
   // Height, aperture and length. Share the same profile between the shell,
   // spray and board so a wider wave really does give a wider line to ride.
@@ -114,8 +116,8 @@ export function mapBarrel(
         float clear=smoothstep(.37,1.04,length(view+q*aim));
         // Taper the barrel shoulders and foot edges so the curling sheet
         // dissolves naturally into spray instead of slicing off flat.
-        float endFade=smoothstep(0.,2.2,sheet.x)*smoothstep(profile.z,profile.z-2.2,sheet.x);
-        float edgeFade=smoothstep(0.,.06,sheet.y)*smoothstep(1.,.92,sheet.y);
+        float endFade=smoothstep(0.,2.2,sheet.x)*(1.-smoothstep(profile.z-2.2,profile.z,sheet.x));
+        float edgeFade=smoothstep(0.,.06,sheet.y)*(1.-smoothstep(.92,1.,sheet.y));
         float opacity=clear*endFade*edgeFade*smoothstep(.56,1.32,dist)*smoothstep(.015,.36,rise);
         if(opacity<.01)discard;
         float rim=1.-abs(dot(n,view/dist));
@@ -186,7 +188,7 @@ export function mapBarrel(
       void main(){
         float age=fract(position.x+t*(1.49+.7*position.y));
         float energy=section.z;
-        float reach=1.07*profile.y-1.75*(1.-energy)+age*(position.z-.27)*.52;
+        float reach=1.07*profile.y-1.75*(1.-energy)+age*(position.z-.27)*.52-.72*storm.x*age*age;
         vec2 point=section.xy+across*reach+vec2(across.y,-across.x)*(.5-position.y)*.27;
         vec2 p0=point/${scale};
         float h=0.,phase=0.;vec2 slope=vec2(0.);
@@ -217,7 +219,10 @@ export function mapBarrel(
   mist.frustumCulled = false;
   mist.name = "Breaking lip spray";
   mesh.add(mist);
-  let next = 1.35,
+  // Keep long stretches of free surf between hollow waves. The timers
+  // only make a set eligible; it still has to meet an incoming crest.
+  let next = 0,
+    showcase = 0,
     born = -Infinity,
     speed = 0,
     lastCrest = Infinity,
@@ -229,14 +234,17 @@ export function mapBarrel(
     lastCrest = Infinity;
     inside = previous = state.exitBoost = 0;
     boostUntil = -Infinity;
-    rewarded = state.big = false;
-    next = 1.35;
+    rewarded = state.big = state.deep = false;
+    next = 18 + random() * 12;
+    showcase = 180 + random() * 120;
     born = -Infinity;
     mesh.visible = false;
     state.cover = 0;
     state.approaching = false;
     state.side = 1;
   }
+
+  reset();
 
   function update(ride: Ride, land: boolean) {
     const t = ride.elapsed,
@@ -253,9 +261,10 @@ export function mapBarrel(
     if (land || ride.recovery) boostUntil = -Infinity;
     state.exitBoost = 1 - smooth(t, boostUntil - 1.6, boostUntil);
     state.big = false;
+    if (!state.exitBoost) state.deep = false;
     if (land) {
       born = -Infinity;
-      next = t + 1.35;
+      next = Math.max(next, t + 1.35);
       return;
     }
     // Let players drift and look around. Once a set has formed it
@@ -288,12 +297,15 @@ export function mapBarrel(
         .addScaledVector(normal, -speed * lead - (error * scale) / k);
       born = t;
       lastCrest = crest;
-      const big = crest % 4 === 0;
-      const peak = big
-        ? Math.min(1.96, 1.55 + 0.7 * (storm.value.z - 1))
-        : 0.78 + 0.45 * (storm.value.z - 1);
+      const giant = t >= showcase;
+      const peak = giant
+        ? 1.92 + 0.24 * storm.value.x
+        : (crest % 4 === 0 ? 1.24 : 0.78) + 0.4 * (storm.value.z - 1);
       profile.set(peak, 1 + 0.39 * (peak - 1), 15 + 8 * (peak - 1));
-      next = t + (big ? 7.7 : 6.1);
+      if (giant) showcase = t + 180 + random() * 120;
+      const gap = 45 + random() * 45;
+      // If the next ordinary set would crowd the showcase, defer it.
+      next = Math.max(t + 45, Math.min(t + gap, showcase));
       rewarded = false;
       inside = 0;
     }
@@ -304,7 +316,7 @@ export function mapBarrel(
       inside = 0;
       return;
     }
-    state.big = profile.x > 1.4 && !rewarded;
+    state.big = profile.x > 1.2 && !rewarded;
     center.copy(start).addScaledVector(normal, speed * age);
     const along = (x - center.x) * tangent.x + (z - center.y) * tangent.y;
     const cross = (x - center.x) * normal.x + (z - center.y) * normal.y;
@@ -373,11 +385,15 @@ export function mapBarrel(
     station(along, -1);
     // Require a clean, sustained line. Crossing back and forth at the lip
     // cannot farm multiple launches from one wave.
-    if (state.cover > 0.35 && ride.speed > 3) inside += dt;
-    else {
+    if (state.cover > 0.35 && ride.speed > 3) {
+      inside += dt;
+      if (!rewarded && inside >= 1.5) state.deep = true;
+    } else {
       if (!rewarded && inside >= 0.55 && depth(x, z) > 0.65) {
         rewarded = true;
-        boostUntil = t + 1.6;
+        state.deep = inside >= 1.5;
+        // A deep run earns a held boost before the normal 1.6s fade.
+        boostUntil = t + (state.deep ? 3.2 : 1.6);
         state.exitBoost = 1;
       }
       inside = 0;

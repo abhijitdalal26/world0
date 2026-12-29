@@ -268,6 +268,16 @@ export function ridingWater(
         c=mix(c,c*vec3(.12,.17,.36),night*.89);
         c*=mix(vec3(1.),vec3(.12,.19,.35),darkness*(1.-.65*night));
         c+=storm.y*vec3(.13,.18,.23)*(.27+grain*.63);
+        // Spilling sections run along the crest and leave patchy foam
+        // on the downhill side. Strong gusts break up longer sections.
+        if(strength>.03 && detail>.01){
+          float section=.5+.5*sin(dot(world.xz,vec2(.66,-.30))+.79*t+2.*grain);
+          float spill=smoothstep(.58-.38*storm.x,.94,section);
+          float shoulder=smoothstep(.88-.23*storm.x,1.,sin(wavePhase+.24));
+          float lace=smoothstep(.32,.73,grain*.63+ripple*.37);
+          vec3 spray=mix(vec3(.84,.99,.97),vec3(.34,.56,.66),max(night,darkness));
+          c=mix(c,spray,spill*shoulder*lace*detail*min(1.,strength)*(.41+.50*storm.x));
+        }
         // Whitecaps gather on the steepest crests, behind the attack signals.
         if(darkness>0. && swell>0.){
           float lip=smoothstep(.84,1.,sin(wavePhase));

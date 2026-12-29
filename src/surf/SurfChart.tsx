@@ -13,6 +13,9 @@ import type { Island } from "../layout";
 import { den, dens } from "./krakenPath";
 import { polarWeight, kickers } from "./polar";
 import { riderScale } from "./mapWater";
+import { coastPins } from "./coastCourses";
+import { dolphinStart } from "./dolphins";
+import { airCourseName } from "./airCourses";
 import { rideHud } from "./rideScore";
 import "./surfChart.css";
 
@@ -55,13 +58,18 @@ export function SurfChart({
         kind: "island",
         island: i,
       })),
+      ...[...coastPins, dolphinStart].map((p) => ({
+        ...p,
+        kind: "course",
+        island: undefined,
+      })),
       ...kickers
         .filter((k) => k.style !== "wreck" || k.id === "wreck-" + site)
         .map((k) => ({
           x: k.x,
           z: k.z,
           name: k.name,
-          tag: k.style,
+          tag: k.style + " " + (airCourseName(k) ?? ""),
           kind: "ramp",
           island: undefined,
         })),
@@ -225,7 +233,7 @@ export function SurfChart({
           <input
             type="search"
             aria-label="Find a destination"
-            placeholder="Islands, ramps, Kraken"
+            placeholder="Islands, courses, ramps"
             value={query}
             onChange={(e) => search(e.target.value)}
             onKeyDown={(e) => {
@@ -243,7 +251,11 @@ export function SurfChart({
                     key={p.kind + p.name + p.tag}
                     onClick={() => choose(p)}
                   >
-                    {p.name} <small>{meters(p)}</small>
+                    {p.name}{" "}
+                    <small>
+                      {p.kind === "course" ? p.tag + " / " : ""}
+                      {meters(p)}
+                    </small>
                   </button>
                 ))
               ) : (
@@ -354,7 +366,14 @@ export function SurfChart({
                 transform={"translate(" + x(p) + " " + y(p) + ")"}
               >
                 <title>{p.name}</title>
-                {p.kind === "boss" ? (
+                {p.kind === "course" ? (
+                  <circle
+                    r="6"
+                    fill="#113e52"
+                    stroke="#54ffda"
+                    strokeWidth="3"
+                  />
+                ) : p.kind === "boss" ? (
                   <circle r="7" fill="#ff5362" stroke="white" />
                 ) : (
                   <path d="M0 -7L7 5H-7Z" fill="#ffcc5b" stroke="#483320" />
@@ -441,6 +460,7 @@ export function SurfChart({
         <div className="chartLegend">
           <span>➤ You</span>
           <span>▲ Ramp</span>
+          <span>&#9678; Course</span>
           {!hud.peaceful && <span>● Kraken</span>}
         </div>
       </div>

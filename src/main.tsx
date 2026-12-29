@@ -1229,15 +1229,9 @@ function App({ world }: { world: World }) {
               />}
               {travel && <g data-island-names=""/>}
               {travel && (
-                <g data-cardinal="" pointerEvents="none" fontSize="3.2" fontWeight="800" textAnchor="middle" dominantBaseline="central">
-                  <g data-north="" transform="translate(0 -16.4)">
-                    <circle r="2.7" fill="#ff5d3b" stroke="#fff6e8" strokeWidth=".45"/>
-                    <text fill="#fff" y=".1">N</text>
-                  </g>
-                  <g data-south="" transform="translate(0 8.4)">
-                    <circle r="2.35" fill="#092f40e6" stroke="#fff2ce" strokeWidth=".38"/>
-                    <text fill="#fff2ce" y=".1">S</text>
-                  </g>
+                <g data-north="" pointerEvents="none" fill="#103447" stroke="white" strokeLinejoin="round">
+                  <path d="M0 -2.6 1.85 1.4 0 .55 -1.85 1.4Z" strokeWidth=".5"/>
+                  <text y="1" textAnchor="middle" fontSize="3" fontWeight="800" strokeWidth=".7" paintOrder="stroke">N</text>
                 </g>
               )}
               {travel && (

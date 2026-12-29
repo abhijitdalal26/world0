@@ -2,6 +2,15 @@ import * as T from "three";
 import { riderScale } from "./mapWater";
 import type { Ride } from "./ride";
 
+export const dolphinStart = {
+  id: "dolphin-run",
+  name: "Spinner Strait",
+  x: 90,
+  z: -40,
+  heading: Math.PI / 2,
+  tag: "Dolphin run",
+};
+
 type Sample = (x: number, z: number) => number;
 const { sin, cos, PI } = Math;
 
@@ -147,6 +156,12 @@ export function dolphins(parent: T.Group, depth: Sample, height: Sample) {
   drops.instanceMatrix.setUsage(T.DynamicDrawUsage);
   group.add(drops);
   const bead = new T.Object3D();
+  // Three consecutive breaches along a fixed eastbound channel.
+  // The pod keeps its line even if the rider turns away.
+  let leg = 0,
+    finish = -Infinity,
+    hint: string | undefined,
+    reward = false;
   let next = 0.8,
     born = -Infinity,
     count = 0,
@@ -155,38 +170,92 @@ export function dolphins(parent: T.Group, depth: Sample, height: Sample) {
     dz = 0;
   function reset() {
     next = 0.8;
+    leg = 0;
+    finish = -Infinity;
+    hint = undefined;
+    reward = false;
     born = -Infinity;
     last = count = 0;
     group.visible = false;
   }
   reset();
-  function update(ride: Ride, hidden: boolean, drifting = false) {
+  function update(
+    ride: Ride,
+    hidden: boolean,
+    drifting = false,
+    challenges = true,
+  ) {
     const t = ride.elapsed;
     if (t < last) reset();
     last = t;
     group.visible = false;
+    reward = false;
+    hint = undefined;
     if (hidden) {
+      leg = 0;
+      finish = -Infinity;
       born = -Infinity;
       next = Math.max(next, t + 1.1);
       return false;
     }
     const x = ride.x * riderScale,
       z = ride.z * riderScale;
+    const d = x - dolphinStart.x,
+      lateral = z - dolphinStart.z;
+    const running =
+      challenges &&
+      d >= -2 &&
+      d < 39 &&
+      Math.abs(lateral) < 6 &&
+      t - finish > 2;
+    if (t - finish < 2 && challenges) hint = "Dolphin run \u00b7 Boost";
+    if (
+      !running ||
+      ride.recovery ||
+      Math.abs(lateral) > 3.5 ||
+      Math.sin(ride.heading) < 0.55
+    )
+      leg = 0;
+    if (running && !ride.recovery) {
+      if (
+        !leg &&
+        d < 5 &&
+        Math.sin(ride.heading) > 0.75 &&
+        ride.speed > 5.6 &&
+        Math.abs(lateral) < 3
+      ) {
+        leg = 1;
+        next = t;
+      }
+      if (leg) {
+        if (d >= leg * 9 + 2) {
+          if (ride.speed < 5.6) leg = 0;
+          else if (++leg > 3) {
+            leg = 0;
+            reward = true;
+            finish = t;
+            hint = "Dolphin run \u00b7 Boost";
+          }
+        }
+        if (leg) hint = "Follow dolphins " + (leg - 1) + "/3";
+      } else if (d < 5) hint = "Dolphin run \u00b7 Ride east";
+    }
     if (t >= next && (drifting || ride.speed > 5.6) && !ride.recovery) {
       next = t + 0.65;
       // Commit to a world-space course on takeoff. Turning the board cannot
       // steer a dolphin in midair. Reject both tracks if either crosses land.
-      const fx = sin(ride.heading),
-        fz = cos(ride.heading);
+      const heading = leg ? dolphinStart.heading : ride.heading;
+      const fx = sin(heading),
+        fz = cos(heading);
       const speed = T.MathUtils.clamp(ride.speed * riderScale + 0.86, 3.5, 5.6);
       for (const sign of [1, -1]) {
         const side = count % 2 ? sign : -sign;
         let clear = depth(x, z) > 0.8;
         for (const [i, d] of pair.entries()) {
           const offset = side * (1.42 + 0.84 * i),
-            ahead = 0.64 + 1.46 * i;
+            ahead = (leg ? 2.1 : 0.64) + 1.46 * i;
           d.x = x + fz * offset + fx * ahead;
-          d.z = z - fx * offset + fz * ahead;
+          d.z = (leg ? dolphinStart.z : z) - fx * offset + fz * ahead;
           for (let j = -1; j <= Math.ceil((speed * 1.49) / 0.48); j++) {
             if (depth(d.x + fx * j * 0.48, d.z + fz * j * 0.48) < 0.84) {
               clear = false;
@@ -199,12 +268,18 @@ export function dolphins(parent: T.Group, depth: Sample, height: Sample) {
         dx = fx * speed;
         dz = fz * speed;
         count++;
-        next = t + (count === 1 && !drifting ? 8 : 23 + 5 * sin(count * 1.81));
+        next =
+          t +
+          (leg
+            ? 2.35
+            : count === 1 && !drifting
+              ? 8
+              : 23 + 5 * sin(count * 1.81));
         for (const [i, d] of pair.entries()) {
           d.start = t + i * 0.46;
           d.entered = false;
           d.body.rotation.order = "YXZ";
-          d.body.rotation.y = ride.heading;
+          d.body.rotation.y = heading;
         }
         break;
       }
@@ -267,5 +342,15 @@ export function dolphins(parent: T.Group, depth: Sample, height: Sample) {
     group.visible = drops.visible || pair.some((d) => d.body.visible);
     return splash;
   }
-  return { group, update, reset };
+  return {
+    group,
+    update,
+    reset,
+    get hint() {
+      return hint;
+    },
+    get reward() {
+      return reward;
+    },
+  };
 }

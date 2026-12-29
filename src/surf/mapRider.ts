@@ -5,18 +5,20 @@ import { polarTerrain } from "./polarTerrain";
 import { rampArt } from "./rampArt";
 import { iceSurface, rampAt, slide, slope } from "./iceRamps";
 import { icebergs } from "./icebergs";
-import { rampStarts, polarWeight, thaw } from "./polar";
+import { rampStarts, polarWeight, thaw, inRun, kickers } from "./polar";
 import { siteUnit, type Island } from "../layout";
 import { mapBounds } from "../navigation";
 import { swellScale, weatherCycle } from "./weather";
-import { dolphins } from "./dolphins";
+import { airCourses } from "./airCourses";
+import { coastCourses, coastStarts } from "./coastCourses";
+import { dolphinStart, dolphins } from "./dolphins";
 import { aerials } from "./aerials";
 import { armSample, den, worldPoint } from "./krakenPath";
 import { kraken } from "./kraken";
 import { powerRun } from "./powers";
 import { powerVisuals } from "./powerVisuals";
 import { findBoard } from "./loadout";
-import { waveTricks } from "./waveTricks";
+import { transferCrest, waveTricks } from "./waveTricks";
 import { encounterAudio } from "./encounterAudio";
 import { rideMusic } from "./rideMusic";
 import { rideHud } from "./rideScore";
@@ -141,10 +143,13 @@ export function launchChannel(island: Island, islands: Island[]) {
   }
   return start;
 }
+const starts = [...rampStarts, ...coastStarts, dolphinStart];
 export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
   const ice = icebergs(islands, water.heightAt);
   const jumps = rampArt();
+  const courses = airCourses(water.group);
+  const coast = coastCourses(water.group, water.heightAt);
   const slalom = slalomGates(
     water.group,
     (x, z) => navigable(x / unit, z / unit) > 0.5 && !rampAt(x, z, 10),
@@ -162,6 +167,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   };
   const pod = dolphins(water.group, water.depthAt, water.heightAt);
   const tricks = waveTricks();
+  let launchCrest: number | undefined,
+    transferUntil = -Infinity;
   const air = aerials();
   const powers = powerRun();
   const showPowers = powerVisuals(water.group, unit);
@@ -188,12 +195,13 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     createContext: () => new AudioContext(),
     onFailure: () => rideHud.setSound(false),
   });
-    const foley = encounterAudio((kind) => {
+  const foley = encounterAudio((kind) => {
     // Compute stereo pan from the Kraken's bearing relative to the rider.
     const bx = den.x - ride.x * unit,
       bz = den.z - ride.z * unit;
     const dist = Math.hypot(bx, bz) || 1;
-    const right = (bx * Math.cos(ride.heading) - bz * Math.sin(ride.heading)) / dist;
+    const right =
+      (bx * Math.cos(ride.heading) - bz * Math.sin(ride.heading)) / dist;
     sound.cue(kind, 1, boss.near ? right * 0.72 : 0);
   }, sound.sample);
   const model = surfer();
@@ -266,7 +274,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       );
     previewUntil = -1;
     special = undefined;
-    const start = rampStarts.find((s) => s.id === id);
+    const start = starts.find((s) => s.id === id);
     ride = start
       ? newRide(start.x / unit, start.z / unit, start.heading)
       : launchChannel(island, islands);
@@ -276,6 +284,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     water.reset();
     pod.reset();
     slalom.reset();
+    coast.reset();
+    courses.reset();
+    launchCrest = undefined;
+    transferUntil = -Infinity;
     quiet.reset();
     rideHud.reset();
     sound.setEnabled(rideHud.getSnapshot().sound);
@@ -336,7 +348,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     }
     if (down && code !== "Music") music.resume();
     if (down && code !== "Sound") sound.resume();
-    if (down && rampStarts.some((s) => s.id === code)) {
+    if (down && starts.some((s) => s.id === code)) {
       if (!boss.state) locateStart(code, 0, 0);
       return;
     }
@@ -496,6 +508,13 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         );
       }
     }
+    if (weather.strength > 0) {
+      for (const lip of kickers)
+        tipDistance = Math.min(
+          tipDistance,
+          Math.hypot(ride.x * unit - lip.x, ride.z * unit - lip.z),
+        );
+    }
     // One factor drives geometry, collision samples, wake and launch forecasts.
     water.weather(
       weather.strength,
@@ -504,6 +523,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         weather.strength,
         weather.darkness * (1 - exposed),
         tipDistance,
+        weather.time,
       ) *
         (1 - 0.48 * quiet.sit - 0.32 * quiet.paddle - 0.16 * quiet.cruise),
       weather.darkness,
@@ -542,6 +562,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         0,
         1,
       );
+      const wasAirborne = ride.air > 0;
       let event: RideEvent | undefined;
       if (quiet.update(ride, tick, steer, navigable, limits, fast)) {
         // No automatic takeoffs or power spawns while drifting or cruising.
@@ -565,7 +586,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         const dirSign = stride === 0 ? 1 : Math.sign(stride);
         const distance =
           (dirSign * pace * tick * (0.27 + 0.84 * walk) * shoreScale) / unit;
-        ride.speed = stride === 0 ? ride.speed * Math.exp(-tick * 10) : 3.4 * pace;
+        ride.speed =
+          stride === 0 ? ride.speed * Math.exp(-tick * 10) : 3.4 * pace;
         const movement =
           Math.abs(walkPace) > 0.04 &&
           streets.move(
@@ -580,7 +602,12 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           ride.x += movement.x / unit;
           ride.z += movement.z / unit;
           phase +=
-            (tick * 12.2 * Math.max(0.65, pace) * dirSign * walk * movement.length()) /
+            (tick *
+              12.2 *
+              Math.max(0.65, pace) *
+              dirSign *
+              walk *
+              movement.length()) /
             Math.max(1e-4, Math.abs(distance));
           foley.walk(phase);
           gait += (walk * Math.min(1.15, pace) - gait) * 0.18;
@@ -691,6 +718,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           ) {
             tricks.reset(ride.elapsed);
             if (lane && ride.vertical > 0) {
+              courses.launch(lane);
               if (lane.style === "rocket") sound.cue("ignition");
               if (lane.style === "neon") sound.cue("power", 0.9);
               if (lane.style === "wreck") {
@@ -720,7 +748,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
               !peaceful &&
               powers.active !== "Dive" &&
               hud.automatic &&
-              !boss.near,
+              !boss.near &&
+              !coast.hint &&
+              !pod.hint &&
+              !rampAt(x, z, 44),
             manual || beach > 0,
             water.barrel.cover > 0.03 || water.barrel.approaching,
             water.sample,
@@ -768,7 +799,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           sound.cue("pickup", 0.92);
       }
       if (!land) {
-        if (ice.collide(ride, event)) {
+        if (ice.collide(ride, event) || coast.block(ride, event)) {
           air.reset();
           tricks.reset(ride.elapsed);
           event = undefined;
@@ -828,6 +859,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           sound.cue(boss.path.across ? "impact" : "grind", 0.9);
         }
       }
+      if (!wasAirborne && ride.air) launchCrest = transferCrest(ride);
       pop = false;
       ride.x = T.MathUtils.clamp(
         ride.x,
@@ -868,6 +900,18 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         status(land ? "Walking · " + land.company.name : "Surfing");
       } else if (event && !land) {
         // Contact with the beach takes priority over a same-tick water trick.
+        if (
+          event.kind === "landing" &&
+          launchCrest !== undefined &&
+          !boss.near &&
+          !peaceful
+        ) {
+          const landing = transferCrest(ride);
+          if (landing !== undefined && Math.abs(landing - launchCrest) === 1) {
+            transferUntil = ride.elapsed + 1.8;
+            ride.speed = Math.min(17, ride.speed + 3);
+          }
+        }
         rideHud.record(event, ride.elapsed, air.move);
         air.reset();
         if (event.kind === "cutback") sound.cue("cutback", ride.speed / 13);
@@ -903,18 +947,34 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     if (mountains) mountains.visible = z < -thaw + 40;
     ice.update(x, z, ride.elapsed);
     jumps.update(x, z, ride.elapsed);
+    const active =
+      !land &&
+      !encounter &&
+      !peaceful &&
+      !quiet.mode &&
+      powers.active !== "Dive" &&
+      !ride.recovery;
+    if (courses.update(ride, active, water.heightAt)) sound.cue("power", 0.8);
+    const coastalWin = coast.update(x, z, ride.speed, ride.elapsed, active);
+    if (
+      pod.update(
+        ride,
+        !!land ||
+          encounter ||
+          weather.strength > 0.35 ||
+          water.barrel.cover > 0.2,
+        quiet.sit > 0.9,
+        active,
+      )
+    )
+      sound.cue("splash", 0.58);
     if (
       slalom.update(
         x,
         z,
         ride.heading,
         ride.elapsed,
-        !land &&
-          !encounter &&
-          !peaceful &&
-          !quiet.mode &&
-          powers.active !== "Dive" &&
-          !ride.recovery,
+        active && !coast.hint && !pod.hint && !inRun(x, z, 1.5),
         water.heightAt,
         ride.charge,
         ride.speed * unit,
@@ -926,17 +986,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     }
     rideHud.setNorth(polarWeight(x, z) >= 0.5);
     if (!previousBoost && water.barrel.exitBoost) sound.cue("power", 0.7);
-    if (
-      pod.update(
-        ride,
-        !!land ||
-          encounter ||
-          weather.strength > 0.35 ||
-          water.barrel.cover > 0.2,
-        quiet.sit > 0.9,
-      )
-    )
-      sound.cue("splash", 0.58);
+    if (coastalWin || pod.reward) {
+      ride.speed = Math.min(17, ride.speed + 3.5);
+      sound.cue("combo", 1.1);
+    }
     const armed =
       (boss.near || ride.elapsed < previewUntil) &&
       !land &&
@@ -998,9 +1051,20 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         ? aheadRamp.name + " \u00b7 " + distance + " m"
         : undefined;
     rideHud.setMove(
-      ramp?.a.name ??
+      (active && ride.elapsed < transferUntil ? "Wave transfer" : undefined) ??
+        courses.hint ??
+        ramp?.a.name ??
+        (water.barrel.deep
+          ? water.barrel.exitBoost
+            ? "Deep barrel boost"
+            : "Deep barrel"
+          : undefined) ??
+        coast.hint ??
+        pod.hint ??
         air.move ??
-        (!ride.air && (cover < 0.1 || slalom.finalApproach) ? slalom.hint : undefined) ??
+        (!ride.air && (cover < 0.1 || slalom.finalApproach)
+          ? slalom.hint
+          : undefined) ??
         hint ??
         tricks.move ??
         (water.barrel.exitBoost && !ride.air
@@ -1068,7 +1132,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     model.root.position.set(x, height, z);
     model.root.rotation.set(
       -Math.atan2(ahead - behind, 0.68) * contact -
-        0.088 * float -
+        (tricks.move === "Foam climb" ? 0.28 : 0.088) * float -
         0.04 * pace * contact -
         (ride.air ? 0.12 * Math.tanh(ride.vertical) : 0),
       yaw - remountTurn * T.MathUtils.smoothstep(beach, 0, 1),

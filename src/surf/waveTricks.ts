@@ -1,7 +1,14 @@
-import type { Ride, surface } from "./ride";
+import { primaryPhase, type Ride, type surface } from "./ride";
 
 type Wave = ReturnType<typeof surface>;
-type Move = "Floater" | "Straight air" | "Air grab";
+// Compare the identity of the moving crests, not world distance.
+export function transferCrest(r: Ride) {
+  const phase = primaryPhase(r.x, r.z, r.elapsed);
+  if (Math.sin(phase) < 0.45) return;
+  return Math.round((phase - Math.PI / 2) / (2 * Math.PI));
+}
+
+type Move = "Foam climb" | "Floater" | "Straight air" | "Air grab";
 
 // Read the moving lip in board space. Skimming across it and driving up
 // the ramp have different vertical velocities even at identical speeds.
@@ -16,11 +23,13 @@ export function lipMove(r: Ride, wave: Wave): Move | undefined {
 }
 
 export function waveTricks() {
-  let ready = 0,
+  let carved = -Infinity,
+    ready = 0,
     until = 0,
     active: Move | undefined;
   function reset(time: number) {
     active = undefined;
+    carved = -Infinity;
     ready = time + 1.1;
   }
   function update(
@@ -40,12 +49,22 @@ export function waveTricks() {
       reset(r.elapsed);
       return;
     }
-    if (active === "Floater" && r.elapsed < until) return;
+    if (Math.abs(r.lean) > 0.58 && r.speed > 7) carved = r.elapsed;
+    if ((active === "Floater" || active === "Foam climb") && r.elapsed < until)
+      return;
     active = undefined;
     if (!enabled || r.elapsed < ready || r.charge || r.jumpInputConsumed)
       return;
     const wave = sample(r.x, r.z, r.elapsed);
-    const move = lipMove(r, wave);
+    const lip = lipMove(r, wave);
+    const move =
+      lip &&
+      r.elapsed - carved < 1.15 &&
+      Math.abs(r.lean) < 0.3 &&
+      wave.crest > 0.52 &&
+      r.speed > 7
+        ? "Foam climb"
+        : lip;
     if (!move) return;
 
     // Scan the landing run before committing. Keep control at the waterline.
@@ -56,6 +75,11 @@ export function waveTricks() {
       if (wet(r.x + d * dx, r.z + d * dz) < 0.72) return;
     active = move;
     ready = r.elapsed + 4.2;
+    if (move === "Foam climb") {
+      until = r.elapsed + 0.66;
+      r.speed = Math.min(17, r.speed + 1.8);
+      return;
+    }
     if (move === "Floater") {
       until = r.elapsed + 0.66;
       return;
@@ -79,7 +103,7 @@ export function waveTricks() {
       return active;
     },
     floatPose(time: number) {
-      if (active !== "Floater") return 0;
+      if (active !== "Floater" && active !== "Foam climb") return 0;
       return Math.sin(
         Math.PI * Math.min(1, Math.max(0, (until - time) / 0.66)),
       );

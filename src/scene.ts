@@ -8,7 +8,7 @@ import { updateChannelLabels } from "./surf/channelLabels";
 import { coastGuide } from "./surf/coastGuide";
 import { mapCamera } from "./surf/mapCamera";
 import { oceanSpacing, surfIslands } from "./surf/channels";
-import { mapRider } from "./surf/mapRider";
+import { mapRider, shoreFraction } from "./surf/mapRider";
 import { overviewShip } from "./overviewShip";
 import { mapBounds, limitStep, wheelGesture } from "./navigation";
 import { siteUnit, fmt, metricNames, type Company } from "./layout";
@@ -250,6 +250,7 @@ export function createView(
   let chart: Element | null = null, chartX = Infinity, chartZ = Infinity;
   let chartHeading = 0;
   let waypoint: {x:number; z:number; name:string} | undefined;
+  let destinationIsland: Island | undefined, arrivedUntil = 0;
   function updateChannel(x: number, z: number, heading: number) {
     chartHeading = heading;
     const channel = root.querySelector("[data-channel]");
@@ -274,22 +275,32 @@ export function createView(
       chartZ = z;
     }
     const pin = channel.parentElement?.querySelector("[data-waypoint]");
+    const label = root.querySelector("[data-destination]");
+    let destination = "Surf map";
     if (pin && waypoint) {
       const dx = waypoint.x - x, dz = waypoint.z - z;
-      const u = -dx*Math.cos(heading) + dz*Math.sin(heading);
-      const v = -dx*Math.sin(heading) - dz*Math.cos(heading);
-      const scale = Math.max(1, Math.abs(u)/22, v/8, -v/16);
-      pin.setAttribute("transform", `translate(${u/scale} ${v/scale})`);
-      pin.setAttribute("visibility", "visible");
-      const label = root.querySelector("[data-destination]");
-      const range = Math.round(Math.hypot(dx,dz)/riderScale);
-      const text = range < 10 ? "Arrived" : "◆ " + range + " m";
-      if (label && label.textContent !== text) label.textContent = text;
-    } else if(pin?.getAttribute("visibility")==="visible"){
-      pin.setAttribute("visibility","hidden");
-      const label = root.querySelector("[data-destination]");
-      if(label) label.textContent="Surf map";
+      const distance = Math.hypot(dx, dz);
+      // Use the actual sand outline, including bays, instead of the center.
+      const fraction = destinationIsland
+        ? shoreFraction(destinationIsland, x, z) : Infinity;
+      const remaining = distance * (1 - 1 / Math.max(1, fraction));
+      if (remaining <= (destinationIsland ? 2 : 10) * riderScale) {
+        waypoint = destinationIsland = undefined;
+        arrivedUntil = performance.now() + 2000;
+      } else {
+        const u = -dx*Math.cos(heading) + dz*Math.sin(heading);
+        const v = -dx*Math.sin(heading) - dz*Math.cos(heading);
+        const scale = Math.max(1, Math.abs(u)/22, v/8, -v/16);
+        pin.setAttribute("transform", `translate(${u/scale} ${v/scale})`);
+        pin.setAttribute("visibility", "visible");
+        destination = "◆ " + Math.round(remaining/riderScale) + " m";
+      }
     }
+    if (!waypoint) {
+      if (pin?.getAttribute("visibility")==="visible") pin.setAttribute("visibility","hidden");
+      if (performance.now() < arrivedUntil) destination = "Arrived";
+    }
+    if (label && label.textContent !== destination) label.textContent = destination;
     const skull = channel.parentElement?.querySelector("[data-kraken-bearing]");
     if (skull) {
       // Keep the skull upright and pin distant targets to the chart edge.
@@ -322,18 +333,14 @@ export function createView(
       }
     }
     updateChannelLabels(root.querySelector<SVGGElement>("[data-island-names]"), nearby, x, z, heading);
-    // Keep live North (-Z) and South (+Z) markers pinned upright along the
-    // rotating minimap border so deep-ocean navigation is always clear.
-    const cardinal = channel.parentElement?.querySelector("[data-cardinal]");
-    if (cardinal) {
-      for (const [selector, dirZ] of [["[data-north]", -1], ["[data-south]", 1]] as const) {
-        const badge = cardinal.querySelector(selector);
-        if (!badge) continue;
-        const angle = heading - Math.atan2(0, dirZ);
-        const u = Math.sin(angle), v = -Math.cos(angle);
-        const edge = Math.min(22.2 / Math.max(1e-4, Math.abs(u)), (v < 0 ? 16.4 : 8.4) / Math.max(1e-4, Math.abs(v)));
-        badge.setAttribute("transform", `translate(${(edge * u).toFixed(2)} ${(edge * v).toFixed(2)})`);
-      }
+    // North in the rider's rotating frame. The letter stays upright.
+    const north = channel.parentElement?.querySelector("[data-north]");
+    if (north) {
+      const u = -Math.sin(heading), v = Math.cos(heading);
+      const edge = Math.min(22 / Math.abs(u), (v < 0 ? 16 : 8) / Math.abs(v));
+      north.setAttribute("transform", `translate(${(edge*u).toFixed(2)} ${(edge*v).toFixed(2)})`);
+      north.lastElementChild?.setAttribute("transform", `translate(${(-3.35*u).toFixed(2)} ${(-3.35*v).toFixed(2)})`);
+      north.firstElementChild?.setAttribute("transform", `rotate(${180 + heading * 180 / Math.PI})`);
     }
     channel.setAttribute("transform", `rotate(${180+heading*180/Math.PI}) translate(${-x} ${-z})`);
   }
@@ -358,7 +365,8 @@ export function createView(
   function stopTravel(){
     if(!travel)return;
     walking = readingTricks = travel = false;
-    waypoint = undefined;
+    waypoint = destinationIsland = undefined;
+    arrivedUntil = 0;
     if (mobile) updateBuffer();
     traveller!.release();
     traveller!.stopSound();
@@ -1905,7 +1913,11 @@ export function createView(
   return {
     set, startTravel, stopTravel,
     surfChart: () => ({ islands, x: cam.x, z: cam.z, heading: chartHeading, waypoint }),
-    markDestination(point: typeof waypoint) { waypoint = point; },
+    markDestination(point: typeof waypoint) {
+      waypoint = point;
+      arrivedUntil = 0;
+      destinationIsland = point && islands.find(i => i.x === point.x && i.z === point.z && i.company.name === point.name);
+    },
     travelInput(key: string, pressed: boolean) {
       if (!travel) return;
       if (key === "Guide") {

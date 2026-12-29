@@ -139,9 +139,18 @@ export function swellScale(
   strength: number,
   darkness = 0,
   tipDistance = Infinity,
+  time = 0,
 ) {
   const open = smooth(tipDistance, 1.5, 6.5);
   const sheltered = 0.2 * strength + 0.1 * darkness;
-  const offshore = 0.54 * strength + 0.56 * darkness;
+  // Groups of heavier seas build and subside over several seconds.
+  // Cross-swell peaks meeting a tall set during these surges produce
+  // the largest faces. Avoid piling a surge over a telegraphed boss slam.
+  let surge = 0;
+  if (strength > 0 && open > 0 && darkness < 1) {
+    const beat = Math.sin(0.51 * time + 0.67 * Math.sin(0.29 * time));
+    surge = 0.76 * smooth(strength, 0.4, 1) * smooth(beat, 0, 1) * (1 - darkness);
+  }
+  const offshore = 0.54 * strength + 0.56 * darkness + surge;
   return 1 + MathUtils.lerp(sheltered, offshore, open);
 }
