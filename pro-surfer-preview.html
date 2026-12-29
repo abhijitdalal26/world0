@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pro Surfer Preview · World0</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        overflow: hidden;
+        font-family: Inter, system-ui, sans-serif;
+        background: #0c2334;
+        color: #fff;
+      }
+      canvas { display: block; width: 100vw; height: 100vh; }
+      .bar {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 999px;
+        background: rgba(8, 30, 44, 0.82);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+      }
+      .bar button {
+        border: 0;
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        color: #d8f1f8;
+        background: transparent;
+      }
+      .bar button.active {
+        background: #ff6938;
+        color: #fff;
+      }
+      .title {
+        position: fixed;
+        top: 18px;
+        left: 20px;
+        padding: 10px 16px;
+        border-radius: 14px;
+        background: rgba(8, 30, 44, 0.72);
+        backdrop-filter: blur(10px);
+        font-size: 13px;
+        line-height: 1.4;
+      }
+      .title b { font-size: 15px; display: block; color: #ffdf8e; }
+    </style>
+  </head>
+  <body>
+    <div class="title">
+      <b>New Three.js Pro Surfer (Standalone Preview)</b>
+      Drag to rotate · Scroll to zoom · Not integrated into game yet
+    </div>
+    <div class="bar" id="controls">
+      <button data-pose="hero" class="active">Hero</button>
+      <button data-pose="carve">Surf Carve</button>
+      <button data-pose="air">Air Grab</button>
+      <button data-pose="run">Sprint</button>
+      <button data-light="day" class="active" style="margin-left:8px;border-left:1px solid #fff2">Day</button>
+      <button data-light="sunset">Sunset</button>
+      <button data-light="night">Night</button>
+    </div>
+    <script type="module">
+      import * as T from "three";
+      import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+      import { createProSurfer } from "/src/surf/proSurfer.ts";
+
+      const renderer = new T.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.toneMapping = T.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      document.body.appendChild(renderer.domElement);
+
+      const scene = new T.Scene();
+      scene.background = new T.Color(0x9bd7eb);
+
+      const camera = new T.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 50);
+      camera.position.set(2.2, 1.85, 3.3);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 1.0, 0);
+      controls.enableDamping = true;
+      controls.update();
+
+      const hemi = new T.HemisphereLight(0xdff6ff, 0x26657c, 1.15);
+      const sun = new T.DirectionalLight(0xfff1d6, 2.2);
+      sun.position.set(3.5, 5.5, 4);
+      sun.castShadow = true;
+      const rim = new T.DirectionalLight(0x4de6ff, 0.9);
+      rim.position.set(-4, 2.2, -3);
+      scene.add(hemi, sun, rim);
+
+      const water = new T.Mesh(
+        new T.CircleGeometry(18, 48).rotateX(-Math.PI / 2),
+        new T.MeshStandardMaterial({ color: 0x0e6b82, roughness: 0.25, metalness: 0.15 }),
+      );
+      water.receiveShadow = true;
+      scene.add(water);
+
+      const surfer = createProSurfer();
+      scene.add(surfer.root);
+
+      let pose = "hero";
+      const setLight = (mode) => {
+        if (mode === "day") {
+          scene.background.setHex(0x9bd7eb);
+          hemi.color.setHex(0xdff6ff);
+          sun.color.setHex(0xfff1d6);
+          sun.intensity = 2.2;
+          rim.color.setHex(0x4de6ff);
+          water.material.color.setHex(0x0e6b82);
+        } else if (mode === "sunset") {
+          scene.background.setHex(0xe8895c);
+          hemi.color.setHex(0xffcca0);
+          sun.color.setHex(0xff9b4a);
+          sun.intensity = 2.5;
+          rim.color.setHex(0x6e4bff);
+          water.material.color.setHex(0x284363);
+        } else {
+          scene.background.setHex(0x081629);
+          hemi.color.setHex(0x3a6a9c);
+          sun.color.setHex(0x88c7ff);
+          sun.intensity = 1.4;
+          rim.color.setHex(0x26ffe6);
+          water.material.color.setHex(0x062033);
+        }
+      };
+
+      document.getElementById("controls").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        if (b.dataset.pose) {
+          pose = b.dataset.pose;
+          document.querySelectorAll("[data-pose]").forEach((el) => el.classList.toggle("active", el === b));
+        }
+        if (b.dataset.light) {
+          setLight(b.dataset.light);
+          document.querySelectorAll("[data-light]").forEach((el) => el.classList.toggle("active", el === b));
+        }
+      });
+
+      addEventListener("resize", () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      });
+
+      const clock = new T.Clock();
+      function loop() {
+        requestAnimationFrame(loop);
+        surfer.setPose(pose, clock.getElapsedTime());
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      loop();
+    </script>
+  </body>
+</html>
