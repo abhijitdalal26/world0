@@ -33,6 +33,7 @@ const empty = {
   points: 0,
   wipeout: false,
   offAxis: false,
+  north: false,
   peaceful: false,
   quiet: undefined as QuietMode | undefined,
   sunset: false,
@@ -224,6 +225,9 @@ export function createRideScore() {
     frame,
     endChain,
     tube,
+    setNorth(north: boolean) {
+      if (north !== state.north) publish({ north });
+    },
     setBoard(board: BoardId) {
       try {
         localStorage.setItem(boardKey, board);

@@ -158,7 +158,7 @@ function App({ world }: { world: World }) {
     [full, setFull] = state(false);
   const [immersive, setImmersive] = state(!initial.company);
   const [travel,setTravel]=state("");
-  const launchOnLoad=useRef(new URL(location.href).searchParams.has("surf"));
+  const launchOnLoad=useRef(new URL(location.href).searchParams.get("surf"));
   function endTravel(){
     view.current?.stopTravel();
     const url=new URL(location.href);url.searchParams.delete("surf");history.replaceState(history.state,"",url);
@@ -384,7 +384,12 @@ function App({ world }: { world: World }) {
     guest?.photo,
   ]);
   useLayoutEffect(()=>{
-    if(launchOnLoad.current && view.current && !failed){launchOnLoad.current=false;visits.dismiss();view.current.startTravel(sel);}
+    if(launchOnLoad.current !== null && view.current && !failed){
+      const north = launchOnLoad.current === "north";
+      launchOnLoad.current=null;
+      visits.dismiss();
+      view.current.startTravel(north ? "snowline" : sel);
+    }
   },[islands,failed]);
   effect(() => {
     function key(e: KeyboardEvent) {
@@ -811,7 +816,7 @@ function App({ world }: { world: World }) {
         className={sel ? "visit" : ""}
       >
         <canvas
-          aria-label={travel ? "Surf the islands. W moves, A and D steer. Hold and release Space to jump, S to brake or walk back, Shift to surf, paddle or run faster. Q uses the board skill, E uses a pickup, F fires harpoons. R sits, P paddles and C starts a sunset cruise. Escape ends the ride." : "Company world. Drag or use arrow keys to pan. Pinch or wheel to zoom. Page Up and Page Down tilt the view."}
+          aria-label={travel ? "Surf the islands. W moves, A and D steer. Hold and release Space to jump, S to brake or walk back, Shift to surf, paddle or run faster. Q uses the board skill, E uses a pickup, F fires harpoons. N travels between Snowline and the tropics. R sits, P paddles and C starts a sunset cruise. Escape ends the ride." : "Company world. Drag or use arrow keys to pan. Pinch or wheel to zoom. Page Up and Page Down tilt the view."}
           tabIndex={0}
         />
         {travel && <RideControls status={travel} lighting={lighting} setLighting={setLighting} input={(key,pressed)=>view.current?.travelInput(key,pressed)}/>}
@@ -1183,6 +1188,7 @@ function App({ world }: { world: World }) {
                 <g data-channel="" stroke="#d3efc2" strokeWidth=".84">
                   <path fill="#a4dcb0"/>
                   <path fill="#ffe497"/>
+                  <path fill="#eaf9ff" stroke="#9fcee7"/>
                   <path data-kraken-arms="" d="M0 1V14 M-1 0L-11 6 M1 0L11 6" fill="none" stroke="#ffb257" strokeLinecap="round" strokeWidth=".85"/>
                   <g data-beacons="" stroke="#092334" strokeWidth=".6">
                     {[0,1,2].map(id=><circle key={id} r="1.75" opacity="0"/>)}

@@ -1,3 +1,4 @@
+import { polarWeight } from "./polar";
 import * as T from "three";
 import { random, siteUnit, type Island } from "../layout";
 import { Model, facing, turn } from "../terrain";
@@ -187,6 +188,7 @@ export function beachPalms() {
       previous = nearby;
       mesh.count = 0;
       for (const i of nearby) {
+        if (polarWeight(i.z) > 0.16) continue;
         if (Math.hypot(x - i.x, z - i.z) > i.outer + 21) continue;
         let sites = cache.get(i);
         if (!sites) {

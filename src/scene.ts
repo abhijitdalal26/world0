@@ -3,6 +3,7 @@ import { mobileResolution } from "./surf/mobileResolution";
 import { pedestrianScale, streetWalk } from "./surf/streetWalk";
 import { den } from "./surf/krakenPath";
 import { lighthouse } from "./lighthouse";
+import { polarWeight } from "./surf/polar";
 import { updateChannelLabels } from "./surf/channelLabels";
 import { coastGuide } from "./surf/coastGuide";
 import { mapCamera } from "./surf/mapCamera";
@@ -251,7 +252,7 @@ export function createView(
     const channel = root.querySelector("[data-channel]");
     if (!channel) return;
     if (chart !== channel || Math.hypot(x - chartX, z - chartZ) > 4) {
-      const paths = ["", ""];
+      const paths = ["", "", ""];
       for (const i of islands) {
         // The furthest rotating corner is hypot(26,20) from the player.
         if (Math.hypot(i.x - x, i.z - z) > i.outer + 38) continue;
@@ -260,10 +261,11 @@ export function createView(
           path = "M" + i.points.map(([u,v]) => (i.x + u) + "," + (i.z + v)).join(" ") + "Z";
           outlines.set(i, path);
         }
-        paths[Number(i.company.sector === mode.sector)] += path;
+        paths[polarWeight(i.z) >= 0.5 ? 2 : Number(i.company.sector === mode.sector)] += path;
       }
       channel.children[0].setAttribute("d", paths[0]);
       channel.children[1].setAttribute("d", paths[1]);
+      channel.children[2].setAttribute("d", paths[2]);
       chart = channel;
       chartX = x;
       chartZ = z;
@@ -303,7 +305,10 @@ export function createView(
     channel.setAttribute("transform", `rotate(${180+heading*180/Math.PI}) translate(${-x} ${-z})`);
   }
   scene.add(chase.sky);
-  const streets = streetWalk((i) => stage.get(i.company.id)?.buildings);
+  const streets = streetWalk(
+    (i) => stage.get(i.company.id)?.buildings,
+    (i) => traveller?.polarTerrain?.getObjectByName("polar:" + i.company.id),
+  );
   // The coastline, town and landmarks share an island-local origin.
   // Move their root and the independent crowd cache together on mode changes.
   function placeIslands(layout: Island[]) {
@@ -980,7 +985,7 @@ export function createView(
     },
     options,
   );
-  const travelKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","KeyE","KeyF","KeyK","KeyQ","KeyR","KeyP","KeyC","ShiftLeft","ShiftRight"]);
+  const travelKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","KeyE","KeyF","KeyK","KeyQ","KeyR","KeyP","KeyC","KeyN","ShiftLeft","ShiftRight"]);
   function travelKey(e:KeyboardEvent){
     if (!travel || readingTricks || !travelKeys.has(e.code)) return;
     if (e.type === "keydown" && (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement)) return;
@@ -1296,7 +1301,8 @@ export function createView(
           "Z";
       if (renderer && group.visible && detailed && !entry.buildings) {
         const hubs: number[][] = [];
-        entry.buildings = city(i, hubs);
+        // Cities are cached across atlas and ride views. Use the surfing latitude in both.
+        entry.buildings = city(i, hubs, polarWeight(travel ? i.z : i.z * oceanSpacing) >= 0.5);
         if (i.company.id === "GOOG") updateLighthouse = lighthouse(entry.buildings);
         entry.buildings.material = light.facades;
         entry.animate = activity(entry.buildings, i, hubs);
@@ -1349,7 +1355,11 @@ export function createView(
       if (entry.buildings) {
         entry.buildings.visible = detailed;
       }
-      if (travel && entry.buildings && shore < 3.5) obstacles.push(entry.buildings);
+      if (travel && entry.buildings && shore < 3.5) {
+        obstacles.push(entry.buildings);
+        const ridge = traveller?.polarTerrain?.getObjectByName("polar:" + i.company.id);
+        if (ridge) obstacles.push(ridge);
+      }
       const focus = routeIDs.includes(i.company.id);
       const active = mode.selected === i.company.id || (travel && Math.hypot(cam.x-i.x,cam.z-i.z)<i.outer+3);
       const campus = entry.buildings;
@@ -1692,6 +1702,7 @@ export function createView(
         shadowDirty = true;
       }
       walking = !player.wet;
+      if(Math.hypot(cam.x-player.x,cam.z-player.z)>40){detailX=Infinity;touches.clear();}
       aim.x=cam.x=player.x;
       aim.z=cam.z=player.z;
       chase.follow(player, w/h, dt, detailX === Infinity, reduced, obstacles);

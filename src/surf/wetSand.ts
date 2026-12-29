@@ -1,4 +1,5 @@
 import * as T from "three";
+import { frostGLSL } from "./polar";
 import { swells, sweep } from "./ride";
 import { waterNoise } from "./waterLight";
 
@@ -30,6 +31,7 @@ export function wetSand(
       `varying vec3 beach; varying vec2 islandUV;
        uniform float rideTime;
        uniform vec4 footShade;
+       ${frostGLSL}
        ${waterNoise}\n` +
       shader.fragmentShader.replace(
         "#include <color_fragment>",
@@ -63,6 +65,21 @@ export function wetSand(
            vec3 bank=mix(sand,face,smoothstep(.137,.174,height));
            diffuseColor.rgb=mix(bank,grass,smoothstep(.271,.325,height));
          }else diffuseColor.rgb=grass;
+         float frost=polarWeight(beach.y);
+         if(frost>0.){
+           // Layered glacial ice, wind-scoured seams and a powder cap.
+           float strata=fract(height*26.+soil*.33);
+           float vein=smoothstep(.83,.98,strata)*detail;
+           vec3 ice=mix(vec3(.071,.245,.37),vec3(.31,.68,.81),soil+.12*grit);
+           ice+=vec3(.13,.19,.21)*vein;
+           float cap=smoothstep(.195,.32,height+.13*(soil-.5));
+           vec3 powder=mix(vec3(.57,.72,.87),vec3(.97,.99,1.),.56*grit+.44*soil);
+           vec3 shelf=mix(ice,powder,cap);
+           float crust=smoothstep(.025,.111,height);
+           shelf=mix(mix(vec3(.12,.43,.58),vec3(.64,.88,.96),crust),shelf,smoothstep(.12,.165,height));
+           shelf+=.12*(fleck-.5);
+           diffuseColor.rgb=mix(diffuseColor.rgb,shelf,frost);
+         }
          if(footShade.z>0.){
            vec2 feet=(beach.xy-footShade.xy)/footShade.z;
            diffuseColor.rgb*=1.-footShade.w*.54*exp(-dot(feet,feet)*11.);
@@ -75,7 +92,7 @@ export function wetSand(
            float grain=noise(p*4.6+rideTime*.28);
            float edge=beach.z-(.044+.059*surge+.021*(grain-.5)+.009*(grit-.5));
            float damp=1.-smoothstep(.091,.12,beach.z+.007*(soil-.5));
-           diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.57,.5),damp);
+           diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.57,.5),damp*(1.-frost));
            float lace=1.-smoothstep(.001,.012,abs(edge));
            float wash=1.-smoothstep(-.045,.004,edge);
            vec3 foam=mix(vec3(.10,.47,.48),vec3(.87,1.,.97),max(lace,grain*grit));

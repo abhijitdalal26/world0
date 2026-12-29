@@ -12,6 +12,7 @@ import {
   slamFragment,
 } from "./slamWave";
 import { waveCode } from "./waveShader";
+import { frostGLSL } from "./polar";
 import { wetSand } from "./wetSand";
 import { waterLight } from "./waterLight";
 
@@ -127,6 +128,7 @@ export function ridingWater(
       uniform sampler2D depthMask; uniform vec2 origin;
       uniform vec3 haze,lair,storm;uniform vec4 attack;uniform vec4 rider,travel,splash;uniform vec2 splashAxis;uniform float t,night,warm,darkness;varying vec3 world;varying vec2 tilt;
       varying float wet,phase,swell;${waterLight}
+      ${frostGLSL}
       void main(){
         vec3 at=world/${riderScale};at.y=world.y/${swellHeight};
         float footprint=max(length(dFdx(at.xz)),length(dFdy(at.xz)));
@@ -168,6 +170,10 @@ export function ridingWater(
         float coast=1.-texture2D(depthMask,(probe-origin)/${windowSize.toFixed(1)}+.5).r;
         coast*=1.-smoothstep(7.,11.,distance(world.xz,rider.xy));
         vec3 c=waterLight(at,grade,wavePhase,footprint,eye,wind,strength,coast,warm,night);
+        float cold=polarWeight(world.z);
+        // Retain sky reflections, breaking foam and the path of the sun.
+        vec3 oceanBlue=vec3(.44*c.r,.56*c.g+.10*c.b,.92*c.b+.07*c.g);
+        c=mix(c,oceanBlue,cold*(1.-smoothstep(.26,.85,c.r)));
         if(wet<1.){
           // Light scattered from sand in the shallows. The run-up surges
           // with each passing swell, leaving fragments behind as it ebbs.
@@ -179,6 +185,7 @@ export function ridingWater(
           float band=1.-smoothstep(.015,.083,abs(shell+.16*(grain-.5)-.51));
           float clear=smoothstep(.06,.37,wet)*(1.-night)*detail;
           vec3 shoal=mix(vec3(.012,.42,.45),vec3(.43,.76,.55),sand*sand);
+          shoal=mix(shoal,mix(vec3(.024,.24,.36),vec3(.41,.78,.86),sand),cold);
           shoal+=vec3(.23,.26,.14)*band*clear;
           shoal*=.91+.20*shell;
           c=mix(c,shoal,(1.-wet)*(.78+.14*wind.x));

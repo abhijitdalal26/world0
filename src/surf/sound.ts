@@ -2,6 +2,7 @@ import { creatureSamples, type CreatureSound } from "./encounterAudio";
 import type { WeatherFrame } from "./weather";
 export type SurfSoundFrame = {
   weather?: WeatherFrame;
+  snow?: number;
   speed: number;
   air: number;
   lean: number;
@@ -51,6 +52,8 @@ export function surfMix(frame: SurfSoundFrame) {
   const rail = Math.abs(frame.lean) * pace * contact;
   const tube = unit(frame.cover);
   const gust = frame.weather?.gust ?? 0;
+  const snow = unit(frame.snow ?? 0);
+  const dry = unit(snow / 0.26);
   return {
     wash:
       (0.068 + pace * 0.31 + unit(frame.crest) * 0.07 + rail * 0.08) * contact +
@@ -60,11 +63,15 @@ export function surfMix(frame: SurfSoundFrame) {
       (1 - tube * 0.35) *
       (frame.recovery ? 0.39 : 1),
     rain:
-      (frame.weather?.strength ?? 0) * (0.18 + 0.09 * gust) * (1 - tube * 0.6),
+      (frame.weather?.strength ?? 0) *
+      (1 - dry * dry * (3 - 2 * dry)) *
+      (0.18 + 0.09 * gust) *
+      (1 - tube * 0.6),
     wind:
-      (0.028 + 0.33 * gust + pace * 0.22 + airborne * 0.07) * (1 - tube * 0.64),
+      (0.028 + 0.052 * snow + 0.33 * gust + pace * 0.22 + airborne * 0.07) *
+      (1 - tube * 0.64),
     windHz:
-      (800 - 370 * gust + pace * 1050 + airborne * 480) *
+      (800 + 140 * snow - 370 * gust + pace * 1050 + airborne * 480) *
       (frame.recovery ? 0.26 : 1),
   };
 }

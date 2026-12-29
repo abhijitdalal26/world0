@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
+  Snowflake,
   Swords,
   Waves,
   Leaf,
@@ -140,6 +141,12 @@ function RideGuide({ input }: { input: RideInput }) {
             {hud.storm ? "Storm in progress" : "Ride a storm"}
           </button>
           <dl>
+            <dt>Snowline</dt>
+            <dd>
+              Press N or use Relax to travel between the far north and tropical
+              islands. Look for white shores on the minimap. Steer around the
+              icebergs.
+            </dd>
             <dt>Relax</dt>
             <dd>
               R to sit and drift, P to paddle, C to cruise at sunset. Drag to
@@ -421,7 +428,15 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
         aria-controls="relaxOptions"
         onClick={() => setOpen(!open)}
       >
-        {rest === "cruise" ? <Sunset /> : hud.peaceful ? <Leaf /> : <Waves />}
+        {rest === "cruise" ? (
+          <Sunset />
+        ) : hud.peaceful ? (
+          <Leaf />
+        ) : hud.north ? (
+          <Snowflake />
+        ) : (
+          <Waves />
+        )}
         {label}
       </button>
       {rest && (
@@ -461,6 +476,13 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
                 <small>Land on the water to relax.</small>
               )}
             </>
+          )}
+          {!hud.boss && (
+            <button onClick={() => choose("KeyN")}>
+              {hud.north ? <Sun /> : <Snowflake />}
+              {hud.north ? "Return to tropics" : "Visit Snowline"}
+              <kbd className="rideKeyboard">N</kbd>
+            </button>
           )}
           <button
             className="peaceToggle"

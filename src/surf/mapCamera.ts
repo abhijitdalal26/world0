@@ -2,6 +2,8 @@ import * as T from "three";
 import type { BossState } from "./kraken";
 import { den } from "./krakenPath";
 import { sunsetHeading } from "./quietRide";
+import { northernSnow } from "./northernSnow";
+import { polarWeight } from "./polar";
 import { coastalRain, stormShader } from "./stormSky";
 import type { WeatherFrame } from "./weather";
 import type { mapRider } from "./mapRider";
@@ -34,6 +36,11 @@ export function mapCamera(
     zenith = new T.Color(0x070e27),
     high = new T.Color(),
     day = fog.color.clone(),
+    iceDay = new T.Color(0xd3e7f0),
+    iceSky = new T.Color(0x497ea2),
+    iceNight = new T.Color(0x203954),
+    iceZenith = new T.Color(0x092337),
+    coldColor = new T.Color(),
     mist = new T.Color(0x6b879c),
     darkMist = new T.Color(0x12213b),
     stormHaze = new T.Color();
@@ -133,7 +140,9 @@ export function mapCamera(
   sky.renderOrder = 2;
   sky.visible = false;
   const rain = coastalRain(compact);
-  sky.add(rain);
+  const flakes = northernSnow(compact);
+  let polar = 0;
+  sky.add(rain, flakes.snow);
   const deep = new T.Mesh(
     new T.SphereGeometry(6.8, 24, 12),
     new T.ShaderMaterial({
@@ -553,7 +562,20 @@ export function mapCamera(
     if (weather)
       u.bearing.value.set(Math.sin(weather.bearing), Math.cos(weather.bearing));
     if (!reduced) u.drift.value += dt * (0.027 + storm * 0.21);
-    const amount = T.MathUtils.smoothstep(storm, 0.16, 0.88);
+    polar = polarWeight(p.z);
+    // Leave a short dry band at the snow line. Storm gusts blow a
+    // denser flurry across the same course as the warm ocean's rain.
+    const snow = T.MathUtils.smoothstep(polar, 0.26, 0.9);
+    const amount =
+      T.MathUtils.smoothstep(storm, 0.16, 0.88) *
+      (1 - T.MathUtils.smoothstep(polar, 0, 0.26));
+    flakes.update(
+      dt,
+      deep.visible || reduced
+        ? 0
+        : snow * (0.85 + 0.15 * storm) * (1 - 0.7 * p.cover),
+      weather?.gust ?? 0,
+    );
     rain.visible = !deep.visible && !reduced && amount > 0;
     if (rain.visible) {
       rain.material.uniforms.clock.value = weather?.time ?? 0;
@@ -570,11 +592,15 @@ export function mapCamera(
     fog.color.copy(day).lerp(dusk, warm).lerp(night, glow);
 
     const u = sky.material.uniforms;
+    const cold = polar * (1 - 0.78 * warm);
+    fog.color.lerp(coldColor.copy(iceDay).lerp(iceNight, glow), cold);
     stormHaze.copy(mist).lerp(darkMist, glow);
     fog.color.lerp(stormHaze, u.storm.value);
     fog.color.lerp(darkMist, 0.92 * u.darkness.value);
     rain.material.uniforms.moon.value = glow;
+    flakes.snow.material.uniforms.moon.value = glow;
     high.copy(blue).lerp(twilight, warm).lerp(zenith, glow);
+    high.lerp(coldColor.copy(iceSky).lerp(iceZenith, glow), cold);
   }
   return {
     camera,
@@ -582,6 +608,8 @@ export function mapCamera(
     sky,
     dispose() {
       field.dispose();
+      flakes.snow.geometry.dispose();
+      flakes.snow.material.dispose();
       for (const batch of [shoal, bubbles]) {
         batch.dispose();
         batch.geometry.dispose();

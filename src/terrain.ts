@@ -296,7 +296,11 @@ export const districts: Pt[] = [
   [0, 3.1],
   [0, -0.8],
 ];
-export function city(i: Island, hubs: number[][] = []) {
+export function city(i: Island, hubs: number[][] = [], frozen = false) {
+  const foliage = frozen ? ["#204553", "#265766", "#305866", "#87b3ba", "#c2e3ed"] : trees;
+  const foothills = frozen
+    ? ["#75899e", "#99b2c5", "#8097ad", "#c4dced", "#dbeaf7"]
+    : ["#7c9276", "#728871", "#497b58", "#719a59", "#819783"];
   let start = 0,
     landmarkEnd = 0;
   const m = new Model(),
@@ -311,7 +315,7 @@ export function city(i: Island, hubs: number[][] = []) {
     // Keep a clear sightline to the front walkways on team campuses.
     if (z > 1.7 && z < 3.3 && Math.abs(x) < 2.9 && teamFor(id).length)
       h = Math.min(h, 0.22);
-    const col = pick(trees);
+    const col = pick(foliage);
     solid(drum, x, 0.19 * h, z, 0.12 * h, 0.38 * h, 0.12 * h, "#896538");
     if (rand() > 0.42) {
       // Vary crowns without consuming layout randomness or moving a trunk.
@@ -467,7 +471,7 @@ export function city(i: Island, hubs: number[][] = []) {
       w,
       h * 1.7,
       w,
-      pick(["#7c9276", "#728871", "#497b58", "#719a59", "#819783"]),
+      pick(foothills),
       t,
     );
     if (h > 1.38)

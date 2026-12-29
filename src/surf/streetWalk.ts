@@ -12,17 +12,26 @@ export function beachCarry(fraction: number) {
   return T.MathUtils.smoothstep(fraction, 0.933, 0.962);
 }
 
-export function streetWalk(building: (i: Island) => T.Object3D | undefined) {
+export function streetWalk(
+  building: (i: Island) => T.Object3D | undefined,
+  obstacles?: (i: Island) => T.Object3D | undefined,
+) {
   const ray = new T.Raycaster();
   const hits: T.Intersection[] = [];
   const down = new T.Vector3(0, -1, 0);
   const origin = new T.Vector3(),
     dir = new T.Vector3();
-  function first(object: T.Object3D, direction: T.Vector3, range: number) {
+  function first(
+    object: T.Object3D,
+    direction: T.Vector3,
+    range: number,
+    extra?: T.Object3D,
+  ) {
     ray.set(origin, direction);
     ray.far = range;
     hits.length = 0;
     ray.intersectObject(object, true, hits);
+    if (extra) ray.intersectObject(extra, true, hits);
     return hits[0];
   }
   function floor(i: Island, x: number, ground: number, z: number) {
@@ -52,7 +61,13 @@ export function streetWalk(building: (i: Island) => T.Object3D | undefined) {
     const size = pedestrianScale(i);
     origin.set(x, y + size * 1.28, z);
     const radius = size * 0.39;
-    const hit = first(town, dir.copy(step).normalize(), step.length() + radius);
+    const extra = obstacles?.(i);
+    const hit = first(
+      town,
+      dir.copy(step).normalize(),
+      step.length() + radius,
+      extra,
+    );
     if (!hit) return step;
     if (!hit.face) return step.setScalar(0);
     // Project the intended displacement onto the actual facade, even on
@@ -64,7 +79,7 @@ export function streetWalk(building: (i: Island) => T.Object3D | undefined) {
     step.addScaledVector(normal, -normal.dot(step));
     if (
       step.lengthSq() < 1e-10 ||
-      first(town, dir.copy(step).normalize(), step.length() + radius)
+      first(town, dir.copy(step).normalize(), step.length() + radius, extra)
     )
       step.setScalar(0);
     return step;

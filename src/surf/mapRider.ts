@@ -1,5 +1,8 @@
 import { beachCarry, pedestrianScale, type streetWalk } from "./streetWalk";
 import * as T from "three";
+import { polarTerrain } from "./polarTerrain";
+import { icebergs } from "./icebergs";
+import { snowline, polarWeight } from "./polar";
 import { siteUnit, type Island } from "../layout";
 import { mapBounds } from "../navigation";
 import { swellScale, weatherCycle } from "./weather";
@@ -136,6 +139,9 @@ export function launchChannel(island: Island, islands: Island[]) {
 }
 export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
+  const ice = icebergs(islands, water.heightAt);
+  water.group.add(ice.group);
+  let mountains: T.Group | undefined;
   const climate = weatherCycle();
   const quiet = quietRide();
   const wash = handWash(water.group);
@@ -155,6 +161,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     skill = false;
   const boss = kraken(water.group);
   const wet = (x: number, z: number) => water.depthAt(x * unit, z * unit);
+  const navigable = (x: number, z: number) =>
+    z * unit < -315
+      ? Math.min(wet(x, z), ice.clearance(x * unit, z * unit) / 2)
+      : wet(x, z);
   const project = (x: number, z: number, t: number) => ({
     height:
       (surface(x, z, t).height * wet(x, z) * water.amplitude +
@@ -254,7 +264,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       islands.reduce((a, b) =>
         Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b,
       );
-    ride = launchChannel(island, islands);
+    ride =
+      id === "snowline"
+        ? newRide(snowline.x / unit, snowline.z / unit, snowline.heading)
+        : launchChannel(island, islands);
     shoreScale = unit;
     land = undefined;
     castOnLand(false);
@@ -306,6 +319,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   function input(code: string, down: boolean) {
     if (down && code !== "Music") music.resume();
     if (down && code !== "Sound") sound.resume();
+    if (down && code === "KeyN") {
+      if (!boss.state)
+        locateStart(rideHud.getSnapshot().north ? "AAPL" : "snowline", 0, 0);
+      return;
+    }
     if (down && code === "Peaceful") {
       peaceful = !peaceful;
       if (peaceful) {
@@ -475,12 +493,12 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         1,
       );
       let event: RideEvent | undefined;
-      if (quiet.update(ride, tick, steer, wet, limits, fast)) {
+      if (quiet.update(ride, tick, steer, navigable, limits, fast)) {
         // No automatic takeoffs or power spawns while drifting or cruising.
       } else if (boss.path.mounted) {
         ride.elapsed += tick;
         boss.rideRail(ride, tick, steer, drive, pop);
-        powers.advance(ride, tick, steer, wet);
+        powers.advance(ride, tick, steer, navigable);
         if (keys.has("Space")) ride.jumpInputConsumed = true;
       } else if (land) {
         ride.elapsed += tick;
@@ -527,11 +545,12 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         )
           ride.speed = Math.min(17, ride.speed + tick * 4.5);
         const used =
-          skill && powers.skill(ride, wet, water.barrel.cover > 0.05);
+          skill && powers.skill(ride, navigable, water.barrel.cover > 0.05);
         skill = false;
         if (
           used ||
-          (activate && powers.activate(ride, wet, water.barrel.cover > 0.05))
+          (activate &&
+            powers.activate(ride, navigable, water.barrel.cover > 0.05))
         ) {
           boss.shoot(ride, used ? undefined : powers.active);
           tricks.reset(ride.elapsed);
@@ -540,7 +559,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         activate = false;
         const gliding =
           powers.active === "Glide" || powers.skillId === "aurora";
-        powers.advance(ride, tick, steer, wet);
+        powers.advance(ride, tick, steer, navigable);
         const grounded = !ride.air;
         const hud = rideHud.getSnapshot();
         const charge = ride.charge;
@@ -605,7 +624,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
             manual || beach > 0,
             water.barrel.cover > 0.03 || water.barrel.approaching,
             water.sample,
-            wet,
+            navigable,
           );
         } else if (event) tricks.land(ride.elapsed);
         if (grounded && ride.air) {
@@ -638,10 +657,23 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           );
           if (!spinning && air.move) sound.cue("spin");
         }
-        if (powers.collect(ride, wet, !peaceful && hud.pickups && !boss.state))
+        if (
+          powers.collect(
+            ride,
+            navigable,
+            !peaceful && hud.pickups && !boss.state,
+          )
+        )
           sound.cue("pickup", 0.92);
       }
       if (!land) {
+        if (ice.collide(ride, event)) {
+          air.reset();
+          tricks.reset(ride.elapsed);
+          event = undefined;
+          impact = 0.6;
+          sound.cue("splash", 0.5);
+        }
         const mounted = boss.path.mounted;
         boss.follow(ride, steer, tick);
         const surfaceY = boss.near
@@ -738,6 +770,13 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       !!boss.state || peaceful,
     );
     const encounter = !!boss.state || ridingArm;
+    if (z < -285 && !mountains) {
+      mountains = polarTerrain(islands);
+      water.group.add(mountains);
+    }
+    if (mountains) mountains.visible = z < -285;
+    ice.update(x, z, ride.elapsed);
+    rideHud.setNorth(polarWeight(z) >= 0.5);
     if (!previousBoost && water.barrel.exitBoost) sound.cue("power", 0.7);
     if (
       pod.update(
@@ -903,6 +942,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     if (rideHud.getSnapshot().sound) {
       sound.update({
         weather,
+        snow: polarWeight(z),
         speed: land ? 0 : ride.speed,
         lean: land ? 0 : ride.lean,
         air: ride.air,
@@ -966,6 +1006,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     };
   }
   return {
+    get polarTerrain() {
+      return mountains;
+    },
     get cruising() {
       return quiet.mode === "cruise";
     },
