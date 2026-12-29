@@ -24,7 +24,7 @@ BUSINESS = re.compile(
     r"holding|supplier|insurer|insurance|chain|platform|service|business|exchange|network",
     re.I,
 )
-INTRO_MAX = 132
+INTRO_MAX = 132  # overview.test.ts requires the rendered intro to stay under 135 chars
 DETAIL_MAX = 230
 
 
@@ -104,17 +104,59 @@ def sentences(text):
     return out
 
 
+STOPWORDS = ("and", "or", "of", "in", "the", "a", "an", "to", "for", "with", "by", "that",
+             "which", "as", "at", "on", "was", "is", "are", "were", "been", "being", "has",
+             "have", "had", "founded", "established", "formed", "headquartered", "based")
+
+
+def clean_head(head):
+    """Strip trailing clause debris so a cut never ends on a stopword."""
+    head = head.rstrip(",; ")
+    while True:
+        m = re.search(r"\s+(" + "|".join(STOPWORDS) + r")$", head, re.I)
+        if not m:
+            return head
+        head = head[: m.start()].rstrip(",; ")
+
+
 def shorten(sentence, limit):
     """Trim a long sentence at a natural boundary, or return None if it cannot be done."""
     s = sentence.rstrip(".")
     if len(s) + 1 <= limit:
         return s + "."
-    # Drop trailing location/date/ownership clauses first.
-    for cut in (r",? headquartered in\b", r",? based in\b", r",? founded (?:in|by|on)\b", r",? which\b",
-                r",? with (?:its|a|an|more)\b", r",? and (?:is|has|operates)\b", r",? owned by\b", r"; "):
-        m = re.search(cut, s)
-        if m and 40 <= m.start() <= limit - 1:
-            return s[: m.start()].rstrip(",; ") + "."
+    cuts = (r",? headquartered (?:both )?(?:in|at)\b", r",? with headquarters\b", r",? based in\b",
+            r",? founded (?:in|by|on)\b", r",? established (?:in|on|by)\b", r",? which\b",
+            r"\btraditionally\b", r",? with (?:its|a|an|more|activities|operations|interests)\b",
+            r",? and (?:is|has|operates)\b", r",? owned by\b", r",? through the\b",
+            r",? specializing in\b", r"\band one of the\b", r"\band other\b", r"; ")
+    for cut in cuts:
+        for m in re.finditer(cut, s):
+            if not 40 <= m.start() <= limit - 1:
+                continue
+            head = clean_head(s[: m.start()])
+            if len(head) >= 40:
+                return head + "."
+    # Next: drop a trailing enumeration at the final comma that fits.
+    # "...operates a chain of hypermarkets, discount stores, ..." keeps the
+    # first item rather than rejecting the whole description. A comma inside a
+    # continuing list ("e-commerce, retail, and technology") is skipped.
+    commas = [m.start() for m in re.finditer(r", ", s)]
+    for pos in reversed(commas):
+        if pos < 50 or pos > limit - 1:
+            continue
+        if re.match(r"[\w' -]{1,30}, (?:and|or)\b", s[pos + 2 : pos + 45]):
+            continue
+        head = clean_head(s[:pos])
+        if len(head) >= 40:
+            return head + "."
+    # Last resort: cut at a relative clause, keeping "X is a Y." even when thin.
+    for cut in (r",? that operates\b", r",? that\b"):
+        for m in re.finditer(cut, s):
+            if not 40 <= m.start() <= limit - 1:
+                continue
+            head = clean_head(s[: m.start()])
+            if len(head) >= 40:
+                return head + "."
     return None
 
 
@@ -128,14 +170,29 @@ def build(c, titles):
     intro = shorten(parts[0], INTRO_MAX)
     if not intro or re.search(r"\b(and|or|of|in|the|a|an|to|for|with|by|that|which)\.$", intro):
         return None
-    # Prefer a sentence that says what the company does over trivia such as index membership.
-    doing = re.compile(r"\b(develop|design|manufactur|provid|sell|offer|operat|produc|focus|specializ|services?|products?)", re.I)
-    detail = None
-    for p in parts[1:4]:
+    intro = intro.rstrip(".") + "."
+    # Prefer a sentence that says what the company does over trivia such as
+    # index membership or listing facts; accept any informative sentence when
+    # no doing-sentence exists.
+    doing = re.compile(
+        r"\b(develop|design|manufactur|provid|sell|offer|operat|produc|focus|specializ|"
+        r"services?|products?|supplier|compris|diversif|engaged|retail|distribut|"
+        r"known for|leader)", re.I)
+    trivia = re.compile(
+        r"\b(headquarter|founded|established|formed|listed|constituent|index|"
+        r"employ|revenue|wholly-owned|subsidiary|shareholder)", re.I)
+    candidates = []
+    for p in parts[1:6]:
         t = shorten(p, DETAIL_MAX)
-        if t and len(t) > 30 and doing.search(t):
-            detail = t
-            break
+        if t and len(t) > 30:
+            candidates.append(t)
+    detail = next((t for t in candidates if doing.search(t)), None)
+    if detail is None:
+        detail = next((t for t in candidates if not trivia.search(t)), None)
+    if detail is None:
+        # Founding and merger facts are the most engaging trivia left.
+        detail = next((t for t in candidates
+                       if re.search(r"\b(founded|formed|established|merger|created)\b", t, re.I)), None)
     return dict(
         intro=intro,
         detail=detail,
