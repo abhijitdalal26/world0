@@ -26,6 +26,7 @@ import { ridingWater, riderScale as unit } from "./mapWater";
 import { batchOutfit } from "./rigBatch";
 import { handWash } from "./handWash";
 import { quietRide, type QuietMode } from "./quietRide";
+import { slalomGates } from "./slalom";
 import { surfer } from "./surfer";
 
 // The gold catches sway by less than 0.2 world units. Center the sheltered
@@ -144,6 +145,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
   const ice = icebergs(islands, water.heightAt);
   const jumps = rampArt();
+  const slalom = slalomGates(water.group);
   water.group.add(ice.group, jumps.group);
   let mountains: T.Group | undefined;
   const climate = weatherCycle();
@@ -269,6 +271,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     castOnLand(false);
     water.reset();
     pod.reset();
+    slalom.reset();
     quiet.reset();
     rideHud.reset();
     sound.setEnabled(rideHud.getSnapshot().sound);
@@ -882,6 +885,19 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     if (mountains) mountains.visible = z < -thaw + 40;
     ice.update(x, z, ride.elapsed);
     jumps.update(x, z, ride.elapsed);
+    if (
+      slalom.update(
+        x,
+        z,
+        ride.heading,
+        ride.elapsed,
+        !land && !encounter && !peaceful && !quiet.mode,
+        water.heightAt,
+      )
+    ) {
+      ride.speed = Math.min(17, ride.speed + 2.4);
+      sound.cue("pickup", 0.95);
+    }
     rideHud.setNorth(polarWeight(x, z) >= 0.5);
     if (!previousBoost && water.barrel.exitBoost) sound.cue("power", 0.7);
     if (

@@ -523,6 +523,20 @@ export function krakenHead(compact = false) {
     }),
   );
   skull.add(horns);
+  // Glowing cracked crown core that pulses brighter across phases and flares
+  // white-gold when the Kraken's crown becomes exposed.
+  const coreMat = new T.MeshBasicMaterial({
+    color: 0xff6b1a,
+    transparent: true,
+    opacity: 0.75,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    fog: false,
+  });
+  const core = new T.Mesh(new T.OctahedronGeometry(0.46, 1), coreMat);
+  core.position.set(0, 5.15, 2.35);
+  core.scale.set(0.95, 1.35, 0.55);
+  skull.add(core);
   let previousTime = 0,
     eruption = 0;
   function update(
@@ -552,6 +566,19 @@ export function krakenHead(compact = false) {
       (1 - dim * 0.96) * (1 + hit * 0.33 + 0.47 * eruption),
     );
     const exposed = vulnerable && death < 0 ? 0.75 + 0.25 * sin(time * 4.4) : 0;
+    const coreBeat = 0.78 + 0.22 * sin(time * (4.2 + 5 * eruption + 4 * exposed));
+    core.visible = death < 1.2;
+    core.scale.set(
+      (0.85 + 0.35 * eruption + 0.3 * exposed) * coreBeat,
+      (1.25 + 0.4 * eruption + 0.35 * exposed) * coreBeat,
+      0.52 + 0.25 * eruption,
+    );
+    coreMat.opacity = (0.35 + 0.42 * eruption + 0.25 * exposed + 0.25 * hit) * (1 - dim);
+    coreMat.color.setRGB(
+      1,
+      0.32 + 0.38 * eruption + 0.35 * exposed + 0.3 * hit,
+      0.06 + 0.2 * exposed + 0.45 * hit,
+    );
     const reach = eruption * (1 - dim) * (1 - exposed * 0.77);
     horns.visible = reach > 0.03;
     horns.scale.set(0.78 + reach * 0.22, reach, 0.78 + reach * 0.22);

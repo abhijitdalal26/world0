@@ -146,6 +146,57 @@ export function mapCamera(
   const flakes = northernSnow(compact);
   let polar = 0;
   sky.add(rain, flakes.snow);
+
+  // Ambient orbital satellite arcing smoothly across the night/twilight sky.
+  const satGroup = new T.Group();
+  const satBody = new T.Mesh(
+    new T.SphereGeometry(0.19, 8, 8),
+    new T.MeshBasicMaterial({ color: 0xe6f8ff, fog: false }),
+  );
+  const satTail = new T.Mesh(
+    new T.CylinderGeometry(0.01, 0.08, 3.2, 6, 1, true),
+    new T.MeshBasicMaterial({
+      color: 0x9ce2ff,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      fog: false,
+    }),
+  );
+  satTail.rotation.z = Math.PI / 2;
+  satTail.position.x = -1.6;
+  satGroup.add(satBody, satTail);
+  sky.add(satGroup);
+
+  // Distant SpaceX-style orbital launch rising into the horizon sky periodically.
+  const launchPlume = new T.Mesh(
+    new T.CylinderGeometry(0.06, 0.34, 4.8, 8, 1, true),
+    new T.MeshBasicMaterial({
+      color: 0xffb35c,
+      transparent: true,
+      opacity: 0.68,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      fog: false,
+    }),
+  );
+  const launchTip = new T.Mesh(
+    new T.SphereGeometry(0.32, 8, 8),
+    new T.MeshBasicMaterial({
+      color: 0xfff3c4,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      fog: false,
+    }),
+  );
+  launchTip.position.y = 2.4;
+  launchPlume.add(launchTip);
+  launchPlume.visible = false;
+  sky.add(launchPlume);
+  let skyClock = 0;
   const deep = new T.Mesh(
     new T.SphereGeometry(6.8, 24, 12),
     new T.ShaderMaterial({
@@ -581,6 +632,36 @@ export function mapCamera(
     if (weather)
       u.bearing.value.set(Math.sin(weather.bearing), Math.cos(weather.bearing));
     if (!reduced) u.drift.value += dt * (0.027 + storm * 0.21);
+    if (!reduced) skyClock += dt;
+    // Update ambient orbital satellite flyby (always visible at dusk/night, subtle by day).
+    const satPhase = (skyClock * 0.042) % 1;
+    const satArc = (satPhase - 0.5) * Math.PI * 0.92;
+    satGroup.position.set(
+      Math.sin(satArc) * 56,
+      20 + Math.cos(satArc) * 24,
+      Math.cos(satArc) * 24 - 16,
+    );
+    satGroup.rotation.set(0, 0.42, -satArc * 0.72);
+    satGroup.visible = !deep.visible && u.storm.value < 0.7;
+    satTail.material.opacity = 0.2 + 0.35 * u.moon.value;
+
+    // Periodic distant orbital rocket launch (12s ascent every 42s).
+    const launchCycle = skyClock % 42;
+    launchPlume.visible = !deep.visible && launchCycle < 12;
+    if (launchPlume.visible) {
+      const pLaunch = launchCycle / 12;
+      const easeUp = pLaunch * pLaunch;
+      launchPlume.position.set(
+        -28 + easeUp * 11,
+        1.5 + easeUp * 38,
+        -46 + easeUp * 6,
+      );
+      launchPlume.rotation.z = -0.14 - easeUp * 0.45;
+      const fade = Math.sin(Math.PI * pLaunch);
+      launchPlume.scale.set(0.8 + 0.5 * fade, 0.65 + 1.25 * pLaunch, 0.8 + 0.5 * fade);
+      launchPlume.material.opacity = 0.78 * fade;
+      launchTip.material.opacity = 0.95 * fade;
+    }
     polar = polarWeight(p.x,p.z);
     // Leave a short dry band at the snow line. Storm gusts blow a
     // denser flurry across the same course as the warm ocean's rain.
