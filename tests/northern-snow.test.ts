@@ -7,8 +7,8 @@ import { surfMix } from "../src/surf/sound";
 import { weatherCycle } from "../src/surf/weather";
 
 const ride = {
-  x: 42,
-  z: -380,
+  x: -47,
+  z: -586,
   heading: 0,
   height: 0,
   speed: 6,
@@ -29,19 +29,19 @@ test("northern storms switch from rain to drifting snow and mute the rain track"
   const lens = mapCamera();
   const rain = lens.sky.getObjectByName("Coastal rainfall")!;
   const snow = lens.sky.getObjectByName("Northern snowfall")!;
-  for (let z = -300; z >= -390; z--) {
+  for (let z = -430; z >= -586; z--) {
     lens.follow({ ...ride, z, weather }, 1.6, 1 / 60, false, false, []);
     const mix = surfMix({
       ...ride,
       weather,
-      snow: polarWeight(z),
+      snow: polarWeight(ride.x,z),
       recovery: 0,
       crest: 0,
     });
     assert.ok(!(rain.visible && snow.visible));
     assert.equal(rain.visible, mix.rain > 0);
-    if (polarWeight(z) === 0) assert.equal(rain.visible, true);
-    if (polarWeight(z) === 1) assert.equal(snow.visible, true);
+    if (polarWeight(ride.x,z) === 0) assert.equal(rain.visible, true);
+    if (polarWeight(ride.x,z) === 1) assert.equal(snow.visible, true);
   }
   lens.follow({ ...ride, weather }, 1.6, 1 / 60, false, true, []);
   assert.ok(!rain.visible && !snow.visible);
@@ -69,7 +69,7 @@ test("snow falls in calm air and the original sky returns on a trip south", () =
     ];
   }
   const south = at(0);
-  const north = at(-380);
+  const north = at(-586);
   assert.equal(north[2], true);
   assert.equal(south[2], false);
   assert.notEqual(north[0], south[0]);

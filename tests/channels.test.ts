@@ -29,7 +29,7 @@ test("surfing opens real channels without resizing the beaches or moving the atl
       assert.ok(Math.abs(dx * az - dz * ax) < 1e-8);
       assert.ok(dx * ax + dz * az > 0);
       // Even the circumscribed circles leave room between neighbours.
-      assert.ok(Math.hypot(dx, dz) - i.outer - ocean[j].outer > 2.5);
+      assert.ok(Math.hypot(dx, dz) - i.outer - ocean[j].outer > 4.5);
     }
   }
 });

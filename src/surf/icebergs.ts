@@ -3,7 +3,7 @@ import type { Island } from "../layout";
 import { mapBounds } from "../navigation";
 import { dens } from "./krakenPath";
 import { riderScale as unit } from "./mapWater";
-import { polarWeight } from "./polar";
+import { polarWeight, inRun, thaw, west, east } from "./polar";
 import { resolveIslandContact, type Ride, type RideEvent } from "./ride";
 
 function noise(seed: number) {
@@ -121,7 +121,8 @@ function field(islands: Island[]) {
       x + r > bounds.maxX ||
       z - r < bounds.minZ ||
       z + r > bounds.maxZ ||
-      polarWeight(z) < 0.5
+      polarWeight(x, z) < 0.5 ||
+      inRun(x, z, r)
     )
       return;
     if (dens.some((d) => Math.hypot(x - d.x, z - d.z) < 37 + r)) return;
@@ -147,17 +148,13 @@ function field(islands: Island[]) {
     });
   }
   // Leave an open northbound lane between ExxonMobil and PetroChina.
-  place(-27.6, -428.45, 2.05, 0, 3.45, 1.25);
-  place(-19.8, -416.4, 0.91, 1, 1.18, 2);
-  place(-26, -423, 0.61, 3, 0.58, 1);
-  place(-20, -424, 0.51, 3, 0.51, 1);
+  place(-29, -592, 2.05, 0, 3.45, 1.25);
+  place(-42, -574, 0.91, 1, 1.18, 2);
+  place(-30, -578, 1.2, 2, 1.7, 1);
+  place(-32, -582, 0.61, 3, 0.58, 1);
   // A jittered grid avoids walls of ice. Keep a full launch area around
   // each coast and test for clearance before placing the broken-off slabs.
-  for (
-    let z = bounds.minZ + 7;
-    polarWeight(z) > 0.2 && z < bounds.maxZ;
-    z += 17
-  ) {
+  for (let z = bounds.minZ + 7; z < -thaw && z < bounds.maxZ; z += 17) {
     for (let x = bounds.minX + 8; x < bounds.maxX; x += 18) {
       if (random() < 0.24) continue;
       const cx = x + random() * 10 - 5,
@@ -182,7 +179,6 @@ function field(islands: Island[]) {
         d = site.r + 2.1 + random() * 3.8;
       const x = site.x + Math.cos(angle) * d,
         z = site.z + Math.sin(angle) * d;
-      if (Math.abs(x + 23) < 3 && z < -410) continue;
       const r = 0.33 + random() * 0.58;
       place(x, z, r, 3, r, 4.4);
     }
@@ -213,7 +209,7 @@ export function icebergs(
   const dummy = new T.Object3D();
   function update(x: number, z: number, time: number) {
     group.visible = false;
-    if (polarWeight(z - 46) === 0) return;
+    if (z > -thaw + 46 || x < west - 46 || x > east + 46) return;
     for (const b of batches) b.count = 0;
     for (const site of sites) {
       const dx = site.x - x,
@@ -255,7 +251,7 @@ export function icebergs(
     return distance;
   }
   function collide(r: Ride, event?: RideEvent) {
-    if (polarWeight(r.z * unit - 4) === 0) return false;
+    if (r.z * unit > -thaw + 4) return false;
     for (const site of sites) {
       if (
         Math.abs(site.x - r.x * unit) > site.r + 0.3 ||

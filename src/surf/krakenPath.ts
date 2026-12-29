@@ -6,9 +6,9 @@ import { riderScale as unit } from "./mapWater";
 // the arm strikes, water shader and return current share a local frame.
 export const dens = [
   { x: 140, z: 5 },
-  { x: -225, z: -20 },
-  { x: -225, z: -345 },
-  { x: 135, z: -395 },
+  { x: -315, z: -28 },
+  { x: -315, z: -483 },
+  { x: 189, z: -553 },
 ];
 let site = 0;
 export const den = { ...dens[site], yaw: -Math.PI / 2 };

@@ -1,3 +1,4 @@
+import { iceStarts } from "./polar";
 import {
   type PointerEvent as PadEvent,
   memo,
@@ -143,9 +144,10 @@ function RideGuide({ input }: { input: RideInput }) {
           <dl>
             <dt>Snowline</dt>
             <dd>
-              Press N or use Relax to travel between the far north and tropical
-              islands. Look for white shores on the minimap. Steer around the
-              icebergs.
+              Press N to visit the snowy coast of ExxonMobil Island or return to
+              the tropics. At Snowline, open Relax to choose one of three
+              separate ice jumps. Follow the gold arrows for an automatic
+              launch.
             </dd>
             <dt>Relax</dt>
             <dd>
@@ -477,6 +479,14 @@ function RelaxMenu({ input, surfing }: { input: RideInput; surfing: boolean }) {
               )}
             </>
           )}
+          {!hud.boss &&
+            hud.north &&
+            iceStarts.map((s) => (
+              <button key={s.id} onClick={() => choose(s.id)}>
+                <ChevronsUp />
+                {s.name} jump
+              </button>
+            ))}
           {!hud.boss && (
             <button onClick={() => choose("KeyN")}>
               {hud.north ? <Sun /> : <Snowflake />}

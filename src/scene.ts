@@ -3,7 +3,7 @@ import { mobileResolution } from "./surf/mobileResolution";
 import { pedestrianScale, streetWalk } from "./surf/streetWalk";
 import { den } from "./surf/krakenPath";
 import { lighthouse } from "./lighthouse";
-import { polarWeight } from "./surf/polar";
+import { polarWeight, inRun } from "./surf/polar";
 import { updateChannelLabels } from "./surf/channelLabels";
 import { coastGuide } from "./surf/coastGuide";
 import { mapCamera } from "./surf/mapCamera";
@@ -261,7 +261,7 @@ export function createView(
           path = "M" + i.points.map(([u,v]) => (i.x + u) + "," + (i.z + v)).join(" ") + "Z";
           outlines.set(i, path);
         }
-        paths[polarWeight(i.z) >= 0.5 ? 2 : Number(i.company.sector === mode.sector)] += path;
+        paths[polarWeight(i.x,i.z) >= 0.5 ? 2 : Number(i.company.sector === mode.sector)] += path;
       }
       channel.children[0].setAttribute("d", paths[0]);
       channel.children[1].setAttribute("d", paths[1]);
@@ -1302,7 +1302,7 @@ export function createView(
       if (renderer && group.visible && detailed && !entry.buildings) {
         const hubs: number[][] = [];
         // Cities are cached across atlas and ride views. Use the surfing latitude in both.
-        entry.buildings = city(i, hubs, polarWeight(travel ? i.z : i.z * oceanSpacing) >= 0.5);
+        entry.buildings = city(i, hubs, polarWeight(travel ? i.x : i.x * oceanSpacing,travel ? i.z : i.z * oceanSpacing) >= 0.5);
         if (i.company.id === "GOOG") updateLighthouse = lighthouse(entry.buildings);
         entry.buildings.material = light.facades;
         entry.animate = activity(entry.buildings, i, hubs);
@@ -1789,7 +1789,7 @@ export function createView(
         z = ((k * 9.75) % 28) - 14 + Math.round(cam.z / 28) * 28;
       b.visible =
         !(star && launchStart !== null) &&
-        (!travel || Math.hypot(x - den.x, z - den.z) > 52) &&
+        (!travel || (Math.hypot(x - den.x, z - den.z) > 52 && !inRun(x,z,0.6))) &&
         !islands.some((i) => {
           const dx = x - i.x, dz = z - i.z, radius = i.outer + 0.51;
           return dx * dx + dz * dz < radius * radius;

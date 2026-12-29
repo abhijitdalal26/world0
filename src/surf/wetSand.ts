@@ -65,7 +65,7 @@ export function wetSand(
            vec3 bank=mix(sand,face,smoothstep(.137,.174,height));
            diffuseColor.rgb=mix(bank,grass,smoothstep(.271,.325,height));
          }else diffuseColor.rgb=grass;
-         float frost=polarWeight(beach.y);
+         float frost=polarWeight(beach.xy);
          if(frost>0.){
            // Layered glacial ice, wind-scoured seams and a powder cap.
            float strata=fract(height*26.+soil*.33);

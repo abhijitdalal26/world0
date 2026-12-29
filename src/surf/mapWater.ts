@@ -12,7 +12,7 @@ import {
   slamFragment,
 } from "./slamWave";
 import { waveCode } from "./waveShader";
-import { frostGLSL, kickers } from "./polar";
+import { frostGLSL, kickers, thaw } from "./polar";
 import { wetSand } from "./wetSand";
 import { waterLight } from "./waterLight";
 
@@ -170,7 +170,7 @@ export function ridingWater(
         float coast=1.-texture2D(depthMask,(probe-origin)/${windowSize.toFixed(1)}+.5).r;
         coast*=1.-smoothstep(7.,11.,distance(world.xz,rider.xy));
         vec3 c=waterLight(at,grade,wavePhase,footprint,eye,wind,strength,coast,warm,night);
-        float cold=polarWeight(world.z);
+        float cold=polarWeight(world.xz);
         // Retain sky reflections, breaking foam and the path of the sun.
         vec3 oceanBlue=vec3(.44*c.r,.56*c.g+.10*c.b,.92*c.b+.07*c.g);
         c=mix(c,oceanBlue,cold*(1.-smoothstep(.26,.85,c.r)));
@@ -351,7 +351,7 @@ export function ridingWater(
     }
     // Break the swell around each anchored slab. The shared mask keeps
     // the rendered crest and board physics below the takeoff edge.
-    if (oz < -390 && Math.abs(ox + 28) < 32) {
+    if (oz < -thaw) {
       brush.fillStyle = brush.shadowColor = "#292929";
       for (const a of kickers) {
         const cx = a.x - (a.dx * a.length) / 2,

@@ -3,7 +3,7 @@ import * as T from "three";
 import { polarTerrain } from "./polarTerrain";
 import { iceRamps, iceSurface, rampAt, slide, slope } from "./iceRamps";
 import { icebergs } from "./icebergs";
-import { snowline, polarWeight } from "./polar";
+import { iceStarts, polarWeight, thaw } from "./polar";
 import { siteUnit, type Island } from "../layout";
 import { mapBounds } from "../navigation";
 import { swellScale, weatherCycle } from "./weather";
@@ -163,7 +163,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   const boss = kraken(water.group);
   const wet = (x: number, z: number) => water.depthAt(x * unit, z * unit);
   const navigable = (x: number, z: number) =>
-    z * unit < -315
+    z * unit < -thaw + 7
       ? Math.min(wet(x, z), ice.clearance(x * unit, z * unit) / 2)
       : wet(x, z);
   const project = (x: number, z: number, t: number) => ({
@@ -265,10 +265,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       islands.reduce((a, b) =>
         Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b,
       );
-    ride =
-      id === "snowline"
-        ? newRide(snowline.x / unit, snowline.z / unit, snowline.heading)
-        : launchChannel(island, islands);
+    const start = iceStarts.find((s) => s.id === id);
+    ride = start
+      ? newRide(start.x / unit, start.z / unit, start.heading)
+      : launchChannel(island, islands);
     shoreScale = unit;
     land = undefined;
     castOnLand(false);
@@ -320,6 +320,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   function input(code: string, down: boolean) {
     if (down && code !== "Music") music.resume();
     if (down && code !== "Sound") sound.resume();
+    if (down && iceStarts.some((s) => s.id === code)) {
+      if (!boss.state) locateStart(code, 0, 0);
+      return;
+    }
     if (down && code === "KeyN") {
       if (!boss.state)
         locateStart(rideHud.getSnapshot().north ? "AAPL" : "snowline", 0, 0);
@@ -614,7 +618,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           water.sample,
           powers.skillId === "manta" ? grip * 1.55 : grip,
         );
-        const lane = powers.active !== "Dive" && rampAt(x, z, 4);
+        const lane = powers.active !== "Dive" && rampAt(x, z, 10);
         if (
           lane ||
           (powers.active !== "Dive" && rampAt(ride.x * unit, ride.z * unit))
@@ -793,13 +797,13 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       !!boss.state || peaceful,
     );
     const encounter = !!boss.state || ridingArm;
-    if (z < -285 && !mountains) {
+    if (z < -thaw + 40 && !mountains) {
       mountains = polarTerrain(islands);
       water.group.add(mountains);
     }
-    if (mountains) mountains.visible = z < -285;
+    if (mountains) mountains.visible = z < -thaw + 40;
     ice.update(x, z, ride.elapsed);
-    rideHud.setNorth(polarWeight(z) >= 0.5);
+    rideHud.setNorth(polarWeight(x, z) >= 0.5);
     if (!previousBoost && water.barrel.exitBoost) sound.cue("power", 0.7);
     if (
       pod.update(
@@ -976,7 +980,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     if (rideHud.getSnapshot().sound) {
       sound.update({
         weather,
-        snow: polarWeight(z),
+        snow: polarWeight(x, z),
         speed: land ? 0 : ride.speed,
         lean: land ? 0 : ride.lean,
         air: ride.air,

@@ -2,7 +2,7 @@ import * as T from "three";
 import { random, siteUnit, type Island } from "../layout";
 import { mapBounds } from "../navigation";
 import { Model, facing, ground, turn } from "../terrain";
-import { polarWeight } from "./polar";
+import { polarWeight, west, east } from "./polar";
 
 // Keep ridges continuous from the glacier to the summit. Snow accumulates
 // in the gullies, exposing steep rock faces along each protruding spur.
@@ -84,11 +84,11 @@ function pine(m: Model, rand: () => number, x: number, z: number, h: number) {
 }
 
 function glacier(islands: Island[], material: T.MeshLambertMaterial) {
-  const { minX, maxX, minZ } = mapBounds(islands);
+  const { minZ } = mapBounds(islands);
   const m = new Model(),
     rand = random(4791);
   // Even at maximum reach the base stays beyond the player's northern limit.
-  for (let x = minX - 45; x < maxX + 45; x += 8) {
+  for (let x = west; x < east; x += 8) {
     peak(
       m,
       rand,
@@ -131,7 +131,7 @@ function glacier(islands: Island[], material: T.MeshLambertMaterial) {
 
 export function polarTerrain(islands: Island[]): T.Group {
   const group = new T.Group();
-  const north = islands.filter((i) => polarWeight(i.z) > 0.08);
+  const north = islands.filter((i) => polarWeight(i.x, i.z) > 0.08);
   if (!north.length) return group;
   const material = new T.MeshLambertMaterial({
     vertexColors: true,
@@ -144,7 +144,7 @@ export function polarTerrain(islands: Island[]): T.Group {
       unit = siteUnit(i),
       rotation = facing(i),
       rand = random(i.seed ^ 76543),
-      weight = polarWeight(i.z);
+      weight = polarWeight(i.x, i.z);
     // Follow the existing foothills behind the campuses in their local frame.
     const height = (1.1 + rand() * 2.3) * (0.4 + 0.6 * weight);
     peak(m, rand, 0, 0.24, -3.42, 1.71, height, 0.72, 20);

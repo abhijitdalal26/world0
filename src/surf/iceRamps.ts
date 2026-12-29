@@ -3,7 +3,7 @@ import { Model } from "../terrain";
 import { riderScale as unit } from "./mapWater";
 import type { Ride } from "./ride";
 
-import { kickers } from "./polar";
+import { kickers, thaw } from "./polar";
 type Ramp = (typeof kickers)[number];
 const along = (a: Ramp, x: number, z: number) =>
   (x - a.x) * a.dx + (z - a.z) * a.dz;
@@ -13,7 +13,7 @@ export const slope = (a: Ramp) => (a.height + 0.25) / a.length;
 const deck = (a: Ramp, d: number) => a.height + slope(a) * d;
 
 export function rampAt(x: number, z: number, approach = 0) {
-  if (z > -409 || x < -37 || x > -20) return;
+  if (z > -thaw) return;
   for (const a of kickers) {
     const d = along(a, x, z);
     if (
@@ -77,14 +77,10 @@ export function slide(
   if (lift <= 0 && !lip) return false;
   r.air = Math.max(0.01, r.air + lift / unit);
   if (lip || to) {
-    const forward =
-      Math.sin(r.heading) * from.dx + Math.cos(r.heading) * from.dz;
     r.vertical = Math.max(
       r.vertical,
       from.lift + Math.min(1, (r.speed - 8) * 0.12) + r.charge * 0.9,
     );
-    if (lip && forward > 0.65)
-      r.speed = Math.min(r.speed, from === kickers[2] ? 14 : 10);
     r.message = "Ice launch";
     r.notice = 0.85;
   } else r.vertical = 0;

@@ -6,6 +6,7 @@ import { mapIslands, siteUnit } from "../src/layout";
 import { mapBounds } from "../src/navigation";
 import { facing, ground, turn } from "../src/terrain";
 import { surfIslands } from "../src/surf/channels";
+import { polarWeight } from "../src/surf/polar";
 import { polarTerrain } from "../src/surf/polarTerrain";
 import { streetWalk } from "../src/surf/streetWalk";
 
@@ -20,8 +21,21 @@ test("the northern skyline remains beyond navigable water and does not alter sou
   const bounds = new T.Box3().setFromObject(ice);
   assert.ok(bounds.max.z < mapBounds(islands).minZ - 5);
   assert.ok(bounds.max.y > 10);
+  assert.deepEqual(
+    terrain.children.map((m) => m.name),
+    ["glacier", "polar:XOM"],
+  );
+  for (const island of islands) {
+    for (const [x, z] of island.points) {
+      assert.equal(
+        polarWeight(island.x + x, island.z + z),
+        island.company.id === "XOM" ? 1 : 0,
+        island.company.id,
+      );
+    }
+  }
   assert.equal(
-    polarTerrain(islands.filter((i) => i.z > -322)).children.length,
+    polarTerrain(islands.filter((i) => i.z > -451)).children.length,
     0,
   );
 });

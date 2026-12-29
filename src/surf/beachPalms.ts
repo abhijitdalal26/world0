@@ -188,7 +188,7 @@ export function beachPalms() {
       previous = nearby;
       mesh.count = 0;
       for (const i of nearby) {
-        if (polarWeight(i.z) > 0.16) continue;
+        if (polarWeight(i.x,i.z) > 0.16) continue;
         if (Math.hypot(x - i.x, z - i.z) > i.outer + 21) continue;
         let sites = cache.get(i);
         if (!sites) {

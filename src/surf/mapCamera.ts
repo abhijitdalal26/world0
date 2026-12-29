@@ -562,7 +562,7 @@ export function mapCamera(
     if (weather)
       u.bearing.value.set(Math.sin(weather.bearing), Math.cos(weather.bearing));
     if (!reduced) u.drift.value += dt * (0.027 + storm * 0.21);
-    polar = polarWeight(p.z);
+    polar = polarWeight(p.x,p.z);
     // Leave a short dry band at the snow line. Storm gusts blow a
     // denser flurry across the same course as the warm ocean's rain.
     const snow = T.MathUtils.smoothstep(polar, 0.26, 0.9);

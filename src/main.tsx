@@ -385,10 +385,10 @@ function App({ world }: { world: World }) {
   ]);
   useLayoutEffect(()=>{
     if(launchOnLoad.current !== null && view.current && !failed){
-      const north = launchOnLoad.current === "north";
+      const route = launchOnLoad.current;
       launchOnLoad.current=null;
       visits.dismiss();
-      view.current.startTravel(north ? "snowline" : sel);
+      view.current.startTravel(route === "north" ? "snowline" : route === "blue-ice" || route === "west-ice" ? route : sel);
     }
   },[islands,failed]);
   effect(() => {
