@@ -66,7 +66,7 @@ At Sunstone Gates, carry speed through both arches. At Saffron S follow the gold
 
 Barrels first become eligible after 18 to 30 seconds. Further openings wait 45 to 90 seconds plus the time to meet a suitable open-water crest. Giant curls become eligible after three to five minutes. Hold a barrel for 1.5 seconds to earn a longer exit boost. During a storm the offshore swell can surge up to 2.3 times its calm height. Turn into whitewater and straighten before the lip for a foam climb, or use High jump to land on a different crest for a wave transfer.
 
-Ride through four buoy pairs in order. The gold line marks the next gate. Hold jump after the third pair and release at the last line to launch with the speed boost.
+Choose **Buoy Bay** from Ramps or find it on the surf map. Ride south through its four fixed buoy pairs in order. The gold line marks the next gate. Hold jump after the third pair and release at the last line to launch with the speed boost.
 
 The minimap keeps nearby island names upright. Look for the single lighthouse on Alphabet Island. Use the moon button while riding to see its rotating beam. The lighting button cycles through Night, Day, Sunset and Auto. The music note enables *Island Current* by day, *Night Drift* at night, *Undertow* in battle and *Beacon* on victory. Auto-cruise plays Cleyton Kauffman’s *Exploration Theme* (CC0, see public/CREDITS.txt). Sound generated the four original tracks, Kraken roar and sinking splash. The speaker enables surf, footsteps, tricks, powers and combat cues. Both start on and unlock with the first ride input. You can mute them independently.
 

@@ -28,7 +28,7 @@ import { ridingWater, riderScale as unit } from "./mapWater";
 import { batchOutfit } from "./rigBatch";
 import { handWash } from "./handWash";
 import { quietRide, type QuietMode } from "./quietRide";
-import { slalomGates } from "./slalom";
+import { buoyStart, slalomGates } from "./slalom";
 import { surfer } from "./compass";
 import { passingWhale } from "./seaLife";
 import { railMoves } from "./railMoves";
@@ -145,7 +145,7 @@ export function launchChannel(island: Island, islands: Island[]) {
   }
   return start;
 }
-const starts = [...rampStarts, ...coastStarts, dolphinStart];
+const starts = [...rampStarts, ...coastStarts, dolphinStart, buoyStart];
 export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
   const ice = icebergs(islands, water.heightAt);
@@ -1122,6 +1122,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           : undefined) ??
         coast.hint ??
         pod.hint ??
+        // Keep the finish visible even if a wave launches the board on gate four.
+        (slalom.complete ? slalom.hint : undefined) ??
         air.move ??
         (flowing && style.label ? style.label : undefined) ??
         (!ride.air && (cover < 0.1 || slalom.finalApproach)

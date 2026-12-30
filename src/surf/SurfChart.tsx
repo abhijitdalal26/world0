@@ -14,6 +14,7 @@ import { den, dens } from "./krakenPath";
 import { polarWeight, kickers } from "./polar";
 import { riderScale } from "./mapWater";
 import { coastPins } from "./coastCourses";
+import { buoyStart } from "./slalom";
 import { dolphinStart } from "./dolphins";
 import { airCourseName } from "./airCourses";
 import { rideHud } from "./rideScore";
@@ -58,7 +59,7 @@ export function SurfChart({
         kind: "island",
         island: i,
       })),
-      ...[...coastPins, dolphinStart].map((p) => ({
+      ...[...coastPins, dolphinStart, buoyStart].map((p) => ({
         ...p,
         kind: "course",
         island: undefined,

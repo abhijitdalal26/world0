@@ -1,6 +1,7 @@
 import { weapons, moves } from "./weapons";
 import { den, dens } from "./krakenPath";
-import { coastStarts, coastPins } from "./coastCourses";
+import { coastStarts } from "./coastCourses";
+import { buoyStart } from "./slalom";
 import { dolphinStart } from "./dolphins";
 import { airCourseName } from "./airCourses";
 import { rampStarts } from "./polar";
@@ -281,7 +282,8 @@ function RideGuide({ input }: { input: RideInput }) {
             </dd>
             <dt>Buoys</dt>
             <dd>
-              Cross the gold lines in order for a burst of speed. Hold jump
+              Choose Buoy Bay in Ramps or find it on the surf map. Ride south
+              through the gold lines in order for a burst of speed. Hold jump
               after the third pair and release at the fourth for an aerial.
             </dd>
             <dt>Barrel</dt>
@@ -490,11 +492,11 @@ function RampMenu({ choose }: { choose: (id: string) => void }) {
     <>
       <strong>Ramps and courses</strong>
       <small>Start a fresh ride. Hold forward to launch.</small>
-      {[dolphinStart, ...coastStarts].map((s, i) => (
+      {[dolphinStart, buoyStart, ...coastStarts].map((s) => (
         <button key={s.id} data-style="bamboo" onClick={() => choose(s.id)}>
           <Waves />
           <span>{s.name}</span>
-          <em>{i ? coastPins[i - 1].tag : dolphinStart.tag}</em>
+          <em>{s.tag}</em>
         </button>
       ))}
       {rampStarts

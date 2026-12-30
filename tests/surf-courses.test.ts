@@ -6,6 +6,7 @@ import { mapIslands } from "../src/layout";
 import { surfIslands } from "../src/surf/channels";
 import { airCourses, airCourseName } from "../src/surf/airCourses";
 import { coastCourses, coastRoutes } from "../src/surf/coastCourses";
+import { buoyStart } from "../src/surf/slalom";
 import { dolphins, dolphinStart } from "../src/surf/dolphins";
 import { kickers, inRun } from "../src/surf/polar";
 import { riderScale as unit } from "../src/surf/mapWater";
@@ -21,6 +22,11 @@ test("regional routes stay offshore with unobstructed approaches and exits", () 
   for (const c of [
     ...coastRoutes,
     {
+      ...buoyStart,
+      length: 24,
+      point: (d: number) => ({ x: buoyStart.x, z: buoyStart.z + d }),
+    },
+    {
       ...dolphinStart,
       length: 32,
       bend: 0,
@@ -31,7 +37,7 @@ test("regional routes stay offshore with unobstructed approaches and exits", () 
       const { x, z } = c.point(d);
       assert.ok(!inRun(x, z, 1), c.name);
       const land = islands.find(
-        (i) => Math.hypot(x - i.x, z - i.z) < i.outer + 1.6,
+        (i) => Math.hypot(x - i.x, z - i.z) < i.outer + (c.name === buoyStart.name ? 3.2 : 1.6),
       );
       assert.ok(!land, c.name + " " + land?.company.name + " " + d);
     }

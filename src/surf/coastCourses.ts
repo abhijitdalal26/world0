@@ -40,7 +40,8 @@ export const coastPins = coastRoutes.map(({ x, z, name, bend }) => ({
   tag: bend ? "Carve trail" : "Arch run",
 }));
 
-export const coastStarts = coastRoutes.map(({ name, x, z, dx, dz }) => ({
+export const coastStarts = coastRoutes.map(({ name, x, z, dx, dz }, i) => ({
+  tag: coastPins[i].tag,
   id: name.toLowerCase().replaceAll(" ", "-"),
   name,
   x: x - dx * 9,

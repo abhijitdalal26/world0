@@ -1,6 +1,14 @@
 import * as T from "three";
 
-// Floating twin-buoy slalom gates laid naturally along open surf lines.
+// A permanent southbound practice lane between the northern islands.
+export const buoyStart = {
+  id: "buoy-bay",
+  name: "Buoy Bay",
+  tag: "Four gates",
+  x: -45,
+  z: -96,
+  heading: 0,
+};
 // Threading a gate awards an instant speed burst + chime.
 export function slalomGates(
   parent: T.Group,
@@ -31,14 +39,11 @@ export function slalomGates(
     transparent: true,
     opacity: 0.9,
     depthWrite: false,
-
   });
 
   type Gate = {
     x: number;
     z: number;
-    nx: number;
-    nz: number;
     left: T.Mesh;
     right: T.Mesh;
     leftRing: T.Mesh;
@@ -48,12 +53,11 @@ export function slalomGates(
   };
   const gates: Gate[] = [];
   const halfWidth = 1.65;
-  let anchored = false,
+  let tracking = false,
     previousX = 0,
     previousZ = 0,
     count = 0,
-    finish = -Infinity,
-    retry = 0;
+    finish = -Infinity;
   let hint: string | undefined;
 
   function makeGate() {
@@ -78,44 +82,20 @@ export function slalomGates(
   }
 
   for (let i = 0; i < 4; i++) {
-    gates.push({ x: 0, z: 0, nx: 0, nz: 1, ...makeGate() });
+    const x = buoyStart.x + (i % 2 === 0 ? -1 : 1) * 1.15;
+    const z = buoyStart.z + 6 + i * 5.2;
+    const gate = makeGate();
+    gate.mesh.position.set(x, 0, z);
+    gates.push({ x, z, ...gate });
   }
+  group.visible = false;
 
   function reset() {
-    anchored = false;
+    tracking = false;
     hint = undefined;
-    count = retry = 0;
+    count = 0;
     finish = -Infinity;
     group.visible = false;
-  }
-
-  function placeCourse(x: number, z: number, heading: number) {
-    const fx = Math.sin(heading),
-      fz = Math.cos(heading);
-    const rx = fz,
-      rz = -fx;
-    for (let i = 0; i < gates.length; i++) {
-      const dist = 6 + i * 5.2;
-      const weave = (i % 2 === 0 ? -1 : 1) * 1.15;
-      const g = gates[i];
-      g.x = x + fx * dist + rx * weave;
-      g.z = z + fz * dist + rz * weave;
-      g.nx = fx;
-      g.nz = fz;
-
-      g.mesh.position.set(g.x, 0, g.z);
-      g.mesh.rotation.y = heading;
-    }
-    // Both buoys and the run-in must sit in a clear channel.
-    for (const g of gates) {
-      for (const side of [-halfWidth, 0, halfWidth]) {
-        if (!clear(g.x + rx * side, g.z + rz * side)) return;
-      }
-    }
-    previousX = x;
-    previousZ = z;
-    anchored = true;
-    group.visible = true;
   }
 
   function update(
@@ -129,23 +109,31 @@ export function slalomGates(
     speed = 0,
   ): boolean {
     hint = undefined;
-    if (!active) {
+    // Leaving the bay clears progress. Never move gates to the rider.
+    if (
+      !active ||
+      Math.abs(x - buoyStart.x) > 18 ||
+      z < buoyStart.z - 18 ||
+      z > buoyStart.z + 40
+    ) {
       reset();
       return false;
     }
-    if (!anchored || Math.hypot(x - gates[0].x, z - gates[0].z) > 36) {
-      if (time < retry) return false;
-      reset();
-      placeCourse(x, z, heading);
-      if (!anchored) {
-        retry = time + 1;
+    if (!tracking) {
+      if (
+        !gates.every((g) =>
+          [-halfWidth, 0, halfWidth].every((dx) => clear(g.x + dx, g.z)),
+        )
+      )
         return false;
-      }
+      previousX = x;
+      previousZ = z;
+      tracking = group.visible = true;
     }
     let scored = false;
     for (const [i, g] of gates.entries()) {
-      const left = waterline(g.x - g.nz * halfWidth, g.z + g.nx * halfWidth);
-      const right = waterline(g.x + g.nz * halfWidth, g.z - g.nx * halfWidth);
+      const left = waterline(g.x - halfWidth, g.z);
+      const right = waterline(g.x + halfWidth, g.z);
       g.mesh.position.y = (left + right) / 2;
       g.left.position.y = 0.22 + (left - right) / 2;
       g.right.position.y = 0.22 + (right - left) / 2;
@@ -154,14 +142,13 @@ export function slalomGates(
       const slope = (right - left) / (2 * halfWidth);
       g.halo.rotation.z = Math.PI / 2 + Math.atan(slope);
       g.halo.scale.y = Math.hypot(1, slope);
-      const before = (previousX - g.x) * g.nx + (previousZ - g.z) * g.nz;
-      const after = (x - g.x) * g.nx + (z - g.z) * g.nz;
+      const before = previousZ - g.z;
+      const after = z - g.z;
       if (i === count && before < 0 && after >= 0) {
         // Interpolate the actual intersection even on a slow frame.
         const f = -before / (after - before);
-        const dx = previousX + (x - previousX) * f - g.x,
-          dz = previousZ + (z - previousZ) * f - g.z;
-        if (Math.abs(dx * g.nz - dz * g.nx) < halfWidth) {
+        const dx = previousX + (x - previousX) * f - g.x;
+        if (Math.abs(dx) < halfWidth) {
           scored = true;
           count++;
           if (count === gates.length) finish = time;
@@ -173,8 +160,8 @@ export function slalomGates(
         i === count &&
         after < 0 &&
         after > -6.5 &&
-        Math.abs((x - g.x) * g.nz - (z - g.z) * g.nx) < 3.5 &&
-        Math.cos(heading) * g.nz + Math.sin(heading) * g.nx > 0.5
+        Math.abs(x - g.x) < 3.5 &&
+        Math.cos(heading) > 0.5
       ) {
         hint = "Buoys " + count + "/4";
         if (count === 3 && speed > 0 && -after < speed * 1.35)
