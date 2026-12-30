@@ -636,12 +636,17 @@ export function mapCamera(
       const m = T.MathUtils.smoothstep(p.kite, 0, 1);
       const narrow = Math.max(0, 1 - aspect);
       const back = 3.47 + narrow * 4.6;
-      const pan = narrow * (p.kiteSide ?? 0) * 0.9;
+      const pan = (0.11 + narrow * 0.85) * (p.kiteSide ?? 0);
       shoulder.set(
         p.x - dx * back,
-        p.height + 1.13 + p.air * 0.32,
+        p.height + 1.13 + p.air * 0.29,
         p.z - dz * back,
       );
+      if (p.waterline)
+        shoulder.y = Math.max(
+          shoulder.y,
+          p.waterline(shoulder.x, shoulder.z) + 0.24,
+        );
       camera.position.lerp(shoulder, m);
       target.lerp(
         shoulder.set(

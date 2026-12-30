@@ -13,7 +13,12 @@ const flight = (vertical = 7) => ({
 });
 const flat = () => ({ height: 0 });
 
-for (const name of ["Backflip", "Rodeo flip", "Air reverse"] as Aerial[]) {
+for (const name of [
+  "Backflip",
+  "Rodeo flip",
+  "Air reverse",
+  "Alley-oop",
+] as Aerial[]) {
   test(
     name + " rotates around the body and settles before moving-water contact",
     () => {
@@ -54,7 +59,9 @@ for (const name of ["Backflip", "Rodeo flip", "Air reverse"] as Aerial[]) {
       assert.ok(angle < 1e-6);
       assert.equal(trick.tuck, 0);
       assert.equal(tightest, 1);
-      if (name === "Air reverse") {
+      if (name === "Alley-oop") {
+        assert.ok(lowestUp > 0.45 && minHeading < -0.99 && maxRoll > 0.7);
+      } else if (name === "Air reverse") {
         assert.ok(lowestUp > 0.7 && minHeading < -0.99);
       } else {
         assert.ok(lowestUp < -0.99);

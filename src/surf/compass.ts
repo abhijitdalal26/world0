@@ -1115,6 +1115,8 @@ export function surfer() {
       faceSide = 0,
       victory = -1,
       kite = 0,
+      kick = 0,
+      pullBar = 0,
     ) {
       // Unweight the leading foot, step clear, then draw the near rail
       // under the arm. Run the same motion in reverse on re-entry.
@@ -1530,6 +1532,12 @@ export function surfer() {
               0.255 * hop,
             lerp(z, offset * stride, plant) + 0.07 * lift,
           );
+          // Kick the trailing foot clear while the front foot keeps the deck.
+          if (kick && l.side !== stance) {
+            l.foot.position.x -= 0.39 * kick;
+            l.foot.position.y += 0.28 * kick;
+            l.foot.position.z -= stance * 0.1 * kick;
+          }
           // Heel-strike to toe-off foot roll for a grounded beach stride.
           const footRoll =
             flight > 0
@@ -1541,6 +1549,7 @@ export function surfer() {
             0,
             "YXZ",
           );
+          if (kick && l.side !== stance) l.foot.rotation.x += 0.44 * kick;
           const remount =
             l.side === stance ? fall - 0.38 * pull : fall + 0.23 * pull;
           l.foot.position.lerp(
@@ -1764,7 +1773,14 @@ export function surfer() {
           wrist.copy(shoulder).add(delta);
         }
         if (kite > 0) {
-          wrist.lerp(delta.set(a.side * 0.215, shoulder.y + 0.26, 0.32), kite);
+          wrist.lerp(
+            delta.set(
+              a.side * 0.215 + 0.1 * pullBar,
+              shoulder.y + 0.26 - 0.105 * pullBar * a.side,
+              0.32,
+            ),
+            kite,
+          );
           delta.subVectors(wrist, shoulder).clampLength(0.15, 0.565);
           wrist.copy(shoulder).add(delta);
           elbowAim.lerp(delta.set(a.side, -1, -0.2), kite);
@@ -1839,7 +1855,11 @@ export function surfer() {
             armed,
           );
         a.flex(
-          lerp(relaxed, 1, Math.max(armed, carry, smoothstep(grasp, 0.46, 1))),
+          lerp(
+            relaxed,
+            1,
+            Math.max(kite, armed, carry, smoothstep(grasp, 0.46, 1)),
+          ),
         );
       }
       if (atlas) {

@@ -1,3 +1,4 @@
+import { canopy, foilPoint } from "./kiteWing";
 import * as T from "three";
 import type { Ride } from "./ride";
 import { windBay } from "./oceanRegions";
@@ -14,6 +15,9 @@ export function kiteRide() {
     sent = false,
     takeoff = 0,
     duration = 0;
+  let glide = 0,
+    bank = 0,
+    extended = false;
   let lastRoll = 0,
     settling = 0,
     side = 0;
@@ -21,6 +25,8 @@ export function kiteRide() {
     turn = 1;
   function reset() {
     releasedAirborne = equipped = blocked = rigged = sent = false;
+    extended = false;
+    bank = glide = 0;
     mix = duration = lastRoll = settling = side = 0;
     trick = "";
   }
@@ -55,7 +61,42 @@ export function kiteRide() {
     get mix() {
       return mix;
     },
+    get landing() {
+      return duration && rigged
+        ? extended
+          ? "One-foot glide"
+          : trick
+        : undefined;
+    },
+    get bank() {
+      return bank;
+    },
+    // Only new input after takeoff sheets in. Ease the pressure on and off
+    // and keep a minimum descent rate so holding Jump never hovers forever.
+    fly(r: Ride, dt: number, steer: number, hold: boolean) {
+      if (!rigged || !r.air || !duration) {
+        bank = glide = 0;
+        return;
+      }
+      const t = (r.elapsed - takeoff) / duration;
+      const catchWind = smooth(t, 0.32, 0.59);
+      glide += (Number(hold) * catchWind - glide) * (1 - Math.exp(-6 * dt));
+      bank += (steer - bank) * (1 - Math.exp(-4 * dt));
+      const loopPull = trick.startsWith("Kite loop")
+        ? turn * Math.sin(tau * smooth(t, 0.12, 0.82))
+        : 0;
+      r.heading += dt * (bank * 0.68 + 0.31 * loopPull);
+      if (r.vertical < 0) {
+        if (glide > 0.5 && t > 0.68 && r.air > 2.8) extended = true;
+        const brake = Math.max(0, -r.vertical - 1.3);
+        r.vertical +=
+          dt *
+          (Math.min(6.6, brake * 6) * glide +
+            (1 - glide) * catchWind * Math.min(7.4, brake * 1.26));
+      }
+    },
     get label() {
+      if (rigged && extended && glide > 0.52) return "One-foot glide";
       return rigged
         ? trick || (sent ? undefined : "Kitesurf \u00b7 Hold & release Jump")
         : undefined;
@@ -77,6 +118,7 @@ export function kiteRide() {
       // Stow for walking, diving and combat. Only release removes the kite.
       rigged = equipped && allowed;
       if (!rigged || !r.air) {
+        extended = false;
         duration = 0;
         trick = "";
       }
@@ -87,6 +129,8 @@ export function kiteRide() {
       if (!r.air && !(auto && !sent && r.elapsed - since > 2.25 && r.speed > 6))
         return false;
       sent = true;
+      extended = false;
+      bank = glide = 0;
       takeoff = r.elapsed;
       turn = steer < 0 ? -1 : 1;
       // Positive steering is left in the chase camera.
@@ -104,7 +148,7 @@ export function kiteRide() {
               : "Heli loop";
       r.air = 0.01;
       r.spin = r.charge = 0;
-      r.vertical = 6.6 + Math.min(2, r.speed * 0.15) + charge * 1.25;
+      r.vertical = 7.45 + Math.min(2, r.speed * 0.15) + charge * 1.25;
       duration = (2 * r.vertical) / 6;
       return true;
     },
@@ -126,66 +170,13 @@ export function kiteRide() {
       lastRoll = roll + settling;
       return {
         tuck,
+        kick: glide * smooth(r.air, 1.6, 4) * smooth(p, 0.61, 0.84),
         roll: lastRoll,
         loop,
         wide: trick.startsWith("Kite loop"),
       };
     },
   };
-}
-
-// Curved, ram-air panels with a dark leading edge and reinforced tips.
-export function canopy() {
-  const group = new T.Group();
-  const pos: number[] = [],
-    colors: number[] = [];
-  function point(i: number, j: number) {
-    const u = i / 12 - 1,
-      v = j / 5;
-    return new T.Vector3(
-      0.98 * Math.sin(1.36 * u),
-      -0.76 * (1 - Math.cos(1.36 * u)) -
-        0.32 * v +
-        0.06 * Math.sin(Math.PI * v),
-      0.32 * v + 0.16 * u * u - 0.11 * Math.sin(Math.PI * v),
-    );
-  }
-  for (let i = 0; i < 24; i++)
-    for (let j = 0; j < 5; j++) {
-      const k = Math.min(i, 23 - i);
-      const color = new T.Color(
-        j === 0 || k === 0 || k === 4
-          ? 0x09243e
-          : k === 2 || k === 5
-            ? 0xfff5cf
-            : k < 4
-              ? 0x02ddcf
-              : k < 8
-                ? 0xffb126
-                : 0xff4a27,
-      );
-      color.multiplyScalar(i % 2 ? 0.89 : 1);
-      for (const [a, b] of [
-        [0, 0],
-        [0, 1],
-        [1, 0],
-        [1, 0],
-        [0, 1],
-        [1, 1],
-      ]) {
-        pos.push(...point(i + a, j + b).toArray());
-        colors.push(...color.toArray());
-      }
-    }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-  geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-  const sail = new T.Mesh(
-    geo,
-    new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }),
-  );
-  group.add(sail);
-  return group;
 }
 
 export function kiteRig(parent: T.Group, hands: T.Object3D[]) {
@@ -226,31 +217,37 @@ export function kiteRig(parent: T.Group, hands: T.Object3D[]) {
     bar.scale.y = a.distanceTo(b) + 0.07;
     bar.quaternion.setFromUnitVectors(up, axis.subVectors(b, a).normalize());
     const { loop, wide, tuck } = kite.motion(r);
-    const sweep = 0.24 * Math.sin(0.92 * r.elapsed) + 0.3 * r.lean;
-    const angle = sweep * (1 - tuck) + (wide ? 0.97 : 0.68) * Math.sin(loop);
-    kite.side = 2.7 * Math.sin(angle);
-    const reach = 1.6 + (wide ? 1.6 : 0.92) * (1 - Math.cos(loop));
+    // Sweep a loop in a vertical plane, keeping the lines on a sphere
+    // around the bar. The wide loop dives lower before the overhead catch.
+    const radius = wide ? 1.46 : 0.94;
+    const bank =
+      0.16 * Math.sin(0.92 * r.elapsed) + 0.39 * kite.bank + 0.18 * r.lean;
+    const side = 2.9 * Math.sin(bank) * (1 - tuck) + radius * Math.sin(loop);
+    const height =
+      2.79 -
+      0.4 * bank * bank -
+      radius * (1 - Math.cos(loop)) +
+      0.22 * r.charge;
+    const reach = Math.sqrt(
+      Math.max(0.25, 3.39 ** 2 - height ** 2 - side ** 2),
+    );
+    kite.side = side;
     sail.position
-      .set(kite.side, 2.95 * Math.cos(angle) - 0.23 * reach, reach)
+      .set(side, height, reach)
       .multiplyScalar(m)
       .applyAxisAngle(up, r.heading)
       .add(bar.position);
-    sail.scale.setScalar(m);
+    sail.scale.set(m * (1 + 0.025 * Math.sin(r.elapsed * 1.86)), m, m);
     sail.rotation.set(
-      -0.15 - 0.17 * tuck,
-      r.heading,
-      -angle - 0.34 * Math.sin(loop),
+      -0.15 - 0.14 * tuck + 0.06 * Math.sin(r.elapsed * 1.4),
+      r.heading - 0.23 * kite.bank,
+      -bank * (1 - tuck) - loop,
       "YXZ",
     );
     for (let i = 0; i < 4; i++) {
       const side = i < 2 ? -1 : 1;
-      tip
-        .set(
-          side * (i % 2 ? 0.92 : 0.66),
-          i % 2 ? -0.81 : -0.27,
-          i % 2 ? 0.39 : 0.08,
-        )
-        .multiplyScalar(m)
+      foilPoint(side * (i % 2 ? 1 : 2 / 3), i % 2 ? 0.86 : 0, tip)
+        .multiply(sail.scale)
         .applyQuaternion(sail.quaternion)
         .add(sail.position);
       const hand = i < 2 ? a : b;

@@ -9,7 +9,6 @@ import { savedWeapon, weaponKey, type Weapon } from "./weapons";
 import type { QuietMode } from "./quietRide";
 import type { BossState } from "./kraken";
 import type { Power } from "./powers";
-import type { Aerial } from "./aerials";
 import { findBoard, type BoardId } from "./loadout";
 import type { RideEvent } from "./ride";
 
@@ -141,7 +140,7 @@ export function createRideScore() {
     // Fractional tick times can leave a few extra ulps at a whole second.
     return Math.max(0, Math.ceil(boostEnd - time - 1e-9));
   }
-  function record(event: RideEvent, time: number, aerial?: Aerial) {
+  function record(event: RideEvent, time: number, aerial?: string) {
     if (event.kind === "wipeout") {
       endChain();
       clearAt = time + 1.8;

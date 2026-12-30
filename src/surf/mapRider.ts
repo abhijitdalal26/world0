@@ -728,6 +728,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         if (!grounded && tricks.move && manual) tricks.reset(ride.elapsed);
         if (kite.active && drive && grounded)
           ride.speed = Math.min(15, ride.speed + tick * 3);
+        kite.fly(ride, tick, steer, keys.has("Space"));
         event = step(
           ride,
           tick,
@@ -741,7 +742,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
               protectedLanding)
             ? 0
             : steer,
-          !beach && powers.active !== "Dive" && keys.has("Space"),
+          !beach &&
+            powers.active !== "Dive" &&
+            keys.has("Space") &&
+            (!kite.active || grounded),
           !beach && powers.active !== "Dive" && pop,
           water.sample,
           powers.skillId === "manta" ? grip * 1.55 : grip,
@@ -874,7 +878,17 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           air.update(
             ride,
             project,
-            powers.skillId === "vector" ? "Rodeo flip" : undefined,
+            powers.skillId === "vector"
+              ? "Rodeo flip"
+              : hud.automatic &&
+                  grounded &&
+                  pop &&
+                  charge > 0.72 &&
+                  Math.abs(ride.lean) > 0.38 &&
+                  !lane &&
+                  !boss.near
+                ? "Alley-oop"
+                : undefined,
             hud.automatic &&
               tricks.move !== "Straight air" &&
               (ride.vertical > 0 || tricks.move === "Air grab"),
@@ -1011,8 +1025,15 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         }
         if (event.kind === "landing")
           ride.landedAir =
-            !!air.move || event.grab || Math.abs(event.halfTurns) > 0;
-        rideHud.record(event, ride.elapsed, air.move);
+            !!air.move ||
+            !!kite.landing ||
+            event.grab ||
+            Math.abs(event.halfTurns) > 0;
+        rideHud.record(
+          event,
+          ride.elapsed,
+          air.move ?? (event.kind === "landing" ? kite.landing : undefined),
+        );
         air.reset();
         if (event.kind === "cutback") sound.cue("cutback", ride.speed / 13);
         else {
@@ -1269,7 +1290,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         (ride.air ? 0.12 * Math.tanh(ride.vertical) : 0),
       yaw - remountTurn * T.MathUtils.smoothstep(beach, 0, 1),
       (Math.atan2(left - right, 0.28) - bank) * contact -
-        (powers.active === "Glide" ? 0.42 * ride.lean : 0),
+        powers.glideBank * 0.48,
       "YXZ",
     );
     if (ramp) {
@@ -1343,7 +1364,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     const flight = kite.motion(ride);
     model.pose(
       ride,
-      keys.has("Space") ||
+      (keys.has("Space") && !kite.active) ||
         tricks.move === "Air grab" ||
         (air.move === "Rodeo flip" && air.tuck > 0.1),
       dt,
@@ -1368,6 +1389,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           : 0,
       boss.finale(ride.elapsed) ?? -1,
       kite.mix,
+      flight.kick,
+      kite.bank,
     );
     if (
       wash(ride.elapsed, model.root, model.hands, at, quiet.sit + quiet.paddle)
@@ -1377,7 +1400,14 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     if (kite.mix || flight.roll) {
       // Roll about the harness rather than the tail of the board.
       const roll = flight.roll;
-      model.root.rotateZ(roll + 0.18 * kite.mix * Math.cos(ride.elapsed * 1.1));
+      model.root.rotateZ(
+        roll +
+          kite.mix * (0.12 * Math.cos(ride.elapsed * 1.1) - kite.bank * 0.34),
+      );
+      model.root.rotateY(
+        0.43 * flight.kick + 0.17 * flight.tuck * Math.sin(flight.loop),
+      );
+      model.root.rotateX(-0.22 * flight.kick);
       model.root.position.y += 0.27 * (1 - Math.cos(roll));
       model.root.position.x += 0.27 * Math.sin(roll) * Math.cos(yaw);
       model.root.position.z -= 0.27 * Math.sin(roll) * Math.sin(yaw);

@@ -85,11 +85,13 @@ export function powerRun() {
     slot = 0;
   let warning = 0,
     submergedAt = 0;
-  let secondBurst = false;
+  let secondBurst = false,
+    glideBank = 0;
   let skillId: BoardId | undefined;
   let skillEnd = 0,
     readyAt = 0;
   function reset() {
+    glideBank = 0;
     inArena = false;
     pickup = stored = active = undefined;
     skillId = undefined;
@@ -132,6 +134,7 @@ export function powerRun() {
     return false;
   }
   function beach(time: number) {
+    glideBank = 0;
     active = pickup = undefined;
     skillId = undefined;
     next = Math.max(4.5, time + 2);
@@ -194,6 +197,7 @@ export function powerRun() {
     r.charge = r.turn = r.direction = r.lastArc = r.neutralTime = r.spin = 0;
     r.grab = false;
     r.air = 0.01;
+    glideBank = 0;
     r.vertical = impulse;
     r.speed = speed;
     return true;
@@ -301,16 +305,24 @@ export function powerRun() {
       r.speed = Math.min(17, r.speed + dt * (skillId === "manta" ? 20 : 13));
     }
     const sailing = skillId === "aurora";
-    if (
-      sailing ? r.elapsed < skillEnd : active === "Glide" && r.elapsed < end
-    ) {
-      r.heading += steer * dt * 1.08;
+    const flying = sailing
+      ? r.elapsed < skillEnd
+      : active === "Glide" && r.elapsed < end;
+    glideBank += ((flying ? steer : 0) - glideBank) * (1 - Math.exp(-dt * 5));
+    if (flying) {
+      r.heading += glideBank * dt * 1.08;
       if (!clearRun(r, wet, r.speed * 1.3)) {
         if (sailing) skillEnd = r.elapsed;
         else end = r.elapsed;
         return;
       }
-      const lift = ((sailing ? 9 : 4.8) - r.air) * 6 - 4 * r.vertical;
+      // Bank into a turn, trade a little altitude and ease into the
+      // descent before the spring lets go. Avoid snapping to free fall.
+      const remaining = (sailing ? skillEnd : end) - r.elapsed;
+      const flare = Math.min(1, remaining / 1.2);
+      const height =
+        (sailing ? 9 : 5.3) * (0.28 + 0.72 * flare) - 0.6 * glideBank ** 2;
+      const lift = (height - r.air) * 6 - 4 * r.vertical;
       r.vertical += dt * (10 + Math.min(9, Math.max(-12, lift)));
     }
   }
@@ -326,6 +338,9 @@ export function powerRun() {
     activate,
     skill,
     advance,
+    get glideBank() {
+      return glideBank;
+    },
     get skillId() {
       return skillId;
     },

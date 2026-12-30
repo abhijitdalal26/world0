@@ -287,8 +287,9 @@ function RideGuide({ input }: { input: RideInput }) {
               an automatic jump or hold and release Jump. Steer left for a back
               roll, right for a kite loop or stay straight for a heli loop. A
               full charge adds a second roll, a loop with a roll or a late roll
-              respectively. Keep jumping anywhere. Tap Release kite or press J
-              to let go.
+              respectively. Hold Jump again in flight to extend your glide and
+              steer. Keep jumping anywhere. Tap Release kite or press J to let
+              go.
             </dd>
             <dt>Buoys</dt>
             <dd>

@@ -2,6 +2,7 @@ import { Euler, MathUtils, Quaternion, Vector3, type Object3D } from "three";
 import type { Ride } from "./ride";
 
 export type Aerial =
+  | "Alley-oop"
   | "Backflip"
   | "Rodeo flip"
   | "Air reverse"
@@ -17,6 +18,7 @@ const automatic: Aerial[] = [
   "Method air",
 ];
 const minimum: Record<Aerial, number> = {
+  "Alley-oop": 0.88,
   Backflip: 0.76,
   "Rodeo flip": 0.85,
   "Air reverse": 0.6,
@@ -123,6 +125,14 @@ export function aerials(random = Math.random) {
         -stance * 0.48 * Math.sin(turn),
         direction * turn,
         bank * turn,
+      );
+    } else if (move === "Alley-oop") {
+      // Against the carve, lead with the nose, then aim down the face.
+      const lift = Math.sin(phase * Math.PI);
+      angles.set(
+        -stance * 0.62 * Math.sin(turn),
+        -direction * turn,
+        bank * 0.86 * lift,
       );
     } else if (move === "Cork 540") {
       // Odd half turns on all three YXZ axes finish level and facing forward.

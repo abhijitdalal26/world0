@@ -11,7 +11,7 @@ import {
   windBay,
 } from "../src/surf/oceanRegions";
 import { kiteRide } from "../src/surf/kite";
-import { newRide, step } from "../src/surf/ride";
+import { newRide, step, surface } from "../src/surf/ride";
 
 test("regional locations have clear, fixed approaches without ramp overlaps", () => {
   const islands = surfIslands(
@@ -75,6 +75,7 @@ test("one Wind Bay pickup supports repeated jumps well outside the bay until rel
     let high = 0;
     for (let i = 0; i < 360 && r.air; i++) {
       kite.tick(r, 0, 0, true, dt);
+      kite.fly(r, dt, 0, false);
       step(r, dt, true, 0, false, false, undefined, 1, 6);
       high = Math.max(high, r.air);
     }
@@ -107,4 +108,35 @@ test("releasing in flight does not hand the current jump to auto tricks", () => 
   r.air = 0;
   kite.tick(r, windBay.x, windBay.z, true, 1 / 60);
   assert.ok(!kite.equipped && !kite.releasedAirborne);
+});
+
+test("holding Jump after launch extends the flight, banks the rider and still lands", () => {
+  function glide(held: boolean, hz: number) {
+    const dt = 1 / hz,
+      r = newRide(0, 0, 0),
+      kite = kiteRide();
+    for (let i = 0; i < hz; i++) kite.tick(r, windBay.x, windBay.z, true, dt);
+    r.speed = 12;
+    r.air = 0.01;
+    kite.launch(r, false, 0, 1);
+    let kick = 0;
+    const flat = () => ({ ...surface(0, 0, 0), height: 0 });
+    while (r.air && r.elapsed < 12) {
+      kite.tick(r, 0, 0, true, dt);
+      kite.fly(r, dt, r.elapsed > 2 && r.elapsed < 3 ? 1 : 0, held);
+      kick = Math.max(kick, kite.motion(r).kick);
+      step(r, dt, true, 0, false, false, flat, 1, 6);
+    }
+    assert.equal(r.air, 0);
+    assert.equal(r.recovery, 0);
+    assert.ok(r.heading > 0.45 && r.heading < 0.9);
+    assert.equal(kite.motion(r).kick, 0);
+    assert.equal(kite.landing, held ? "One-foot glide" : "Late back roll");
+    assert.ok(held ? kick > 0.85 : kick === 0);
+    return r.elapsed;
+  }
+  const short = glide(false, 60),
+    long = glide(true, 60);
+  assert.ok(long > short + 1);
+  assert.ok(Math.abs(glide(true, 120) - long) < 0.08);
 });

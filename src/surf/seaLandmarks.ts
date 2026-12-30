@@ -2,7 +2,7 @@ import { deflect, type Ride } from "./ride";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { oceanRegions } from "./oceanRegions";
-import { canopy } from "./kite";
+import { canopy } from "./kiteWing";
 
 // One merged, vertex-coloured mesh per coast, built only on approach.
 type Obstacle = { x: number; z: number; radius: number; top: number };
@@ -254,7 +254,7 @@ export function seaLandmarks(parent: T.Group) {
         root.add(coast(site.id, solids));
       if (site.id === "wind-bay") {
         marker.visible = !kiting;
-        marker.position.set(0, 1.05 + 0.13 * Math.sin(t * 2), 0);
+        marker.position.set(0, 1.54 + 0.13 * Math.sin(t * 2), 0);
         marker.rotation.set(-0.2, 0.27, 0.12 * Math.sin(t));
       }
       if (site.id === "glow") {
