@@ -1,3 +1,5 @@
+import { Replay } from "./ReplayView";
+import { lastReplay, subscribeReplay } from "./replay";
 import { stuntSites } from "./stuntRuns";
 import { oceanRegions } from "./oceanRegions";
 import { weapons, moves } from "./weapons";
@@ -941,6 +943,8 @@ export function RideControls({
             : boss.hp > 40
               ? "Ink veil"
               : "Maelstrom";
+  const clip = useSyncExternalStore(subscribeReplay, lastReplay);
+  const [watch, setWatch] = useState(false);
   const [photo, setPhoto] = useState(false);
   const [menu, showMenu] = useState<boolean | "audio">(false);
   const lastMix = useRef({ ...defaultLevels });
@@ -1059,6 +1063,10 @@ export function RideControls({
   const next = (
     { Auto: "Night", Night: "Day", Day: "Sunset", Sunset: "Auto" } as const
   )[lighting];
+  if (watch && clip) return <Replay clip={clip} close={() => {
+    input("Replay", false);
+    setWatch(false);
+  }} />;
   if (photo) return <PhotoMode input={input} exit={() => setPhoto(false)} />;
   const LightIcon = { Night: Moon, Day: Sun, Auto: Clock3, Sunset }[next];
   return (
@@ -1153,6 +1161,11 @@ export function RideControls({
                     equipped={hud.board}
                     input={input}
                   />
+                  {clip && <button onClick={()=>{
+                    showMenu(false);
+                    input("Replay",true);
+                    setWatch(true);
+                  }}>Last replay</button>}
                   <RideGuide input={input} />
                   <button
                     className="ridePauseButton"
@@ -1342,7 +1355,7 @@ export function RideControls({
           {boss.hp > 0 && boss.cue}
           {(!boss.hp || !boss.hearts) && (
             <button onClick={() => input("KeyK", true)}>
-              {boss.hp ? "Retry" : "Replay"}
+              {boss.hp ? "Retry" : "Rematch"}
             </button>
           )}
         </div>

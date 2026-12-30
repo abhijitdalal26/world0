@@ -3,7 +3,7 @@ import * as T from "three";
 // Sample the same noise tile as the fair-weather sky. The branching paths
 // stay fixed in angular space for the duration of a discharge.
 export const stormShader = `
-  uniform float storm, flash, strike, darkness;
+  uniform float front, storm, flash, strike, darkness;
   uniform vec2 bearing;
   float fork(float x,float y,float seed,float width){
     float p=cell(vec2(y*33.,seed))-.5;
@@ -25,7 +25,12 @@ export const stormShader = `
     vec3 bank=mix(light,vec3(.015,.029,.06),thick);
     bank*=mix(1.,.11,moon)*(.82+.35*vapor);
     bank=mix(horizon,bank,smoothstep(.002,.092,dir.y));
-    vec3 result=mix(sky,bank,storm*(.8+.2*smoothstep(.12,.35,density)));
+    // A low cloud bank crosses from the windward horizon before rain.
+    float incoming=dot(dir.xz,vec2(-.6,.8))-.82*dir.y+.22*(curl-.5);
+    float wall=front*smoothstep(.97-1.48*front,1.31-1.48*front,incoming);
+    float curtain=wall*(1.-smoothstep(.01,.19,dir.y))*smoothstep(.21,.7,body);
+    bank=mix(bank,vec3(.24,.37,.43)*(1.-.88*moon),.47*curtain);
+    vec3 result=mix(sky,bank,max(storm,.86*wall)*(.8+.2*smoothstep(.12,.35,density)));
     // Keep the horizon matched to the sea as daylight drains from the clouds.
     result*=mix(vec3(1.),vec3(.055,.085,.18),darkness*smoothstep(.002,.11,dir.y)*(1.-.65*moon));
     if(flash>.001){

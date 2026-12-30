@@ -1,3 +1,4 @@
+import { breakingLips } from "./breakingLips";
 import type { StuntRun } from "./stuntRuns";
 import { giantVertex, regionalColor, oceanRegions } from "./oceanRegions";
 import * as T from "three";
@@ -257,7 +258,9 @@ export function ridingWater(
         if(storm.x>0.){
           vec3 dark=c*vec3(.46,.57,.65)+vec3(.009,.018,.023);
           float spindrift=smoothstep(.66,.98,sin(wavePhase))*smoothstep(.46,.78,grain*.63+ripple*.37);
-          dark=mix(dark,vec3(.63,.8,.85),spindrift*strength*.68);
+          float scud=noise(windUV*vec2(.23,1.44)+vec2(1.84*t,.21*t));
+          float stream=smoothstep(.56,.87,.64*scud+.36*grain)*smoothstep(.16,.78,sin(wavePhase));
+          dark=mix(dark,vec3(.63,.8,.85),min(.91,(spindrift*.68+.44*stream)*strength));
           c=mix(c,dark,storm.x);
         }
         if(lair.z>0. && distance(world.xz,lair.xy)<7.){
@@ -435,7 +438,8 @@ export function ridingWater(
     windowSize,
   );
   let secondTube: ReturnType<typeof mapBarrel> | undefined;
-  group.add(mesh, effects, tube.mesh);
+  const lips = breakingLips(compact);
+  group.add(mesh, effects, tube.mesh, lips.mesh);
   effects.scale.set(riderScale, swellHeight, riderScale);
   const depth = (x: number, z: number) =>
     depthAt(x * riderScale, z * riderScale);
@@ -523,6 +527,7 @@ export function ridingWater(
     dispose: () => {
       tex.dispose();
       tile?.dispose();
+      lips.dispose();
     },
     reset() {
       material.uniforms.attack.value.set(0, 0, 0, 0);
@@ -573,6 +578,13 @@ export function ridingWater(
         ((run?.armHeight ?? 0) + 0.87 * (1 - Math.cos(loop * Math.PI * 2))) /
           riderScale;
       rider.set(x, z, boardYaw(ride), land ? 0 : 1 / (1 + lift * 3));
+      lips.update(
+        x,
+        z,
+        ride.elapsed,
+        material.uniforms.night.value,
+        this.heightAt,
+      );
       const kind = run?.site?.kind;
       material.uniforms.show.value.set(
         kind === "neon" ? run!.mix : 0,

@@ -1,3 +1,4 @@
+import { replayCamera } from "./surf/replay";
 import { riderScale } from "./surf/mapWater";
 import { mobileResolution } from "./surf/mobileResolution";
 import { pedestrianScale, streetWalk } from "./surf/streetWalk";
@@ -239,6 +240,8 @@ export function createView(
   let traveller:ReturnType<typeof mapRider>|undefined,travel=false;
   let savedCamera: typeof cam|undefined, detailX=Infinity,detailZ=Infinity;
   const mobile = matchMedia("(pointer: coarse)").matches;
+  const replay = replayCamera(mobile);
+  let replaying = false;
   const surfResolution = mobileResolution(!mobile);
   const chase = mapCamera();
   const photo = photoCamera(chase.camera, chase.sky, () => renderer?.render(scene, chase.camera));
@@ -369,6 +372,8 @@ export function createView(
     shadowDirty = true;
   }
   function stopTravel(){
+    replay.reset();
+    replaying = false;
     if(!travel)return;
     endGlance();
     photo.close();
@@ -1737,6 +1742,7 @@ export function createView(
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
     if (!w || !h || document.hidden) return;
+    if (replaying) { prev = now; return; }
     if (photo.active) {
       prev = now;
       if (dirty) {
@@ -1780,6 +1786,7 @@ export function createView(
       const dt=Math.min(.08,Math.max(0,(now-prev)/1000));
       traveller.water.material.uniforms.night.value=Math.max(light.glow.value,traveller.neon);
       const player=traveller.update(dt, streets, reduced);
+      if (!readingTricks) replay.update(player, dt);
       // Clear the last footprint from the shadow map when remounting.
       if (walking && player.wet) {
         touches.clear();
@@ -1789,7 +1796,7 @@ export function createView(
       if(Math.hypot(cam.x-player.x,cam.z-player.z)>40){detailX=Infinity;touches.clear();}
       aim.x=cam.x=player.x;
       aim.z=cam.z=player.z;
-      chase.follow(player, w/h, dt, detailX === Infinity, reduced, obstacles);
+      chase.follow(player, w/h, dt, detailX === Infinity, reduced, obstacles, surfResolution.low);
       traveller.root.visible = !walking || !chase.closeUp;
       guide?.update(chase.camera,nearby,player,w,h,dt,detailX===Infinity,reduced);
       updateChannel(player.x, player.z, player.heading);
@@ -1943,6 +1950,7 @@ export function createView(
     }
     if (travel) chase.light(light.warm.value, Math.max(light.glow.value,traveller?.neon??0));
     renderer.render(scene, travel ? chase.camera : camera);
+    if (travel && !readingTricks) replay.capture(canvas, surfResolution.low);
     if (star && mode.district === 2 && launchStart !== null)
       inSpace.render(
         renderer,
@@ -1974,7 +1982,7 @@ export function createView(
         } else if (!readingTricks) traveller?.resumeSound();
         return;
       }
-      if (pressed && (key === "Photo" || key === "Guide")) endGlance();
+      if (pressed && (key === "Photo" || key === "Guide" || key === "Replay")) endGlance();
       if (key === "Photo" && traveller) {
         readingTricks = pressed;
         if (pressed) {traveller.release(); photo.begin(traveller.root);}
@@ -1988,7 +1996,8 @@ export function createView(
           link.href = canvas.toDataURL("image/png");
           link.click();
         }
-      } else if (key === "Guide") {
+      } else if (key === "Guide" || key === "Replay") {
+        replaying = key === "Replay" && pressed;
         readingTricks = pressed;
         if (pressed) traveller?.release();
         else if (!drawerOpen) traveller?.resumeSound();
@@ -2077,6 +2086,7 @@ export function createView(
       aim.yaw += r;
     },
     dispose() {
+      replay.reset();
       finish();
       cancelAnimationFrame(raf);
       controller.abort();

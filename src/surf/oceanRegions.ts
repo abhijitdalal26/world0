@@ -139,10 +139,20 @@ export function giantWave(x: number, z: number, t: number) {
     0.52 * Math.sin(bend) +
     0.35 * Math.sin(0.43 * t) -
     1.1;
-  const ridge = 0.5 + 0.5 * Math.cos(phase);
+  // Compress the leading face, leaving a longer sloping back. Preserve
+  // the phase at the lip so the spray and collision peak stay together.
+  const front = phase - 0.38 * (1 - Math.cos(phase));
+  const ridge = 0.5 + 0.5 * Math.cos(front);
   const size = 5.6 + 2.6 * Math.cos(0.32 * t - 1.2) + 0.8 * Math.sin(0.73 * t);
   const h = size * weight * weight * ridge ** 4;
-  const grad = -2 * size * weight * weight * ridge ** 3 * Math.sin(phase);
+  const grad =
+    -2 *
+    size *
+    weight *
+    weight *
+    ridge ** 3 *
+    Math.sin(front) *
+    (1 - 0.38 * Math.sin(phase));
   const edge = -4 * size * weight * ridge ** 4;
   return {
     height: h,
@@ -183,10 +193,12 @@ export const giantVertex = `
   if(wt>0.){
     float b=.27*uvG.x+.71*t;
     float ph=.47*uvG.y+1.18*t+.52*sin(b)+.35*sin(.43*t)-1.1;
+    float warp=1.-.38*sin(ph);
+    ph-=.38*(1.-cos(ph));
     float r=.5+.5*cos(ph), amp=5.6+2.6*cos(.32*t-1.2)+.8*sin(.73*t);
     h+=amp*wt*wt*r*r*r*r;
     slope+=.32*(-4.*amp*wt*r*r*r*r*uvG/vec2(144.,900.)-
-      2.*amp*wt*wt*r*r*r*sin(ph)*vec2(.52*.27*cos(b),.47));
+      2.*warp*amp*wt*wt*r*r*r*sin(ph)*vec2(.52*.27*cos(b),.47));
   }`;
 export const regionalColor = `
   // Trace the same travelling ridge as shelfWave. The thin cap breaks
@@ -230,6 +242,8 @@ export const regionalColor = `
     float froth=smoothstep(.27,.72,.35*grain+.32*ripple+.33*crestNoise);
     c=mix(c,vec3(.89,.98,1.)*(1.-.76*night),cap*bay.z*(.12+.78*froth));
     float runnels=noise(at.xz*vec2(4.8,.95)+vec2(0.,t*2.8));
+    float veil=smoothstep(.12,.96,grade.y)*smoothstep(.8,3.6,at.y);
+    c=mix(c,vec3(.035,.63,.61)*(1.-.8*night),veil*bay.z*(.32+.18*runnels)*(1.-cap));
     float backwash=cap*smoothstep(.52,.92,.37*crestNoise+.48*runnels+.15*grain);
     c+=bay.z*(1.-.8*night)*backwash*vec3(.18,.33,.35);
   }`;

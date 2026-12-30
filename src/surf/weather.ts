@@ -3,6 +3,7 @@ import { MathUtils } from "three";
 export type WeatherFrame = {
   time: number;
   strength: number;
+  front?: number;
   darkness: number;
   gust: number;
   flash: number;
@@ -41,6 +42,7 @@ export function weatherCycle(random = Math.random) {
     rumble = Infinity;
   }
   function reset() {
+    frame.front = 0;
     frame.strength =
       frame.time =
       frame.gust =
@@ -81,6 +83,7 @@ export function weatherCycle(random = Math.random) {
     if (t - onset >= stormDuration) schedule(150 + random() * 120);
     const age = t - onset;
     frame.active = age >= 0;
+    frame.front = smooth(age, -15, 4) * (1 - smooth(age, 7, 16));
     frame.strength = smooth(age, 0, 10) * (1 - smooth(age, 34, stormDuration));
     // Layer the den over the passing weather. A retreat leaves the ocean's
     // own clock running. Damage deepens the cloud cover even in an existing storm.
@@ -149,7 +152,8 @@ export function swellScale(
   let surge = 0;
   if (strength > 0 && open > 0 && darkness < 1) {
     const beat = Math.sin(0.51 * time + 0.67 * Math.sin(0.29 * time));
-    surge = 0.76 * smooth(strength, 0.4, 1) * smooth(beat, 0, 1) * (1 - darkness);
+    surge =
+      0.76 * smooth(strength, 0.4, 1) * smooth(beat, 0, 1) * (1 - darkness);
   }
   const offshore = 0.54 * strength + 0.56 * darkness + surge;
   return 1 + MathUtils.lerp(sheltered, offshore, open);

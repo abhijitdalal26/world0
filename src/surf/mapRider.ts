@@ -1709,6 +1709,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       stuntAge: stunts.time,
       stuntLoad: stunts.load,
       stuntHit: stunts.impact,
+      stuntFailed: stunts.grade === "Wipeout",
       stuntStrike: stunts.strike,
       stuntAlong: stunts.along,
       stuntVariant: stunts.variant,

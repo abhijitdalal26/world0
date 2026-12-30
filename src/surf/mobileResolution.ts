@@ -12,6 +12,9 @@ export function mobileResolution(desktop = false) {
     elapsed = frames = fastWindows = 0;
   }
   return {
+    get low() {
+      return level >= 2;
+    },
     ratio(width: number, height: number, dpr: number) {
       // Preserve the original desktop clarity at rest. Only reduce the buffer
       // after consecutive slow frames, with a floor for large displays.
@@ -30,8 +33,9 @@ export function mobileResolution(desktop = false) {
       }
       elapsed += ms;
       frames++;
-      if (elapsed < 1800) return false;
       const mean = elapsed / frames;
+      const severe = !desktop && level < 2 && mean > 55;
+      if (elapsed < (severe ? 950 : 1800)) return false;
       if (mean > 37 && level < budgets.length - 1) level++;
       else if (mean < 21 && level > 0) {
         elapsed = frames = 0;

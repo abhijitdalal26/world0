@@ -1191,7 +1191,14 @@ export function surfer() {
         ? T.MathUtils.smoothstep(relativeSpeed, 1.0, 3.7) *
           (1 - T.MathUtils.smoothstep(r.air, 0.18, 0.66))
         : 0;
-      const reach = airborne && hold ? 1 - brace : 0;
+      // Unwind a fast flip before the board hits, even when a high
+      // descent rate leaves only a few frames below the usual brace height.
+      const spot =
+        atlas && airborne && relativeSpeed < -0.1
+          ? (1 - T.MathUtils.smoothstep(r.air / -relativeSpeed, 0.075, 0.31)) *
+            T.MathUtils.smoothstep(-relativeSpeed, 1.1, 4.5)
+          : 0;
+      const reach = airborne && hold ? 1 - Math.max(spot, brace) : 0;
       // A new ride reuses the model. Clear the old stunt pose instead of
       // carrying its impact or switch stance into the dock/locker preview.
       const reset = lastElapsed < 0 || r.elapsed < lastElapsed;
@@ -1236,7 +1243,7 @@ export function surfer() {
       previousSpin = r.spin;
       const spinning =
         T.MathUtils.clamp(spinRate / 5.4, -1, 1) *
-        (1 - brace) *
+        (1 - Math.max(brace, spot)) *
         (1 - smoothGrab);
       twist += (spinning - twist) * response(spinning ? 12 : 16, dt);
       const pace = T.MathUtils.smoothstep(r.speed, 3, 15);
@@ -1270,6 +1277,7 @@ export function surfer() {
       airTuck = T.MathUtils.lerp(airTuck, 0.96, smoothGrab);
       airTuck = lerp(airTuck, 1, inversion);
       airTuck = lerp(airTuck, 0.69, brace);
+      airTuck = lerp(airTuck, 0.32, spot * (1 - inversion));
       const target = T.MathUtils.clamp(airborne ? airTuck : groundTuck, 0.1, 1);
       const rate = launch > 0.1 ? 24 : target > smoothTuck ? 20 : 8.5;
       smoothTuck += (target - smoothTuck) * response(rate, dt);
@@ -1318,7 +1326,8 @@ export function surfer() {
         // Carve anticipation dip + asymmetric landing absorption.
         const carveDip = Math.abs(counter) * 0.055 * spread;
         torso.position.y += 0.095 * release - 0.065 * carve - carveDip;
-        torso.rotation.x += 0.18 * rebound + 0.14 * release + 0.11 * carveDip;
+        torso.rotation.x +=
+          0.18 * rebound - 0.085 * spot + 0.14 * release + 0.11 * carveDip;
         torso.rotation.z += travel * impact * 0.09 * spread;
         // Lean forward into the tube. Shift the hips toward the wall
         // while the leading shoulder ducks and points down the open line.
@@ -1513,7 +1522,7 @@ export function surfer() {
         head.rotation.z *= 1 - stand;
         // Keep eyes on the landing in the tuck and chin above the foam.
         head.rotation.x = lerp(
-          head.rotation.x - 0.29 * smoothGrab - 0.12 * coil,
+          head.rotation.x + 0.14 * spot - 0.29 * smoothGrab - 0.12 * coil,
           -0.72,
           fall,
         );

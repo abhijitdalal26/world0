@@ -18,6 +18,7 @@ type Extras =
   | "stuntFlight"
   | "stuntLoad"
   | "stuntHit"
+  | "stuntFailed"
   | "stuntStrike"
   | "stuntAlong"
   | "stuntVariant"
@@ -80,6 +81,7 @@ export function mapCamera(
       uniforms: {
         field: { value: field },
         storm: { value: 0 },
+        front: { value: 0 },
         darkness: { value: 0 },
         flash: { value: 0 },
         strike: { value: 0 },
@@ -147,7 +149,7 @@ export function mapCamera(
         vaporLight=mix(vaporLight,vec3(.018,.035,.079)*(.42+rim),moon);
         sky=mix(sky,vaporLight,fade*(.9*mass+.19*veil*(1.-mass))*
               (.55+.45*smoothstep(.02,.15,r)));
-        if(storm>.001)sky=overcast(sky,dir,uv,vapor,drift);
+        if(storm+front>.001)sky=overcast(sky,dir,uv,vapor,drift);
         gl_FragColor=vec4(sky,1.);
         #include <colorspace_fragment>
       }`,
@@ -353,6 +355,7 @@ export function mapCamera(
     reset: boolean,
     reduced: boolean,
     obstacles: T.Object3D[],
+    lowPower = false,
   ) {
     const ease = (rate: number) => (reset ? 1 : -Math.expm1(-rate * dt));
     const sit = p.sit ?? 0,
@@ -871,6 +874,7 @@ export function mapCamera(
       weather = p.weather;
     const storm = weather?.strength ?? 0;
     u.storm.value = storm;
+    u.front.value = weather?.front ?? 0;
     u.darkness.value = weather?.darkness ?? 0;
     u.flash.value = !reduced && weather ? weather.flash : 0;
     u.strike.value = weather?.bolt ?? 0;
@@ -931,7 +935,7 @@ export function mapCamera(
       rain.material.uniforms.amount.value =
         amount * (1 + 0.6 * (weather?.gust ?? 0)) * (1 - 0.62 * p.cover);
       rain.geometry.instanceCount = Math.ceil(
-        rain.geometry.getAttribute("drop").count * amount,
+        rain.geometry.getAttribute("drop").count * amount * (lowPower ? .55 : 1),
       );
     }
   }
