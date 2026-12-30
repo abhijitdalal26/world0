@@ -37,7 +37,7 @@ function airtime(r: Ride, sample: Sample) {
     y + (r.vertical - 5 * t) * t >
     sample(r.x + dx * t, r.z + dz * t, r.elapsed + t).height;
   let lo = 0;
-  for (let hi = 0.125; hi <= 4; hi += 0.125) {
+  for (let hi = 0.125; hi <= 6; hi += 0.125) {
     if (clear(hi)) {
       lo = hi;
       continue;

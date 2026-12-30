@@ -74,7 +74,7 @@ function face(x: number, y: number, depth: number) {
   return new V(x, y, z + depth);
 }
 
-export function krakenHead(compact = false) {
+export function krakenHead(compact = false, articulated = false) {
   const group = new T.Group(),
     skull = new T.Group();
   group.add(skull);
@@ -485,8 +485,25 @@ export function krakenHead(compact = false) {
     vertexColors: true,
     toneMapped: false,
   });
+  const body = skin.geometry();
+  // Only the breach encounter needs an opening jaw. Give the lower lip
+  // and its teeth more travel than the hinge and the sides of the skull.
+  if (articulated) {
+    const p = body.getAttribute("position");
+    const open = p.clone();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const weight = T.MathUtils.smoothstep(z, 1.44, 2.05)
+        * (1 - T.MathUtils.smoothstep(Math.abs(x), 0.43, 1.28))
+        * T.MathUtils.smoothstep(y, 0.1, 1)
+        * (1 - T.MathUtils.smoothstep(y, 1.62, 1.82));
+      open.setXYZ(i, x, y - 0.62 * weight, z + 0.39 * weight);
+    }
+    body.morphAttributes.position = [open];
+  }
+  const faceMesh = new T.Mesh(body, flesh);
   skull.add(
-    new T.Mesh(skin.geometry(), flesh),
+    faceMesh,
     new T.Mesh(rock.geometry(), basalt),
     new T.Mesh(fire.geometry(), glow),
   );
@@ -602,5 +619,8 @@ export function krakenHead(compact = false) {
     skull.rotation.z = 0.012 * sin(1.15 * time) + 0.04 * hit * sin(37 * time);
   }
   update(0, 1, 0, false);
-  return { group, update };
+  function gape(amount: number) {
+    if (faceMesh.morphTargetInfluences) faceMesh.morphTargetInfluences[0] = amount;
+  }
+  return { group, update, gape };
 }

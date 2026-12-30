@@ -15,6 +15,11 @@ type Extras =
   | "stuntMix"
   | "stuntAge"
   | "stuntFlight"
+  | "stuntLoad"
+  | "stuntHit"
+  | "stuntStrike"
+  | "stuntAlong"
+  | "stuntVariant"
   | "kiteSide"
   | "kite"
   | "accent"
@@ -269,6 +274,11 @@ export function mapCamera(
   deep.add(shoal, bubbles);
   deep.visible = false;
   sky.add(deep);
+  let shotHeight = 0,
+    shotTime = -1,
+    shotKind: Player["stunt"],
+    shotYaw = 0,
+    lens = 0;
   let seated = false,
     cruiseTime = 0,
     quietYaw = 0,
@@ -404,6 +414,22 @@ export function mapCamera(
       46 + 20 * Math.max(0, 1 - aspect),
       quiet,
     );
+    const shot = p.stunt && !reduced ? (p.stuntMix ?? 0) : 0;
+    const hit = p.stuntHit ?? -1,
+      load = p.stuntLoad ?? 0;
+    const shock =
+      hit >= 0
+        ? Math.sin(Math.min(1, hit / 0.39) * Math.PI) *
+          Math.exp(-4 * hit) *
+          (p.stuntStrike ?? 0)
+        : 0;
+    const dropping = T.MathUtils.smoothstep(-(p.vertical ?? 0), 0.4, 4.8);
+    const cut = reset || shotKind !== p.stunt || shotTime > (p.stuntAge ?? 0);
+    shotKind = p.stunt;
+    shotTime = p.stuntAge ?? 0;
+    const wanted = shot * (dropping * 4.4 - 2.4 * load + shock * 2.2);
+    lens = cut || !shot ? 0 : T.MathUtils.lerp(lens, wanted, ease(8));
+    camera.fov += lens;
     camera.updateProjectionMatrix();
     // A small quartering offset separates the two feet and exposes the deck.
     // Ease across the tail on heel-side turns so the board still points
@@ -671,59 +697,124 @@ export function mapCamera(
         aim = 0.45,
         pan = 0;
       const narrow = Math.max(0, 1 - aspect);
+      const along = p.stuntAlong ?? 0,
+        drift = p.stuntVariant ?? 0,
+        smooth = T.MathUtils.smoothstep;
+      const apex = smooth(f, 0, 1.1) * (1 - smooth(f, 1.55, 3.1));
       if (kind === "escape") {
-        angle =
-          2.96 *
-          T.MathUtils.smoothstep(t, 0, 1.7) *
-          T.MathUtils.smoothstep(p.stuntMix, 0, 0.95);
-        distance = 3.45;
-        rise = 0.81;
-        aim = 0.63;
+        const pass = smooth(along, 7, 15);
+        angle = 0.06 + 1.72 * pass;
+        distance = 3.34 + 1.65 * pass;
+        rise = 0.83 + 1.62 * pass;
+        aim = 0.86 - pass * 1.28;
       } else if (kind === "heli") {
-        const leave = T.MathUtils.smoothstep(f, 0, 1.35);
-        distance = 3.55 - 1.17 * leave + 4.4 * narrow * (1 - leave);
+        const leave = smooth(f, 0, 1.65),
+          open = smooth(f, 1.4, 2.34);
+        distance = 3.55 + 4.4 * narrow * (1 - leave) + 1.54 * open;
         pan = narrow * 1.28 * (1 - leave);
-        angle = -0.89 * (1 - leave) - 0.22;
-        rise = 0.57 + 1.6 * leave;
-        aim = 0.38;
+        angle = -1.11 + 1.53 * leave - 0.87 * open;
+        rise = 0.57 + 2.75 * leave - 2 * open;
+        aim = 0.38 + open * 1.03;
       } else if (kind === "monster") {
-        distance = 4.45;
-        angle = 1.6 * (1 - T.MathUtils.smoothstep(t, 1.5, 4.7));
-        rise = 1.67;
-      } else if (kind === "plane" || kind === "neon") {
-        distance = kind === "plane" ? 3.6 : 2.8;
-        angle = kind === "plane" ? 0.06 : 0.59 * Math.sin(t * 0.93);
-        rise = 0.8 + 0.2 * p.air;
-        aim = kind === "plane" ? 1.03 : 0.48;
+        distance = 4.32 - apex * 1.03;
+        angle =
+          0.38 +
+          1.12 * smooth(along, 0, 6.75) -
+          0.68 * smooth(f, 0, 1.8) -
+          0.74 * smooth(f, 2, 4);
+        rise = 0.89 + 2.15 * smooth(f, 1.12, 2.9);
+        aim = 0.24 - 0.58 * apex + 0.74 * (1 - smooth(along, 2, 6));
+      } else if (kind === "plane") {
+        distance = 3.78 - 0.63 * apex + 1.44 * narrow * apex;
+        angle = -0.14 - 0.94 * smooth(f, 0, 1.45) + 0.92 * smooth(f, 1.45, 3);
+        rise = 1.24 + 0.43 * apex;
+        aim = 0.7 - 0.43 * apex;
+        pan = (0.55 + 0.32 * narrow) * apex;
+      } else if (kind === "neon") {
+        distance = 2.73;
+        angle = 0.7 * Math.sin(t * 0.94);
+        rise = 0.65 - 0.8 * apex;
+        aim = 0.68;
+      } else if (kind === "crater") {
+        const climb = smooth(along, 8, 18),
+          soar = smooth(f, 0, 1.8),
+          land = smooth(f, 1.6, 3.25);
+        angle = 0.09 + 1.14 * climb + 0.48 * soar - 1.6 * land;
+        distance = 3.18 + 1.47 * climb + 1.24 * soar - 2.7 * land;
+        rise = 2.48 - 0.71 * climb + 1.81 * soar - 2.36 * land;
+        aim = 0.48 - 0.74 * climb - 1.42 * soar + 1.98 * land;
       } else if (kind === "lava") {
-        angle = 0.25 + 0.82 * T.MathUtils.smoothstep(t, 0.9, 4.75);
-        rise = 1.3;
-        aim = 1.38;
-        distance = 4.45;
+        angle = 0.25 + 1.02 * smooth(along, 4, 15) - 0.92 * smooth(f, 1.4, 2.8);
+        rise = 1.21 + apex;
+        aim = 1.34 - 1.64 * apex;
+        distance = 4.3;
       } else {
-        distance = 1.68;
-        angle = 0;
-        rise = 0.58;
-        aim = 0.45;
+        const lift = kind === "fire" ? smooth(f, 0, 0.86) : 0;
+        distance = 1.68 + lift * 1.17;
+        angle = lift * 1.17;
+        rise = 0.58 + lift * 0.47;
+        if (kind === "double") {
+          const loop = Math.sin(Math.PI * smooth(along, 18, 23.5));
+          rise += 0.62 * loop;
+          aim += 0.64 * loop;
+          pan = -0.42 * Math.sin(2 * Math.PI * smooth(along, 18, 23.5));
+          distance += 0.31 * loop;
+        }
       }
+      angle += drift * apex * 0.17;
       distance += narrow * 1.7;
-      const look = p.heading + angle;
+      // Smooth the chase independently of the look target so a fast
+      // descent reveals the landing zone without losing the feet.
+      const tight = kind === "fire" || kind === "double";
+      shotHeight = cut
+        ? p.height
+        : T.MathUtils.lerp(shotHeight, p.height, ease(tight ? 18 : 9));
+      shotHeight = T.MathUtils.clamp(
+        shotHeight,
+        p.height - 0.37,
+        p.height + 0.51,
+      );
+      shotYaw = cut
+        ? p.heading
+        : shotYaw +
+          Math.atan2(
+            Math.sin(p.heading - shotYaw),
+            Math.cos(p.heading - shotYaw),
+          ) *
+            ease(11);
+      const look = shotYaw + angle;
+      const fall = dropping * smooth(p.air, 0.15, 1.5);
+      rise += 0.34 * fall - 0.13 * load - 0.15 * shock;
+      aim -= 0.33 * fall + 0.08 * load;
+      distance += 0.15 * fall - 0.16 * load + 0.19 * shock;
+      const lead =
+        (tight ? 0.1 : 0.29) *
+        smooth(p.speed, 2, 13) *
+        (1 - 0.75 * Math.abs(Math.sin(angle)));
       eye.set(
         p.x - distance * Math.sin(look),
-        p.height + rise,
+        shotHeight + rise,
         p.z - distance * Math.cos(look),
       );
       if (p.waterline)
         eye.y = Math.max(eye.y, p.waterline(eye.x, eye.z) + 0.23);
       camera.position.lerp(eye, p.stuntMix);
       shoulder.set(
-        p.x - pan * Math.cos(look),
-        p.height + aim,
-        p.z + pan * Math.sin(look),
+        p.x - pan * Math.cos(look) + lead * Math.sin(p.heading),
+        p.height + aim + 0.16 * (shotHeight - p.height),
+        p.z + pan * Math.sin(look) + lead * Math.cos(p.heading),
       );
       target.lerp(shoulder, p.stuntMix);
     }
     camera.lookAt(target);
+    if (shot)
+      camera.rotateZ(
+        shot *
+          (0.029 * p.lean +
+            0.016 *
+              Math.sin(shotTime * 2.3) *
+              T.MathUtils.smoothstep(p.air, 0.4, 1.5)),
+      );
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
     const u = sky.material.uniforms,

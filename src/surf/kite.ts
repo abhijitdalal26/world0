@@ -32,6 +32,13 @@ export function kiteRide() {
   }
   return {
     reset,
+    deploy(r: Ride) {
+      equipped = rigged = sent = true;
+      since = takeoff = r.elapsed;
+      duration = 0;
+      trick = "";
+      blocked = false;
+    },
     get side() {
       return side;
     },

@@ -330,6 +330,10 @@ export function ridingWater(
           float aft=-dot(wakeOffset,travel.xy);
           float side=dot(wakeOffset,vec2(travel.y,-travel.x));
           float sparkle=smoothstep(.33,.84,.58*ripple+.42*grain);
+          float chroma=.5+.5*sin(world.x*1.18+t*.84+grade.x*4.);
+          float ribbon=pow(max(0.,.5+.5*sin(2.35*world.x+grade.x*5.+.7*t)),3.);
+          vec3 skyglow=mix(vec3(.018,.52,.43),vec3(.38,.043,.65),chroma);
+          c+=skyglow*show.x*ribbon*(.042+.52*sparkle)*smoothstep(.0,1.6,length(wakeOffset));
           float edge=1.-smoothstep(.0,.28,abs(abs(side)-.28-max(0.,aft)*.21));
           float wake=edge*smoothstep(0.,.28,aft)*(1.-smoothstep(.4,4.,aft))*rider.w;
           c+=show.x*(vec3(.006,.62,.94)*smoothstep(.12,.73,length(grade))*sparkle+
@@ -530,6 +534,7 @@ export function ridingWater(
       impact: number,
       inDen = false,
       run?: StuntRun,
+      reduced = false,
     ) {
       const x = ride.x * riderScale,
         z = ride.z * riderScale;
@@ -551,12 +556,23 @@ export function ridingWater(
           10,
           16,
         );
-      material.uniforms.bay.value.set(zone(3), zone(5), zone(1));
-      rider.set(x, z, boardYaw(ride), land ? 0 : 1 / (1 + ride.air * 3));
+      material.uniforms.bay.value.set(
+        zone(3),
+        zone(5),
+        run?.site?.kind === "monster" ? run.mix : zone(1),
+      );
+      // Keep the ground wake off the water while the board rides the loop
+      // or the Kraken rail. The foam trail is drawn at the board instead.
+      const loop = run && !reduced ? run.inverted : 0;
+      const lift =
+        ride.air +
+        ((run?.armHeight ?? 0) + 0.87 * (1 - Math.cos(loop * Math.PI * 2))) /
+          riderScale;
+      rider.set(x, z, boardYaw(ride), land ? 0 : 1 / (1 + lift * 3));
       const kind = run?.site?.kind;
       material.uniforms.show.value.set(
         kind === "neon" ? run!.mix : 0,
-        kind === "fire" || kind === "lava" ? run!.mix : 0,
+        kind === "fire" || kind === "lava" || kind === "crater" ? run!.mix : 0,
         (run?.site?.x ?? 0) + (kind === "lava" ? 3 : 0),
       );
       tube.update(ride, land || inDen || (!!kind && !run?.tube), run?.tube);
@@ -574,7 +590,7 @@ export function ridingWater(
         }
         secondTube.update(ride, false, other);
       } else if (secondTube) secondTube.mesh.visible = false;
-      const contact = !land && !ride.air && !ride.recovery;
+      const contact = !land && lift < 0.08 && !ride.recovery;
       travel.set(
         Math.sin(ride.heading),
         Math.cos(ride.heading),
@@ -590,13 +606,13 @@ export function ridingWater(
         ride.z,
         ride.elapsed,
         ride.heading,
-        ride.air,
+        lift,
         ride.speed,
         ride.lean,
         land ? 1 : ride.recovery,
         ride.compression,
       );
-      if (land) spray.clear();
+      if (land || lift > ride.air + 0.1) spray.clear();
       else spray.update(ride, dt, impact);
       return depthAt(x, z);
     },

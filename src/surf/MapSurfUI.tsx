@@ -285,8 +285,9 @@ function RideGuide({ input }: { input: RideInput }) {
             <dt>Stunt runs</dt>
             <dd>
               Find a stunt on the surf map or start from Ramps. Hold forward and
-              steer through the line. Jump to leave the helicopter or launch
-              beside the plane. Automatic tricks can time the takeoff for you.
+              steer toward the crest. Automatic tricks time your jump. Hold
+              Jump in the air to grab, then release to line up the landing.
+              In Skyhook, jump from the skid and steer after the kite opens.
             </dd>
             <dt>Wind Bay</dt>
             <dd>

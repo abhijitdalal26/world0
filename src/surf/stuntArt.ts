@@ -1,6 +1,15 @@
+import { timberRamp } from "./craterRamp";
+import {
+  rescueCabin,
+  airframe,
+  airfoil,
+  rotorBlur,
+  volcanicPeak,
+} from "./stuntAssets";
+import { stuntFX } from "./stuntFX";
 import * as T from "three";
 import { deflect, type Ride } from "./ride";
-import { caldera, type RunKind, type StuntRun } from "./stuntRuns";
+import { caldera, wing, type RunKind, type StuntRun } from "./stuntRuns";
 import { krakenHead } from "./krakenHead";
 
 const { sin, cos, PI } = Math;
@@ -43,9 +52,46 @@ function build(kind: RunKind) {
     tail = new T.Group();
   group.add(rotor, tail);
   if (kind === "heli") {
-    part(ball(), red, 0, 0.53, 0, 0.46, 0.44, 0.91);
-    part(ball(), 0x183b50, 0, 0.59, 0.31, 0.44, 0.38, 0.65);
-    part(ball(), cream, 0, 0.34, 0.06, 0.45, 0.22, 0.79);
+    for (const disc of rotorBlur(rotor, 2.4)) disc.rotation.x = PI / 2;
+    for (const disc of rotorBlur(tail, 0.345)) disc.rotation.y = PI / 2;
+    // Rescue pod, glazing, turbine shroud, door rails and safety markings.
+    for (const s of [-1, 1]) {
+      part(ball(), ink, s * 0.21, 0.858, -0.367, 0.102, 0.113, 0.36);
+      part(
+        new T.CylinderGeometry(0.076, 0.091, 0.19, 14),
+        0x69717d,
+        s * 0.21,
+        0.858,
+        -0.69,
+      ).rotation.x = PI / 2;
+      part(ball(), 0x101524, s * 0.21, 0.858, -0.785, 0.067, 0.067, 0.031);
+      part(box(), cream, s * 0.058, 0.952, -2.01, 0.022, 0.107, 0.238);
+      part(
+        ball(),
+        s > 0 ? 0x12f383 : 0xfe4630,
+        s * 0.38,
+        0.83,
+        -1.81,
+        0.038,
+        0.032,
+        0.039,
+        false,
+      );
+    }
+    part(ball(), ink, 0, 0.235, 0.71, 0.117, 0.094, 0.117);
+    part(ball(), 0xffecba, 0, 0.219, 0.791, 0.08, 0.064, 0.065, false);
+    part(ball(), 0xfcb337, 0, 1.22, 0.004, 0.122, 0.058, 0.122);
+    for (let j = 0; j < 3; j++) {
+      part(
+        new T.CylinderGeometry(0.118 - j * 0.011, 0.123 - j * 0.011, 0.09, 12),
+        cream,
+        0,
+        0.714 + 0.019 * j,
+        -1.64 - 0.14 * j,
+      ).rotation.x = -1.42;
+    }
+
+    group.add(rescueCabin());
     part(ball(), ink, 0, 0.92, -0.22, 0.28, 0.18, 0.51);
     part(box(), ink, 0, 1.06, 0, 0.07, 0.29, 0.07);
     part(
@@ -65,9 +111,6 @@ function build(kind: RunKind) {
       for (const z of [-0.38, 0.38])
         part(box(), ink, s * 0.36, 0.15, z, 0.047, 0.4, 0.048).rotation.z =
           s * 0.57;
-      part(box(), ink, s * 0.435, 0.58, 0.06, 0.036, 0.45, 0.046);
-      part(box(), red, s * 0.425, 0.72, -0.25, 0.066, 0.28, 0.37);
-      part(box(), ink, s * 0.46, 0.72, -0.25, 0.018, 0.21, 0.29);
       part(box(), ink, s * 1.17, 0, 0, 2.34, 0.026, 0.086, true, rotor);
       part(box(), 0xffd636, s * 2.32, 0, 0, 0.19, 0.029, 0.09, true, rotor);
     }
@@ -79,13 +122,45 @@ function build(kind: RunKind) {
   } else if (kind === "plane") {
     part(ball(), red, 0, 0, 0, 0.28, 0.29, 1.37);
     part(ball(), 0x113952, 0, 0.23, 0.02, 0.21, 0.22, 0.49);
-    part(box(), cream, 0, -0.025, 0.22, 3.75, 0.067, 0.56);
+    group.add(airfoil());
+    rotorBlur(rotor, 0.69);
+    part(ball(), cream, 0, -0.085, -0.035, 0.263, 0.228, 1.24);
+    part(ball(), ink, 0, 0.215, -0.121, 0.233, 0.22, 0.048);
+    part(ball(), ink, 0, 0.222, 0.31, 0.206, 0.181, 0.04);
+    for (const s of [-1, 1]) {
+      part(ball(), ink, s * 0.263, 0.041, -0.01, 0.023, 0.059, 0.48);
+      part(ball(), cream, s * 0.26, 0.058, -0.01, 0.027, 0.023, 0.54);
+      part(
+        ball(),
+        s > 0 ? 0x18eb6d : 0xff2131,
+        1.872 * s,
+        0.024,
+        0.119,
+        0.045,
+        0.037,
+        0.062,
+        false,
+      );
+      part(box(), cream, 0.55 * s, 0.081, -1, 0.095, 0.068, 0.33);
+    }
+    for (const [z, r, c] of [
+      [0.9, 0.231, ink],
+      [0.97, 0.223, cream],
+      [1.09, 0.21, ink],
+      [1.23, 0.169, 0xffb029],
+    ]) {
+      part(
+        new T.CylinderGeometry(r * 0.94, r, 0.084, 24),
+        c,
+        0,
+        0,
+        z,
+      ).rotation.x = PI / 2;
+    }
+    part(box(), cream, 0, 0.411, -1.041, 0.069, 0.094, 0.333).rotation.x =
+      -0.31;
     part(box(), red, 0, 0.08, -1, 1.26, 0.065, 0.32);
     part(box(), red, 0, 0.32, -1, 0.06, 0.58, 0.34).rotation.x = -0.31;
-    for (const s of [-1, 1]) {
-      part(box(), ink, s * 1.23, -0.022, 0.22, 0.18, 0.075, 0.56);
-      part(box(), red, s * 1.72, -0.022, 0.22, 0.39, 0.078, 0.57);
-    }
     rotor.position.z = 1.39;
     part(box(), ink, 0, 0, 0, 0.08, 1.37, 0.03, true, rotor);
     part(ball(), 0xffdc43, 0, 0, 1.42, 0.11, 0.11, 0.17);
@@ -104,51 +179,11 @@ function build(kind: RunKind) {
         2.2,
       );
     }
-    part(new T.CylinderGeometry(0.98, 5, 6.75, 19), rock, 0, 2, 0);
-    part(
-      new T.CylinderGeometry(0.96, 1.07, 0.16, 22),
-      0xff6e09,
-      0,
-      5.38,
-      0,
-      1,
-      1,
-      1,
-      false,
-    );
-    for (let i = 0; i < 7; i++) {
-      const a = 2.2 + i * 0.45;
-      const points = Array.from({ length: 18 }, (_, j) => {
-        const q = a + 0.07 * sin(j * 0.83 + i),
-          d = 0.96 + j * 0.252;
-        return new T.Vector3(d * cos(q), 5.42 - j * 0.34, d * sin(q));
-      });
-      const path = new T.CatmullRomCurve3(points);
-      part(
-        new T.TubeGeometry(path, 24, 0.155, 6),
-        0xfc2f07,
-        0,
-        0,
-        0,
-        1,
-        1,
-        1,
-        false,
-      );
-      part(
-        new T.TubeGeometry(path, 24, 0.066, 5),
-        0xffbd25,
-        0.1 * cos(a),
-        0.075,
-        0.1 * sin(a),
-        1,
-        1,
-        1,
-        false,
-      );
-    }
+    const peak = volcanicPeak();
+    group.add(peak.group, timberRamp());
+    return { group, animate: peak.animate };
   } else if (kind === "escape") {
-    const head = krakenHead(true);
+    const head = krakenHead(true, true);
     group.add(head.group);
     for (const side of [-1, 1]) {
       const path = new T.CatmullRomCurve3([
@@ -189,14 +224,22 @@ function build(kind: RunKind) {
     }
     return {
       group,
-      animate(t: number) {
+      animate(t: number, along: number) {
+        head.gape(
+          T.MathUtils.smoothstep(along, 2, 7) *
+            (1 - T.MathUtils.smoothstep(along, 10.7, 11.9)),
+        );
         head.update(t, 0.55, 0, true);
         group.children
           .slice(-2)
-          .forEach((a, i) => (a.rotation.z = 0.19 * sin(t * 2.4 + i * 3)));
+          .forEach(
+            (a, i) =>
+              (a.rotation.z = 0.19 * sin(t * (1.9 + i * 0.25) + i * 2.6)),
+          );
       },
     };
   }
+  airframe(group);
   return {
     group,
     animate(t: number) {
@@ -234,6 +277,7 @@ export function flybyPhase(age: number, flight: number) {
   );
 }
 export function stuntArt(parent: T.Group) {
+  const fx = stuntFX(parent);
   const assets = new Map<RunKind, ReturnType<typeof build>>();
   const flecks = new T.InstancedMesh(
     new T.OctahedronGeometry(),
@@ -258,6 +302,7 @@ export function stuntArt(parent: T.Group) {
     y: number,
     z: number,
     water: (a: number, b: number) => number,
+    board: T.Vector3,
   ) => {
     if (last) last.visible = false;
     flecks.visible = false;
@@ -272,8 +317,10 @@ export function stuntArt(parent: T.Group) {
     const rock = assets.get("lava");
     if (rock) rock.group.visible = nearby;
     const site = run.site;
+    const base = site ? water(x, z) : 0;
+    fx(run, board.x, board.y, board.z, base);
     if (!site) return;
-    const { kind } = site,
+    const kind = site.kind === "crater" ? "lava" : site.kind,
       t = run.time,
       f = run.flight;
     if (["heli", "plane", "escape", "lava"].includes(kind)) {
@@ -285,7 +332,7 @@ export function stuntArt(parent: T.Group) {
       const object = assets.get(kind)!;
       const g = (last = object.group);
       g.visible = true;
-      object.animate(t);
+      object.animate(t, run.along);
       if (kind === "heli") {
         const away = Math.max(0, f);
         // Depart from the skid position, including the local swell at release.
@@ -293,33 +340,69 @@ export function stuntArt(parent: T.Group) {
           g.position.copy(departure).addScaledVector(velocity, away);
         if (run.carrying)
           departure.copy(g.position.set(x - 0.67, y - 0.037, z));
-        g.rotation.z = 0.04 * sin(2 * t) + 0.19 * Math.min(1, away);
+        g.rotation.z =
+          0.016 * sin(2 * t) + 0.24 * T.MathUtils.smoothstep(away, 0, 1.25);
+        g.rotation.y = -0.58 * T.MathUtils.smoothstep(away, 0, 1.83);
+        g.rotation.x = 0.12 * T.MathUtils.smoothstep(away, 0, 0.92);
       } else if (kind === "plane") {
         const p = flybyPhase(t, f);
-        g.position.set(
-          7 * p + site.x,
-          3.1 + 0.6 * p * p + 0.24 * sin(4 * p),
-          site.z + 14 - 1.4 * p,
+        const align = T.MathUtils.smoothstep(f, 0, wing.catch),
+          out = Math.max(0, f - wing.release);
+        const centre = site.x + wing.x;
+        const railZ =
+          site.z + run.railStart + run.railSpeed * Math.max(f, 0) - 0.18;
+        const nextZ = T.MathUtils.lerp(site.z + 10 - 1.35 * p, railZ, align);
+        const approachY = 2.47 + 0.41 * p * p;
+        const deck =
+          run.grinding || (f >= 0 && f < wing.catch) ? y - 0.045 : 1.45;
+        if (f <= wing.release) {
+          g.position.set(
+            T.MathUtils.lerp(site.x + 5 * p, centre, align),
+            T.MathUtils.lerp(approachY, deck, align),
+            nextZ,
+          );
+          departure.copy(g.position);
+        } else {
+          g.position.set(
+            centre - 2.3 * out * out,
+            departure.y + 0.62 * out * out,
+            nextZ + out * out * 0.65,
+          );
+        }
+        g.rotation.set(
+          -0.11 * p * (1 - align) - 0.18 * out,
+          1.25 * (1 - align) - 0.55 * out,
+          0.34 * (1 - align) + 0.78 * T.MathUtils.smoothstep(out, 0, 1.6),
+          "YXZ",
         );
-        g.rotation.set(-0.22 * p, 1.77, 0.35 + 0.65 * p, "YXZ");
       } else if (kind === "lava") {
         g.position.set(caldera.x, 0, caldera.z);
       } else {
+        const rise =
+          T.MathUtils.smoothstep(run.along, 0, 5.8) *
+          (1 - T.MathUtils.smoothstep(run.along, 16, 22));
         g.position.set(
-          site.x + 0.84 + 0.47 * sin(2 * t),
-          -3.9 +
-            3.55 * T.MathUtils.smoothstep(t, 0.75, 2.6) +
-            0.12 * sin(t * 2) -
-            (1 - run.mix) * 4.6,
-          site.z - 6 + t * 2.55,
+          site.x + 0.35 * run.variant,
+          -4.6 + 4.18 * rise + 0.1 * sin(t * 2),
+          site.z + 14.9,
         );
-        g.scale.setScalar(0.69);
-        g.rotation.y = 0.14 * sin(t * 2);
+        g.scale.setScalar(0.57);
+        g.rotation.y = PI + 0.15 * sin(t * 2);
+        const snap = T.MathUtils.smoothstep(run.along, 11, 12.9);
+        g.rotation.x = 0.19 * sin(snap * PI);
+        g.position.y += 0.29 * sin(snap * PI);
+        for (let j = 0; j < 2; j++) {
+          const limb = g.children[g.children.length - 2 + j];
+          limb.rotation.z +=
+            (j ? 1 : -1) *
+            0.24 *
+            sin(PI * T.MathUtils.smoothstep(run.along, 3 + j, 10 + j));
+        }
       }
     }
     if (!["lava", "fire", "neon", "heli", "escape"].includes(kind)) return;
     flecks.visible = true;
-    const base = water(x, z);
+
     for (let i = 0; i < flecks.count; i++) {
       const u = (i * 0.61803 + t * (kind === "lava" ? 0.5 : 1.28)) % 1,
         a = i * 2.39996 + sin(i * 3.47) * 2.42;
@@ -349,15 +432,17 @@ export function stuntArt(parent: T.Group) {
         size *= 0.82;
         color = i % 2 ? 0x29fff3 : 0xff41cf;
       } else {
-        const radius = 0.73 + u * (kind === "heli" ? 1.7 : 2.5);
+        const radius =
+          0.73 + u * (kind === "heli" ? 1.7 : 2.5) + 0.41 * sin(12.37 * i);
         px = site.x + radius * cos(a);
-        pz =
-          (kind === "heli" ? site.z + 7 : site.z - 6 + t * 2.55) +
-          radius * sin(a);
-        py = base + u * (1 - u) * (kind === "heli" ? 0.45 : 2.8);
+        pz = (kind === "heli" ? site.z + 7 : site.z + 14.9) + radius * sin(a);
+        py =
+          base +
+          u * (1 - u) * (kind === "heli" ? 0.45 : 2.8 + 1.4 * sin(i * 3.35));
         color = 0xdafcff;
-        size = 0.05 * (1 - u);
+        size = 0.034 * (1 - u);
       }
+      size *= run.mix;
       dummy.position.set(px, py, pz);
       dummy.scale.set(size, size * (kind === "fire" ? 2.8 : 1.3), size);
       dummy.updateMatrix();

@@ -1,4 +1,4 @@
-import { monster } from "./stuntRuns";
+import { monster, stuntSites, lips, crater } from "./stuntRuns";
 // Fixed atlas coordinates. The southbound runs have 40 units of clear water.
 function region(id: string, name: string, tag: string, x: number, z: number) {
   return { id, name, tag, x, z, heading: 0 };
@@ -23,6 +23,53 @@ export const oceanRegions = [
   region("arch", "Cathedral Cape", "Stone bridge", -180, -478),
 ];
 
+// Local takeoff shelves roll back and forth across a small part of the run.
+// The surface sampler, mesh and normal all use board-length derivatives.
+const shelves = stuntSites
+  .filter((p) => p.kind === "neon" || p.kind === "plane" || p.kind === "lava")
+  .map((p) => ({
+    x: p.x,
+    z: p.z + lips[p.kind] + 0.74,
+    amplitude: p.kind === "lava" ? 4.3 : p.kind === "neon" ? 3.65 : 3.2,
+  }));
+shelves.push({ x: crater.x, z: crater.z + 5.7, amplitude: 4.9 });
+function shelfWave(x: number, z: number, t: number) {
+  for (const site of shelves) {
+    const a = x - site.x,
+      b = z - site.z;
+    if (Math.abs(a) > 6 || Math.abs(b) > 4) continue;
+    const phase = 1.21 * t + 0.52 * a;
+    const d = b - 0.39 * Math.sin(phase) - 0.026 * a * a;
+    const w = 1 - (a * a) / 36 - (d * d) / 6.76;
+    if (w <= 0) return;
+    const h = site.amplitude * w * w * w;
+    const edge = -6 * site.amplitude * w * w;
+    const dz = (edge * d) / 6.76;
+    return {
+      height: h,
+      dx:
+        0.32 *
+        ((edge * a) / 36 - dz * (0.39 * 0.52 * Math.cos(phase) + 0.052 * a)),
+      dz: 0.32 * dz,
+      rate: -0.39 * 1.21 * Math.cos(phase) * dz,
+    };
+  }
+}
+const shelfVertex = shelves
+  .map(
+    (s) => `{
+ vec2 c=world.xz-vec2(${s.x.toFixed(2)},${s.z.toFixed(2)});
+ if(abs(c.x)<6. && abs(c.y)<4.){
+   float ph=1.21*t+.52*c.x;
+   float d=c.y-.39*sin(ph)-.026*c.x*c.x;
+   float w=max(0.,1.-c.x*c.x/36.-d*d/6.76);
+   float edge=-6.*${s.amplitude}*w*w;
+   h+=${s.amplitude}*w*w*w;
+   slope+=.32*edge*vec2(c.x/36.-d/6.76*(.39*.52*cos(ph)+.052*c.x),d/6.76);
+ }
+}`,
+  )
+  .join("\n");
 // A moving ridge with a compact envelope, narrower at the peak. Frequencies
 // differ so the large sets change size, spacing and angle. Derivatives are
 // in ride coordinates, just like surface(). Keep in sync with giantVertex.
@@ -32,20 +79,21 @@ export function giantWave(x: number, z: number, t: number) {
   const weight = 1 - (u * u) / 144 - (v * v) / 900;
   if (weight <= 0) {
     const a = x * 0.32 - monster.x,
-      b = z * 0.32 - monster.z - 8;
+      b = z * 0.32 - monster.z - 10;
     const w = 1 - (a * a) / 121 - (b * b) / 484;
-    if (w <= 0) return;
-    // Southbound drop: travel down the leading face of a rolling ridge.
-    const p = 0.32 * b - 0.53 * t + 2.44 + 0.14 * a;
+    if (w <= 0) return shelfWave(0.32 * x, 0.32 * z, t);
+    // A refracted crest oscillates around the launch instead of drifting
+    // away between runs when the player arrives from the open sea.
+    const p = 0.32 * b - 0.5 * Math.sin(0.93 * t) + 1.96 + 0.14 * a;
     const r = 0.5 + 0.5 * Math.cos(p),
-      h = 18 * w * w * r ** 3;
-    const g = -27 * w * w * r * r * Math.sin(p),
-      e = -72 * w * r ** 3;
+      h = 30 * w * w * r ** 3;
+    const g = -45 * w * w * r * r * Math.sin(p),
+      e = -120 * w * r ** 3;
     return {
       height: h,
       dx: 0.32 * ((e * a) / 121 + g * 0.14),
       dz: 0.32 * ((e * b) / 484 + g * 0.32),
-      rate: -0.53 * g,
+      rate: -0.465 * Math.cos(0.93 * t) * g,
     };
   }
   const bend = 0.27 * u + 0.71 * t;
@@ -76,13 +124,14 @@ export function giantWave(x: number, z: number, t: number) {
   };
 }
 export const giantVertex = `
-  vec2 wall=world.xz-vec2(${monster.x}.0,${monster.z + 8}.0);
+  ${shelfVertex}
+  vec2 wall=world.xz-vec2(${monster.x}.0,${monster.z + 10}.0);
   float envelope=1.-dot(wall,wall/vec2(121.,484.));
   if(envelope>0.){
-    float a=.32*wall.y-.53*t+2.44+.14*wall.x;
+    float a=.32*wall.y-.5*sin(.93*t)+1.96+.14*wall.x;
     float r=.5+.5*cos(a);
-    h+=18.*envelope*envelope*r*r*r;
-    slope+=.32*(-72.*envelope*r*r*r*wall/vec2(121.,484.)-27.*envelope*envelope*r*r*sin(a)*vec2(.14,.32));
+    h+=30.*envelope*envelope*r*r*r;
+    slope+=.32*(-120.*envelope*r*r*r*wall/vec2(121.,484.)-45.*envelope*envelope*r*r*sin(a)*vec2(.14,.32));
   }
   vec2 uvG=world.xz-vec2(${giants.x}.0,${giants.z + 18}.0);
   float wt=1.-dot(uvG,uvG/vec2(144.,900.));
@@ -109,4 +158,7 @@ export const regionalColor = `
     float cap=smoothstep(2.8,6.6,at.y+1.35*(crestNoise-.5));
     float froth=smoothstep(.27,.72,.35*grain+.32*ripple+.33*crestNoise);
     c=mix(c,vec3(.89,.98,1.)*(1.-.76*night),cap*bay.z*(.12+.78*froth));
+    float runnels=noise(at.xz*vec2(4.8,.95)+vec2(0.,t*2.8));
+    float backwash=cap*smoothstep(.52,.92,.37*crestNoise+.48*runnels+.15*grain);
+    c+=bay.z*(1.-.8*night)*backwash*vec3(.18,.33,.35);
   }`;

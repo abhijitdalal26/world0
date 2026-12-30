@@ -161,6 +161,9 @@ export function mapBarrel(
           float fire=smoothstep(.07,.78,heat)*smoothstep(.2,.91,rise);
           base=mix(base,vec3(1.,.021+.47*heat*heat,.008)*(.64+.55*heat),fire);
           base+=vec3(.41,.042,.004)*exp(-lip*7.)*flow;
+          float flameVeil=1.-smoothstep(.008,.067,abs(lip-.19*tongues*flow));
+          base+=vec3(1.,.4,.055)*flameVeil*fire;
+          base+=vec3(.56,.11,.016)*smoothstep(.22,.76,heat)*streak;
         }
         base=mix(base,haze,smoothstep(8.,34.,dist));
         gl_FragColor=vec4(base,opacity*.96);
@@ -292,6 +295,7 @@ export function mapBarrel(
         const edge = Math.min(s, run.length - s);
         const energy =
           smooth(edge, 0, 1.95) *
+          (run.fire ? 1 - 0.94 * smooth(z - run.start - s, 1.65, 4.3) : 1) *
           (1 - 0.85 * run.collapse) *
           (0.99 + 0.035 * Math.sin(1.5 * s - 2.4 * t));
         if (i < 0) {

@@ -1,3 +1,5 @@
+import { rideHistory } from "../src/surf/stuntMotion";
+import { mapCamera } from "../src/surf/mapCamera";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -5,7 +7,14 @@ import { mapIslands } from "../src/layout";
 import { surfIslands } from "../src/surf/channels";
 import { inRun } from "../src/surf/polar";
 import { avoidCaldera, flybyPhase } from "../src/surf/stuntArt";
-import { caldera, stuntRun, stuntSites, monster } from "../src/surf/stuntRuns";
+import {
+  caldera,
+  stuntRun,
+  stuntSites,
+  monster,
+  lips,
+  wing,
+} from "../src/surf/stuntRuns";
 import { newRide, surface, step } from "../src/surf/ride";
 import { mapBarrel } from "../src/surf/mapBarrel";
 import { ShaderMaterial, Vector3 } from "three";
@@ -36,6 +45,9 @@ for (const p of stuntSites)
       s = stuntRun();
     const barrel = mapBarrel(ocean(), sea, unit, 0.235, 40);
     s.start(p.id);
+    const events = new Set<string>();
+    let launches = 0,
+      peak = 0;
     let success = false,
       last = 0;
     for (let frame = 0; frame < 1020; frame++) {
@@ -50,6 +62,12 @@ for (const p of stuntSites)
         true,
         barrel.state.cover,
       );
+      if (event === "air") launches++;
+      if (event === "deploy") events.add("deployed");
+      if (s.grinding) events.add("wing");
+      if (s.armHeight > 0.4) events.add("arm");
+      if (s.inverted > 0.42 && s.inverted < 0.58) events.add("loop");
+      peak = Math.max(peak, r.air);
       if (event !== "carry")
         step(r, dt, true, 0, false, false, (x, z, t) => {
           const wave = surface(x, z, t);
@@ -66,6 +84,14 @@ for (const p of stuntSites)
     }
     assert.ok(success, p.name + " failed at " + s.along + " in " + r.elapsed);
     assert.ok(last > 0 && !s.site, p.name);
+    assert.equal(s.grade, "");
+    assert.equal(launches, p.kind === "plane" ? 2 : 1);
+    if (p.kind === "plane") assert.ok(events.has("wing"));
+    if (p.kind === "escape") assert.ok(events.has("arm"));
+    if (p.kind === "heli") assert.ok(peak > 40 && events.has("deployed"));
+    if (p.kind === "double") assert.ok(events.has("loop"));
+    if (p.kind === "monster") assert.ok(peak > 14);
+    if (p.kind === "lava") assert.ok(peak > 8);
     s.tick(r, 0, 0, dt, true, true, false, true, 0);
     assert.equal(s.site, undefined);
   });
@@ -140,5 +166,322 @@ test("the plane keeps moving and crosses above early and late jumps", () => {
     assert.ok(start > flybyPhase(0, -1));
     assert.equal(start, flybyPhase(launch, 0));
     assert.equal(flybyPhase(launch + 1.02, 1.02), 0);
+  }
+});
+
+test("landing quality depends on line, rotation and contact, with a single boost", () => {
+  const p = stuntSites.find((p) => p.kind === "neon")!;
+  function land(x: number, error: number) {
+    const s = stuntRun(),
+      r = newRide(0, 0, 0);
+    s.start(p.id);
+    const tick = () =>
+      s.tick(r, p.x + x, p.z + 7, dt, true, true, false, true, 0);
+    assert.equal(tick(), "air");
+    r.elapsed = 1;
+    r.touchError = error;
+    tick();
+    assert.equal(s.grade, "");
+    r.air = 0;
+    tick();
+    const speed = r.speed;
+    tick();
+    assert.equal(r.speed, speed);
+    return { speed, grade: s.grade };
+  }
+  const perfect = land(0, 0),
+    clean = land(1, 0),
+    messy = land(0, 0.8);
+  assert.deepEqual(
+    [perfect.grade, clean.grade, messy.grade, land(4, 0).grade],
+    ["Perfect", "Clean", "Messy", "Wipeout"],
+  );
+  assert.ok(perfect.speed > clean.speed && clean.speed > messy.speed);
+});
+test("avoiding the wing does not award a grind or a second boost", () => {
+  const p = stuntSites.find((p) => p.kind === "plane")!,
+    s = stuntRun(),
+    r = newRide(0, 0, 0);
+  s.start(p.id);
+  const tick = () =>
+    s.tick(r, p.x + 2, p.z + 7, dt, true, true, false, true, 0);
+  tick();
+  r.elapsed = 1;
+  tick();
+  assert.ok(!s.grinding);
+  r.elapsed = 1.6;
+  assert.notEqual(tick(), "air");
+  r.air = 0;
+  tick();
+  assert.equal(s.grade, "Wipeout");
+});
+test("manual jump gets the lift once and repeat runs change the launch", () => {
+  const p = stuntSites.find((p) => p.kind === "lava")!,
+    s = stuntRun(),
+    r = newRide(0, 0, 0);
+  s.start(p.id);
+  const first = s.variant;
+  const tick = () => s.tick(r, p.x, p.z + 13, dt, true, true, false, false, 0);
+  tick();
+  assert.equal(r.air, 0);
+  r.air = 0.23;
+  r.vertical = 6;
+  assert.equal(tick(), "air");
+  assert.ok(r.vertical > 14);
+  assert.equal(tick(), undefined);
+  s.start(p.id);
+  assert.notEqual(first, s.variant);
+});
+test("launch shelves match the moving surface position, normal and velocity", () => {
+  for (const p of stuntSites.filter((p) =>
+    ["neon", "plane", "lava"].includes(p.kind),
+  )) {
+    const h = 0.0001,
+      x = (p.x + 0.34) / unit,
+      z = (p.z + lips[p.kind]) / unit,
+      t = 1.27;
+    const w = giantWave(x, z, t)!;
+    assert.ok(w.height > 1);
+    const level = (dx: number, dz: number, dt: number) =>
+      giantWave(x + dx, z + dz, t + dt)!.height;
+    for (const [a, b, c, expected] of [
+      [h, 0, 0, w.dx],
+      [0, h, 0, w.dz],
+      [0, 0, h, w.rate],
+    ]) {
+      assert.ok(
+        Math.abs((level(a, b, c) - level(-a, -b, -c)) / (2 * h) - expected) <
+          1e-5,
+      );
+    }
+    assert.equal(giantWave(x + 7 / unit, z, t), undefined);
+  }
+});
+test("ribbon duration is the same at 24, 60 and 120 fps and clears on restart", () => {
+  for (const fps of [24, 60, 120]) {
+    const line = rideHistory(42, 0.64);
+    for (let i = 0; i <= fps; i++) line.sample(i / fps, 0, 1, (5 * i) / fps);
+    assert.ok(Math.abs(line.at(42).z - 1.8) < 0.08);
+    assert.equal(line.at(0).z, 5);
+    line.sample(0.01, 2, 4, 6);
+    assert.deepEqual(line.at(42).toArray(), [2, 4, 6]);
+  }
+});
+test("an early missed intercept cannot turn into a late wing grind", () => {
+  const p = stuntSites.find((p) => p.kind === "plane")!,
+    s = stuntRun(),
+    r = newRide(0, 0, 0);
+  s.start(p.id);
+  const tick = (x: number) =>
+    s.tick(r, p.x + x, p.z + 7, dt, true, true, false, true, 0);
+  tick(0);
+  r.elapsed = wing.catch + 0.01;
+  tick(1.21);
+  r.elapsed = 1.04;
+  tick(0);
+  assert.equal(s.grinding, false);
+  r.elapsed = 1.4;
+  assert.notEqual(tick(0), "air");
+});
+test("chase cameras track the board on a crest, in flight and through impact", () => {
+  for (const aspect of [390 / 844, 844 / 390, 16 / 9]) {
+    const lens = mapCamera();
+    for (const p of stuntSites) {
+      const r = newRide(p.x / unit, p.z / unit, 0),
+        s = stuntRun();
+      const barrel = mapBarrel(ocean(), sea, unit, 0.235, 40);
+      s.start(p.id);
+      const sample = (x: number, z: number, t: number) => {
+        const w = surface(x, z, t);
+        for (const key of ["height", "dx", "dz", "heightRate"] as const)
+          w[key] *= 0.235 / unit;
+        return w;
+      };
+      let lastFov = 0;
+      for (let i = 0; i < 870; i++) {
+        const event = s.tick(
+          r,
+          r.x * unit,
+          r.z * unit,
+          dt,
+          true,
+          true,
+          false,
+          true,
+          barrel.state.cover,
+        );
+        if (event !== "carry") step(r, dt, true, 0, false, false, sample);
+        barrel.update(r, false, s.tube);
+        if (!s.site) break;
+        const x = r.x * unit,
+          z = r.z * unit,
+          air = r.air * unit;
+        const waterline = (a: number, b: number) =>
+          unit * sample(a / unit, b / unit, r.elapsed).height;
+        const height = air + waterline(x, z) + s.armHeight;
+        lens.follow(
+          {
+            x,
+            z,
+            height,
+            heading: r.heading,
+            speed: r.speed,
+            lean: 0,
+            wet: true,
+            size: unit,
+            encounter: false,
+            air,
+            compression: r.compression,
+            cover: barrel.state.cover,
+            boosting: false,
+            stunt: p.kind,
+            stuntAge: s.time,
+            stuntAlong: s.along,
+            stuntFlight: s.flight,
+            stuntHit: s.impact,
+            stuntLoad: s.load,
+            stuntStrike: s.strike,
+            stuntMix: s.mix,
+            stuntVariant: s.variant,
+            vertical: r.vertical * unit,
+            waterline,
+          },
+          aspect,
+          dt,
+          i === 0,
+          false,
+          [],
+        );
+        const board = new Vector3(x, height, z).project(lens.camera);
+        assert.ok(
+          Math.abs(board.x) < 0.88 && Math.abs(board.y) < 0.91 && board.z < 1,
+          p.name + " at " + i + " " + board.toArray(),
+        );
+        if (i > 0)
+          assert.ok(
+            Math.abs(lens.camera.fov - lastFov) < 3,
+            p.name + " lens jump " + i,
+          );
+        lastFov = lens.camera.fov;
+      }
+    }
+    lens.dispose();
+  }
+});
+test("a missed aerial still falls and only enters recovery on impact", () => {
+  const p = stuntSites.find((p) => p.kind === "neon")!,
+    s = stuntRun(),
+    r = newRide(0, 0, 0);
+  s.start(p.id);
+  const tick = () =>
+    s.tick(r, p.x + 6, p.z + 10, dt, true, true, false, true, 0);
+  r.air = 3;
+  r.vertical = -2;
+  tick();
+  assert.equal(r.recovery, 0);
+  assert.equal(s.hint, "Brace for impact");
+  for (let i = 0; i < 90 && r.air; i++) {
+    step(r, dt, true, 0, false, false, surface);
+    tick();
+  }
+  assert.equal(r.air, 0);
+  assert.equal(s.grade, "Wipeout");
+  assert.ok(r.recovery > 0);
+});
+test("Titan's crest stays in reach on late open-water approaches", () => {
+  const x = monster.x / unit,
+    z = (monster.z + lips.monster) / unit;
+  for (let t = 0; t < 150; t += 0.37) {
+    const w = giantWave(x, z, t)!;
+    assert.ok(w.height > 5);
+    const d = 0.00001;
+    const rate =
+      (giantWave(x, z, t + d)!.height - giantWave(x, z, t - d)!.height) /
+      (2 * d);
+    assert.ok(Math.abs(rate - w.rate) < 1e-5);
+  }
+});
+test("wind-up depends on time until the lip and never leaks into free riding", () => {
+  const p = stuntSites.find((p) => p.kind === "plane")!,
+    s = stuntRun(),
+    r = newRide(0, 0, 0);
+  s.start(p.id);
+  const tick = (distance: number) =>
+    s.tick(
+      r,
+      p.x,
+      p.z + lips.plane + 0.32 * s.variant - distance,
+      dt,
+      true,
+      true,
+      false,
+      true,
+      0,
+    );
+  r.speed = 5;
+  tick(0.56);
+  const slow = s.load;
+  r.speed = 10;
+  tick(1.12);
+  assert.ok(slow > 0.1 && Math.abs(slow - s.load) < 1e-6);
+  s.reset();
+  assert.equal(s.load, 0);
+});
+test("a charged release on a falling Titan crest launches on the input tick", () => {
+  const r = newRide(0, 0, 0),
+    s = stuntRun();
+  s.start(monster.id);
+  const z = monster.z + lips.monster + 0.32 * s.variant;
+  r.speed = 14;
+  r.charge = 1;
+  r.elapsed = 2.4;
+  s.tick(r, monster.x, z, dt, true, true, false, false, 0);
+  assert.equal(s.hint, "Release Jump");
+  const event = s.tick(r, monster.x, z + 0.72, dt, true, true, true, false, 0);
+  assert.equal(event, "air");
+  assert.ok(r.air > 0 && r.vertical > 17);
+  assert.equal(r.charge, 0);
+  assert.equal(s.load, 0);
+  r.elapsed += dt;
+  assert.equal(
+    s.tick(r, monster.x, z + 0.79, dt, true, true, false, false, 0),
+    undefined,
+  );
+});
+
+test("Crater Flight builds speed, climbs the timber and leaves the summit once", () => {
+  const p = stuntSites.find((p) => p.kind === "crater")!;
+  const s = stuntRun(),
+    r = newRide(p.x / unit, (p.z + 5.7) / unit, 0);
+  s.start(p.id);
+  const advance = () =>
+    s.tick(r, r.x * unit, r.z * unit, dt, true, true, false, true, 0);
+  r.speed = 5;
+  advance();
+  assert.ok(r.speed > 5);
+  r.z = (p.z + 11) / unit;
+  r.speed = 14;
+  assert.equal(advance(), "carry");
+  assert.ok(s.onDeck);
+  let ticks = 0;
+  while (s.onDeck && ticks++ < 300) {
+    const height = r.air;
+    const mode = advance();
+    assert.equal(mode, s.onDeck ? "carry" : "air");
+    assert.ok(r.air >= height - 1e-5);
+  }
+  assert.ok(!s.onDeck && s.overCrater);
+  assert.ok(r.air * unit > 6 && r.vertical > 9 && r.speed >= 12);
+});
+
+test("every stunt starts from open water without a menu selection", () => {
+  for (const p of stuntSites) {
+    const s = stuntRun();
+    const r = newRide(p.x / unit, (p.z - 1) / unit, 0);
+    r.elapsed = 84;
+    r.speed = 11;
+    s.tick(r, p.x, p.z - 1, dt, true, true, false, true, 0);
+    assert.equal(s.site?.id, p.id, p.name);
+    assert.equal(s.time, 0);
   }
 });
