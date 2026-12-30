@@ -81,3 +81,25 @@ test("paddle follows changing headings and reduced motion leaves the cruise lens
   assert.ok(position.distanceTo(lens.camera.position) < 1e-6);
   lens.dispose();
 });
+
+test("mouse look keeps the surfer in view and recenters with no steering change", () => {
+  for (const hz of [30, 120]) {
+    const lens = mapCamera(false);
+    const player = { ...ride, waterline: () => 0.1 };
+    const frame = () => lens.follow(player, 16 / 9, 1 / hz, false, false, []);
+    lens.follow(player, 16 / 9, 1 / hz, true, false, []);
+    const start = lens.camera.position.clone();
+    lens.glanceBy(450, 90);
+    for (let i = 0; i < hz; i++) {
+      frame();
+      const board = new Vector3().project(lens.camera);
+      assert.ok(Math.abs(board.x) < 0.8 && Math.abs(board.y) < 0.94);
+    }
+    assert.ok(start.distanceTo(lens.camera.position) > 3);
+    assert.equal(player.heading, ride.heading);
+    lens.releaseGlance();
+    for (let i = 0; i < 2 * hz; i++) frame();
+    assert.ok(start.distanceTo(lens.camera.position) < 0.001);
+    lens.dispose();
+  }
+});

@@ -288,6 +288,22 @@ export function mapCamera(
     elevation = 0,
     zoom = 1,
     clearance = 1;
+  // Mouse orbit is independent of steering and of the persistent street camera.
+  let glance = 0,
+    pitch = 0,
+    wantedGlance = 0,
+    wantedPitch = 0;
+  function glanceBy(dx: number, dy: number) {
+    wantedGlance = T.MathUtils.clamp(
+      wantedGlance - dx * 0.006,
+      -Math.PI,
+      Math.PI,
+    );
+    wantedPitch = T.MathUtils.clamp(wantedPitch + dy * 0.003, -0.42, 1.25);
+  }
+  function releaseGlance() {
+    wantedGlance = wantedPitch = 0;
+  }
   function lookAround(dx: number, dy: number) {
     orbit -= dx * 0.007;
     elevation = T.MathUtils.clamp(elevation + dy * 0.005, -0.32, 0.72);
@@ -350,6 +366,18 @@ export function mapCamera(
       orbit = elevation = 0;
       zoom = 1;
     }
+    if (
+      reset ||
+      !p.wet ||
+      quiet ||
+      p.dive ||
+      p.stuntMix ||
+      (p.finale != null && p.finale >= 0)
+    )
+      releaseGlance();
+    const response = reduced ? 1 : ease(wantedGlance || wantedPitch ? 18 : 6);
+    glance += (wantedGlance - glance) * response;
+    pitch += (wantedPitch - pitch) * response;
     const size = p.size;
     camera.near = Math.min(0.035, size * 0.14);
     arena += (Number(!!p.encounter) - arena) * ease(4);
@@ -466,7 +494,7 @@ export function mapCamera(
       quietYaw +=
         Math.atan2(Math.sin(change), Math.cos(change)) *
         ease(leaving ? 6 : seated ? 9 : 3);
-    const angle = quietYaw;
+    const angle = quietYaw + glance;
     const back = T.MathUtils.lerp(
       2.04 +
         arena * 1.51 +
@@ -517,13 +545,18 @@ export function mapCamera(
       sit * seatHeight +
       paddle * 0.94 +
       cruise * 0.89;
-    eye.set(p.x - dx * distance, eyeY, p.z - dz * distance);
+    eye.set(p.x - dx * distance, eyeY + pitch, p.z - dz * distance);
     // A following swell can overtake the lens in the trough. Stay above
     // the actual displaced surface, including during a low barrel ride.
     if (p.wet && p.waterline) {
       eye.y = Math.max(eye.y, p.waterline(eye.x, eye.z) + 0.21);
       // A tall crest halfway to the tail can hide the rider even with a dry lens.
-      if (p.encounter || quiet > 0.001) {
+      if (
+        p.encounter ||
+        quiet > 0.001 ||
+        Math.abs(glance) > 0.01 ||
+        pitch < -0.01
+      ) {
         const mid = p.waterline((eye.x + p.x) * 0.5, (eye.z + p.z) * 0.5);
         eye.y = Math.max(eye.y, 2 * (mid + 0.08) - target.y);
       }
@@ -559,7 +592,7 @@ export function mapCamera(
     }
     camera.position.lerp(target, 1 - clearance);
     const look = T.MathUtils.lerp(0.91, size * 1.4, onFoot);
-    const facing = yaw + orbit * onFoot + 0.16 * turn;
+    const facing = yaw + glance + orbit * onFoot + 0.16 * turn;
     target.set(
       p.x + Math.sin(facing) * look,
       base +
@@ -937,6 +970,8 @@ export function mapCamera(
     },
     follow,
     light,
+    glanceBy,
+    releaseGlance,
     lookAround,
     zoomStreet,
     recenter() {

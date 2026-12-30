@@ -272,3 +272,317 @@ body:has(.surfPhoto[open]) :is(.miniworld, .atlasBoard, .rideCoast) {
   padding: 12px;
   cursor: pointer;
 }
+
+@media (pointer: coarse), (max-width: 700px) {
+  .rideDock {
+    left: calc(var(--touchLeft) + 50px);
+    right: auto;
+  }
+  #ride-drawer {
+    left: -50px;
+    right: auto;
+    width: min(334px, 100vw - var(--touchLeft) - var(--touchRight));
+  }
+  .travelHud .rideRest,
+  .travelHud:not([data-rest]):not(:has(.krakenHealth)) .rideReadout,
+  .travelHud:has(.krakenHealth) .rideReadout {
+    left: calc(var(--touchLeft) + 101px);
+    right: calc(var(--touchRight) + var(--chart-width) + 6px);
+    top: var(--float-top);
+    justify-content: center;
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .travelHud .rideFeedback > div {
+    font-size: 11px;
+    text-align: center;
+    padding: 6px 8px;
+  }
+  .travelHud .rideRest button {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+  .travelHud .rideRest:empty,
+  .travelHud:has(.rideRest button) .rideReadout,
+  .travelHud:has(#ride-drawer) .rideReadout,
+  .travelHud[data-peace] .rideReadout {
+    visibility: hidden;
+  }
+  .atlasBoard[aria-pressed="true"] svg {
+    stroke: currentColor;
+  }
+  /* Leave the whole target tappable, with a smaller painted surface. */
+  .atlasBoard[aria-pressed="true"],
+  .travelHud .rideMenuToggle:not([aria-expanded="true"]) {
+    background: #062337c9;
+    background-clip: padding-box;
+    border: 4px solid transparent;
+    box-shadow: inset 0 0 0 1px #ffffff70;
+    border-radius: 50%;
+    color: white;
+    padding: 0;
+  }
+  #ride-drawer {
+    max-height: calc(
+      100dvh - var(--float-top) - 62px - env(safe-area-inset-bottom)
+    );
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-height: 400px) {
+  #ride-drawer :is(.relax, .rideTools) > button,
+  #ride-drawer .rideTools > div > button {
+    min-height: 46px;
+    gap: 2px;
+    padding: 3px;
+  }
+}
+
+@media (max-width: 560px) and (min-height: 491px) {
+  .travelHud .krakenHealth {
+    top: calc(var(--float-top) + 88px);
+  }
+}
+@media (max-width: 500px) {
+  /* Hide the whole SVG including markers with explicit visibility. */
+  main[data-travel][data-immersive]:has(#ride-drawer) .miniworld {
+    display: none !important;
+  }
+}
+@media (max-width: 420px) {
+  .travelHud .rideRest,
+  .travelHud:not([data-rest]):not(:has(.krakenHealth)) .rideReadout {
+    left: var(--touchLeft);
+    top: calc(var(--float-top) + 51px);
+    justify-content: flex-start;
+  }
+  .travelHud:has(.releaseKite) .rideReadout {
+    top: calc(var(--float-top) + 122px);
+  }
+}
+
+@media (pointer: coarse), (max-width: 700px) {
+  #ride-drawer .rideTools > button.rideFullscreen {
+    display: none;
+  }
+}
+
+@media (pointer: fine) and (min-width: 701px) {
+  .travelHud {
+    --ridePanel: #062337de;
+    --rideShade: 0 3px 14px #03192b2b;
+  }
+  .travelHud .rideMenuToggle:not([aria-expanded="true"]),
+  .atlasBoard[aria-pressed="true"],
+  .travelHud .krakenSail,
+  .travelHud .rideHints .rideKeyboard,
+  .travelHud .rideFeedback > div {
+    color: white;
+    background: var(--ridePanel, #062337de);
+    border: 1px solid #d6ffff55;
+    box-shadow: 0 3px 14px #03192b2b;
+  }
+  .atlasBoard[aria-pressed="true"] svg {
+    stroke: currentColor;
+  }
+  .travelHud .krakenSail svg {
+    color: #ffab83;
+  }
+  .travelHud .rideHints .rideKeyboard {
+    display: flex;
+    padding: 7px 12px;
+    border-radius: 14px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .rideHints .rideKeyboard > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .rideHints .rideKeyboard > span + span {
+    margin-left: 5px;
+  }
+  .rideHints .rideKeyboard .rideExtra {
+    display: none;
+  }
+  main[data-travel][data-immersive] .miniworld {
+    color: white;
+    background: #062337de;
+    border: 1px solid #d6ffff55;
+  }
+  main[data-travel][data-immersive] .miniworld span {
+    color: white;
+    padding: 6px 0 3px;
+  }
+  main[data-travel] .miniworld [data-route] {
+    color: #e5d5ff;
+  }
+  #ride-drawer:not(:has(#relaxOptions, #ride-guide, .rideMixer)) {
+    background: #062337f2;
+    border: 1px solid #b9eaff59;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #ride-drawer:not(:has(#relaxOptions, #ride-guide))
+    :is(.relax, .rideTools)
+    > button,
+  #ride-drawer:not(:has(#relaxOptions, #ride-guide)) .rideTools > div > button {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding-left: 13px;
+    gap: 9px;
+    min-height: 44px;
+    color: white;
+    background: #ffffff10;
+  }
+  #ride-drawer:not(:has(#relaxOptions, #ride-guide))
+    :is(.relax, .rideTools)
+    button
+    svg {
+    color: #94f1dd;
+  }
+  #ride-drawer:not(:has(#relaxOptions, #ride-guide))
+    :is(.relax, .rideTools)
+    button:enabled:hover {
+    background: #226061;
+  }
+  .rideHints kbd,
+  .rideActions kbd {
+    background: #d7fffb19;
+    border: 1px solid #c7fffb47;
+    border-bottom-width: 2px;
+    border-radius: 5px;
+  }
+  .rideHints kbd + kbd {
+    margin-left: -2px;
+  }
+  .rideHints kbd {
+    color: #98ffed;
+  }
+  .rideCharge {
+    width: 146px;
+    height: 8px;
+    background: #031a2de0;
+    padding: 2px;
+  }
+  .rideCharge > div {
+    background: linear-gradient(90deg, #6affdd, #ffda91);
+  }
+  .rideHints[data-hints="false"] .rideKeyboard {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+  }
+  .travelHud .rideFeedback .rideMiss {
+    color: #ffb9a2;
+  }
+  .rideActions button:enabled:hover,
+  .travelHud .rideMenuToggle:hover,
+  .travelHud .krakenSail:hover,
+  .atlasBoard[aria-pressed="true"]:hover {
+    outline: 2px solid #a4ffeb;
+    outline-offset: 2px;
+  }
+}
+@media (pointer: fine) and (min-width: 1210px) {
+  .rideHints .rideKeyboard .rideExtra {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 9px;
+  }
+}
+@media (pointer: fine) and (min-width: 701px) and (max-width: 969px) {
+  .travelHud .rideHints .rideKeyboard {
+    width: calc(100vw - 410px);
+    flex-wrap: wrap;
+    justify-content: center;
+    white-space: normal;
+    font-size: 11px;
+  }
+}
+@media (pointer: fine) and (min-width: 701px) and (prefers-reduced-motion: no-preference) {
+  .rideActions button,
+  .travelHud .rideMenuToggle,
+  .travelHud .krakenSail {
+    transition:
+      transform 0.14s ease,
+      box-shadow 0.14s ease,
+      background-size 0.2s;
+  }
+  .rideActions button:enabled:active,
+  .travelHud .rideMenuToggle:active,
+  .travelHud .krakenSail:active {
+    transform: scale(0.95);
+  }
+}
+
+.ridePause {
+  pointer-events: auto;
+  margin: auto;
+  width: min(340px, 90vw);
+  padding: 26px;
+  background: #062337f5;
+  border: 1px solid #b9eaff59;
+  border-radius: 22px;
+  color: white;
+  text-align: center;
+  box-shadow: 0 18px 68px #00152570;
+}
+.ridePause::backdrop {
+  background: #00192866;
+}
+.ridePause .pauseBrand,
+.travelHud .ridePause button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.ridePause .pauseBrand {
+  color: #98ffed;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ridePause h2 {
+  margin: 12px 0 24px;
+  font-size: 31px;
+  letter-spacing: -0.04em;
+}
+.travelHud .ridePause button {
+  width: 100%;
+  margin-top: 10px;
+  background: #ffffff14;
+  color: white;
+}
+.travelHud .ridePause .resumeRide {
+  background: #8df6de;
+  color: #062337;
+}
+.travelHud .ridePause button:is(:hover, :focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (pointer: coarse), (max-width: 700px) {
+  #ride-drawer .rideTools > button.ridePauseButton {
+    display: none;
+  }
+}
+@media (pointer: fine) and (min-width: 701px) {
+  #ride-drawer .rideTools > button.ridePauseButton {
+    grid-column: 1 / -1;
+    background: #194a55;
+  }
+  .travelHud:has(.ridePause[open]) > :not(.ridePause),
+  body:has(.ridePause[open]) main[data-travel][data-immersive] .miniworld,
+  body:has(.ridePause[open]) :is(.atlasBoard, .rideCoast) {
+    display: none !important;
+  }
+}

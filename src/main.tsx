@@ -410,7 +410,7 @@ function App({ world }: { world: World }) {
     function key(e: KeyboardEvent) {
       if (document.querySelector("dialog[open]")) return;
       if(travel){
-        if(e.key==="Escape")endTravel();
+        if(e.key==="Escape" && !document.fullscreenElement)endTravel();
         if(e.code==="KeyM" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey){e.preventDefault();openChart();}
         return;
       }
@@ -835,11 +835,11 @@ function App({ world }: { world: World }) {
         className={sel ? "visit" : ""}
       >
         <canvas
-          aria-label={travel ? "Surf the islands. W moves, A and D steer. Hold and release Space to jump, S to brake or walk back, Shift to surf, paddle or run faster. Q uses the board skill, E uses a pickup, F fires, G uses a heavy attack, X uses your ultimate and V swaps the gun and trident. M opens the surf map. N travels between Snowline and the tropics. R sits, P paddles and C starts a sunset cruise. Escape ends the ride." : "Company world. Drag or use arrow keys to pan. Pinch or wheel to zoom. Page Up and Page Down tilt the view."}
+          aria-label={travel ? "Surf the islands. W moves, A and D steer. Hold and release Space to jump, S to brake or walk back, Shift to surf, paddle or run faster. Q uses the board skill, E uses a pickup, F fires, G uses a heavy attack, X uses your ultimate and V swaps the gun and trident. Drag to look around. H shows the controls. M opens the surf map. N travels between Snowline and the tropics. R sits, P paddles and C starts a sunset cruise. Escape pauses on desktop. Use the globe to exit." : "Company world. Drag or use arrow keys to pan. Pinch or wheel to zoom. Page Up and Page Down tilt the view."}
           tabIndex={0}
         />
         {travel && chartOpen && view.current && <SurfChart chart={view.current.surfChart()} close={closeChart} mark={view.current.markDestination}/>}
-        {travel && <RideControls openChart={openChart} status={travel} lighting={lighting} setLighting={setLighting} input={(key,pressed)=>view.current?.travelInput(key,pressed)}/>}
+        {travel && <RideControls endTravel={endTravel} full={full} openChart={openChart} status={travel} lighting={lighting} setLighting={setLighting} input={(key,pressed)=>view.current?.travelInput(key,pressed)}/>}
         <svg className="flatMap" aria-hidden>
           <path fill="#8eca74" stroke="#ffe4a2" strokeWidth={3} />
         </svg>

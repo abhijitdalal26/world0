@@ -234,7 +234,7 @@ export function ridingWater(
         // Leave a short-lived, broken whitewater ring at the real point
         // of contact. The rider can accelerate away from it immediately.
         float age=t-splash.z;
-        if(splash.w>0. && age>=0. && age<.85){
+        if(splash.w>0. && age>=0. && age<.85 && distance(world.xz,splash.xy)<1.4){
           // A board lands lengthwise. Start from its actual footprint
           // and let the displaced water peel out across both rails.
           vec2 delta=world.xz-splash.xy;
@@ -247,8 +247,12 @@ export function ridingWater(
           float rim=1.-smoothstep(.012,.10+.07*age,abs(radius-ring));
           float boil=1.-smoothstep(.04,ring+.09,radius);
           float energy=splash.w*(1.-smoothstep(.08,.85,age))*smoothstep(.03,.54,wet);
-          float foam=min(1.,rim+boil*(1.-smoothstep(0.,.61,age)));
-          c=mix(c,vec3(.86,.98,.96),energy*foam*(.35+.65*smoothstep(.18,.70,ripple)));
+          // The rim fragments into bubbles before the center clears.
+          // Advect the noise away from the impact rather than with the board.
+          float fleck=noise(delta*(43.-age*15.)+wind*2.);
+          float lace=smoothstep(.23,.69,fleck+.42*(ripple-.5));
+          float foam=max(rim,boil*(1.-smoothstep(0.,.48,age)));
+          c=mix(c,vec3(.86,.98,.96),energy*foam*(.19+.81*lace));
         }
         if(storm.x>0.){
           vec3 dark=c*vec3(.46,.57,.65)+vec3(.009,.018,.023);

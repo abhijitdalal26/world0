@@ -15,7 +15,7 @@ import {
 import { findBoard, findRider } from "./loadout";
 import { riderHand } from "./riderHand";
 import { paddlePhase } from "./paddlePhase";
-import type { Ride } from "./ride";
+import { landingBrace, type Ride } from "./ride";
 
 // Each ring is height, left/right radius, front/back radius and optional
 // fore/aft shift. Optional shape(a, v) modulates the cross-section radius
@@ -515,6 +515,7 @@ export function surfer() {
     smoothLean = 0,
     sightline = 0,
     tubeSide = 0,
+    flutterPhase = 0,
     ribbonPitch = 0,
     ribbonBank = 0,
     smoothGrab = 0,
@@ -1119,6 +1120,7 @@ export function surfer() {
       kick = 0,
       pullBar = 0,
       ground?: { forward: number; side: number; pivot?: number },
+      relativeSpeed = r.vertical,
     ) {
       // Unweight the leading foot, step clear, then draw the near rail
       // under the arm. Run the same motion in reverse on re-entry.
@@ -1178,18 +1180,16 @@ export function surfer() {
       // a 180 lands, the same turn must still move the rider into the carve.
       const stance = r.switchStance ? -1 : 1;
       const airborne = r.air > 0;
-      const lean = r.lean * stance * (airborne ? 0.48 : 1);
+      const brace = landingBrace(r.air, relativeSpeed);
+      const lean =
+        r.lean * stance * (1 - 0.52 * smoothstep(r.air, 0, 0.35) * (1 - brace));
       const wall = wallSide * stance;
       // Distinct phases: load the rails, extend on pop, tuck in flight, then
       // brace before contact. The last two use actual vertical motion, not an
       // arbitrary animation timer, including when a swell rises underneath.
       const launch = airborne
-        ? T.MathUtils.smoothstep(r.vertical, 1.0, 3.7) *
+        ? T.MathUtils.smoothstep(relativeSpeed, 1.0, 3.7) *
           (1 - T.MathUtils.smoothstep(r.air, 0.18, 0.66))
-        : 0;
-      const brace = airborne
-        ? T.MathUtils.smoothstep(-r.vertical, 0.1, 2.2) *
-          (1 - T.MathUtils.smoothstep(r.air, 0.18, 0.95))
         : 0;
       const reach = airborne && hold ? 1 - brace : 0;
       // A new ride reuses the model. Clear the old stunt pose instead of
@@ -1201,7 +1201,7 @@ export function surfer() {
         smoothGrab = reach;
         smoothSwitch = Number(stance < 0);
         impact = settle = 0;
-        balancePhase = 0;
+        balancePhase = flutterPhase = 0;
         armLoad = 0;
         spread = Number(!airborne);
         twist = 0;
@@ -1243,6 +1243,7 @@ export function surfer() {
       // Integrate the rhythm. Multiplying elapsed time by a changing speed
       // makes breathing jitter after a long ride.
       balancePhase += dt * (2.4 + pace * 2.1);
+      flutterPhase += dt * (12 + 5 * pace);
       armLoad += (r.charge - armLoad) * response(17, dt);
       spread += (Number(!airborne) - spread) * response(14, dt);
       // Up the Kraken's arms and steep wave faces the board pitches
@@ -1547,7 +1548,7 @@ export function surfer() {
         const windPitch = lerp(
           0.81 +
             0.52 * pace -
-            0.29 * Math.tanh(r.vertical * 0.5) +
+            0.29 * Math.tanh((airborne ? r.vertical : 0) * 0.5) +
             0.28 * impact +
             0.16 * pocket,
           0.29 + 0.34 * stride + 0.14 * bounce,
@@ -1563,7 +1564,7 @@ export function surfer() {
           : lerp(ribbonBank, windBank, response(8, dt));
         for (let j = 0; j < ties.length; j++) {
           const flutter =
-            Math.sin((12 + 5 * pace) * r.elapsed + j * 1.7) * 0.72 +
+            Math.sin(flutterPhase + j * 1.7) * 0.72 +
             Math.sin(21 * r.elapsed + j * 3.1) * 0.28;
           ties[j].rotation.set(
             lerp(ribbonPitch, 0.34, fall) +
@@ -1678,6 +1679,11 @@ export function surfer() {
           // The inside hand drops toward the foam. Let the outside arm
           // reach across the board and trail the drop for balance.
           const outside = Math.max(0, -a.side * lean) * carve;
+          // Reach down the new line before the hips finish crossing rails.
+          // Sweep back toward the hip as the board straightens.
+          const leadReach = Math.max(0, lead) * counter * freeBoard;
+          wrist.x += 0.16 * leadReach;
+          wrist.z += 0.105 * travel * Math.abs(leadReach);
           wrist.x += a.side * (0.42 * outside - 0.16 * rebound);
           wrist.y += 0.1 * outside - 0.23 * rebound - lead * 0.13 * climb;
           wrist.z +=

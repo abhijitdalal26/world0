@@ -38,6 +38,7 @@ import { rideHud } from "./rideScore";
 import { createSurfSound } from "./sound";
 import {
   boardYaw,
+  landingBrace,
   newRide,
   releaseJump,
   step,
@@ -1437,7 +1438,24 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     // Sample both ends of the hull. The depth falloff matters as much
     // as wave slope where the nose is already in the shallows.
     const pace = T.MathUtils.smoothstep(ride.speed, 2.2, 13);
-    const contact = land ? 0 : 1 - T.MathUtils.smoothstep(ride.air, 0, 0.4);
+    const slam = water.slamAt(x, z);
+    const rise =
+      slam.heightRate +
+      ride.speed *
+        unit *
+        (slam.dx * Math.sin(ride.heading) + slam.dz * Math.cos(ride.heading)) +
+      depth *
+        water.amplitude *
+        (w.heightRate +
+          ride.speed *
+            (w.dx * Math.sin(ride.heading) + w.dz * Math.cos(ride.heading)));
+    const relativeSpeed = ride.air ? ride.vertical - rise / unit : 0;
+    const brace = landingBrace(ride.air, relativeSpeed);
+    // Set the rail parallel to the incoming face before the fins bite.
+    // Fade the aerial pitch at both ends, including very short hops.
+    const freeAir = T.MathUtils.smoothstep(ride.air, 0, 0.4);
+    const contact = land ? 0 : 1 - freeAir;
+    const alignment = contact + 0.68 * brace * freeAir;
     const yaw =
       boardYaw(ride) +
       0.34 * stunts.floater +
@@ -1454,7 +1472,6 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       behind = at(x - dx * 0.34, z - dz * 0.34);
     const left = at(x + dz * 0.14, z - dx * 0.14),
       right = at(x - dz * 0.14, z + dx * 0.14);
-    const slam = water.slamAt(x, z);
     const waterline = depth * water.amplitude * w.height + slam.height;
     const bank =
       ride.lean * (ride.switchStance ? -1 : 1) * (0.24 + 0.16 * pace);
@@ -1486,13 +1503,18 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     showPowers(powers, ride, height, at, !!land || !!quiet.mode);
     model.root.position.set(x, height, z);
     model.root.rotation.set(
-      -Math.atan2(ahead - behind, 0.68) * contact -
+      -Math.atan2(ahead - behind, 0.68) * alignment -
         (tricks.move === "Foam climb" ? 0.28 : 0.088) * float -
         (flowing ? 0.18 * style.lift : 0) -
-        0.04 * pace * contact -
-        (ride.air ? 0.12 * Math.tanh(ride.vertical) : 0),
+        0.04 * pace * contact * (ride.switchStance ? -1 : 1) -
+        0.12 *
+          Math.tanh(ride.vertical) *
+          freeAir *
+          (1 - brace) *
+          Math.cos(yaw - ride.heading),
       yaw - remountTurn * T.MathUtils.smoothstep(beach, 0, 1),
-      (Math.atan2(left - right, 0.28) - bank) * contact -
+      Math.atan2(left - right, 0.28) * alignment -
+        bank * contact -
         powers.glideBank * 0.48,
       "YXZ",
     );
@@ -1508,16 +1530,6 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         boss.path.tilt,
         boss.path.blend,
       );
-    const rise =
-      slam.heightRate +
-      ride.speed *
-        unit *
-        (slam.dx * Math.sin(ride.heading) + slam.dz * Math.cos(ride.heading)) +
-      depth *
-        water.amplitude *
-        (w.heightRate +
-          ride.speed *
-            (w.dx * Math.sin(ride.heading) + w.dz * Math.cos(ride.heading)));
     const acceleration = (rise - previousRise) / Math.max(1 / 120, dt);
     previousRise = rise;
     // Compress into the bottom turn and extend up the face as the board rises.
@@ -1632,6 +1644,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       flight.kick,
       kite.bank,
       land ? groundPose : undefined,
+      relativeSpeed,
     );
     if (
       wash(ride.elapsed, model.root, model.hands, at, quiet.sit + quiet.paddle)

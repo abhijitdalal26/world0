@@ -42,7 +42,7 @@ main[data-travel]
 main[data-travel]:not(:has(.travelHud[data-rest="cruise"])) .miniworld {
   display: block !important;
   height: auto;
-  right: auto;
+  right: var(--chart-right, auto);
 }
 main[data-travel] canvas {
   cursor: default;
@@ -243,12 +243,16 @@ main[data-travel] canvas {
 }
 @media (pointer: coarse), (max-width: 700px) {
   main[data-travel] {
-    --pad: clamp(48px, 14vw, 62px);
+    --pad: clamp(46px, 12.5vw, 52px);
     --touchLeft: max(12px, env(safe-area-inset-left));
     --touchRight: max(12px, env(safe-area-inset-right));
+    --chart-right: var(--touchRight);
+    --chart-width: clamp(96px, 25vw, 110px);
+    --touch-glass: #062337c9;
+    --touch-rim: inset 0 0 0 1px #d6ffff73, 0 2px 6px #00193130;
   }
   .atlasBoard {
-    left: max(10px, env(safe-area-inset-left));
+    left: max(12px, env(safe-area-inset-left));
   }
   .rideReadout {
     left: 66px;
@@ -279,30 +283,48 @@ main[data-travel] canvas {
     transition: none;
     -webkit-tap-highlight-color: transparent;
     border-radius: 50%;
-    background: var(--ridePanel);
+    background: var(--touch-glass);
+    box-shadow: var(--touch-rim);
     color: white;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 730;
-    border: 1px solid #ffffff75;
+    border: 0;
   }
   .travelTouch button:hover {
     color: white;
-    background: var(--ridePanel);
+    background: var(--touch-glass);
+  }
+  .travelTouch button:nth-child(n + 3) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    font-size: 10px;
+    line-height: 1;
+  }
+  .travelTouch button:nth-child(n + 3) svg.lucide {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2.5;
   }
   .travelTouch button:nth-child(3) {
     margin-left: auto;
   }
   .travelTouch button[data-key="KeyW"] {
-    width: calc(var(--pad) + 17px);
+    width: calc(var(--pad) + 14px);
     border-radius: 24px;
+    color: #9effeb;
+    background: #063843e8;
+    box-shadow: inset 0 0 0 1px #75f3ddbd;
   }
   .travelTouch button:last-child {
-    background: #ffdb91;
+    background: #ffd176;
     color: #153446;
   }
   .travelTouch button[aria-pressed="true"] {
     color: #153446;
-    background: #83ead8;
+    background: #76f5df;
     transform: scale(0.95);
   }
   .travelTouch svg.lucide {
@@ -310,10 +332,23 @@ main[data-travel] canvas {
     height: 26px;
   }
   main[data-travel][data-immersive] .miniworld {
-    left: var(--touchLeft);
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--pad) + 10px);
-    width: 98px;
-    padding: 4px;
+    inset: var(--float-top) var(--touchRight) auto auto;
+    background: #062337e6;
+    box-shadow: 0 2px 8px #03182740;
+    color: white;
+    border: 1px solid #ffffff80;
+    padding: 2px;
+  }
+  main[data-travel] .miniworld > span:not(:has([data-route])) {
+    display: none;
+  }
+  main[data-travel] .miniworld > span {
+    color: white;
+    margin: 2px auto;
+    padding: 1px 0;
+  }
+  main[data-travel] .miniworld > span svg {
+    display: none;
   }
   main[data-travel] .miniworld > svg:first-child {
     height: 46px;
@@ -337,7 +372,7 @@ main[data-travel] canvas {
 }
 @media (max-height: 490px) and (max-width: 700px) {
   main[data-travel] {
-    --pad: clamp(48px, 8.5vw, 56px);
+    --pad: clamp(46px, 8vw, 50px);
   }
 }
 @media (max-width: 410px) {

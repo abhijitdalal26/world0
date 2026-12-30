@@ -154,6 +154,18 @@ export const newRide = (
   neutralTime: 0,
 });
 
+// Presentation only. A crest moving up to meet the board shortens the
+// time available to open the arms and level the deck. Both speeds are in
+// simulation units per second, including motion along the sloping face.
+export function landingBrace(clearance: number, relativeSpeed: number) {
+  if (clearance <= 0 || relativeSpeed >= 0) return 0;
+  const closing = -relativeSpeed;
+  const reach = clamp(0.18 + closing * 0.19, 0.4, 1.55);
+  return (
+    smooth(closing / 2.2) * (1 - smooth((clearance - 0.14) / (reach - 0.14)))
+  );
+}
+
 export const boardYaw = (r: Ride) =>
   r.heading + (r.switchStance ? Math.PI : 0) + r.spin;
 

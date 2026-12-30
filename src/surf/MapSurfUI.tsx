@@ -17,6 +17,10 @@ import {
 } from "react";
 import {
   Camera,
+  Play,
+  Pause,
+  Maximize2,
+  Minimize2,
   Globe2,
   Map as MapIcon,
   Menu,
@@ -38,6 +42,9 @@ import {
   ChevronsUp,
   ChevronsDown,
   Wind,
+  ChevronUp,
+  ChevronDown,
+  ArrowUpFromLine,
   ChevronLeft,
   ChevronRight,
   Moon,
@@ -74,7 +81,7 @@ export function SurfboardButton({
     <button
       className={"atlasBoard" + (withHeader && !riding ? " withHeader" : "")}
       aria-label={riding ? "Return to World Zero" : "Surfboard"}
-      title={riding ? "Return to World Zero (Esc)" : "Surfboard"}
+      title={riding ? "Return to World Zero" : "Surfboard"}
       aria-pressed={riding}
       onClick={toggle}
     >
@@ -199,7 +206,9 @@ function RideGuide({ input }: { input: RideInput }) {
               <span className="rideKeyboard">
                 Use WASD or the arrow keys. S slows the board or walks backward.
                 Hold Shift to surf or paddle faster, or run forward on land. M
-                opens the surf map. Escape closes this guide or exits the ride.
+                opens the surf map. Drag with the mouse to look around while
+                riding and release to follow the board. H toggles the controls.
+                Escape closes this guide or pauses the ride.
               </span>
               <span className="rideMobile">
                 Slide between the arrows to steer. Slide up from Forward to
@@ -211,24 +220,24 @@ function RideGuide({ input }: { input: RideInput }) {
             <dt>Kraken</dt>
             <dd>
               Follow the red skull on the minimap. After each victory it moves
-              to new open water. Tap Kraken or press K to travel there. Hold F
-              or the fire button to attack. Use Weapons or press V to switch
-              between the gun and trident. Fire up close or in the air for a
-              stronger shot. Press G for a heavy attack every seven seconds.
-              Hits build charge. Press X at 100% for your ultimate. Follow the
-              dashed gold line and ride up the shipwreck for a direct crown
-              strike. Turn back when the boundary warning appears to keep your
-              progress. Ride into any gold tip or land on its slope to climb.
-              Stay on for a crown strike or jump off early. Skills and tricks
-              return when you leave the arm. Steer to leave the return current
-              or stay on it to surf beneath an arch. When the tentacles lift,
-              hold Jump or Space. Release on the jump cue to clear the orange
-              crest, or carve through a teal gap for speed. Steer through the
-              gaps between purple ink streaks and carve across the turquoise
-              undertow before the next slam. At speed, start a sharp turn just
-              before a slam or undertow hits for a perfect dodge. When the crown
-              is exposed, fire your weapon or ride a gold tip to unlock the
-              Abyss Crown board. Ride away to leave.
+              to new open water. Choose Kraken in the mobile ride menu or press
+              K to travel there. Hold F or the fire button to attack. Use
+              Weapons or press V to switch between the gun and trident. Fire up
+              close or in the air for a stronger shot. Press G for a heavy
+              attack every seven seconds. Hits build charge. Press X at 100% for
+              your ultimate. Follow the dashed gold line and ride up the
+              shipwreck for a direct crown strike. Turn back when the boundary
+              warning appears to keep your progress. Ride into any gold tip or
+              land on its slope to climb. Stay on for a crown strike or jump off
+              early. Skills and tricks return when you leave the arm. Steer to
+              leave the return current or stay on it to surf beneath an arch.
+              When the tentacles lift, hold Jump or Space. Release on the jump
+              cue to clear the orange crest, or carve through a teal gap for
+              speed. Steer through the gaps between purple ink streaks and carve
+              across the turquoise undertow before the next slam. At speed,
+              start a sharp turn just before a slam or undertow hits for a
+              perfect dodge. When the crown is exposed, fire your weapon or ride
+              a gold tip to unlock the Abyss Crown board. Ride away to leave.
             </dd>
             <dt>Battle pickups</dt>
             <dd>
@@ -285,9 +294,9 @@ function RideGuide({ input }: { input: RideInput }) {
             <dt>Stunt runs</dt>
             <dd>
               Find a stunt on the surf map or start from Ramps. Hold forward and
-              steer toward the crest. Automatic tricks time your jump. Hold
-              Jump in the air to grab, then release to line up the landing.
-              In Skyhook, jump from the skid and steer after the kite opens.
+              steer toward the crest. Automatic tricks time your jump. Hold Jump
+              in the air to grab, then release to line up the landing. In
+              Skyhook, jump from the skid and steer after the kite opens.
             </dd>
             <dt>Wave jumps</dt>
             <dd>
@@ -348,6 +357,15 @@ function RideGuide({ input }: { input: RideInput }) {
     </div>
   );
 }
+
+const skillLabels = {
+  abyss: "Crown",
+  compass: "Guard",
+  manta: "Dash",
+  aurora: "Sail",
+  daybreak: "Spring",
+  vector: "Rush",
+} as const;
 
 type RideInput = (key: string, pressed: boolean) => void;
 
@@ -492,17 +510,43 @@ const RidePads = memo(function RidePads({
         pad("ShiftLeft", "Faster")
       ) : (
         <>
-          {pad("KeyS", surfing ? "Brake" : "Back")}
+          {pad(
+            "KeyS",
+            surfing ? "Brake" : "Back",
+            <>
+              <ChevronDown />
+              {surfing ? "Brake" : "Back"}
+            </>,
+          )}
           {pad(
             "KeyW",
             "Forward",
-            surfing
-              ? held.has("ShiftLeft")
-                ? "Sprint"
-                : "Forward ↑"
-              : undefined,
+            <>
+              {surfing && held.has("ShiftLeft") ? (
+                <ChevronsUp />
+              ) : (
+                <ChevronUp />
+              )}
+              {surfing && held.has("ShiftLeft") ? "Sprint" : "Forward"}
+            </>,
           )}
-          {surfing ? pad("Space", "Jump") : pad("ShiftLeft", "Run")}
+          {surfing
+            ? pad(
+                "Space",
+                "Jump",
+                <>
+                  <ArrowUpFromLine />
+                  Jump
+                </>,
+              )
+            : pad(
+                "ShiftLeft",
+                "Run",
+                <>
+                  <ChevronsUp />
+                  Run
+                </>,
+              )}
         </>
       )}
     </div>
@@ -849,12 +893,16 @@ function RideMixer({
   );
 }
 export function RideControls({
+  endTravel,
+  full,
   openChart,
   status,
   lighting,
   setLighting,
   input,
 }: {
+  endTravel: () => void;
+  full: boolean;
   openChart: () => void;
   status: string;
   lighting: Lighting;
@@ -864,7 +912,8 @@ export function RideControls({
   const hud = useSyncExternalStore(rideHud.subscribe, rideHud.getSnapshot);
   const surfing = status === "Surfing";
   const power = hud.stored ?? hud.active;
-  const ability = boardSkills[hud.skill ?? hud.board];
+  const skillId = hud.skill ?? hud.board;
+  const ability = boardSkills[skillId];
   const boss = hud.boss;
   const canAttack =
     boss && boss.hp > 0 && boss.hearts > 0 && hud.active !== "Dive";
@@ -897,10 +946,89 @@ export function RideControls({
   const lastMix = useRef({ ...defaultLevels });
   const dock = useRef<HTMLDivElement>(null);
   const [hints, showHints] = useState(true);
+  const pauseBox = useRef<HTMLDialogElement>(null);
+  const send = useRef(input);
+  send.current = input;
+  const drawerOpen = !!menu;
   useEffect(() => {
-    const timer = window.setTimeout(() => showHints(false), 7500);
-    return () => window.clearTimeout(timer);
+    if (
+      !drawerOpen ||
+      !matchMedia("(pointer: fine) and (min-width: 701px)").matches
+    )
+      return;
+    send.current("Drawer", true);
+    return () => send.current("Drawer", false);
+  }, [drawerOpen]);
+  useEffect(() => {
+    function pause() {
+      const box = pauseBox.current;
+      if (
+        !box ||
+        box.open ||
+        document.querySelector("dialog[open],#ride-guide") ||
+        !matchMedia("(pointer: fine) and (min-width: 701px)").matches
+      )
+        return;
+      showMenu(false);
+      send.current("Guide", true);
+      box.showModal();
+    }
+    function visibility() {
+      if (document.hidden) pause();
+    }
+    function key(e: KeyboardEvent) {
+      if (
+        e.repeat ||
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        document.querySelector("dialog[open],#ride-drawer")
+      )
+        return;
+      if (
+        e.key !== "Pause" &&
+        (e.key !== "Escape" || document.fullscreenElement)
+      )
+        return;
+      if (!matchMedia("(pointer: fine) and (min-width: 701px)").matches) return;
+      e.preventDefault();
+      e.stopPropagation();
+      pause();
+    }
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("blur", pause);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("blur", pause);
+      document.removeEventListener("visibilitychange", visibility);
+    };
   }, []);
+  const [screenError, setScreenError] = useState(false);
+  useEffect(() => {
+    showHints(true);
+    const timer = window.setTimeout(() => showHints(false), 7500);
+    function recall(event: KeyboardEvent) {
+      if (
+        event.code !== "KeyH" ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.repeat ||
+        document.querySelector("dialog[open],#ride-guide") ||
+        event.target instanceof HTMLInputElement
+      )
+        return;
+      window.clearTimeout(timer);
+      showHints((visible) => !visible);
+    }
+    window.addEventListener("keydown", recall);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", recall);
+    };
+  }, [surfing, hud.quiet, !!boss]);
   useEffect(() => {
     if (!menu) return;
     function outside(e: PointerEvent) {
@@ -923,6 +1051,10 @@ export function RideControls({
     };
   }, [menu]);
   const kit = moves[hud.weapon];
+  const fireName =
+    hud.weapon === "trident" && boss?.mode === "basic"
+      ? "Trident"
+      : kit[boss?.mode ?? "basic"].name;
   const trick = boss?.cast || hud.move || hud.air || hud.barrel || hud.message;
   const next = (
     { Auto: "Night", Night: "Day", Day: "Sunset", Sunset: "Auto" } as const
@@ -935,6 +1067,29 @@ export function RideControls({
       data-rest={hud.quiet}
       data-peace={hud.peaceful || !!hud.quiet || undefined}
     >
+      <dialog
+        className="ridePause"
+        aria-labelledby="pause-title"
+        ref={pauseBox}
+        onClose={() => input("Guide", false)}
+        onKeyDown={(event) => {
+          if (event.key === "Pause" && !event.repeat) pauseBox.current?.close();
+        }}
+      >
+        <div className="pauseBrand">
+          <Waves /> World Zero Surf
+        </div>
+        <h2 id="pause-title">Ride paused</h2>
+        <button
+          className="resumeRide"
+          onClick={() => pauseBox.current?.close()}
+        >
+          <Play /> Resume
+        </button>
+        <button onClick={endTravel}>
+          <Globe2 /> Return to World Zero
+        </button>
+      </dialog>
       <div className="rideDock" ref={dock}>
         <button
           aria-label="Ride menu"
@@ -981,12 +1136,58 @@ export function RideControls({
                       Center
                     </button>
                   )}
+                  {!boss && !hud.peaceful && !hud.quiet && (
+                    <button
+                      className="mobileKraken"
+                      onClick={() => {
+                        showMenu(false);
+                        input("KeyK", true);
+                      }}
+                    >
+                      <Swords />
+                      Kraken
+                    </button>
+                  )}
                   <BoardRack
                     trophy={hud.trophy}
                     equipped={hud.board}
                     input={input}
                   />
                   <RideGuide input={input} />
+                  <button
+                    className="ridePauseButton"
+                    onClick={() => {
+                      showMenu(false);
+                      input("Guide", true);
+                      pauseBox.current?.showModal();
+                    }}
+                  >
+                    <Pause /> Pause
+                  </button>
+                  {document.fullscreenEnabled && (
+                    <button
+                      className="rideFullscreen"
+                      onClick={async () => {
+                        try {
+                          if (document.fullscreenElement)
+                            await document.exitFullscreen();
+                          else
+                            await document.documentElement.requestFullscreen();
+                          setScreenError(false);
+                          showMenu(false);
+                        } catch {
+                          setScreenError(true);
+                        }
+                      }}
+                    >
+                      {full ? <Minimize2 /> : <Maximize2 />}
+                      {screenError
+                        ? "Retry fullscreen"
+                        : full
+                          ? "Exit fullscreen"
+                          : "Fullscreen"}
+                    </button>
+                  )}
                   <button
                     onClick={() => {
                       showMenu(false);
@@ -1167,25 +1368,42 @@ export function RideControls({
                 className="heavyMove"
                 disabled={boss.casting || !!boss.heavy}
                 title={kit.heavy.name}
+                aria-label={
+                  kit.heavy.name + (boss.heavy ? ", " + boss.heavy + "s" : "")
+                }
                 {...quickAction(input, "KeyG")}
               >
                 {hud.weapon === "gun" ? <Bomb /> : <Shield />}
-                {boss.ward
-                  ? "Guard " + boss.ward + "s"
-                  : boss.heavy
-                    ? boss.heavy + "s"
-                    : kit.heavy.name}
+                <span className="actionName">
+                  {boss.ward
+                    ? "Guard " + boss.ward + "s"
+                    : boss.heavy
+                      ? boss.heavy + "s"
+                      : kit.heavy.name}
+                </span>
+                <span className="actionShort" aria-hidden="true">
+                  {boss.ward || boss.heavy
+                    ? (boss.ward || boss.heavy) + "s"
+                    : hud.weapon === "gun"
+                      ? "Depth"
+                      : "Guard"}
+                </span>
                 <kbd className="rideKeyboard">G</kbd>
               </button>
               <button
                 className="ultimateMove"
                 disabled={boss.casting || (boss.energy ?? 0) < 100}
                 title={kit.ultimate.name}
+                aria-label={
+                  kit.ultimate.name +
+                  " " +
+                  ((boss.energy ?? 0) < 100 ? boss.energy + "%" : "Ready")
+                }
                 style={{ backgroundSize: (boss.energy ?? 0) + "% 100%" }}
                 {...quickAction(input, "KeyX")}
               >
                 <Zap />
-                {kit.ultimate.name}{" "}
+                <span className="actionName">{kit.ultimate.name}</span>{" "}
                 {(boss.energy ?? 0) < 100 ? boss.energy + "%" : "Ready"}
                 <kbd className="rideKeyboard">X</kbd>
               </button>
@@ -1196,6 +1414,7 @@ export function RideControls({
               <button
                 className="harpoon"
                 title={"Hold to fire " + weapons[hud.weapon].name}
+                aria-label={fireName}
                 data-weapon={hud.weapon}
                 onPointerDown={(e) => {
                   if (e.button !== 0) return;
@@ -1210,18 +1429,11 @@ export function RideControls({
                   }
                 }}
               >
-                {hud.weapon === "gun" ? (
-                  <>
-                    <Crosshair /> {kit[boss.mode ?? "basic"].name}
-                  </>
-                ) : (
-                  <>
-                    <Trident />{" "}
-                    {boss.mode === "basic"
-                      ? "Trident"
-                      : kit[boss.mode ?? "basic"].name}
-                  </>
-                )}{" "}
+                {hud.weapon === "gun" ? <Crosshair /> : <Trident />}
+                <span className="actionName">{fireName}</span>
+                <span className="actionShort" aria-hidden="true">
+                  Fire
+                </span>
                 <kbd className="rideKeyboard">F</kbd>
               </button>
             )}
@@ -1233,8 +1445,17 @@ export function RideControls({
               data-active={!!hud.skill}
               {...quickAction(input, "KeyQ")}
             >
-              <Zap />{" "}
-              {hud.blocked && !hud.stored ? "Find open water" : ability.name}
+              {skillId === "compass" ? <Shield /> : <Zap />}
+              <span className="actionName">
+                {hud.blocked && !hud.stored ? "Find open water" : ability.name}
+              </span>
+              {!hud.cooldown && (
+                <span className="actionShort" aria-hidden="true">
+                  {hud.blocked && !hud.stored
+                    ? "Offshore"
+                    : skillLabels[skillId]}
+                </span>
+              )}
               {hud.cooldown > 0 ? (
                 <span>{hud.cooldown}s</span>
               ) : (
@@ -1249,7 +1470,21 @@ export function RideControls({
                 disabled={!hud.stored}
                 {...quickAction(input, "KeyE")}
               >
-                <Icon /> {hud.blocked ? "Find open water" : power}
+                <Icon />
+                <span className="actionName">
+                  {hud.blocked ? "Find open water" : power}
+                </span>
+                {(hud.stored || !hud.seconds) && (
+                  <span className="actionShort" aria-hidden="true">
+                    {hud.blocked
+                      ? "Offshore"
+                      : power === "High jump"
+                        ? "Boost"
+                        : power === "Lightning"
+                          ? "Bolt"
+                          : power}
+                  </span>
+                )}
                 {hud.stored ? (
                   <kbd className="rideKeyboard">E</kbd>
                 ) : hud.seconds > 0 ? (
@@ -1285,22 +1520,78 @@ export function RideControls({
                 : "Steer to take control"}{" "}
             <kbd>W</kbd> Surf
           </div>
-        ) : (
+        ) : boss && boss.hp > 0 && boss.hearts > 0 ? (
           <div className="rideKeyboard">
-            <kbd>W</kbd> {surfing ? "Ride" : "Walk"}
-            <kbd>A</kbd>
-            <kbd>D</kbd> Steer
-            {surfing ? (
+            {hud.onArm ? (
               <>
-                <kbd>S</kbd> Brake <kbd>Shift</kbd> Sprint <kbd>Space</kbd>{" "}
-                Charge jump
+                <span>
+                  <kbd>A</kbd>
+                  <kbd>D</kbd> Steer
+                </span>
+                <span>
+                  <kbd>Space</kbd> Jump off
+                </span>
               </>
             ) : (
               <>
-                <kbd>S</kbd> Back <kbd>Shift</kbd> Run <kbd>Drag</kbd> Look{" "}
-                <kbd>Scroll</kbd> Zoom
+                <span>
+                  <kbd>F</kbd> Hold to fire
+                </span>
+                <span>
+                  <kbd>V</kbd> Swap
+                </span>
+                <span>
+                  <kbd>Space</kbd> Jump
+                </span>
               </>
             )}
+          </div>
+        ) : (
+          <div className="rideKeyboard">
+            <span>
+              <kbd>W</kbd> {surfing ? "Ride" : "Walk"}
+            </span>
+            <span>
+              <kbd>A</kbd>
+              <kbd>D</kbd> Steer
+            </span>
+            {surfing ? (
+              <>
+                <span>
+                  <kbd>S</kbd> Brake
+                </span>
+                <span>
+                  <kbd>Shift</kbd> Sprint
+                </span>
+                <span>
+                  <kbd>Space</kbd> Jump
+                </span>
+                <span className="rideExtra">
+                  <kbd>Drag</kbd> Look
+                </span>
+                <span className="rideExtra">
+                  <kbd>M</kbd> Map
+                </span>
+              </>
+            ) : (
+              <>
+                <span>
+                  <kbd>S</kbd> Back
+                </span>
+                <span>
+                  <kbd>Shift</kbd> Run
+                </span>
+                <span>
+                  <kbd>Drag</kbd> Look
+                </span>
+                <span>
+                  <kbd>Scroll</kbd> Zoom
+                </span>
+              </>
+            )}
+            <span>
+              <kbd>H</kbd> Keys
+            </span>
           </div>
         )}
       </div>

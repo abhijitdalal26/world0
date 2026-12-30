@@ -80,7 +80,7 @@ Steer in the air to spin, or hold Space again in the air to grab the board. Rele
 
 Link aerial landings and cutbacks less than six seconds apart to multiply points up to 3x. Every third linked landing or cutback gives four seconds of extra acceleration while holding W or Forward. Wiping out or stepping ashore ends the combo and boost. Your score carries across beaches, and your best score is saved in this browser when storage is available.
 
-Hop off at the shore and carry the board across the sand. It fades out as you leave the beach and returns on your way back. Walk with W, steer with A/D, and use S to step backward. Drag to look around at street level. Scroll or pinch to zoom, and use the crosshair to center the view behind the character. Follow the streets and sidewalks around factory and office exteriors. Walk into the water to surf again. Backing into the water turns the board out to sea. Select the board icon again or press Escape to resume map exploration.
+Hop off at the shore and carry the board across the sand. It fades out as you leave the beach and returns on your way back. Walk with W, steer with A/D, and use S to step backward. Drag to look around at street level. Scroll or pinch to zoom, and use the crosshair to center the view behind the character. Follow the streets and sidewalks around factory and office exteriors. Walk into the water to surf again. Backing into the water turns the board out to sea. Select the globe to resume map exploration. On desktop, press Escape to pause or resume, H to toggle key hints, and drag to look around while surfing. The ride pauses when the window loses focus.
 
 ## How the map works
 

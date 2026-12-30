@@ -23,7 +23,7 @@ main[data-travel][data-immersive] .miniworld > svg:first-child {
 
 @media (pointer: coarse), (max-width: 719px) {
   main[data-travel][data-immersive] .miniworld {
-    width: 110px;
+    width: var(--chart-width, 104px);
   }
   main[data-travel] .miniworld [data-island-names] {
     stroke-width: 1.25;

@@ -245,7 +245,7 @@ export function createView(
   const obstacles: T.Object3D[] = [];
   let updateLighthouse: ReturnType<typeof lighthouse> | undefined;
   let guide: ReturnType<typeof coastGuide> | undefined;
-  let readingTricks = false;
+  let readingTricks = false, drawerOpen = false;
   let walking = false;
   // Cache a padded, local patch of coastline. Only two paths rotate under
   // the marker, even when the atlas contains hundreds of islands.
@@ -303,7 +303,10 @@ export function createView(
       if (pin?.getAttribute("visibility")==="visible") pin.setAttribute("visibility","hidden");
       if (performance.now() < arrivedUntil) destination = "Arrived";
     }
-    if (label && label.textContent !== destination) label.textContent = destination;
+    if (label && label.textContent !== destination) {
+      label.textContent = destination;
+      label.toggleAttribute("data-route", destination !== "Surf map");
+    }
     const skull = channel.parentElement?.querySelector("[data-kraken-bearing]");
     if (skull) {
       // Keep the skull upright and pin distant targets to the chart edge.
@@ -367,8 +370,9 @@ export function createView(
   }
   function stopTravel(){
     if(!travel)return;
+    endGlance();
     photo.close();
-    walking = readingTricks = travel = false;
+    walking = drawerOpen = readingTricks = travel = false;
     waypoint = destinationIsland = undefined;
     arrivedUntil = 0;
     updateBuffer();
@@ -851,13 +855,26 @@ export function createView(
     options,
   );
   const touches = new Map<number, Pt>();
+  let glancePointer: number | undefined;
+  function endGlance(id = glancePointer) {
+    if (id === undefined || id !== glancePointer) return;
+    touches.delete(id);
+    glancePointer = undefined;
+    chase.releaseGlance();
+    canvas.style.cursor = "default";
+  }
   let click: Pt = [0, 0],
     moved = false;
   canvas.addEventListener(
     "pointerdown",
     (e) => {
       if (travel) {
-        if ((walking || chase.seated) && !readingTricks) {
+        const glance = !walking && !chase.seated && e.pointerType === "mouse" && e.button === 0;
+        if ((walking || chase.seated || glance) && !readingTricks) {
+          if (glance) {
+            glancePointer = e.pointerId;
+            canvas.style.cursor = "grabbing";
+          }
           canvas.setPointerCapture(e.pointerId);
           touches.set(e.pointerId, [e.clientX, e.clientY]);
         }
@@ -876,6 +893,12 @@ export function createView(
     (e) => {
       if (travel) {
         const last = touches.get(e.pointerId);
+        if (last && e.pointerId === glancePointer) {
+          if (readingTricks || walking || chase.seated) return endGlance(e.pointerId);
+          chase.glanceBy(e.clientX - last[0], e.clientY - last[1]);
+          touches.set(e.pointerId, [e.clientX, e.clientY]);
+          return;
+        }
         if ((walking || chase.seated) && !readingTricks && last) {
           if (touches.size === 1) {
             chase.lookAround(e.clientX - last[0], e.clientY - last[1]);
@@ -929,6 +952,7 @@ export function createView(
   canvas.addEventListener(
     "pointerup",
     (e) => {
+      endGlance(e.pointerId);
       if (!touches.delete(e.pointerId) || travel) return;
       canvas.style.cursor = "grab";
       if (!moved && e.button === 0) {
@@ -946,6 +970,7 @@ export function createView(
   canvas.addEventListener(
     "pointercancel",
     (e) => {
+      endGlance(e.pointerId);
       touches.delete(e.pointerId);
       moved = true;
     },
@@ -954,6 +979,7 @@ export function createView(
   canvas.addEventListener(
     "lostpointercapture",
     (e) => {
+      endGlance(e.pointerId);
       if (touches.delete(e.pointerId)) moved = true;
     },
     options,
@@ -961,6 +987,7 @@ export function createView(
   window.addEventListener(
     "blur",
     () => {
+      endGlance();
       touches.clear();
       moved = true;
     },
@@ -1033,12 +1060,12 @@ export function createView(
   );
   const travelKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","KeyJ","KeyE","KeyF","KeyG","KeyX","KeyK","KeyV","KeyQ","KeyR","KeyP","KeyC","KeyN","ShiftLeft","ShiftRight"]);
   function travelKey(e:KeyboardEvent){
-    if (!travel || readingTricks || !travelKeys.has(e.code)) return;
+    if (!travel || readingTricks || drawerOpen || !travelKeys.has(e.code)) return;
     if (e.type === "keydown" && (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement)) return;
     e.preventDefault();if(!e.repeat)traveller?.input(e.code,e.type==="keydown");
   }
   window.addEventListener("pointerdown",()=>{
-    if(travel && !readingTricks) traveller?.resumeSound();
+    if(travel && !readingTricks && !drawerOpen) traveller?.resumeSound();
   },options);
   window.addEventListener("keydown",travelKey,options);window.addEventListener("keyup",travelKey,options);
   window.addEventListener("blur",()=>traveller?.release(),options);
@@ -1720,7 +1747,7 @@ export function createView(
       }
       return;
     }
-    if (readingTricks) {
+    if (readingTricks || drawerOpen) {
       prev = now;
       if (!dirty) return;
     }
@@ -1749,7 +1776,7 @@ export function createView(
     }
     let cameraOnly=false;
     if(travel&&traveller){
-      if (!readingTricks && surfResolution.sample(now - prev)) updateBuffer();
+      if (!readingTricks && !drawerOpen && surfResolution.sample(now - prev)) updateBuffer();
       const dt=Math.min(.08,Math.max(0,(now-prev)/1000));
       traveller.water.material.uniforms.night.value=Math.max(light.glow.value,traveller.neon);
       const player=traveller.update(dt, streets, reduced);
@@ -1937,6 +1964,17 @@ export function createView(
     },
     travelInput(key: string, pressed: boolean) {
       if (!travel) return;
+      // The menu can contain another pause owner (guide, chart or rack).
+      // Closing either one must not resume the ride under the other.
+      if (key === "Drawer") {
+        drawerOpen = pressed;
+        if (pressed) {
+          endGlance();
+          traveller?.release();
+        } else if (!readingTricks) traveller?.resumeSound();
+        return;
+      }
+      if (pressed && (key === "Photo" || key === "Guide")) endGlance();
       if (key === "Photo" && traveller) {
         readingTricks = pressed;
         if (pressed) {traveller.release(); photo.begin(traveller.root);}
@@ -1953,7 +1991,7 @@ export function createView(
       } else if (key === "Guide") {
         readingTricks = pressed;
         if (pressed) traveller?.release();
-        else traveller?.resumeSound();
+        else if (!drawerOpen) traveller?.resumeSound();
       } else if (!readingTricks && key === "Center") {
         if (walking || chase.seated) chase.recenter();
       } else if (!readingTricks) traveller?.input(key, pressed);

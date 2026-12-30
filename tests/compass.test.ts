@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import { BOARDS, RIDERS } from "../src/surf/loadout";
 import { gripPoint } from "../src/surf/board";
-import { newRide, type Ride } from "../src/surf/ride";
+import { landingBrace, newRide, type Ride } from "../src/surf/ride";
 import { batchOutfit } from "../src/surf/rigBatch";
 import { surfer } from "../src/surf/compass";
 
@@ -732,4 +732,31 @@ test("an in-place turn lifts alternate feet without moving the root", () =>
         assert.equal(model.root.position.length(), 0);
       }
     }
+  }));
+
+test("brace follows the closing wave and stays bounded on fast drops", () => {
+  // At the same height, a rising face calls for earlier preparation.
+  assert.ok(landingBrace(0.8, -7) > landingBrace(0.8, -3));
+  assert.equal(landingBrace(0.12, 1), 0);
+  assert.equal(landingBrace(0, -7), 0);
+  assert.equal(landingBrace(2, -30), 0);
+  for (const speed of [-0.1, -1, -3, -10, -30]) {
+    let previous = 0;
+    for (let i = 200; i > 0; i--) {
+      const next = landingBrace(i / 100, speed);
+      assert.ok(next >= previous && next <= 1);
+      previous = next;
+    }
+  }
+});
+
+test("the headband keeps its phase when accelerating late in a ride", () =>
+  withCanvas(() => {
+    const { model, run, part } = rig();
+    model.mapOutfit();
+    run({ elapsed: 1200, speed: 5 }, false, 1);
+    const tie = part("tie");
+    const start = tie.quaternion.clone();
+    run({ speed: 14 }, false, 1 / 120, 120);
+    assert.ok(start.angleTo(tie.quaternion) < 0.09);
   }));

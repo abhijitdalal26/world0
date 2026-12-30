@@ -163,7 +163,10 @@ export function railWake(
         float clump=noise(seaPoint*3.+vec2(age*.41,0.));
         float bubbles=noise(seaPoint*13.+vec2(clump*2.,age*.69));
         float edge=abs(stain.y+.48*(clump-.5));
-        float coverage=1.-smoothstep(.16,.99,edge+.4*(bubbles-.5));
+        float coverage=1.-smoothstep(.12,.98,edge+.48*(bubbles-.5));
+        // Feather both strip boundaries and let older foam separate into flecks.
+        coverage*=1.-smoothstep(.74,1.,abs(stain.y));
+        coverage*=mix(1.,smoothstep(.24,.64,bubbles),smoothstep(.03,.52,age));
         float lace=1.-smoothstep(.07,.18,abs(bubbles-.5));
         float froth=clamp(.14+.8*clump+.38*lace,0.,1.);
         vec3 foam=mix(vec3(.32,.85,.88),vec3(.91,.99,.98),froth);
