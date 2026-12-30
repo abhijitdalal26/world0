@@ -65,7 +65,9 @@ export function portrait(head: T.Group, skin: T.MeshStandardMaterial) {
       const z =
         offsets.getPoint(t).x +
         section.z * Math.cos(a) +
-        5 * cheek +
+        6.3 * cheek +
+        2.5 * bell((s - 35) / 25) * bell((y - 187) / 9) * f -
+        2.1 * bell((s - 36) / 22) * bell((y - 168) / 11) * f +
         3 * jaw +
         3 * chin +
         f *
@@ -90,7 +92,9 @@ export function portrait(head: T.Group, skin: T.MeshStandardMaterial) {
       const grain = Math.sin(83 * j + 177 * i) * Math.cos(i * 17 - j * 23);
       shade.multiplyScalar(
         1 -
-          0.32 * bell((y - 158) / 9) * f -
+          0.25 * bell((y - 162) / 11) * bell((s - 36) / 27) * f +
+          0.105 * cheek -
+          0.13 * bell((y - 86) / 13) * f -
           0.12 * bell((y - 133) / 3) * bell(x / 16) * f -
           0.2 * beard +
           0.026 * grain +

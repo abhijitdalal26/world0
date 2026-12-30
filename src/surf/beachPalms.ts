@@ -35,7 +35,7 @@ function palmGeometry() {
       ? ["#6fa13c", "#8abb43", "#539543"]
       : ["#237447", "#368942", "#508c37", "#176244"];
     const point = (t: number, side = 0) => {
-      const width = 0.079 * sin(t * PI) * side;
+      const width = 0.081 * sin(t * PI) * side * (1 + 0.16 * sin(33*t+j+side));
       const curve = width + 0.068 * sin(j * 3.7) * t * t;
       const h =
         0.942 +
@@ -43,7 +43,7 @@ function palmGeometry() {
         0.74 * t * t;
       return [
         x * t * length + z * curve,
-        h - Math.abs(width) * 0.54,
+        h - Math.abs(width) * (0.72 + 0.21 * cos(j+side)) + side*0.016*sin(5*t+j),
         0.23 + z * t * length - x * curve,
       ];
     };
@@ -145,6 +145,7 @@ export function beachPalms() {
       `uniform vec2 rider;
       uniform float breeze;
       varying float coverage;
+      varying vec2 leafLight;
       ` +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
@@ -155,6 +156,7 @@ export function beachPalms() {
       float wind = sin(phase + breeze * 1.45) + 0.33 * sin(phase + breeze * 3.1);
       transformed.x += wind * 0.026 * smoothstep(0.1, 1.1, position.y);
       float leaflet = smoothstep(0.06,0.46,length(position.xz-vec2(0.,.23))) * smoothstep(.42,.68,position.y);
+      leafLight=vec2(leaflet,.5+.5*sin(phase));
       transformed.y += leaflet * .019 * sin(4.1*breeze+phase+position.x*4.+position.z*6.);
       // Cut away trees crossing the chase camera's sightline, including on foot.
       vec2 arm = cameraPosition.xz - rider;
@@ -166,8 +168,13 @@ export function beachPalms() {
       `,
       );
     shader.fragmentShader =
-      "varying float coverage;\n" +
-      shader.fragmentShader.replace(
+      "varying vec2 leafLight;varying float coverage;\n" +
+      shader.fragmentShader.replace("#include <color_fragment>",`
+        #include <color_fragment>
+        diffuseColor.rgb*=mix(vec3(.74,.87,.86),vec3(1.22,1.13,.86),leafLight.y);
+        diffuseColor.rgb*=.81+.42*leafLight.x;
+        if(!gl_FrontFacing) diffuseColor.rgb+=vec3(.054,.091,.012)*leafLight.x;
+      `).replace(
         "#include <clipping_planes_fragment>",
         `
         #include <clipping_planes_fragment>

@@ -1,3 +1,6 @@
+import { coastFinish } from "./coastFinish";
+import { wildCoasts } from "./wildCoasts";
+import { wildScene } from "./wildScene";
 import { vault, spouts } from "./seaVault";
 import { nozzle, tideSites } from "./tides";
 import { outcrop } from "./outcrop";
@@ -277,11 +280,13 @@ function coast(id: string, solids: Obstacle[]) {
   }
   return new T.Mesh(
     mergeGeometries(pieces),
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      flatShading: true,
-      side: special ? T.DoubleSide : T.FrontSide,
-    }),
+    special
+      ? coastFinish("stone")
+      : new T.MeshStandardMaterial({
+          vertexColors: true,
+          flatShading: true,
+          side: T.FrontSide,
+        }),
   );
 }
 
@@ -291,7 +296,13 @@ export function seaLandmarks(parent: T.Group) {
     root.position.set(site.x, 0, site.z);
     root.name = site.name;
     parent.add(root);
-    return { root, site, solids: [] as Obstacle[] };
+    return {
+      root,
+      site,
+      solids: [] as Obstacle[],
+      wild: wildCoasts.some((s) => s.id === site.id),
+      animate: undefined as ReturnType<typeof wildScene> | undefined,
+    };
   });
   let spray: ReturnType<typeof spouts> | undefined;
   let marker: ReturnType<typeof canopy> | undefined;
@@ -323,10 +334,17 @@ export function seaLandmarks(parent: T.Group) {
     night: number,
     jet = -1,
     shower = -100,
+    reduced = false,
   ) {
-    for (const { root, site, solids } of zones) {
+    for (const zone of zones) {
+      const { root, site, solids } = zone;
       root.visible = Math.hypot(x - site.x, z - site.z - 18) < 45;
       if (!root.visible) continue;
+      if (zone.wild) {
+        zone.animate ??= wildScene(site.id, root, solids);
+        zone.animate(t, night, reduced);
+        continue;
+      }
       if (!root.children.some((c) => c instanceof T.Mesh))
         root.add(coast(site.id, solids));
       if (site.id === "vents") {

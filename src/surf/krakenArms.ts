@@ -26,16 +26,16 @@ function skinAtlas(compact: boolean) {
     const red = c.createLinearGradient(-256, 0, 256, 0);
     red.addColorStop(0, "#e8846f");
     red.addColorStop(0.15, "#dc5037");
-    red.addColorStop(0.29, "#8d1923");
+    red.addColorStop(0.29, "#64152a");
     red.addColorStop(0.5, "#e34126");
-    red.addColorStop(0.71, "#b3292a");
+    red.addColorStop(0.71, "#7e1d2b");
     red.addColorStop(0.85, "#dc5037");
     red.addColorStop(1, "#e8846f");
     c.fillStyle = red;
     c.fillRect(-256, 0, 512, 1024);
     for (let i = 0; i < (compact ? 1600 : 3900); i++) {
-      const size = 0.7 + 10 * random() ** 4;
-      c.fillStyle = i % 3 ? "#54001629" : "#ffa86840";
+      const size = 0.8 + 14 * random() ** 4;
+      c.fillStyle = i % 3 ? "#39041b53" : "#ffbb754d";
       c.beginPath();
       c.ellipse(
         random() * 490 - 245,
@@ -121,8 +121,8 @@ function sucker(compact: boolean) {
     [1, 0.28, 0xe96650],
     [0.86, 0.55, 0xffac86],
     [0.52, 0.61, 0xffc3a4],
-    [0.31, 0.22, 0xb93d36],
-    [0, 0.1, 0x661a24],
+    [0.38, 0.22, 0x912535],
+    [0, 0.04, 0x380c21],
   ];
   // Preserve the outer rim and the dark recess, with fewer rings on small screens.
   if (compact) profile.splice(2, 1);
@@ -192,8 +192,8 @@ export function krakenArms(sample: Sample, compact = false) {
   const skin = new T.MeshStandardMaterial({
     map,
     color: map ? 0xc29090 : 0x560e16,
-    roughness: 0.24,
-    metalness: 0.08,
+    roughness: 0.34,
+    metalness: 0.025,
     emissiveMap: map,
     emissive: 0xff8c48,
   });

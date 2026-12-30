@@ -1,6 +1,8 @@
+import { falls, insideCoast } from "./wildCoasts";
 import { tidalRide, maelstrom, inTideLane, opening, passage } from "./tides";
 import {
   approachSpeed,
+  weightShift,
   walkSpeed,
   runSpeed,
   reachAt,
@@ -296,7 +298,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     previousRise = 0,
     pop = false;
   let shoreScale = unit;
-  const groundPose = { forward: 0, side: 0, pivot: 0 };
+  const groundPose = { forward: 0, side: 0, pivot: 0, drive: 0, velocity: 0 };
   // Sample the actual island bands in local foot space. The flat campus
   // doesn't need terrain probes or extra building raycasts.
   function measureSlope(
@@ -366,6 +368,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     rails.reset();
     tricks.reset(0);
     phase = beach = gait = walkPace = remountTurn = 0;
+    groundPose.drive = groundPose.velocity = 0;
     pressure = previousRise = 0;
     carry = 0;
     keys.clear();
@@ -508,6 +511,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       foley.reset();
       land = undefined;
       beach = phase = gait = walkPace = carry = remountTurn = 0;
+      groundPose.drive = groundPose.velocity = 0;
       pressure = previousRise = 0;
       pop = skill = activate = false;
       castOnLand(false);
@@ -802,6 +806,14 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           );
         const travelled = movement ? movement.length() / shoreScale : 0;
         const actual = travelled / Math.max(tick, 0.00001);
+        const velocity = Math.sign(walkPace) * actual;
+        groundPose.drive = weightShift(
+          groundPose.drive,
+          groundPose.velocity,
+          velocity,
+          tick,
+        );
+        groundPose.velocity = velocity;
         const cadence = actual / stepScale;
         const stride =
           walk *
@@ -1312,6 +1324,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       dt,
       impact,
       kite.active ||
+        insideCoast(x, z) ||
         Math.hypot(x - maelstrom.x, z - maelstrom.z - 16) < 18 ||
         !!boss.state ||
         (peaceful && !stunts.site) ||
@@ -1445,10 +1458,32 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       aligned && distance > 0 && !encounter
         ? aheadRamp.name + " \u00b7 " + distance + " m"
         : undefined;
+    const approachSite =
+      !land &&
+      !peaceful &&
+      !quiet.mode &&
+      !stunts.site &&
+      !boss.near &&
+      !kite.equipped &&
+      !powers.active
+        ? stuntSites.find(
+            (p) =>
+              p.z - z > 1.55 &&
+              p.z - z < 13 &&
+              Math.abs(x - p.x) < 3.4 &&
+              Math.cos(ride.heading) > 0.81,
+          )
+        : undefined;
+    const entryHint =
+      approachSite &&
+      (approachSite.kind === "heli"
+        ? "Skyhook · Ride under the skid"
+        : approachSite.name + " · Follow the arrow");
     rideHud.setMove(
       tide.hint ??
         (stunts.impact > 0.94 ? stunts.grade : stunts.hint) ??
         kite.label ??
+        entryHint ??
         (active && ride.elapsed < transferUntil
           ? "Wave transfer"
           : undefined) ??
@@ -1625,7 +1660,17 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         recovery: ride.recovery,
         crest: land ? 0 : w.crest * depth,
         rise: land ? 0 : rise,
-        cover: Math.max(cover, dive, 0.58 * opening(x, z)),
+        cover: Math.max(
+          cover,
+          dive,
+          0.58 * opening(x, z),
+          1 -
+            T.MathUtils.smoothstep(
+              Math.hypot(x - falls.x, z - falls.z - 13),
+              0,
+              5,
+            ),
+        ),
       });
     }
     model.setPower(powers.active ?? powers.skillId);
@@ -1663,7 +1708,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       if (stunts.grinding) model.root.rotation.x *= 0.16;
     }
     groundPose.forward = groundPose.side = 0;
-    if (!land) groundPose.pivot = 0;
+    if (!land) groundPose.pivot = groundPose.drive = groundPose.velocity = 0;
     if (land && fraction > 0.845 && beach > 0.9)
       measureSlope(land, x, z, fraction, dx, dz);
     model.pose(
@@ -1738,7 +1783,23 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     }
     drawKite(ride, kite);
     const board = model.root.position;
-    showRun(stunts, x, height, z, at, board, reduced);
+    showRun(
+      stunts,
+      x,
+      height,
+      z,
+      at,
+      board,
+      reduced,
+      ride.elapsed,
+      !peaceful &&
+        !quiet.mode &&
+        !boss.near &&
+        !land &&
+        !kite.equipped &&
+        !powers.active,
+      ride.heading,
+    );
     scenery.draw(
       x,
       z,
@@ -1747,6 +1808,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       moonlight.value,
       tide.jet,
       tide.shower,
+      reduced,
     );
     if (armed) {
       const tip = gear.grip(model.hands[0]);

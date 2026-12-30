@@ -1,4 +1,4 @@
-import { footCycle, running } from "./islandGait";
+import { footCycle, running, soleClearance } from "./islandGait";
 import { powerKit } from "./riptide";
 import { crest } from "./compassHair";
 import { limbSkin } from "./compassLimbs";
@@ -1119,7 +1119,12 @@ export function surfer() {
       kite = 0,
       kick = 0,
       pullBar = 0,
-      ground?: { forward: number; side: number; pivot?: number },
+      ground?: {
+        forward: number;
+        side: number;
+        pivot?: number;
+        drive?: number;
+      },
       relativeSpeed = r.vertical,
     ) {
       // Unweight the leading foot, step clear, then draw the near rail
@@ -1137,7 +1142,9 @@ export function surfer() {
       const swing = Math.sin(phase) * Math.min(1, stride);
       const pivot = (ground?.pivot ?? 0) * grounded;
       const support = -Math.cos(phase) * (stride + 0.52 * Math.abs(pivot));
-      const bounce = Math.cos(phase * 2) * Math.min(1, stride);
+      const drive = (ground?.drive ?? 0) * grounded;
+      const load = Math.abs(drive);
+      const bounce = Math.cos(phase * 2 - 0.24 * run) * Math.min(1, stride);
       const dip = Math.sin(stand * Math.PI);
       const stoop =
         smoothstep(beach, 0.2, 0.51) * (1 - smoothstep(beach, 0.56, 0.93));
@@ -1357,10 +1364,11 @@ export function surfer() {
         torso.rotation.x += 0.14 * floater + 0.155 * inversion;
         torso.position.lerp(
           delta.set(
-            0.015 - 0.032 * support,
+            0.015 - (0.041 - 0.022 * run) * support + 0.042 * lean * stride,
             lerp(0.908, 0.857 + 0.032 * bounce, Math.min(stride, 1)) -
               0.024 * run -
-              0.092 * run * bounce +
+              0.037 * load -
+              0.083 * run * bounce +
               0.006 * Math.sin(balancePhase),
             0,
           ),
@@ -1373,7 +1381,11 @@ export function surfer() {
         torso.rotation.x =
           lerp(
             torso.rotation.x + 0.03 + 0.51 * Math.min(lean, 0) * spread,
-            0.035 + 0.058 * Math.min(1, stride) + 0.15 * run + 0.23 * grade,
+            0.035 +
+              0.058 * Math.min(1, stride) +
+              0.15 * run +
+              0.23 * grade +
+              0.14 * drive,
             stand,
           ) +
           0.23 * dip;
@@ -1386,7 +1398,7 @@ export function surfer() {
               (0.23 * lean + 0.22 * counter) * travel,
             spread,
           ),
-          -(0.132 + 0.075 * run) * swing,
+          -(0.132 + 0.075 * run) * swing + 0.11 * lean * stride,
           stand,
         );
         torso.rotation.z =
@@ -1472,13 +1484,13 @@ export function surfer() {
           l.foot.position.set(
             lerp(
               l.side * 0.044,
-              -l.side * 0.107,
+              -l.side * (0.107 - 0.025 * Math.min(1, stride) - 0.027 * run),
               front ? smoothstep(beach, 0.37, 0.51) : plant,
             ) +
               0.19 * lift,
             lerp(
               deckHeight(z) + (front ? 0.002 : 0.014),
-              0.006 + foot.y,
+              0.006 + foot.y + soleClearance(foot.roll),
               plant,
             ) +
               0.163 * lift +
@@ -1611,6 +1623,11 @@ export function surfer() {
       }
       for (const l of legs) {
         hip.set(-l.side * 0.12, -0.046, 0).applyMatrix4(torso.matrix);
+        // Let the pelvis follow the advancing thigh instead of the opposite shoulder.
+        if (atlas && grounded) {
+          hip.z += grounded * l.side * (0.031 + 0.015 * run) * swing;
+          hip.y += grounded * l.side * 0.012 * support;
+        }
         ankle
           .set(0, 0.095, 0)
           .applyQuaternion(l.foot.quaternion)
@@ -1637,7 +1654,8 @@ export function surfer() {
       for (const a of arms) {
         const index = a.side === 1 ? 1 : 0;
         const raise =
-          0.007 * breath -
+          0.007 * breath +
+          grounded * a.side * 0.016 * swing * (1 + run) -
           0.026 * a.side * lean +
           0.016 * impact -
           0.017 * smoothGrab * a.side * stance;
@@ -1762,9 +1780,15 @@ export function surfer() {
             const pump = a.side * Math.sin(phase - 0.17) * Math.min(1, stride);
             wrist.lerp(
               delta.set(
-                a.side * (0.286 - 0.055 * Math.max(0, pump)),
+                a.side *
+                  (0.286 -
+                    (0.055 + 0.04 * run) * Math.max(0, pump) +
+                    0.024 * load),
                 0.766 + 0.078 * pump * pump + run * (0.23 + 0.15 * pump),
-                0.04 + 0.145 * run + (0.305 + 0.033 * run) * pump,
+                0.04 +
+                  0.145 * run +
+                  (0.305 + 0.033 * run) * pump -
+                  0.075 * drive,
               ),
               stand * (carrying ? 1 - carryBoard : 1),
             );
@@ -1941,7 +1965,9 @@ export function surfer() {
           0.26 * Math.sin(balancePhase * 1.5) +
           0.2 * lean +
           0.1 * impact;
-        locks.material.roughness = 0.66 - 0.12 * wet;
+        locks.material.roughness = 0.69 - 0.21 * wet;
+        textile.roughness = 0.76 - 0.25 * wet;
+        textile.color.setRGB(1 - 0.13 * wet, 1 - 0.09 * wet, 1 - 0.055 * wet);
         head.rotation.y += 0.065 * Math.sin(balancePhase * 0.51) * stand;
         head.rotation.x += 0.014 * breath;
         animateFace(

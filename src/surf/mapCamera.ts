@@ -1,3 +1,4 @@
+import { falls, sink, wind, glacier, pier, auroraSky } from "./wildCoasts";
 import { maelstrom, opening, passage } from "./tides";
 import { diveReef } from "./diveReef";
 import * as T from "three";
@@ -83,6 +84,7 @@ export function mapCamera(
         field: { value: field },
         storm: { value: 0 },
         front: { value: 0 },
+        north: { value: 0 },
         darkness: { value: 0 },
         flash: { value: 0 },
         strike: { value: 0 },
@@ -96,7 +98,7 @@ export function mapCamera(
       vertexShader: `varying vec3 ray;
       void main(){ ray=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: `varying vec3 ray;uniform vec3 horizon,high;
-      uniform float sunset,moon,drift;
+      uniform float sunset,moon,drift,north;
       uniform sampler2D field;
       float cell(vec2 q){
         // Smooth interpolation at low frequencies, then let mipmaps filter the horizon.
@@ -151,6 +153,7 @@ export function mapCamera(
         sky=mix(sky,vaporLight,fade*(.9*mass+.19*veil*(1.-mass))*
               (.55+.45*smoothstep(.02,.15,r)));
         if(storm+front>.001)sky=overcast(sky,dir,uv,vapor,drift);
+        ${auroraSky}
         gl_FragColor=vec4(sky,1.);
         #include <colorspace_fragment>
       }`,
@@ -676,6 +679,40 @@ export function mapCamera(
       );
       camera.position.lerp(eye, blend);
     }
+    if (free && !quiet && !p.stunt && !p.kite && !p.dive) {
+      const auto = 1 - T.MathUtils.smoothstep(Math.abs(glance), 0.02, 0.6);
+      const dist = Math.hypot(p.x - sink.x, p.z - sink.z - 18);
+      if (dist < 19) {
+        const lift = auto * (1 - T.MathUtils.smoothstep(dist, 4, 19));
+        eye.set(p.x - 3 * dx, 8.7, p.z - 3 * dz);
+        camera.position.lerp(eye, lift);
+        shoulder.set(
+          p.x + 0.17 * (sink.x - p.x),
+          p.height,
+          p.z + 0.17 * (sink.z + 18 - p.z),
+        );
+        target.lerp(shoulder, lift);
+      }
+      for (const site of [falls, wind, glacier, pier]) {
+        if (Math.abs(p.x - site.x) > 28) continue;
+        const gate = site === falls ? 13 : site === glacier ? 8 : 19;
+        const d = Math.hypot(p.x - site.x, p.z - site.z - gate);
+        const shot =
+          auto * (1 - T.MathUtils.smoothstep(d, 5, site === wind ? 28 : 20));
+        if (shot > 0) {
+          eye.set(p.x - 4.2 * dx, p.height + 1.22, p.z - 4.2 * dz);
+          if (p.waterline)
+            eye.y = Math.max(eye.y, p.waterline(eye.x, eye.z) + 0.34);
+          camera.position.lerp(eye, shot);
+          shoulder.set(
+            p.x + dx,
+            p.height + (site === wind ? 0.86 : site === pier ? 0.42 : 0.59),
+            p.z + dz,
+          );
+          target.lerp(shoulder, shot);
+        }
+      }
+    }
     // Frame the daylight beyond the opening and keep the lens beneath
     // the vault, even if a passing wave lifts the tail.
     if (p.wet && !p.dive && !p.stunt) {
@@ -983,6 +1020,7 @@ export function mapCamera(
       launchTip.material.opacity = 0.95 * fade;
     }
     polar = polarWeight(p.x, p.z);
+    u.north.value = polar;
     // Leave a short dry band at the snow line. Storm gusts blow a
     // denser flurry across the same course as the warm ocean's rain.
     const snow = T.MathUtils.smoothstep(polar, 0.26, 0.9);

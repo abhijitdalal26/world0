@@ -61,17 +61,12 @@ export function SurfChart({
         kind: "island",
         island: i,
       })),
-      ...[
-        ...coastPins,
-        dolphinStart,
-        buoyStart,
-        ...stuntSites,
-        ...oceanRegions,
-      ].map((p) => ({
+      ...[...coastPins, dolphinStart, buoyStart, ...oceanRegions].map((p) => ({
         ...p,
         kind: "course",
         island: undefined,
       })),
+      ...stuntSites.map((p) => ({ ...p, kind: "stunt", island: undefined })),
       ...kickers
         .filter((k) => k.style !== "wreck" || k.id === "wreck-" + site)
         .map((k) => ({
@@ -121,6 +116,10 @@ export function SurfChart({
       Math.abs(x(p) - w / 2) < w / 2 + 40 * s &&
       Math.abs(y(p) - h / 2) < h / 2 + 40 * s,
   );
+  const targetStunt = stuntSites.find(
+    (p) =>
+      p.name === selected?.name && p.x === selected.x && p.z === selected.z,
+  );
   const labels: typeof places = [];
   // Keep labels clear of the zoom controls and the rider on short screens.
   const labelX = (p: Point) => Math.min(x(p), y(p) < 245 ? w - 108 : w - 48);
@@ -128,6 +127,9 @@ export function SurfChart({
     .slice()
     .sort((a, b) => distance(a, center) - distance(b, center))) {
     if (
+      (targetStunt &&
+        Math.abs(x(p) - x(targetStunt)) < 58 &&
+        Math.abs(y(p) - y(targetStunt)) < 44) ||
       x(p) < 41 ||
       y(p) < 16 ||
       x(p) > w - 41 ||
@@ -166,7 +168,10 @@ export function SurfChart({
             );
           return exact(b) - exact(a);
         })
-        .slice(0, 8)
+        .slice(
+          0,
+          query.trim().toLowerCase() === "stunt" ? stuntSites.length : 8,
+        )
     : [];
   const choose = (p: Target) => {
     select({ x: p.x, z: p.z, name: p.name });
@@ -174,6 +179,11 @@ export function SurfChart({
     modal.current
       ?.querySelector<HTMLButtonElement>("[aria-label='Close surf map']")
       ?.focus();
+    if (stuntSites.some((site) => site.name === p.name)) {
+      focus(p);
+      zoom(70);
+      return;
+    }
     focus({ x: (chart.x + p.x) / 2, z: (chart.z + p.z) / 2 });
     zoom(
       Math.max(
@@ -242,7 +252,7 @@ export function SurfChart({
           <input
             type="search"
             aria-label="Find a destination"
-            placeholder="Islands, courses, ramps"
+            placeholder="Islands, stunts, ramps"
             value={query}
             onChange={(e) => search(e.target.value)}
             onKeyDown={(e) => {
@@ -262,7 +272,9 @@ export function SurfChart({
                   >
                     {p.name}{" "}
                     <small>
-                      {p.kind === "course" ? p.tag + " / " : ""}
+                      {p.kind === "course" || p.kind === "stunt"
+                        ? p.tag + " / "
+                        : ""}
                       {meters(p)}
                     </small>
                   </button>
@@ -314,6 +326,10 @@ export function SurfChart({
               px = e.clientX - r.left,
               py = e.clientY - r.top;
             const hit =
+              visible.find(
+                (p) =>
+                  p.kind === "stunt" && Math.hypot(x(p) - px, y(p) - py) < 12,
+              ) ??
               labels.find(
                 (p) =>
                   Math.abs(labelX(p) - px) < 48 &&
@@ -369,13 +385,38 @@ export function SurfChart({
           )}
           {visible
             .filter((p) => !p.island)
+            .sort(
+              (a, b) => Number(a.kind === "stunt") - Number(b.kind === "stunt"),
+            )
             .map((p) => (
               <g
                 key={p.name}
                 transform={"translate(" + x(p) + " " + y(p) + ")"}
               >
                 <title>{p.name}</title>
-                {p.kind === "course" ? (
+                {p.kind === "stunt" ? (
+                  <g data-stunt-pin={p.name} strokeLinejoin="round">
+                    <circle
+                      r="10"
+                      fill="#502957"
+                      stroke="#ffabe9"
+                      strokeWidth="2"
+                    />
+                    <path
+                      d={
+                        p.name === "Skyhook"
+                          ? "M-7 -5H5 M-1 -5V-2M-6 1L-2 -2H2V2H-6ZM2 0H6V-2M-5 5H2M-2 2V5"
+                          : p.name === "Wingtip Pass"
+                            ? "M0 7V-6M-6 1L0 -2L6 1M-2 6H2"
+                            : "M-5 -3L0 1 5 -3M-5 1L0 5 5 1"
+                      }
+                      fill="none"
+                      stroke="#fff3fe"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    />
+                  </g>
+                ) : p.kind === "course" ? (
                   <circle
                     r="6"
                     fill="#113e52"
@@ -405,18 +446,43 @@ export function SurfChart({
                 x1={x(chart)}
                 y1={y(chart)}
                 x2={x(selected)}
-                y2={y(selected)}
+                y2={y(selected) - (targetStunt ? 38 : 0)}
                 stroke="white"
                 strokeDasharray="5 5"
                 strokeWidth="2"
               />
-              <path
-                transform={"translate(" + x(selected) + " " + y(selected) + ")"}
-                d="M0 -10 8 0 0 10 -8 0Z"
-                fill="#b443ff"
-                stroke="white"
-                strokeWidth="2"
-              />
+              {targetStunt && (
+                <path
+                  transform={
+                    "translate(" + x(selected) + " " + y(selected) + ")"
+                  }
+                  d="M0 -38V-14M-5 -20L0 -14 5 -20"
+                  fill="none"
+                  stroke="#ffabe9"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+              )}
+              {targetStunt ? (
+                <circle
+                  cx={x(selected)}
+                  cy={y(selected)}
+                  r="13"
+                  stroke="white"
+                  strokeWidth="2"
+                  fill="none"
+                />
+              ) : (
+                <path
+                  transform={
+                    "translate(" + x(selected) + " " + y(selected) + ")"
+                  }
+                  d="M0 -10 8 0 0 10 -8 0Z"
+                  fill="#b443ff"
+                  stroke="white"
+                  strokeWidth="2"
+                />
+              )}
             </>
           )}
           <g
@@ -471,6 +537,7 @@ export function SurfChart({
           <span>▲ Ramp</span>
           <span>&#9678; Course</span>
           {!hud.peaceful && <span>● Kraken</span>}
+          <span style={{ color: "#ffabe9" }}>⌄ Stunt</span>
         </div>
       </div>
       <div className="chartFoot">
@@ -478,7 +545,15 @@ export function SurfChart({
           <>
             <div>
               <strong>{selected.name}</strong>
-              <small>{meters(selected)} · Straight line</small>
+              <small>
+                {targetStunt
+                  ? hud.peaceful
+                    ? "Exit peaceful mode to ride"
+                    : targetStunt.kind === "heli"
+                      ? "Ride south under the skid"
+                      : "Ride south through the arrow"
+                  : meters(selected) + " · Straight line"}
+              </small>
             </div>
             <button
               aria-label="Clear destination"
@@ -501,8 +576,13 @@ export function SurfChart({
           </>
         ) : (
           <>
-            <MapPin size={18} />
-            Drag to explore. Tap a spot to mark it.
+            <button
+              className="chartStunts"
+              onClick={() => search(query === "stunt" ? "" : "stunt")}
+            >
+              <MapPin size={16} /> Stunts
+            </button>
+            <span>Tap to mark a route</span>
             <button onClick={close}>Resume</button>
           </>
         )}

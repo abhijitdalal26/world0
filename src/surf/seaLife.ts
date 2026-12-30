@@ -209,10 +209,37 @@ export function passingWhale(
       part(0x294761, -1.71, 0.05, s * 0.26, 0.16, 0.045, 0.39, 0, -s * 0.49);
       part(0x568198, 0.15, -0.16, s * 0.46, 0.14, 0.057, 0.52, 0, -s * 0.77);
     }
+    for (const s of [-1, 1]) {
+      part(0x071726, 0.73, 0.047, s * 0.28, 0.048, 0.047, 0.044);
+      for (let k = 0; k < 5; k++)
+        part(
+          0xc7d9da,
+          0.61,
+          -0.28 + k * 0.025,
+          s * (0.12 + k * 0.041),
+          0.45,
+          0.013,
+          0.018,
+          0.045,
+        );
+    }
     const m = mesh();
+    m.scale.setScalar(1.57);
     group.add(m);
     return m;
   }
+  const droplets = new T.BufferAttribute(new Float32Array(96 * 3), 3);
+  const spray = new T.Points(
+    new T.BufferGeometry().setAttribute("position", droplets),
+    new T.PointsMaterial({
+      color: 0xd7fbff,
+      size: 0.108,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  spray.visible = false;
+  spray.frustumCulled = false;
   return function update(
     t: number,
     px: number,
@@ -227,6 +254,7 @@ export function passingWhale(
     previous = t;
     if (!enabled) {
       if (whale) whale.visible = false;
+      spray.visible = false;
       start = -10;
       return;
     }
@@ -240,18 +268,41 @@ export function passingWhale(
         if (depth(x + i * Math.cos(angle), z - i * Math.sin(angle)) < 0.87)
           return;
       start = t;
-      next = t + 42 + 12 * Math.cos(t);
-      whale ??= build();
+      next = t + 95 + 24 * Math.cos(t);
+      if (!whale) {
+        whale = build();
+        group.add(spray);
+      }
     }
     if (!whale) return;
     const u = (t - start) / 2.5;
     whale.visible = u >= 0 && u <= 1 && Math.hypot(px - x, pz - z) < 24;
+    const phase = (u - 0.68) / 0.51;
+    spray.visible = phase >= 0 && phase < 1 && Math.hypot(px - x, pz - z) < 24;
+    if (spray.visible) {
+      const cx = x + 1.2 * Math.cos(angle),
+        cz = z - 1.2 * Math.sin(angle);
+      spray.position.set(cx, height(cx, cz), cz);
+      spray.material.opacity = 0.86 * (1 - phase * phase);
+      for (let i = 0; i < droplets.count; i++) {
+        const dir = i * 2.4,
+          age = Math.max(0, phase - (i % 7) * 0.025);
+        const radius = 0.38 + age * (1.3 + 0.85 * Math.sin(i * 17));
+        droplets.setXYZ(
+          i,
+          Math.cos(dir) * radius,
+          age * (1 - age) * (3 + 2.4 * Math.cos(i * 11)),
+          Math.sin(dir) * radius,
+        );
+      }
+      droplets.needsUpdate = true;
+    }
     if (!whale.visible) return;
     const along = (u - 0.5) * 4,
       a = Math.PI * u;
     const wx = x + along * Math.cos(angle),
       wz = z - along * Math.sin(angle);
-    whale.position.set(wx, height(wx, wz) - 1.25 + 2.04 * Math.sin(a), wz);
-    whale.rotation.set(0, angle, 0.85 * Math.cos(a), "YXZ");
+    whale.position.set(wx, height(wx, wz) - 2.55 + 4.25 * 4 * u * (1 - u), wz);
+    whale.rotation.set(0.84 * Math.sin(a), angle, 1.13 * Math.cos(a), "YXZ");
   };
 }

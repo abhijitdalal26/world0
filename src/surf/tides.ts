@@ -1,3 +1,4 @@
+import { insideCoast } from "./wildCoasts";
 import type { Ride } from "./ride";
 import { MathUtils as M } from "three";
 
@@ -18,11 +19,14 @@ export const tideSites = [maelstrom, doors, vents, passage];
 const cx = maelstrom.x,
   cz = maelstrom.z + 16;
 export function inTideLane(x: number, z: number) {
-  return tideSites.some(
-    (s) =>
-      Math.abs(x - s.x) < (s === maelstrom ? 14 : 7) &&
-      z > s.z - 4 &&
-      z < s.z + 36,
+  return (
+    insideCoast(x, z) ||
+    tideSites.some(
+      (s) =>
+        Math.abs(x - s.x) < (s === maelstrom ? 14 : 7) &&
+        z > s.z - 4 &&
+        z < s.z + 36,
+    )
   );
 }
 // A soft approach zone gives the lens time to adjust to each opening.

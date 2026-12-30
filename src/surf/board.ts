@@ -486,6 +486,10 @@ function laminate(id: BoardId) {
       g.strokeStyle = rail;
       g.lineWidth = 29;
       g.stroke();
+      // Resin catchlight and a thin reveal along the rolled rail.
+      g.strokeStyle = bottom ? "#ffffff52" : "#fffde8ac";
+      g.lineWidth = 7;
+      g.stroke();
     }
     g.fillStyle = rail;
     g.fillRect(0, 1518, 512, 18);
@@ -589,9 +593,9 @@ export function shortboard(id: BoardId = "compass") {
     hull,
     new T.MeshPhysicalMaterial({
       map: laminate(id),
-      roughness: 0.32,
-      clearcoat: 0.8,
-      clearcoatRoughness: 0.2,
+      roughness: 0.26,
+      clearcoat: 0.92,
+      clearcoatRoughness: 0.15,
     }),
   );
   shell.name = "hull";
@@ -605,14 +609,17 @@ export function shortboard(id: BoardId = "compass") {
   const finish = finishes[id];
   g.fillStyle = finish.ink;
   g.fillRect(0, 0, 64, 320);
-  g.strokeStyle = "#ffffff30";
-  g.lineWidth = 2;
-  for (let i = -320; i <= 384; i += 16) {
+  // Offset the tread shadow at path construction, before rasterisation.
+  for(const offset of [3,0]){
+    g.strokeStyle=offset?"#00000069":"#ffffff47";
+    g.lineWidth=offset?3:2;
     g.beginPath();
-    g.moveTo(i, 0);
-    g.lineTo(i + 320, 320);
-    g.moveTo(i, 0);
-    g.lineTo(i - 320, 320);
+    for(let i=-320;i<=384;i+=16){
+      g.moveTo(i,offset);
+      g.lineTo(i+320,320+offset);
+      g.moveTo(i,offset);
+      g.lineTo(i-320,320+offset);
+    }
     g.stroke();
   }
   g.fillStyle = finish.rail;

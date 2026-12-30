@@ -1,3 +1,4 @@
+import { shelter } from "./wildCoasts";
 import { funnel } from "./tides";
 import { giantWave } from "./oceanRegions";
 import { findBoard, type BoardId } from "./loadout";
@@ -101,6 +102,15 @@ export function surface(x: number, z: number, time: number) {
     dx += slope * kx;
     dz += slope * kz;
     heightRate -= slope * angularSpeed;
+  }
+  const calm = shelter(x * 0.32, z * 0.32);
+  if (calm) {
+    dx = dx * calm.amp + height * calm.dx;
+    dz = dz * calm.amp + height * calm.dz;
+    height *= calm.amp;
+    heightRate *= calm.amp;
+    faceDrive *= calm.amp;
+    crest *= calm.amp;
   }
   const bowl = funnel(x * 0.32, z * 0.32);
   if (bowl) {

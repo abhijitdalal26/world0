@@ -68,8 +68,13 @@ export function raceJersey() {
         if (h > 0.82 && x < 0.005) color = 0x0a1621;
         if (!back && h > 0.92 && h < 0.968 && x < 0.009) color = 0xffb522;
       }
+      // Shade the side panels and the cloth compressed against the shoulder seams.
+      const seam = h - seamY;
+      const tension = Math.sin(48 * h - 16 * x + 0.9 * Math.sin(22 * x));
       const shade =
-        0.94 +
+        1.02 - 0.28 * Math.min(1, x * 5) ** 2
+        - 0.16 * Math.exp(-((seam / .018) ** 2))
+        + .095 * tension * Math.exp(-(((h-.5)/.16)**2)) * Math.min(1,x*9) +
         0.08 *
           Math.sin(70 * h + 3 * Math.cos(24 * x)) *
           Math.exp(-Math.pow((h - 0.39) * 10, 2)) +

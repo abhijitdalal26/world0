@@ -10,6 +10,7 @@ import * as T from "three";
 import { deflect, type Ride } from "./ride";
 import {
   caldera,
+  skyhook,
   wing,
   skyRing,
   gate,
@@ -377,6 +378,9 @@ export function stuntArt(parent: T.Group) {
     water: (a: number, b: number) => number,
     board: T.Vector3,
     reduced = false,
+    clock = 0,
+    showPickup = true,
+    heading = 0,
   ) => {
     if (last) last.visible = false;
     for (const update of gates) update(run, x, z, reduced);
@@ -392,6 +396,33 @@ export function stuntArt(parent: T.Group) {
     const rock = assets.get("lava");
     if (rock) rock.group.visible = nearby;
     const site = run.site;
+    // The same aircraft waits at the start line and then follows the skid.
+    const range = Math.hypot(x - skyhook.x, z - skyhook.z);
+    if (!site && showPickup && range < 29) {
+      let aircraft = assets.get("heli");
+      if (!aircraft) {
+        aircraft = build("heli");
+        assets.set("heli", aircraft);
+        parent.add(aircraft.group);
+      }
+      const g = (last = aircraft.group);
+      const approach =
+        (1 - T.MathUtils.smoothstep(range, 2.3, 7)) *
+        T.MathUtils.smoothstep(cos(heading), 0.38, 0.81) *
+        (1 - T.MathUtils.smoothstep(z - skyhook.z, 1.6, 4));
+      const px = T.MathUtils.lerp(skyhook.x, x, approach);
+      const pz = T.MathUtils.lerp(skyhook.z, z, approach);
+      g.visible = true;
+      aircraft.animate(reduced ? 0 : clock, 0);
+      g.rotation.set(0, 0, 0);
+      g.position.set(
+        px - 0.67,
+        water(px, pz) -
+          0.037 +
+          (1 - approach) * (0.89 + (reduced ? 0 : 0.07 * sin(clock * 2))),
+        pz,
+      );
+    }
     const base = site ? water(x, z) : 0;
     fx(run, board.x, board.y, board.z, base);
     if (!site) return;
@@ -407,7 +438,7 @@ export function stuntArt(parent: T.Group) {
       const object = assets.get(kind)!;
       const g = (last = object.group);
       g.visible = true;
-      object.animate(t, run.along);
+      object.animate(kind === "heli" ? (reduced ? 0 : clock) : t, run.along);
       if (kind === "heli") {
         const away = Math.max(0, f);
         // Depart from the skid position, including the local swell at release.

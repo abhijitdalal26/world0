@@ -1,3 +1,4 @@
+import { iceChannel } from "./wildCoasts";
 import * as T from "three";
 import type { Island } from "../layout";
 import { mapBounds } from "../navigation";
@@ -122,6 +123,7 @@ function field(islands: Island[]) {
       z - r < bounds.minZ ||
       z + r > bounds.maxZ ||
       polarWeight(x, z) < 0.5 ||
+      iceChannel(x, z, r) ||
       inRun(x, z, r)
     )
       return;

@@ -93,7 +93,15 @@ export function limbSkin(
     ids: number[] = [],
     ix: number[] = [];
   const l = arm ? 0.287 : 0.405;
+  // Sculpt the planted and flexed silhouettes in the existing bind rings.
+  const bulge = (d: number) => Math.exp(-d * d);
   profile.forEach(([y, r, c], i) => {
+    const shoulder = arm ? bulge((y - 0.022) / 0.074) : 0;
+    const muscle = arm
+      ? bulge((y - 0.152) / 0.065)
+      : bulge((y - 0.175) / 0.136);
+    const lower = arm ? bulge((y - 0.36) / 0.069) : bulge((y - 0.57) / 0.094);
+    const joint = bulge((y - l) / 0.042);
     const u = y - l,
       blend = T.MathUtils.smoothstep(Math.abs(u), 0.005, arm ? 0.056 : 0.083);
     for (let j = 0; j < n; j++) {
@@ -103,13 +111,25 @@ export function limbSkin(
       const shape =
         r *
         (1 + 0.04 * Math.cos(2 * a + y * 5) + 0.023 * Math.sin(3 * a + 9 * y));
-      pos.push(x * shape, -u, z * shape);
+      const lateral = 1 + 0.086 * shoulder + 0.04 * muscle - 0.05 * joint;
+      const depth = 1 + 0.09 * muscle + 0.06 * lower;
+      // Shift the belly of the calf behind the shin, opposite the kneecap.
+      const offset = r * (arm ? 0.045 * muscle : 0.1 * joint - 0.14 * lower);
+      pos.push(x * shape * lateral, -u, z * shape * depth + offset);
       const seam = c !== skin && (j === 0 || j === n / 2);
       const color = new T.Color(c).multiplyScalar(
         (seam ? 0.53 : 1) * (0.96 + 0.065 * z + 0.03 * Math.sin(4 * a + 6 * y)),
       );
       if (c !== skin && j === 1 && y > 0.01 && y < l * 0.5)
         color.lerp(new T.Color(0x579598), 0.62);
+      // The recessed side of the elbow and the back of the knee catch less light.
+      color.multiplyScalar(
+        1 +
+          shoulder * 0.13 +
+          0.065 * muscle -
+          0.24 * joint * Math.max(0, arm ? z : -z) -
+          0.12 * bulge((y - 0.25) / 0.014),
+      );
       rgb.push(color.r, color.g, color.b);
       const clavicle = arm ? 1 - T.MathUtils.smoothstep(y, -0.095, 0.07) : 0;
       ids.push(0, 1, 2, arm ? 3 : 0);

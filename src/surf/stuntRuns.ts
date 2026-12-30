@@ -74,6 +74,13 @@ export const stuntSites = [
   site("double", "Twin Hollows", "Double barrel", 76, -550),
 ];
 type Site = (typeof stuntSites)[number];
+export const skyhook = stuntSites.find((s) => s.kind === "heli")!;
+export function stuntApproach(site: Site, x: number, z: number) {
+  // Lead to the run-in first if arriving broadside or from the far end.
+  const aligned =
+    z <= site.z && Math.abs(x - site.x) < 1.6 + (site.z - z) * 0.35;
+  return aligned ? site.z : site.z - 8;
+}
 export type RunKind = Site["kind"];
 export type TubeSection = {
   x: number;
@@ -147,6 +154,7 @@ export function stuntRun() {
   let result = "",
     finish = -1,
     slow = 0;
+  let autoLaunch = false;
   let tube: TubeSection | undefined;
   function reset() {
     furthest = 0;
@@ -261,6 +269,7 @@ export function stuntRun() {
     slow = 0;
     if (!place) return;
     const { kind } = place;
+    autoLaunch = automatic;
     age = r.elapsed - born;
     cross = x - place.x;
     along = z - place.z;
@@ -712,11 +721,17 @@ export function stuntRun() {
           return waterStart && age < 1.45
             ? "Lifting off"
             : flight < 0
-              ? "Jump to drop"
+              ? autoLaunch
+                ? "Auto drop · Jump early"
+                : "Jump to drop"
               : "Land in the spray";
         case "plane":
         case "neon":
-          return flight < 0 ? "Charge a jump" : undefined;
+          return flight < 0
+            ? autoLaunch
+              ? "Ride straight"
+              : "Charge a jump"
+            : undefined;
         case "escape":
           return "Outrun the Kraken";
         case "fire":

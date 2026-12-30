@@ -472,10 +472,28 @@ export function krakenHead(compact = false, articulated = false) {
 
   const flesh = new T.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.26,
-    metalness: 0.08,
+    roughness: 0.37,
+    metalness: 0.025,
     emissive: 0xff3920,
   });
+  // Bind the mottling to the resting mantle so it follows the animated jaw.
+  flesh.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 mantle;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n mantle=position;');
+    shader.fragmentShader = 'varying vec3 mantle;\n'+shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      vec3 skinUV=mantle*vec3(14.,9.,16.);
+      vec3 fold=sin(skinUV+1.5*sin(skinUV.zxy*.68));
+      float skinTone=dot(fold,vec3(.32,.39,.29));
+      float spots=smoothstep(.43,.82,skinTone);
+      float pores=dot(sin(skinUV*4.8+fold),vec3(.33));
+      float poreVisibility=1.-smoothstep(.25,.98,length(fwidth(skinUV)));
+      diffuseColor.rgb*=1.+.27*skinTone+.12*pores*poreVisibility;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.009,.031),.56*spots);
+    `).replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      roughnessFactor=clamp(roughnessFactor+.08*skinTone+.09*pores*poreVisibility,.23,.53);
+    `);
+  };
   const basalt = new T.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.42,

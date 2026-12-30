@@ -11,6 +11,8 @@ import {
   caldera,
   stuntRun,
   stuntSites,
+  stuntApproach,
+  skyhook,
   monster,
   lips,
   wing,
@@ -85,7 +87,7 @@ for (const p of stuntSites)
     assert.ok(success, p.name + " failed at " + s.along + " in " + r.elapsed);
     assert.ok(last > 0 && !s.site, p.name);
     assert.equal(s.grade, "");
-    assert.equal(launches, p.kind === "plane" || p.kind==="rebound"? 2 : 1);
+    assert.equal(launches, p.kind === "plane" || p.kind === "rebound" ? 2 : 1);
     if (p.kind === "plane") assert.ok(events.has("wing"));
     if (p.kind === "escape") assert.ok(events.has("arm"));
     if (p.kind === "heli") assert.ok(peak > 40 && events.has("deployed"));
@@ -552,4 +554,37 @@ test("Crest Ring never launches a surfer arriving from behind or past the wave",
   s.tick(r, p.x, p.z + 9, dt, true, true, false, true, 0);
   assert.equal(s.site, undefined);
   assert.equal(r.air, 0);
+});
+
+test("each map route feeds the open-water entry with no menu activation", () => {
+  for (const p of stuntSites) {
+    assert.equal(stuntApproach(p, p.x, p.z + 4), p.z - 8);
+    assert.equal(stuntApproach(p, p.x + 7, p.z), p.z - 8);
+    assert.equal(stuntApproach(p, p.x, p.z - 8), p.z);
+    const r = newRide(p.x / unit, p.z / unit, Math.PI),
+      run = stuntRun();
+    run.tick(r, p.x, p.z, dt, true, true, false, true, 0);
+    assert.equal(Boolean(run.site), false);
+    r.heading = 0;
+    run.tick(r, p.x, p.z, dt, true, true, false, true, 0);
+    assert.equal(run.site?.name, p.name);
+  }
+});
+test("Skyhook picks up, drops and deploys the kite with forward alone", () => {
+  const p = skyhook,
+    r = newRide(p.x / unit, p.z / unit, 0),
+    run = stuntRun();
+  let event;
+  for (let i = 0; i < 240; i++) {
+    event = run.tick(r, r.x * unit, r.z * unit, dt, true, true, false, true, 0);
+    if (event === "air") break;
+    assert.equal(event, "carry");
+  }
+  assert.equal(event, "air");
+  assert.ok(r.air > 40);
+  r.elapsed += 1.6;
+  assert.equal(
+    run.tick(r, r.x * unit, r.z * unit, dt, true, true, false, true, 0),
+    "deploy",
+  );
 });

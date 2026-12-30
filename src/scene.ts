@@ -1,3 +1,4 @@
+import { stuntApproach,stuntSites } from "./surf/stuntRuns";
 import { inTideLane } from "./surf/tides";
 import { replayCamera } from "./surf/replay";
 import { riderScale } from "./surf/mapWater";
@@ -285,13 +286,15 @@ export function createView(
     const label = root.querySelector("[data-destination]");
     let destination = "Surf map";
     if (pin && waypoint) {
-      const dx = waypoint.x - x, dz = waypoint.z - z;
+      const stunt=stuntSites.find(p=>p.name===waypoint?.name && p.x===waypoint.x && p.z===waypoint.z);
+      const targetZ=stunt?stuntApproach(stunt,x,z):waypoint.z;
+      const dx = waypoint.x - x, dz = targetZ - z;
       const distance = Math.hypot(dx, dz);
       // Use the actual sand outline, including bays, instead of the center.
       const fraction = destinationIsland
         ? shoreFraction(destinationIsland, x, z) : Infinity;
       const remaining = distance * (1 - 1 / Math.max(1, fraction));
-      if (remaining <= (destinationIsland ? 2 : 10) * riderScale) {
+      if (stunt ? traveller?.stuntSite?.id===stunt.id : remaining <= (destinationIsland ? 2 : 10) * riderScale) {
         waypoint = destinationIsland = undefined;
         arrivedUntil = performance.now() + 2000;
       } else {
@@ -300,7 +303,7 @@ export function createView(
         const scale = Math.max(1, Math.abs(u)/22, v/8, -v/16);
         pin.setAttribute("transform", `translate(${u/scale} ${v/scale})`);
         pin.setAttribute("visibility", "visible");
-        destination = "◆ " + Math.round(remaining/riderScale) + " m";
+        destination = (stunt ? targetZ===stunt.z?"Entry ":"Line up ":"◆ ") + Math.round(remaining/riderScale) + " m";
       }
     }
     if (!waypoint) {
@@ -1830,6 +1833,7 @@ export function createView(
         dirty = true;
       }
     }
+    light.riding.value = travel;
     changing = light.update(
       now / 1000,
       Math.min(0.15, (now - prev) / 1000),

@@ -1,3 +1,4 @@
+import { wildCoasts } from "./wildCoasts";
 import { tideSites } from "./tides";
 import {
   monster,
@@ -34,6 +35,7 @@ export const oceanRegions = [
   region("hull", "Mariner Reef", "Shipwreck", 133, -450),
   region("arch", "Cathedral Cape", "Stone bridge", -180, -478),
   ...tideSites,
+  ...wildCoasts,
 ];
 
 // Local takeoff shelves roll back and forth across a small part of the run.

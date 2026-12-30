@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   footCycle,
+  weightShift,
+  soleClearance,
   approachSpeed,
   reachAt,
   walkSpeed,
@@ -52,4 +54,43 @@ test("transition speed is stable across frame rates", () => {
     return v;
   });
   assert.ok(Math.max(...speeds) - Math.min(...speeds) < 1e-6);
+});
+
+test("weight follows acceleration and settles at rest across frame rates", () => {
+  for (const fps of [30, 60, 120]) {
+    const dt = 1 / fps;
+    let v = 0,
+      drive = 0;
+    for (let i = 0; i < fps / 5; i++) {
+      const next = approachSpeed(v, runSpeed, dt);
+      drive = weightShift(drive, v, next, dt);
+      v = next;
+    }
+    assert.ok(drive > 0.48 && drive < 1);
+    for (let i = 0; i < fps / 5; i++) {
+      const next = approachSpeed(v, 0, dt);
+      drive = weightShift(drive, v, next, dt);
+      v = next;
+    }
+    assert.ok(drive < -0.3);
+    for (let i = 0; i < fps; i++) drive = weightShift(drive, 0, 0, dt);
+    assert.ok(Math.abs(drive) < 0.001);
+  }
+});
+test("rolling soles clear the pavement through the entire cycle", () => {
+  assert.equal(soleClearance(0), 0);
+  for (const stride of [0, 0.5, 1, 1.07, 1.15])
+    for (let i = 0; i < 120; i++) {
+      const { roll, y } = footCycle((i * Math.PI) / 60, 1, stride);
+      const toe = Math.sin(roll),
+        up = Math.cos(roll);
+      const bottom =
+        0.006 +
+        y +
+        soleClearance(roll) +
+        0.033 * up -
+        0.035 * toe -
+        Math.hypot(0.034 * up, 0.132 * toe);
+      assert.ok(bottom >= 0 && bottom < 0.4);
+    }
 });

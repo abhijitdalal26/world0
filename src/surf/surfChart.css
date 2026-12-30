@@ -145,7 +145,9 @@
 .chartLegend span:nth-child(2) {
   color: #ffdb84;
 }
-.chartLegend span:nth-child(3) { color: #54ffda; }
+.chartLegend span:nth-child(3) {
+  color: #54ffda;
+}
 .chartLegend span:nth-child(4) {
   color: #ff9297;
 }
@@ -234,4 +236,27 @@
 }
 .chartBar button:focus:not(:focus-visible) {
   outline: 0;
+}
+
+.chartFoot .chartStunts {
+  color: #ffb8ef;
+  padding: 0 10px;
+  gap: 5px;
+}
+.chartFoot .chartStunts ~ button {
+  margin-left: auto;
+}
+@media (max-width: 390px) {
+  .chartFoot .chartStunts + span {
+    display: none;
+  }
+}
+
+@media (max-width: 430px) {
+  .chartLegend {
+    font-size: 10px;
+    gap: 6px;
+    left: 5px;
+    padding: 6px;
+  }
 }

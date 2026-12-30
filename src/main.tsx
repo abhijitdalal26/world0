@@ -1,3 +1,4 @@
+import { stuntSites } from "./surf/stuntRuns";
 import { SurfChart } from "./surf/SurfChart";
 import { kickers, rampStarts } from "./surf/polar";
 import { SurfboardButton, RideControls } from "./surf/MapSurfUI";
@@ -1215,6 +1216,11 @@ function App({ world }: { world: World }) {
                     stroke="#ffda63" strokeWidth=".57" strokeDasharray="1.4 1.4"/>)}
                   {kickers.map(a=><path key={a.id} transform={`translate(${a.x} ${a.z}) rotate(${Math.atan2(a.dx,-a.dz)*180/Math.PI})`}
                     d="M-1.45 1.25 0-1.55 1.45 1.25 0 .65Z" fill="#ffda63" stroke="#284456" strokeWidth=".42" strokeLinejoin="round"/>)}
+                  {stuntSites.map(p=><g key={p.id} data-stunt={p.kind} transform={`translate(${p.x} ${p.z})`} stroke="#132a42" strokeWidth=".42" strokeLinejoin="round">
+                    <title>{p.name}</title>
+                    <path d="M0 -7V-2" fill="none" stroke="#ffade9" strokeWidth=".5" strokeDasharray="1 .65"/>
+                    <path d="M-1.95 -1.8 0 -.68 1.95 -1.8 0 1.78Z" fill="#ff8de2"/>
+                  </g>)}
                   <path data-kraken-arms="" d="M0 1V14 M-1 0L-11 6 M1 0L11 6" fill="none" stroke="#ffb257" strokeLinecap="round" strokeWidth=".85"/>
                   <g data-beacons="" stroke="#092334" strokeWidth=".6">
                     {[0,1,2].map(id=><circle key={id} r="1.75" opacity="0"/>)}

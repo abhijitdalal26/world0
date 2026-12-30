@@ -1,3 +1,4 @@
+import { shelfColour, shelterVertex } from "./wildCoasts";
 import { funnelVertex, funnelColor } from "./tides";
 import { breakingLips } from "./breakingLips";
 import type { StuntRun } from "./stuntRuns";
@@ -120,6 +121,7 @@ export function ridingWater(
         float h=0.;vec2 slope=vec2(0.);${waveCode}
         ${giantVertex}
         ${funnelVertex}
+        ${shelterVertex}
         wet=texture2D(depthMask,(world.xz-origin)/${windowSize.toFixed(1)}+.5).r;
         // Fade geometry around the unsnapped rider. Keep dry ground at
         // zero height even while the shore colour fades in the distance.
@@ -202,8 +204,11 @@ export function ridingWater(
           float runup=wet-.27+.16*surge+.29*(bubbles-.5);
           float edge=1.-smoothstep(.022,.062,abs(runup));
           float wash=(1.-smoothstep(.02,.36,abs(runup)))*smoothstep(.49,.595,bubbles);
-          float swash=clamp(edge*(.35+.69*bubbles)+wash,0.,1.);
-          c=mix(c,vec3(.84,.99,.96),swash);
+          // A translucent belt of aerated water trails the stronger white edge.
+          float cells=1.-smoothstep(.012,.069,abs(.64*shell+.36*grains-.51));
+          float swash=clamp(edge*(.26+.7*bubbles)+wash*(.51+.49*cells),0.,1.);
+          c=mix(c,vec3(.41,.84,.81),.28*wash*(1.-swash));
+          c=mix(c,vec3(.9,.99,.96),swash);
         }
         // Bound the rail and rider shading to their actual footprint.
         if(distance(world.xz,rider.xy)<1.6){
@@ -230,8 +235,11 @@ export function ridingWater(
         float turbulence=travel.w*load*(.32+.68*smoothstep(.2,.75,grain+ripple*.2));
         if(wash>0. && travel.w>0.){
           float spray=noise(at.xz*36.+vec2(grain*3.,t*2.3));
-          float bubbles=smoothstep(.21,.67,spray+.19*(ripple-.5));
-          c=mix(c,vec3(.82,.98,.96),min(1.,wash*turbulence*(.15+1.4*bubbles)));
+          float bubbles=smoothstep(.26,.71,spray+.22*(ripple-.5));
+          float film=1.-smoothstep(.014,.096,abs(.61*spray+.39*grain-.49));
+          float aeration=min(1.,wash*turbulence);
+          c=mix(c,vec3(.33,.8,.78),.44*aeration);
+          c=mix(c,vec3(.91,.99,.98),min(1.,aeration*(.08+.85*bubbles+.48*film)));
         }
         }
         // Leave a short-lived, broken whitewater ring at the real point
@@ -288,7 +296,10 @@ export function ridingWater(
           float section=.5+.5*sin(dot(world.xz,vec2(.66,-.30))+.79*t+2.*grain);
           float spill=smoothstep(.58-.38*storm.x,.94,section);
           float shoulder=smoothstep(.88-.23*storm.x,1.,sin(wavePhase+.24));
-          float lace=smoothstep(.32,.73,grain*.63+ripple*.37);
+          float flakes=.63*grain+.37*ripple;
+          float lace=smoothstep(.32,.73,flakes);
+          float veil=1.-smoothstep(.012,.074,abs(flakes-.48));
+          lace=min(1.,lace+.37*veil*detail);
           vec3 spray=mix(vec3(.84,.99,.97),vec3(.34,.56,.66),max(night,darkness));
           c=mix(c,spray,spill*shoulder*lace*detail*min(1.,strength)*(.41+.50*storm.x));
         }
@@ -335,6 +346,7 @@ export function ridingWater(
         }
         ${regionalColor}
         ${funnelColor}
+        ${shelfColour}
         if(show.x>0.){
           vec2 wakeOffset=world.xz-rider.xy;
           float aft=-dot(wakeOffset,travel.xy);
