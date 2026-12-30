@@ -13,6 +13,8 @@ import {
   wing,
   skyRing,
   gate,
+  twinRing,
+  arches,
   type RunKind,
   type StuntRun,
 } from "./stuntRuns";
@@ -284,40 +286,70 @@ export function flybyPhase(age: number, flight: number) {
 }
 export function stuntArt(parent: T.Group) {
   const fx = stuntFX(parent);
-  const hoop = new T.Group();
-  hoop.position.set(skyRing.x, gate.height, skyRing.z + gate.along);
-  parent.add(hoop);
-  const rim = new T.MeshStandardMaterial({
-    color: 0xff8721,
-    emissive: 0xb53800,
-    roughness: 0.38,
-  });
-  hoop.add(new T.Mesh(new T.TorusGeometry(gate.radius, 0.092, 10, 96), rim));
-  const stripe = new T.MeshBasicMaterial({ color: 0xfff8ce });
-  const arcs = new T.InstancedMesh(
-    new T.TorusGeometry(gate.radius, 0.096, 8, 8, PI / 12),
-    stripe,
-    12,
-  );
-  for (let i = 0; i < 12; i++)
-    arcs.setMatrixAt(i, new T.Matrix4().makeRotationZ((i * PI) / 6));
-  hoop.add(arcs);
-  const inner = new T.Mesh(
-    new T.TorusGeometry(gate.radius - 0.14, 0.019, 6, 80),
-    new T.MeshBasicMaterial({ color: 0xffef8c }),
-  );
-  hoop.add(inner);
-  // The response travels outward from the plane the rider just crossed.
-  const ripple = new T.Mesh(
-    inner.geometry,
-    new T.MeshBasicMaterial({
-      color: 0xbafff3,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
-  hoop.add(ripple);
-  let passedAt = -1;
+  function makeGate(
+    site: typeof skyRing | typeof twinRing,
+    gate: (typeof arches)[number],
+    index: number,
+  ) {
+    const hoop = new T.Group();
+    hoop.position.set(site.x, gate.height, site.z + gate.along);
+    parent.add(hoop);
+    const rim = new T.MeshStandardMaterial({
+      color: 0xff8721,
+      emissive: 0xb53800,
+      roughness: 0.38,
+    });
+    hoop.add(new T.Mesh(new T.TorusGeometry(gate.radius, 0.092, 10, 96), rim));
+    const stripe = new T.MeshBasicMaterial({ color: 0xfff8ce });
+    const arcs = new T.InstancedMesh(
+      new T.TorusGeometry(gate.radius, 0.096, 8, 8, PI / 12),
+      stripe,
+      12,
+    );
+    for (let i = 0; i < 12; i++)
+      arcs.setMatrixAt(i, new T.Matrix4().makeRotationZ((i * PI) / 6));
+    hoop.add(arcs);
+    const inner = new T.Mesh(
+      new T.TorusGeometry(gate.radius - 0.14, 0.019, 6, 80),
+      new T.MeshBasicMaterial({ color: 0xffef8c }),
+    );
+    hoop.add(inner);
+    // The response travels outward from the plane the rider just crossed.
+    const ripple = new T.Mesh(
+      inner.geometry,
+      new T.MeshBasicMaterial({
+        color: 0xbafff3,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    hoop.add(ripple);
+    let passedAt = -1;
+    return (run: StuntRun, x: number, z: number, reduced: boolean) => {
+      const passed = site === run.site && run.gatesPassed > index;
+      hoop.visible = Math.hypot(x - hoop.position.x, z - hoop.position.z) < 36;
+      if (!passed) passedAt = -1;
+      if (hoop.visible) {
+        if (passed && passedAt < 0) passedAt = run.time;
+        const progress =
+          passedAt < 0
+            ? 1
+            : T.MathUtils.clamp((run.time - passedAt) / 0.58, 0, 1);
+        ripple.visible = !reduced && progress < 1;
+        if (ripple.visible) {
+          ripple.scale.setScalar(1.18 + 0.57 * (1 - (1 - progress) ** 2));
+          ripple.material.opacity = 0.88 * (1 - progress) ** 2;
+        }
+        rim.color.setHex(passed ? 0x13ffd1 : 0xff8721);
+        rim.emissive.setHex(passed ? 0x058a79 : 0xb53800);
+        inner.material.color.setHex(passed ? 0xadfff7 : 0xffef8c);
+      }
+    };
+  }
+  const gates = [
+    makeGate(skyRing, gate, 0),
+    ...arches.map((g, i) => makeGate(twinRing, g, i)),
+  ];
 
   const assets = new Map<RunKind, ReturnType<typeof build>>();
   const flecks = new T.InstancedMesh(
@@ -347,24 +379,7 @@ export function stuntArt(parent: T.Group) {
     reduced = false,
   ) => {
     if (last) last.visible = false;
-    hoop.visible = Math.hypot(x - hoop.position.x, z - hoop.position.z) < 36;
-    if (!run.threaded) passedAt = -1;
-    if (hoop.visible) {
-      if (run.threaded && passedAt < 0) passedAt = run.time;
-      const progress =
-        passedAt < 0
-          ? 1
-          : T.MathUtils.clamp((run.time - passedAt) / 0.58, 0, 1);
-      ripple.visible = !reduced && progress < 1;
-      if (ripple.visible) {
-        ripple.scale.setScalar(1.18 + 0.57 * (1 - (1 - progress) ** 2));
-        ripple.material.opacity = 0.88 * (1 - progress) ** 2;
-      }
-      rim.color.setHex(run.threaded ? 0x13ffd1 : 0xff8721);
-      rim.emissive.setHex(run.threaded ? 0x058a79 : 0xb53800);
-      inner.material.color.setHex(run.threaded ? 0xadfff7 : 0xffef8c);
-    }
-
+    for (const update of gates) update(run, x, z, reduced);
     flecks.visible = false;
     // Keep the rock face in place if the rider turns away mid-run.
     const nearby = Math.hypot(x - caldera.x, z - caldera.z) < 35;

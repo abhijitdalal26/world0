@@ -1,3 +1,4 @@
+import { footCycle, running } from "./islandGait";
 import { powerKit } from "./riptide";
 import { crest } from "./compassHair";
 import { limbSkin } from "./compassLimbs";
@@ -1117,6 +1118,7 @@ export function surfer() {
       kite = 0,
       kick = 0,
       pullBar = 0,
+      ground?: { forward: number; side: number; pivot?: number },
     ) {
       // Unweight the leading foot, step clear, then draw the near rail
       // under the arm. Run the same motion in reverse on re-entry.
@@ -1126,9 +1128,14 @@ export function surfer() {
       // transition phase so turning back midway cannot restart the hop.
       const hopTime = T.MathUtils.clamp((beach - 0.045) / 0.42, 0, 1);
       const hop = atlas ? 4 * hopTime * (1 - hopTime) : 0;
-      const swing = Math.sin(phase) * stride;
-      const support = -Math.cos(phase) * stride;
-      const bounce = Math.cos(phase * 2) * stride;
+      const run = running(stride);
+      const grounded = smoothstep(beach, 0.9, 1);
+      const grade = (ground?.forward ?? 0) * grounded;
+      const camber = (ground?.side ?? 0) * grounded;
+      const swing = Math.sin(phase) * Math.min(1, stride);
+      const pivot = (ground?.pivot ?? 0) * grounded;
+      const support = -Math.cos(phase) * (stride + 0.52 * Math.abs(pivot));
+      const bounce = Math.cos(phase * 2) * Math.min(1, stride);
       const dip = Math.sin(stand * Math.PI);
       const stoop =
         smoothstep(beach, 0.2, 0.51) * (1 - smoothstep(beach, 0.56, 0.93));
@@ -1324,21 +1331,22 @@ export function surfer() {
         torso.position.lerp(
           delta.set(
             0.015 - 0.032 * support,
-            // Tall upright standing stance (0.908) when idle, blending into
-            // the exact proven IK pelvis curve during strides so the calf
-            // never stretches beyond 0.409 on heel-strike or toe-off.
-            lerp(0.908, 0.892 - 0.035 * stride + 0.032 * bounce, stride) +
+            lerp(0.908, 0.857 + 0.032 * bounce, Math.min(stride, 1)) -
+              0.024 * run -
+              0.092 * run * bounce +
               0.006 * Math.sin(balancePhase),
             0,
           ),
           stand,
         );
+        // Let the hips settle between the uphill knee and downhill heel.
+        torso.position.y -= 0.13 * Math.abs(grade) + 0.054 * Math.abs(camber);
         torso.position.y += 0.245 * hop - 0.105 * dip - 0.155 * stoop;
         // Crisp upright walk and gentle athletic lean only when actually moving.
         torso.rotation.x =
           lerp(
             torso.rotation.x + 0.03 + 0.51 * Math.min(lean, 0) * spread,
-            0.035 + 0.14 * stride,
+            0.035 + 0.058 * Math.min(1, stride) + 0.15 * run + 0.23 * grade,
             stand,
           ) +
           0.23 * dip;
@@ -1351,7 +1359,7 @@ export function surfer() {
               (0.23 * lean + 0.22 * counter) * travel,
             spread,
           ),
-          -0.22 * swing,
+          -(0.132 + 0.075 * run) * swing,
           stand,
         );
         torso.rotation.z =
@@ -1416,6 +1424,78 @@ export function surfer() {
       torso.scale.z = 1.08 + 0.012 * breath;
       torso.scale.x = 1.095 + 0.005 * breath;
       torso.updateMatrix();
+      if (atlas) {
+        let settle = 0;
+        for (const l of legs) {
+          const front = l.side === 1;
+          const plant = front
+            ? smoothstep(beach, 0.02, 0.51)
+            : smoothstep(beach, 0.31, 0.91);
+          const lift = Math.sin(Math.PI * plant);
+          const z = l.side * 0.49;
+          const foot = footCycle(phase, l.side, stride);
+          let toeYaw = 0;
+          if (Math.abs(pivot) > 0.001) {
+            const turn = footCycle(phase, l.side, 1);
+            toeYaw = turn.z * pivot * 1.18;
+            foot.z += l.side * 0.107 * toeYaw;
+            foot.y += turn.y * 0.58 * Math.abs(pivot);
+          }
+          foot.z *= 1 - 0.49 * Math.abs(grade);
+          l.foot.position.set(
+            lerp(
+              l.side * 0.044,
+              -l.side * 0.107,
+              front ? smoothstep(beach, 0.37, 0.51) : plant,
+            ) +
+              0.19 * lift,
+            lerp(
+              deckHeight(z) + (front ? 0.002 : 0.014),
+              0.006 + foot.y,
+              plant,
+            ) +
+              0.163 * lift +
+              0.255 * hop,
+            lerp(z, foot.z, plant) + 0.07 * lift,
+          );
+          l.foot.position.y += grade * foot.z + camber * l.foot.position.x;
+          // Kick the trailing foot clear while the front foot keeps the deck.
+          if (kick && l.side !== stance) {
+            l.foot.position.x -= 0.39 * kick;
+            l.foot.position.y += 0.28 * kick;
+            l.foot.position.z -= stance * 0.1 * kick;
+          }
+          l.foot.rotation.set(
+            0.23 * lift + foot.roll * plant - Math.atan(grade) * 0.68,
+            lerp(front ? 1.08 : 1.42, toeYaw - l.side * 0.075, plant),
+            Math.atan(camber) * 0.68,
+            "YXZ",
+          );
+          if (kick && l.side !== stance) l.foot.rotation.x += 0.44 * kick;
+          const remount =
+            l.side === stance ? fall - 0.38 * pull : fall + 0.23 * pull;
+          l.foot.position.lerp(
+            delta.set(-0.405, -0.695, l.side * 0.26),
+            remount,
+          );
+          if (grounded > 0) {
+            // Solve the height shared by both hips before posing the spine.
+            // Never lengthen a shin to reach the downhill ankle.
+            hip.set(-l.side * 0.12, -0.046, 0).applyMatrix4(torso.matrix);
+            ankle
+              .set(0, 0.095, 0)
+              .applyQuaternion(l.foot.quaternion)
+              .add(l.foot.position);
+            const horizontal = (hip.x - ankle.x) ** 2 + (hip.z - ankle.z) ** 2;
+            const reach = Math.sqrt(Math.max(0, 0.813 ** 2 - horizontal));
+            settle = Math.max(settle, hip.y - ankle.y - reach);
+          }
+        }
+        if (settle > 0) {
+          torso.position.y -= grounded * settle;
+          torso.updateMatrix();
+        }
+      }
       head.rotation.set(
         -0.11 - tuck * 0.15 - launch * 0.12 + smoothGrab * 0.19 + brace * 0.08,
         -0.89 +
@@ -1452,7 +1532,7 @@ export function surfer() {
             stand,
           ) +
             0.38 * dip,
-          lerp(Math.PI / 2 - travel * (1.47 - sightline), 0, stand),
+          lerp(Math.PI / 2 - travel * (1.47 - sightline), 0.48 * lean, stand),
           -0.65 * root.rotation.z * travel * (1 - stand),
         );
         neck
@@ -1499,64 +1579,6 @@ export function surfer() {
         }
       }
       for (const l of legs) {
-        if (atlas) {
-          const front = l.side === 1;
-          const plant = front
-            ? smoothstep(beach, 0.02, 0.51)
-            : smoothstep(beach, 0.31, 0.91);
-          const lift = Math.sin(Math.PI * plant);
-          const z = l.side * 0.49;
-          // During contact the boot travels back at the map's walking
-          // speed (1.09 units/s, 0.32 units/m, 13 rad/s). Match the slope
-          // at either end of the swing so the toe rolls off without a snap.
-          const step = l.side * Math.sin(phase);
-          const flight = Math.max(0, l.side * Math.cos(phase));
-          const reach = 1.09 / (0.32 * 13);
-          const offset =
-            flight > 0
-              ? step * reach * (Math.PI / 2 + flight)
-              : Math.asin(step) * reach;
-          l.foot.position.set(
-            lerp(
-              l.side * 0.044,
-              -l.side * 0.107,
-              front ? smoothstep(beach, 0.37, 0.51) : plant,
-            ) +
-              0.19 * lift,
-            lerp(
-              deckHeight(z) + (front ? 0.002 : 0.014),
-              0.006 + flight * stride * (0.156 - 0.071 * step),
-              plant,
-            ) +
-              0.163 * lift +
-              0.255 * hop,
-            lerp(z, offset * stride, plant) + 0.07 * lift,
-          );
-          // Kick the trailing foot clear while the front foot keeps the deck.
-          if (kick && l.side !== stance) {
-            l.foot.position.x -= 0.39 * kick;
-            l.foot.position.y += 0.28 * kick;
-            l.foot.position.z -= stance * 0.1 * kick;
-          }
-          // Heel-strike to toe-off foot roll for a grounded beach stride.
-          const footRoll =
-            flight > 0
-              ? 0.34 - 0.62 * step
-              : -0.18 * Math.cos(phase + (l.side > 0 ? 0 : Math.PI));
-          l.foot.rotation.set(
-            0.23 * lift + footRoll * stride * plant,
-            lerp(front ? 1.08 : 1.42, -l.side * 0.075, plant),
-            0,
-            "YXZ",
-          );
-          if (kick && l.side !== stance) l.foot.rotation.x += 0.44 * kick;
-          const remount =
-            l.side === stance ? fall - 0.38 * pull : fall + 0.23 * pull;
-          l.foot.position.lerp(
-            delta.set(-0.405, -0.695, l.side * 0.26),
-            remount,
-          );
-        }
         hip.set(-l.side * 0.12, -0.046, 0).applyMatrix4(torso.matrix);
         ankle
           .set(0, 0.095, 0)
@@ -1695,22 +1717,17 @@ export function surfer() {
               .applyQuaternion(board.quaternion)
               .add(board.position);
             wrist.lerp(delta, smoothstep(beach, 0.28, 0.54));
-          } else if (!carrying && stand > 0) {
-            // Energetic bent-arm running pump that rises higher with sprint speed.
-            const runPump = Math.max(0, stride - 0.6);
+          }
+          if (stand > 0 && (!carrying || carryBoard < 1)) {
+            // Oppose the passing leg. Elbows flex during the forward drive.
+            const pump = a.side * Math.sin(phase - 0.17) * Math.min(1, stride);
             wrist.lerp(
               delta.set(
-                0.28 - 0.06 * Math.max(0, swing),
-                0.785 + 0.14 * swing * swing + 0.08 * runPump,
-                0.44 * swing + 0.12 * runPump,
+                a.side * (0.286 - 0.055 * Math.max(0, pump)),
+                0.766 + 0.078 * pump * pump + run * (0.23 + 0.15 * pump),
+                0.04 + 0.145 * run + (0.305 + 0.033 * run) * pump,
               ),
-              stand,
-            );
-          }
-          if (carrying && carryBoard < 1) {
-            wrist.lerp(
-              delta.set(-0.292, 0.765 + 0.09 * swing * swing, -0.34 * swing),
-              stand * (1 - carryBoard),
+              stand * (carrying ? 1 - carryBoard : 1),
             );
           }
           wrist.y += hop * 0.16;
@@ -1785,7 +1802,15 @@ export function surfer() {
           wrist.copy(shoulder).add(delta);
           elbowAim.lerp(delta.set(a.side, -1, -0.2), kite);
         }
-        if (atlas) elbowAim.lerp(delta.set(a.side, 0.1, -1), stand);
+        if (atlas) {
+          // Keep the carrying elbow clear of the rail. The free forearm
+          // swings in a vertical plane, close to the ribs.
+          const rail = a.side === -1 ? carryBoard : 0;
+          elbowAim.lerp(
+            delta.set(a.side * lerp(0.24, 1, rail), lerp(-0.48, 0.1, rail), -1),
+            stand,
+          );
+        }
         solve(shoulder, wrist, elbowAim, 0.287, 0.287, elbow);
         segment(a.upper, shoulder, elbow);
         segment(a.fore, elbow, wrist);

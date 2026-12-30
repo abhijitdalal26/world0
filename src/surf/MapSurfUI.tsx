@@ -289,6 +289,14 @@ function RideGuide({ input }: { input: RideInput }) {
               Jump in the air to grab, then release to line up the landing.
               In Skyhook, jump from the skid and steer after the kite opens.
             </dd>
+            <dt>Wave jumps</dt>
+            <dd>
+              Ride the white crest through Crest Ring or clear both Twin
+              Arches in one leap. In Rebound, land the first jump straight
+              and keep driving to catch the second wave. On Whitewater Line,
+              ride along the foam before you launch. For manual jumps,
+              hold Jump on the rise and release at each crest.
+            </dd>
             <dt>Wind Bay</dt>
             <dd>
               Ride past the kite at Wind Bay to catch the wind. Build speed for

@@ -1,4 +1,12 @@
-import { stuntSites, stuntRun, wing } from "./stuntRuns";
+import {
+  approachSpeed,
+  walkSpeed,
+  runSpeed,
+  reachAt,
+  landingPhase,
+  running,
+} from "./islandGait";
+import { isRing, stuntSites, stuntRun, wing } from "./stuntRuns";
 import { avoidCaldera, stuntArt } from "./stuntArt";
 import { oceanRegions } from "./oceanRegions";
 import { kiteRig, kiteRide } from "./kite";
@@ -28,7 +36,14 @@ import { encounterAudio } from "./encounterAudio";
 import { rideMusic } from "./rideMusic";
 import { rideHud } from "./rideScore";
 import { createSurfSound } from "./sound";
-import { boardYaw, newRide, releaseJump, step, surface, type RideEvent } from "./ride";
+import {
+  boardYaw,
+  newRide,
+  releaseJump,
+  step,
+  surface,
+  type RideEvent,
+} from "./ride";
 import { ridingWater, riderScale as unit } from "./mapWater";
 import { batchOutfit } from "./rigBatch";
 import { handWash } from "./handWash";
@@ -278,6 +293,27 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     previousRise = 0,
     pop = false;
   let shoreScale = unit;
+  const groundPose = { forward: 0, side: 0, pivot: 0 };
+  // Sample the actual island bands in local foot space. The flat campus
+  // doesn't need terrain probes or extra building raycasts.
+  function measureSlope(
+    i: Island,
+    x: number,
+    z: number,
+    fraction: number,
+    dx: number,
+    dz: number,
+  ) {
+    const d = shoreScale * 0.31;
+    const h = siteUnit(i) * shoreHeight(fraction);
+    function rise(a: number, b: number) {
+      const v =
+        siteUnit(i) * shoreHeight(shoreFraction(i, x + d * a, z + d * b));
+      return T.MathUtils.clamp((v - h) / d, -0.64, 0.64);
+    }
+    groundPose.forward = (rise(dx, dz) - rise(-dx, -dz)) * 0.5;
+    groundPose.side = (rise(dz, -dx) - rise(-dz, dx)) * 0.5;
+  }
   const keys = new Set<string>();
   function locate(x: number, z: number) {
     return islands.find(
@@ -325,7 +361,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     model.setBoard(ride.boardId).traverseVisible(shade);
     rails.reset();
     tricks.reset(0);
-    phase = beach = gait = remountTurn = 0;
+    phase = beach = gait = walkPace = remountTurn = 0;
     pressure = previousRise = 0;
     carry = 0;
     keys.clear();
@@ -466,7 +502,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       pod.reset();
       foley.reset();
       land = undefined;
-      beach = phase = gait = carry = remountTurn = 0;
+      beach = phase = gait = walkPace = carry = remountTurn = 0;
       pressure = previousRise = 0;
       pop = skill = activate = false;
       castOnLand(false);
@@ -630,7 +666,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         tick,
       );
       const previousArm = stunts.armHeight;
-      const wasThrough = stunts.threaded;
+      const beforeGate = stunts.gatesPassed;
       const lastAlong = stunts.along;
       const lastAge = stunts.time,
         lastFlight = stunts.flight;
@@ -649,11 +685,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         pop,
         rideHud.getSnapshot().automatic,
         water.barrel.cover,
-        stunts.site?.kind === "ring"
+        isRing(stunts.site?.kind)
           ? water.sample(ride.x, ride.z, ride.elapsed).height * unit
           : 0,
       );
-      if (stunts.threaded && !wasThrough) sound.cue("pickup", 0.58);
+      if (stunts.gatesPassed > beforeGate) sound.cue("pickup", 0.58);
       const crossed = (t: number) => lastAge < t && stunts.time >= t;
       const passed = (z: number) => lastAlong < z && stunts.along >= z;
       if (stunts.site) {
@@ -735,21 +771,17 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         if (keys.has("Space")) ride.jumpInputConsumed = true;
       } else if (land) {
         ride.elapsed += tick;
-        // Lean naturally into turns while walking or running on the island.
-        ride.lean += (steer * 0.45 - ride.lean) * Math.min(1, tick * 7);
-        ride.heading += steer * tick * (2.25 + 0.55 * Number(fast));
-        const stride = Number(drive) - Number(reverse);
+        const input = Number(drive) - Number(reverse);
         const walk = T.MathUtils.smoothstep(beach, 0.47, 1);
-        // Smooth momentum curve between idle, walk, and Shift sprint so
-        // starting, stopping, and accelerating feel grounded and athletic.
-        const targetPace = stride === 0 ? 0 : stride > 0 && fast ? 1.55 : 1;
-        walkPace += (targetPace - walkPace) * Math.min(1, tick * 9);
-        const pace = Math.max(0.001, walkPace);
-        const dirSign = stride === 0 ? 1 : Math.sign(stride);
-        const distance =
-          (dirSign * pace * tick * (0.27 + 0.84 * walk) * shoreScale) / unit;
-        ride.speed =
-          stride === 0 ? ride.speed * Math.exp(-tick * 10) : 3.4 * pace;
+        const stepScale = 1 - 0.49 * Math.abs(groundPose.forward);
+        const target =
+          (input > 0 ? (fast ? runSpeed : walkSpeed) : input * 1.2) * stepScale;
+        walkPace = approachSpeed(walkPace, target, tick);
+        ride.lean +=
+          (steer * (0.16 + 0.28 * running(gait)) - ride.lean) *
+          (1 - Math.exp(-tick * 8));
+        ride.heading += steer * tick * (2.25 + 0.38 * running(gait));
+        const distance = walkPace * tick * (0.25 + 0.75 * walk) * shoreScale;
         const movement =
           Math.abs(walkPace) > 0.04 &&
           streets.move(
@@ -760,22 +792,31 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
             Math.sin(ride.heading) * distance,
             Math.cos(ride.heading) * distance,
           );
-        if (movement && movement.lengthSq()) {
+        const travelled = movement ? movement.length() / shoreScale : 0;
+        const actual = travelled / Math.max(tick, 0.00001);
+        const cadence = actual / stepScale;
+        const stride =
+          walk *
+          (Math.min(1, cadence / walkSpeed) +
+            0.15 * T.MathUtils.smoothstep(cadence, walkSpeed, runSpeed));
+        gait += (stride - gait) * (1 - Math.exp(-tick * 16));
+        ride.speed = actual * (3.4 / walkSpeed);
+        // Pivot with alternating short steps. Walk and turn share a phase
+        // so a change of direction cannot restart the passing leg.
+        const pivot =
+          walk * steer * (1 - T.MathUtils.smoothstep(actual, 0.05, 0.52));
+        groundPose.pivot +=
+          (pivot - groundPose.pivot) * (1 - Math.exp(-tick * 15));
+        if (Math.abs(pivot) > 0.1) phase += tick * 7.2 * Math.abs(pivot);
+        if (movement && travelled > 0) {
           ride.x += movement.x / unit;
           ride.z += movement.z / unit;
+          const dir = Math.sign(walkPace);
           phase +=
-            (tick *
-              12.2 *
-              Math.max(0.65, pace) *
-              dirSign *
-              walk *
-              movement.length()) /
-            Math.max(1e-4, Math.abs(distance));
-          foley.walk(phase);
-          gait += (walk * Math.min(1.15, pace) - gait) * 0.18;
-        } else {
-          walkPace *= 0.72;
-          gait *= 0.82;
+            (dir * walk * travelled) /
+            (stepScale * Math.max(0.16, reachAt(gait)));
+          if (walk > 0.85 && actual > 0.25)
+            foley.walk(phase - dir * landingPhase(running(gait)));
         }
       } else {
         // More bite as the rail sets. Keep the first few degrees gentle
@@ -1011,6 +1052,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
                     fire: "Backflip",
                     lava: "Rodeo flip",
                     ring: "Method air",
+                    twin: "Alley-oop",
+                    floater: "Method air",
+                    rebound: stunts.secondWave ? "Backflip" : "Method air",
                     monster: "Backflip",
                     escape: "Method air",
                     neon: "Cork 540",
@@ -1156,7 +1200,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         ride.air = ride.spin = ride.charge = ride.compression = 0;
         ride.switchStance = false;
         ride.speed = 3.4;
-        status(land ? "Walking · " + land.company.name : "Surfing");
+        status(land ? "On foot · " + land.company.name : "Surfing");
       } else if (event && !land) {
         // Contact with the beach takes priority over a same-tick water trick.
         if (
@@ -1389,13 +1433,14 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       powers.blocked(ride.elapsed),
     );
     // Slide over crumbling foam with a light nose and weight forward.
-    const float = tricks.floatPose(ride.elapsed);
+    const float = Math.max(stunts.floater, tricks.floatPose(ride.elapsed));
     // Sample both ends of the hull. The depth falloff matters as much
     // as wave slope where the nose is already in the shallows.
     const pace = T.MathUtils.smoothstep(ride.speed, 2.2, 13);
     const contact = land ? 0 : 1 - T.MathUtils.smoothstep(ride.air, 0, 0.4);
     const yaw =
       boardYaw(ride) +
+      0.34 * stunts.floater +
       turnAccent +
       float *
         0.21 *
@@ -1552,6 +1597,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         stunts.armTilt + 0.065 * stunts.load - 0.115 * reachWater;
       if (stunts.grinding) model.root.rotation.x *= 0.16;
     }
+    groundPose.forward = groundPose.side = 0;
+    if (!land) groundPose.pivot = 0;
+    if (land && fraction > 0.845 && beach > 0.9)
+      measureSlope(land, x, z, fraction, dx, dz);
     model.pose(
       ride,
       holdGrab ||
@@ -1582,6 +1631,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       kite.mix,
       flight.kick,
       kite.bank,
+      land ? groundPose : undefined,
     );
     if (
       wash(ride.elapsed, model.root, model.hands, at, quiet.sit + quiet.paddle)
@@ -1640,6 +1690,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       dive,
       cover,
       accent: reduced ? 0 : turnAccent,
+      footBob: land ? Math.cos(phase * 2) * gait : 0,
       stunt: stunts.site?.kind,
       stuntMix: stunts.mix,
       stuntAge: stunts.time,

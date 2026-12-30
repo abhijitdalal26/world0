@@ -25,6 +25,40 @@ export const skyRing = site(
   monster.z,
 );
 export const gate = { along: 12.1, height: 3.22, radius: 1.68 };
+export const twinRing = site(
+  "twin",
+  "Twin Arches",
+  "Two rings",
+  monster.x - 18,
+  monster.z - 62,
+);
+export const rebound = site(
+  "rebound",
+  "Rebound",
+  "Two wave jumps",
+  monster.x - 38,
+  monster.z - 64,
+);
+export const foamLine = site(
+  "floater",
+  "Whitewater Line",
+  "Floater to re-entry",
+  monster.x - 38,
+  monster.z - 116,
+);
+export const ridgeZ = 10.75;
+export function ridgeCenter(along: number, t: number) {
+  return 0.52 * Math.sin(0.76 * t + 0.37 * (along - ridgeZ));
+}
+export const secondLip = 17;
+export const arches = [
+  { along: 10.82, height: 3.08, radius: 1.71 },
+  { along: 14.13, height: 3.26, radius: 1.83 },
+];
+export const ringRoutes = { ring: [gate], twin: arches };
+export function isRing(kind: RunKind | undefined): kind is "ring" | "twin" {
+  return kind === "ring" || kind === "twin";
+}
 export const stuntSites = [
   site("fire", "Ember Tube", "Flame tunnel", -67, -98),
   monster,
@@ -34,6 +68,9 @@ export const stuntSites = [
   site("escape", "Ink Strait", "Kraken escape", -150, -407),
   lavaSite,
   skyRing,
+  twinRing,
+  rebound,
+  foamLine,
   site("double", "Twin Hollows", "Double barrel", 76, -550),
 ];
 type Site = (typeof stuntSites)[number];
@@ -48,7 +85,10 @@ export type TubeSection = {
 };
 const smooth = MathUtils.smoothstep;
 export const lips: Record<RunKind, number> = {
+  floater: 12.7,
   ring: 8,
+  twin: 8,
+  rebound: 6,
   monster: 6.75,
   lava: 13,
   escape: 9,
@@ -59,7 +99,10 @@ export const lips: Record<RunKind, number> = {
   heli: 0,
 };
 const lift: Record<RunKind, number> = {
+  floater: 8.35,
   ring: 11.6,
+  twin: 12,
+  rebound: 6.8,
   monster: 17,
   lava: 14,
   escape: 15,
@@ -72,7 +115,7 @@ const lift: Record<RunKind, number> = {
 export const wing = { catch: 0.78, release: 1.36, x: -1.13, halfWidth: 0.69 };
 export function stuntRun() {
   let threaded = false,
-    checked = false,
+    gatesPassed = 0,
     lastZ = 0,
     lastX = 0,
     lastY = 0;
@@ -99,13 +142,16 @@ export function stuntRun() {
     flight = -1,
     cleared = 0,
     inside = 0,
-    section = 0;
+    section = 0,
+    furthest = 0;
   let result = "",
     finish = -1,
     slow = 0;
   let tube: TubeSection | undefined;
   function reset() {
-    threaded = checked = false;
+    furthest = 0;
+    threaded = false;
+    gatesPassed = 0;
     preload = railSpeed = railStart = hitStrength = 0;
     caught = false;
     rail = sent = false;
@@ -183,7 +229,10 @@ export function stuntRun() {
     if (
       blocked &&
       (Math.hypot(x - blocked.x, z - blocked.z) > 34 ||
-        (blocked.kind === "ring" && z < blocked.z - 2))
+        ((isRing(blocked.kind) ||
+          blocked.kind === "rebound" ||
+          blocked.kind === "floater") &&
+          z < blocked.z - 2))
     )
       blocked = undefined;
     if (
@@ -198,8 +247,8 @@ export function stuntRun() {
         (s) =>
           s !== blocked &&
           Math.abs(x - s.x) < 1.7 &&
-          (s.kind === "ring"
-            ? z >= s.z - 1.6 && z <= s.z + lips.ring + 0.3
+          (isRing(s.kind) || s.kind === "rebound"
+            ? z >= s.z - 1.6 && z <= s.z + lips[s.kind] + 0.3
             : Math.abs(z - s.z) < 1.6),
       );
       if (p) {
@@ -238,7 +287,9 @@ export function stuntRun() {
     if (
       drive &&
       !r.air &&
-      (kind === "ring" ||
+      (isRing(kind) ||
+        kind === "rebound" ||
+        kind === "floater" ||
         kind === "monster" ||
         kind === "escape" ||
         kind === "double")
@@ -249,7 +300,7 @@ export function stuntRun() {
     // Let a free rider carve away from the approach without a forced wipeout.
     if (
       waterStart &&
-      kind === "ring" &&
+      (isRing(kind) || kind === "rebound" || kind === "floater") &&
       flight < 0 &&
       !r.air &&
       (Math.abs(cross) > 3.1 || Math.cos(r.heading) < 0.3 || along < -1.9)
@@ -271,24 +322,42 @@ export function stuntRun() {
       end(r, false);
       return;
     }
-    if (kind === "ring") {
+    if (kind === "floater" && flight < 0) {
+      // Count new distance along the crest. Waiting or circling cannot earn a launch.
+      const advance = Math.max(0, along - Math.max(furthest, 5.75));
+      furthest = Math.max(furthest, along);
+      if (along > 5.75) {
+        if (Math.abs(cross - ridgeCenter(along, r.elapsed)) > 1.08) inside = 0;
+        else if (!r.air && r.speed > 3)
+          inside += Math.min(advance, dt * r.speed * 0.32 + 0.035);
+      }
+      if (along > lip + 0.35 && inside < 4.5) {
+        end(r, false);
+        return;
+      }
+    }
+    if (isRing(kind)) {
       // Test the board centre where the flight segment crosses the ring plane.
       const y = r.air * 0.32 + surfaceHeight + 0.16;
-      if (!checked && along >= gate.along) {
-        checked = true;
+      const route = ringRoutes[kind];
+      while (gatesPassed < route.length && along >= route[gatesPassed].along) {
+        const gate = route[gatesPassed];
+        let through = false;
         if (flight >= 0 && r.air && lastZ < gate.along) {
           const u = (gate.along - lastZ) / (along - lastZ);
-          threaded =
+          through =
             Math.hypot(
               MathUtils.lerp(lastX, cross, u),
               MathUtils.lerp(lastY, y, u) - gate.height,
             ) <
             gate.radius - 0.18;
         }
-        if (!threaded) {
+        if (!through) {
           end(r, false);
           return;
         }
+        gatesPassed++;
+        threaded = gatesPassed === route.length;
       }
       lastZ = along;
       lastX = cross;
@@ -302,7 +371,10 @@ export function stuntRun() {
         ? smooth(0.57 - until, 0, 0.4) * (1 - smooth(-until, 0, 0.32))
         : 0;
     if (kind !== "heli" && flight < 0) {
-      const ready = (kind !== "fire" && kind !== "double") || cleared === 1;
+      const ready =
+        kind === "floater"
+          ? inside >= 4.5
+          : (kind !== "fire" && kind !== "double") || cleared === 1;
       if (ready && !r.air && drive && (!automatic || r.charge > 0)) {
         if (until < 1.1 && along <= lip + 2.6) {
           prompt =
@@ -333,7 +405,7 @@ export function stuntRun() {
         r.air = Math.max(0.01, r.air);
         r.spin = 0;
         r.vertical =
-          lift[kind] +
+          (kind === "rebound" && section ? 13.1 : lift[kind]) +
           0.36 * variant +
           (manual
             ? release
@@ -344,6 +416,8 @@ export function stuntRun() {
         r.grab = false;
         preload = 0;
         r.speed = Math.max(r.speed, kind === "escape" ? 12 : 10);
+        // The two arches bracket the apex at a normal riding speed.
+        if (kind === "twin") r.speed = MathUtils.clamp(r.speed, 11.55, 14.1);
         flight = age;
         if (kind === "plane") {
           railStart = along;
@@ -394,12 +468,22 @@ export function stuntRun() {
       return;
     }
     if (flight >= 0 && kind !== "double" && kind !== "heli") {
+      if (!r.air && kind === "rebound" && !section) {
+        if (f < 0.5 || along > secondLip - 1 || offset > 2.2) {
+          end(r, false);
+          return;
+        }
+        section = 1;
+        flight = -1;
+        lip = secondLip;
+        return;
+      }
       if (!r.air) {
         end(
           r,
           age - flight > 0.54 &&
             offset < 3.4 &&
-            (kind !== "ring" || threaded) &&
+            (!isRing(kind) || threaded) &&
             (kind !== "plane" || rail) &&
             (kind !== "escape" || along > 16),
         );
@@ -484,8 +568,19 @@ export function stuntRun() {
     start,
     reset,
     tick,
+    get floater() {
+      return place?.kind === "floater" && flight < 0 && finish < 0
+        ? smooth(inside, 0, 1.4) * (1 - smooth(along, lip - 0.65, lip + 0.2))
+        : 0;
+    },
+    get gatesPassed() {
+      return place ? gatesPassed : 0;
+    },
+    get secondWave() {
+      return place?.kind === "rebound" && section === 1;
+    },
     get threaded() {
-      return threaded && place?.kind === "ring";
+      return threaded && isRing(place?.kind);
     },
     get load() {
       return place && finish < 0 ? preload : 0;
@@ -589,10 +684,22 @@ export function stuntRun() {
           neon: "Aurora cork",
           fire: "Fire flip",
           lava: "Steam rodeo",
+          floater: "Lip re-entry",
+          twin: threaded
+            ? "Both rings cleared"
+            : gatesPassed
+              ? "One more ring"
+              : "Thread both rings",
+          rebound: section ? "Re-entry" : "Skim the crest",
           ring: threaded ? "Ring cleared" : "Through the ring",
           monster: "Cloud nine",
         }[place.kind];
       switch (place.kind) {
+        case "floater":
+          return inside > 0 ? "Hold the foam line" : "Find the white crest";
+        case "rebound":
+          return section ? "Catch the second wave" : "Ride the first wave";
+        case "twin":
         case "ring":
           return "Ride the crest";
         case "double":

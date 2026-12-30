@@ -11,6 +11,7 @@ import type { mapRider } from "./mapRider";
 
 type Frame = ReturnType<ReturnType<typeof mapRider>["update"]>;
 type Extras =
+  | "footBob"
   | "stunt"
   | "stuntMix"
   | "stuntAge"
@@ -553,9 +554,7 @@ export function mapCamera(
         camera.position.y += Math.cos(phaseShake * 1.37) * shake * 0.72;
       }
       if (!p.wet && p.speed > 0.35) {
-        const bobAmp =
-          size * 0.065 * T.MathUtils.smoothstep(p.speed, 0.35, 3.4);
-        camera.position.y += Math.sin(performance.now() * 0.014) * bobAmp;
+        camera.position.y += (p.footBob ?? 0) * size * 0.026;
       }
     }
     camera.position.lerp(target, 1 - clearance);
@@ -735,12 +734,28 @@ export function mapCamera(
         angle = 0.7 * Math.sin(t * 0.94);
         rise = 0.65 - 0.8 * apex;
         aim = 0.68;
-      } else if (kind === "ring") {
-        const turn = smooth(along, 7, 12.5) * (1 - smooth(along, 13, 18));
+      } else if (kind === "floater") {
+        const track = smooth(along, 3, 10) * (1 - smooth(along, 13, 19));
+        angle = 0.1 - (0.92 - 0.43 * narrow) * track;
+        distance = 3.1 + 1.05 * track;
+        rise = 1.24 + 0.62 * track;
+        aim = 0.46 - 0.61 * track;
+      } else if (kind === "rebound") {
+        const arc = smooth(along, 4, 9) * (1 - smooth(along, 10, 15));
+        const exit = smooth(along, 15, 21) * (1 - smooth(along, 22, 27));
+        angle = 0.09 - 0.55 * arc + 0.94 * exit;
+        distance = 3.42 + 0.52 * arc + 1.22 * exit;
+        rise = 1.42 + 0.4 * arc + 0.83 * exit;
+        aim = 0.74 - 0.61 * arc - 1.23 * exit;
+      } else if (kind === "ring" || kind === "twin") {
+        const pair = kind === "twin";
+        const turn =
+          smooth(along, 7, pair ? 13.7 : 12.5) *
+          (1 - smooth(along, pair ? 14.5 : 13, 18));
         // Keep the entire hoop in frame across narrow phone screens.
         angle = 0.07 + (0.82 - 0.35 * narrow) * turn;
         distance =
-          3.05 +
+          (pair ? 3.62 : 3.05) +
           1.52 * turn +
           2.15 * narrow * smooth(along, 3, 9) * (1 - smooth(along, 13, 18));
         rise = 1.36 + 0.58 * turn;

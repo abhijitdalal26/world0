@@ -652,3 +652,84 @@ test("Power and jump trails follow both rails, expire and reset on transitions",
   render(r, 0, c, false, true);
   assert.equal(mesh.visible, false);
 });
+test("Compass keeps both soles on or above the slope during a run", () =>
+  withCanvas(() => {
+    const { model, part } = rig();
+    model.mapOutfit();
+    const ride = newRide(0, 0, 0);
+    for (const forward of [0, 0.3, -0.45, 0.64]) {
+      const slope = { forward, side: 0 };
+      let max = 0;
+      for (let i = 0; i < 72; i++) {
+        model.pose(
+          ride,
+          false,
+          1 / 60,
+          0,
+          0,
+          0,
+          1,
+          (i * Math.PI) / 36,
+          1.15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          undefined,
+          undefined,
+          "gun",
+          0,
+          -1,
+          0,
+          0,
+          0,
+          slope,
+        );
+        for (const side of ["front", "rear"]) {
+          const pt = part(side + "-foot").position;
+          assert.ok(pt.y - forward * pt.z >= 0.0059);
+          max = Math.max(max, part(side + "-foot:calf").scale.y);
+        }
+      }
+      assert.ok(max <= 0.41, "calf length " + max + " on grade " + forward);
+    }
+  }));
+test("an in-place turn lifts alternate feet without moving the root", () =>
+  withCanvas(() => {
+    const { model, part } = rig();
+    model.mapOutfit();
+    const r = newRide(0, 0, 0);
+    for (const pivot of [-1, 1]) {
+      for (const phase of [0, Math.PI]) {
+        model.pose(
+          r,
+          false,
+          1 / 60,
+          0,
+          0,
+          0,
+          1,
+          phase,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          undefined,
+          undefined,
+          "gun",
+          0,
+          -1,
+          0,
+          0,
+          0,
+          { forward: 0, side: 0, pivot },
+        );
+        const h = part("front-foot").position.y - part("rear-foot").position.y;
+        assert.ok(phase === 0 ? h > 0.05 : h < -0.05);
+        assert.equal(model.root.position.length(), 0);
+      }
+    }
+  }));

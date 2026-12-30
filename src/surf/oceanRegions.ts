@@ -1,4 +1,15 @@
-import { monster, stuntSites, lips, skyRing } from "./stuntRuns";
+import {
+  monster,
+  stuntSites,
+  lips,
+  skyRing,
+  twinRing,
+  rebound,
+  secondLip,
+  foamLine,
+  ridgeZ,
+  ridgeCenter,
+} from "./stuntRuns";
 // Fixed atlas coordinates. The southbound runs have 40 units of clear water.
 function region(id: string, name: string, tag: string, x: number, z: number) {
   return { id, name, tag, x, z, heading: 0 };
@@ -37,8 +48,28 @@ const ringShelf = {
   z: skyRing.z + lips.ring + 0.35,
   amplitude: 4.8,
 };
-shelves.push(ringShelf);
+const foamShelves = [
+  ringShelf,
+  { x: twinRing.x, z: twinRing.z + lips.twin + 0.35, amplitude: 4.85 },
+  { x: rebound.x, z: rebound.z + lips.rebound + 0.35, amplitude: 3.65 },
+  { x: rebound.x, z: rebound.z + secondLip + 0.35, amplitude: 5.35 },
+];
+shelves.push(...foamShelves);
 function shelfWave(x: number, z: number, t: number) {
+  const b = z - foamLine.z - ridgeZ;
+  if (Math.abs(b) < 10 && Math.abs(x - foamLine.x) < 4) {
+    const d = x - foamLine.x - ridgeCenter(z - foamLine.z, t);
+    const w = 1 - (d * d) / 9 - (b * b) / 100;
+    if (w <= 0) return;
+    const slope = 0.52 * Math.cos(0.76 * t + 0.37 * b);
+    const q = -4 * 6.2 * w;
+    return {
+      height: 6.2 * w * w,
+      dx: (0.32 * q * d) / 9,
+      dz: 0.32 * q * (b / 100 - (0.37 * slope * d) / 9),
+      rate: (-0.76 * slope * q * d) / 9,
+    };
+  }
   for (const site of shelves) {
     const a = x - site.x,
       b = z - site.z;
@@ -128,7 +159,16 @@ export function giantWave(x: number, z: number, t: number) {
           0.35 * 0.43 * Math.cos(0.43 * t)),
   };
 }
+const ridgeOrigin = `vec2(${foamLine.x.toFixed(2)},${(foamLine.z + ridgeZ).toFixed(2)})`;
 export const giantVertex = `
+  vec2 ridge=world.xz-${ridgeOrigin};
+  if(abs(ridge.x)<4. && abs(ridge.y)<10.){
+    float a=.76*t+.37*ridge.y;
+    float d=ridge.x-.52*sin(a);
+    float w=max(0.,1.-d*d/9.-ridge.y*ridge.y/100.);
+    h+=6.2*w*w;
+    slope+=-.32*24.8*w*vec2(d/9.,ridge.y/100.-.37*.52*cos(a)*d/9.);
+  }
   ${shelfVertex}
   vec2 wall=world.xz-vec2(${monster.x}.0,${monster.z + 10}.0);
   float envelope=1.-dot(wall,wall/vec2(121.,484.));
@@ -152,6 +192,18 @@ export const regionalColor = `
   // Trace the same travelling ridge as shelfWave. The thin cap breaks
   // into streaks on the approach face and tapers off at each shoulder.
   vec2 deltaRing=world.xz-vec2(${ringShelf.x.toFixed(2)},${ringShelf.z.toFixed(2)});
+  if(world.z < ${(skyRing.z - 25).toFixed(2)}){
+   deltaRing=world.xz-(world.x > ${((twinRing.x + rebound.x) / 2).toFixed(2)}
+    ? vec2(${foamShelves[1].x.toFixed(2)},${foamShelves[1].z.toFixed(2)})
+    : vec2(${rebound.x.toFixed(2)},world.z<${(rebound.z + (secondLip + lips.rebound) / 2).toFixed(2)}?${foamShelves[2].z.toFixed(2)}:${foamShelves[3].z.toFixed(2)}));
+  }
+  vec2 line=world.xz-${ridgeOrigin};
+  if(abs(line.x)<3. && abs(line.y)<10.){
+    float edge=abs(line.x-.52*sin(.76*t+.37*line.y)+.14*(grain-.5));
+    float cap=(1.-smoothstep(.12,1.02,edge))*(1.-smoothstep(5.,9.,abs(line.y)));
+    float foam=smoothstep(.24,.77,.44*grain+.26*ripple+.3*noise(at.xz*vec2(1.8,.62)-vec2(.4*t,.97*t)));
+    c=mix(c,vec3(.88,.99,.99)*(1.-.74*night),cap*min(1.,swell)*(.34+.64*foam));
+  }
   if (abs(deltaRing.x)<5. && abs(deltaRing.y)<3. && swell>.01) {
     float d=deltaRing.y-.39*sin(1.21*t+.52*deltaRing.x)-.026*deltaRing.x*deltaRing.x;
     float fringe=noise(at.xz*vec2(1.35,.65)+vec2(.8*t,-1.9*t));

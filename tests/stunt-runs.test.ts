@@ -85,7 +85,7 @@ for (const p of stuntSites)
     assert.ok(success, p.name + " failed at " + s.along + " in " + r.elapsed);
     assert.ok(last > 0 && !s.site, p.name);
     assert.equal(s.grade, "");
-    assert.equal(launches, p.kind === "plane" ? 2 : 1);
+    assert.equal(launches, p.kind === "plane" || p.kind==="rebound"? 2 : 1);
     if (p.kind === "plane") assert.ok(events.has("wing"));
     if (p.kind === "escape") assert.ok(events.has("arm"));
     if (p.kind === "heli") assert.ok(peak > 40 && events.has("deployed"));

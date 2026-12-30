@@ -185,6 +185,8 @@ export function stuntFX(parent: T.Group) {
       k === "fire" ||
       k === "lava" ||
       k === "ring" ||
+      k === "twin" ||
+      k === "rebound" ||
       k === "plane" ||
       k === "double"
     ) {
