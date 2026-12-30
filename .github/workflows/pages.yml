@@ -117,17 +117,25 @@ jobs:
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
         run: python scripts/filings.py
-      - uses: actions/cache@v4
+      # Restore last week's good copy on a miss. Only cache complete sweeps.
+      - uses: actions/cache/restore@v4
         id: descriptions
-        if: github.event_name != 'workflow_dispatch'
         with:
           path: scripts/blurbs.json
-          key: descriptions-${{ hashFiles('scripts/describe.py', 'scripts/blurbs.json') }}-${{ steps.period.outputs.week }}
+          key: descriptions-${{ hashFiles('scripts/describe.py', 'scripts/blurbs*.json', 'scripts/wikipedia-titles.json') }}-${{ steps.period.outputs.week }}
+          restore-keys: |
+            descriptions-${{ hashFiles('scripts/describe.py', 'scripts/blurbs*.json', 'scripts/wikipedia-titles.json') }}-
       - name: Refresh company descriptions from Wikipedia
+        id: wiki
         timeout-minutes: 8
-        if: steps.descriptions.outputs.cache-hit != 'true'
+        if: steps.descriptions.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
-        run: python scripts/describe.py
+        run: python -u scripts/describe.py --batch
+      - uses: actions/cache/save@v4
+        if: steps.wiki.outputs.complete == 'true' && steps.descriptions.outputs.cache-hit != 'true'
+        with:
+          path: scripts/blurbs.json
+          key: ${{ steps.descriptions.outputs.cache-primary-key }}
       - name: Refresh public financial data
         run: python scripts/refresh.py
       - name: Check leaders against Wikidata (report only)

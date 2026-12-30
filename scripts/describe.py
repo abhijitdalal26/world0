@@ -7,7 +7,7 @@ sentence), the article title and URL, and the date it was checked. Wikipedia
 text is CC BY-SA, so the page links back to the article. An unmatched company
 keeps its previous entry or falls back to the catalog if none exists. scripts/blurbs-manual.json overrides any entry by id.
 """
-import json, re, sys, time, urllib.parse
+import json, os, re, sys, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
@@ -16,7 +16,7 @@ import requests
 base = Path(__file__).resolve().parents[1]
 cache = base / ".cache" / "wiki"
 cache.mkdir(parents=True, exist_ok=True)
-head = {"User-Agent": "World0-refresh/1.0 (open-source island map; description refresh)"}
+head = {"User-Agent": "World0/1.1 (https://github.com/abhijitdalal26/world0; company descriptions)"}
 BUSINESS = re.compile(
     r"company|corporation|manufactur|conglomerate|bank|group|retail|brand|multinational|firm|"
     r"startup|provider|operator|developer|producer|airline|automaker|maker|lab|enterprise|"
@@ -164,6 +164,10 @@ def build(c, titles):
     s = find(c, titles)
     if not s:
         return None
+    return from_summary(s)
+
+
+def from_summary(s):
     parts = sentences(s["extract"])
     if not parts:
         return None
@@ -202,22 +206,123 @@ def build(c, titles):
     )
 
 
+# The remaining five company profiles have custom stories in src/overview.ts.
+EDITORIAL = {"TSM", "ASML", "AMZN", "DEEPSEEK", "PERPLEXITY"}
+BATCH_SIZE = 20  # TextExtracts exlimit for anonymous clients
+
+
+def fetch_batch(titles, deadline):
+    for attempt in range(2):
+        if time.monotonic() + 20 > deadline:
+            return None
+        try:
+            response = requests.get(
+                "https://en.wikipedia.org/w/api.php", headers=head, timeout=(4, 12),
+                params=dict(action="query", format="json", formatversion=2, redirects=1,
+                            prop="extracts|info|pageprops", ppprop="disambiguation",
+                            inprop="url", exintro=1, explaintext=1, exlimit=BATCH_SIZE,
+                            titles="|".join(titles)),
+            )
+            if response.status_code == 200:
+                data = response.json()
+                query = data.get("query", {})
+                if query.get("pages"):
+                    return query
+                print("Incomplete Wikipedia response:", data.get("error", {}).get("code"))
+                return None
+            print("Wikipedia HTTP", response.status_code)
+            if response.status_code < 500 and response.status_code != 429:
+                return None
+            retry = response.headers.get("Retry-After", "10")
+            if not retry.isdigit() or int(retry) > 45:
+                return None
+            delay = max(2, int(retry))
+        except (requests.RequestException, ValueError) as error:
+            print("Wikipedia request failed:", type(error).__name__)
+            delay = 3
+        if not attempt and time.monotonic() + delay + 20 < deadline:
+            time.sleep(delay)
+        else:
+            return None
+
+
+def resolve_pages(query, titles):
+    aliases = {row["from"]: row["to"] for kind in ("normalized", "redirects")
+               for row in query.get(kind, [])}
+    pages = {p["title"]: p for p in query["pages"]}
+    for title in titles:
+        name, seen = title, set()
+        while name in aliases and name not in seen:
+            seen.add(name)
+            name = aliases[name]
+        yield pages.get(name, {})
+
+
+def refresh(companies, titles, old, manual, file):
+    todo = [c for c in companies if c["id"] not in manual and c["id"] not in EDITORIAL]
+    deadline = time.monotonic() + 300
+    updated, retained = 0, []
+    for start in range(0, len(todo), BATCH_SIZE):
+        batch = todo[start:start + BATCH_SIZE]
+        names = [titles.get(c["id"]) or old.get(c["id"], {}).get("title") or c["name"]
+                 for c in batch]
+        if start:
+            time.sleep(1)
+        query = fetch_batch(names, deadline)
+        if not query:
+            print(f"::warning::Wikipedia unavailable. Retrying {len(todo)-start} pending profiles next run.")
+            return False
+        for c, page in zip(batch, resolve_pages(query, names)):
+            cid = c["id"]
+            entry = None
+            if (page.get("extract", "").strip() and page.get("fullurl")
+                    and "disambiguation" not in page.get("pageprops", {})):
+                summary_data = dict(title=page["title"], type="standard", extract=page["extract"],
+                                    content_urls={"desktop": {"page": page["fullurl"]}})
+                if cid in titles or cid in old or plausible(c, summary_data):
+                    entry = from_summary(summary_data)
+            if entry:
+                updated += 1
+                old[cid] = entry
+            else:
+                retained.append(cid)
+        save(file, old)
+        print(f"Wikipedia: {updated} refreshed, {len(retained)} retained of {len(todo)}", flush=True)
+    if retained:
+        print("::warning::Review Wikipedia matches for", ", ".join(retained))
+    return updated == len(todo)
+
+
+def save(file, old):
+    tmp = file.with_suffix(".tmp")
+    tmp.write_text(json.dumps(dict(sorted(old.items())), ensure_ascii=False, indent=1), encoding="utf8")
+    tmp.replace(file)
+
+
+
 def main():
     world = json.loads((base / "public" / "world.json").read_text(encoding="utf8"))
     titles = json.loads((base / "scripts" / "wikipedia-titles.json").read_text(encoding="utf8"))
     only = [a for a in sys.argv[1:] if not a.startswith("--")]
     companies = [c for c in world["companies"] if not only or c["id"] in only]
-    with ThreadPoolExecutor(4) as pool:
-        results = list(pool.map(lambda c: (c["id"], build(c, titles)), companies))
     file = base / "scripts" / "blurbs.json"
     old = json.loads(file.read_text(encoding="utf8")) if file.exists() else {}
+    if "--batch" in sys.argv:
+        manual = json.loads((base / "scripts" / "blurbs-manual.json").read_text(encoding="utf8"))
+        complete = refresh(companies, titles, old, manual, file)
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                print(f"complete={str(complete).lower()}", file=output)
+        return
+    with ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(lambda c: (c["id"], build(c, titles)), companies))
     for cid, entry in results:
         if entry:
             old[cid] = entry
         else:
             # A failed lookup must not erase an already reviewed description.
             print("no confident match, retaining existing copy if available:", cid)
-    file.write_text(json.dumps(dict(sorted(old.items())), ensure_ascii=False, indent=1), encoding="utf8")
+    save(file, old)
     print(len(old), "descriptions of", len(world["companies"]), "companies")
 
 
