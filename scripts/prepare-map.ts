@@ -20,5 +20,7 @@ const surfPage = readFileSync("dist/index.html", "utf8")
   .replace(/<title>.*?<\/title>/, "<title>World Zero Surf</title>")
   .replace(/<meta name="description"[^>]*>/,
     '<meta name="description" content="Surf between islands, dive into the reef and take on the Red Kraken. Play World Zero Surf in your browser." />');
-mkdirSync("dist/surfing", { recursive: true });
-writeFileSync("dist/surfing/index.html", surfPage);
+for (const route of ["surf", "surfing"]) {
+  mkdirSync("dist/" + route, { recursive: true });
+  writeFileSync("dist/" + route + "/index.html", surfPage);
+}

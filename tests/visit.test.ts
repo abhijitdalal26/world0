@@ -49,7 +49,7 @@ test("surf launches preserve the selected company under a hosted subpath", () =>
   const page = new URL("https://example.org/world0/?company=TM&view=profile#old");
   for (const id of ["TM", "R&D + SEA/1", null]) {
     const launch = new URL(surfLink(id), page);
-    assert.equal(launch.pathname, "/world0/surfing");
+    assert.equal(launch.pathname, "/world0/surf");
     assert.equal(surfRoute(launch), "");
     assert.equal(launch.searchParams.get("company"), id);
     assert.equal(launch.searchParams.has("view"), false);
@@ -60,11 +60,11 @@ test("surf launches preserve the selected company under a hosted subpath", () =>
 test("surf URLs survive directory redirects and preserve legacy destinations", () => {
   const root = new URL("https://example.org/world0/");
   assert.equal(surfRoute(root), null);
-  for (const link of ["surfing", "surfing/", "surfing/index.html", "?surf"]) {
+  for (const link of ["surf", "surf/", "surf/index.html", "surfing", "surfing/", "surfing/index.html", "?surf"]) {
     const url = new URL(link, root);
     assert.equal(surfRoute(url), "");
     const ride = travelUrl(url, true);
-    assert.equal(ride.href, root.href + "surfing");
+    assert.equal(ride.href, root.href + "surf");
     assert.equal(travelUrl(ride, false).href, root.href);
   }
   for (const route of ["north", "bamboo"]) {
