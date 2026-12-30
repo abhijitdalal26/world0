@@ -1,3 +1,4 @@
+import { giantWave } from "./oceanRegions";
 import { findBoard, type BoardId } from "./loadout";
 
 // Each term is amplitude, x frequency, z frequency and angular speed.
@@ -91,6 +92,14 @@ export function surface(x: number, z: number, time: number) {
     dz += slope * kz;
     heightRate -= slope * angularSpeed;
   }
+  const giant = giantWave(x, z, time);
+  if (giant) {
+    height += giant.height;
+    dx += giant.dx;
+    dz += giant.dz;
+    heightRate += giant.rate;
+    crest = Math.max(crest, Math.min(1, giant.height / 4));
+  }
   return {
     height,
     dx,
@@ -168,6 +177,7 @@ export function step(
   pop: boolean,
   sample = surface,
   railGrip = 1,
+  gravity = 10,
 ): RideEvent | undefined {
   if (!Number.isFinite(dt) || dt <= 0) return;
   let event: RideEvent | undefined;
@@ -207,7 +217,7 @@ export function step(
     r.z += vz * r.speed * dt;
     const newSurface = sample(r.x, r.z, r.elapsed).height;
     const vertical = r.vertical;
-    r.vertical -= 10 * dt;
+    r.vertical -= gravity * dt;
     // Constant acceleration is known exactly between samples.
     r.air += (vertical + r.vertical) * 0.5 * dt + oldSurface - newSurface;
     // Stop a rotation at water contact, not at the end of the physics
@@ -218,7 +228,7 @@ export function step(
     r.spin += steer * 5.4 * flightDt;
     if (r.air <= 0) {
       const closingSpeed =
-        (newSurface - oldSurface) / dt - (vertical - 10 * flightDt);
+        (newSurface - oldSurface) / dt - (vertical - gravity * flightDt);
       r.air = 0;
       r.compression = Math.min(1, Math.max(0.18, closingSpeed / 7));
       const halfTurns = Math.round(r.spin / Math.PI);
@@ -355,7 +365,7 @@ export function step(
 // velocity. A shallow contact keeps the tangent and most of its speed; a
 // square hit loses much more. Unlike snapping to a radial heading, the
 // result lets a rider keep carving alongside an island.
-function deflect(r: Ride, nx: number, nz: number) {
+export function deflect(r: Ride, nx: number, nz: number) {
   const vx = Math.sin(r.heading),
     vz = Math.cos(r.heading);
   const inward = -(vx * nx + vz * nz);

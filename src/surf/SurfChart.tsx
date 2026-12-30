@@ -1,3 +1,4 @@
+import { oceanRegions } from "./oceanRegions";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Crosshair,
@@ -59,7 +60,7 @@ export function SurfChart({
         kind: "island",
         island: i,
       })),
-      ...[...coastPins, dolphinStart, buoyStart].map((p) => ({
+      ...[...coastPins, dolphinStart, buoyStart, ...oceanRegions].map((p) => ({
         ...p,
         kind: "course",
         island: undefined,

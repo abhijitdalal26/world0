@@ -20,6 +20,10 @@ Open [World Zero Surf](https://abhijitdalal26.github.io/world0/surf) or select t
 
 Surf mode spaces the island centers 75% farther apart to open up the ocean between beaches. Island sizes, shorelines and bearings stay the same. Leaving surf mode restores the original atlas spacing.
 
+**Kitesurfing** starts at Wind Bay. Choose it from Ride menu > Ramps or follow the map to the parked kite. Ride forward for a first automatic jump. Hold and release Jump (Space) for more runs anywhere. Steer left at release for a back roll, right for a kite loop, or straight for a heli loop. A full charge changes these to a double back roll, kite loop back roll or late back roll. Use Release kite or J to let go. The kite stows while ashore, diving or fighting and comes back on the water. Starting a fresh ride resets equipment.
+
+Visit Giant Coast for incoming sets, Ember Head for basalt, Glass Lagoon for shallows, Emerald Passage for sea stacks, Firefly Bay for night glow, Otter Sound for kelp, Mariner Reef for a wreck and Cathedral Cape for a natural arch. Each location has a fixed surf map pin and a start in Ramps.
+
 **Snowline** covers only ExxonMobil Island and the ice shelf to its west. Follow the white shore on the minimap or launch directly with `?surf=north`. Press **N** or choose **Visit Snowline** in Relax to start a fresh ride in the northern channel. Use the same shortcut to return to the tropics outside a Kraken fight. Carve around icebergs or jump the low floes. Hold **W** from Snowline to approach Glacier Pass.
 
 **Ramps** starts a fresh ride facing a jump. Hold **W** or **Forward** to build speed, steer with **A/D** and ride over the lip. Hold **Shift** to sprint. Gold arrows on the minimap point along the takeoff. The 14 ramps include three ice slopes, two bamboo decks, two rock jumps, two powered ocean ramps, the Starbase rocket ramp and a shipwreck at each of four Kraken sites. The menu lists the active Kraken site. Use **F** to fire once the fight starts. Peaceful mode keeps the Kraken asleep.

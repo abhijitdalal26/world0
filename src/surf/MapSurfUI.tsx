@@ -1,3 +1,4 @@
+import { oceanRegions } from "./oceanRegions";
 import { weapons, moves } from "./weapons";
 import { den, dens } from "./krakenPath";
 import { coastStarts } from "./coastCourses";
@@ -280,6 +281,15 @@ function RideGuide({ input }: { input: RideInput }) {
               Use High jump to launch from a crest into the next wave. Carve
               into breaking foam and straighten out for a foam climb.
             </dd>
+            <dt>Wind Bay</dt>
+            <dd>
+              Ride past the kite at Wind Bay to catch the wind. Build speed for
+              an automatic jump or hold and release Jump. Steer left for a back
+              roll, right for a kite loop or stay straight for a heli loop. A
+              full charge adds a second roll, a loop with a roll or a late roll
+              respectively. Keep jumping anywhere. Tap Release kite or press J
+              to let go.
+            </dd>
             <dt>Buoys</dt>
             <dd>
               Choose Buoy Bay in Ramps or find it on the surf map. Ride south
@@ -492,7 +502,7 @@ function RampMenu({ choose }: { choose: (id: string) => void }) {
     <>
       <strong>Ramps and courses</strong>
       <small>Start a fresh ride. Hold forward to launch.</small>
-      {[dolphinStart, buoyStart, ...coastStarts].map((s) => (
+      {[...oceanRegions, dolphinStart, buoyStart, ...coastStarts].map((s) => (
         <button key={s.id} data-style="bamboo" onClick={() => choose(s.id)}>
           <Waves />
           <span>{s.name}</span>
@@ -988,6 +998,15 @@ export function RideControls({
           </div>
         )}
       </div>
+      {hud.kite && !menu && !hud.boss && !hud.quiet && surfing && (
+        <button
+          className="releaseKite"
+          title="Release kite (J)"
+          onClick={() => input("KeyJ", true)}
+        >
+          <Wind size={16} /> Release kite
+        </button>
+      )}
       <div className="rideRest">
         {hud.quiet && (
           <button className="stand" onClick={() => input("Stand", true)}>
@@ -997,6 +1016,7 @@ export function RideControls({
         {!hud.quiet &&
           !menu &&
           surfing &&
+          !hud.kite &&
           hud.sunset &&
           !hud.boss &&
           hud.canRest && (

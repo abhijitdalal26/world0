@@ -43,6 +43,7 @@ const empty = {
   wipeout: false,
   offAxis: false,
   north: false,
+  kite: false,
   peaceful: false,
   quiet: undefined as QuietMode | undefined,
   sunset: false,
@@ -243,6 +244,9 @@ export function createRideScore() {
     frame,
     endChain,
     tube,
+    setKite(kite: boolean) {
+      if (kite !== state.kite) publish({ kite });
+    },
     setNorth(north: boolean) {
       if (north !== state.north) publish({ north });
     },

@@ -1,3 +1,19 @@
+.travelHud .releaseKite {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  top: calc(80px + env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  border: 1px solid #ffffff55;
+  border-radius: 22px;
+  background: #082738db;
+  padding: 10px 13px;
+  color: white;
+  font: 600 12px system-ui;
+  cursor: pointer;
+}
 .rideDock {
   position: absolute;
   top: var(--float-top);

@@ -1114,6 +1114,7 @@ export function surfer() {
       weapon: "gun" | "trident" = "gun",
       faceSide = 0,
       victory = -1,
+      kite = 0,
     ) {
       // Unweight the leading foot, step clear, then draw the near rail
       // under the arm. Run the same motion in reverse on re-entry.
@@ -1761,6 +1762,12 @@ export function surfer() {
           wrist.z -= a.side * 0.046 * open;
           delta.subVectors(wrist, shoulder).clampLength(0.15, 0.565);
           wrist.copy(shoulder).add(delta);
+        }
+        if (kite > 0) {
+          wrist.lerp(delta.set(a.side * 0.215, shoulder.y + 0.26, 0.32), kite);
+          delta.subVectors(wrist, shoulder).clampLength(0.15, 0.565);
+          wrist.copy(shoulder).add(delta);
+          elbowAim.lerp(delta.set(a.side, -1, -0.2), kite);
         }
         if (atlas) elbowAim.lerp(delta.set(a.side, 0.1, -1), stand);
         solve(shoulder, wrist, elbowAim, 0.287, 0.287, elbow);

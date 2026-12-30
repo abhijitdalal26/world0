@@ -1,3 +1,4 @@
+import { giantVertex, regionalColor, oceanRegions } from "./oceanRegions";
 import * as T from "three";
 import { mapBarrel } from "./mapBarrel";
 import { railWake } from "./coast";
@@ -100,6 +101,7 @@ export function ridingWater(
       travel: { value: travel },
       splash: { value: splash },
       splashAxis: { value: splashAxis },
+      bay: { value: new T.Vector3() },
       t: { value: 0 },
       night: { value: 0 },
       warm: { value: 0 },
@@ -112,6 +114,7 @@ export function ridingWater(
       varying float wet,phase,swell;varying vec2 tilt;
       void main(){world=(modelMatrix*vec4(position,1.)).xyz;vec2 p0=world.xz/${riderScale};
         float h=0.;vec2 slope=vec2(0.);${waveCode}
+        ${giantVertex}
         wet=texture2D(depthMask,(world.xz-origin)/${windowSize.toFixed(1)}+.5).r;
         // Fade geometry around the unsnapped rider. Keep dry ground at
         // zero height even while the shore colour fades in the distance.
@@ -126,7 +129,7 @@ export function ridingWater(
     fragmentShader: `
       ${slamShader}
       uniform sampler2D depthMask; uniform vec2 origin;
-      uniform vec3 haze,lair,storm;uniform vec4 attack;uniform vec4 rider,travel,splash;uniform vec2 splashAxis;uniform float t,night,warm,darkness;varying vec3 world;varying vec2 tilt;
+      uniform vec3 haze,lair,storm,bay;uniform vec4 attack;uniform vec4 rider,travel,splash;uniform vec2 splashAxis;uniform float t,night,warm,darkness;varying vec3 world;varying vec2 tilt;
       varying float wet,phase,swell;${waterLight}
       ${frostGLSL}
       void main(){
@@ -319,6 +322,7 @@ export function ridingWater(
             }
           }
         }
+        ${regionalColor}
         c=mix(c,haze,smoothstep(8.,34.,distance(cameraPosition,world)));
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
@@ -518,6 +522,17 @@ export function ridingWater(
         Math.round(z / cell) * cell,
       );
       material.uniforms.t.value = ride.elapsed;
+      const zone = (i: number) =>
+        1 -
+        T.MathUtils.smoothstep(
+          Math.hypot(
+            x - oceanRegions[i].x,
+            (z - oceanRegions[i].z - 18) * 0.55,
+          ),
+          10,
+          16,
+        );
+      material.uniforms.bay.value.set(zone(3), zone(5), zone(1));
       rider.set(x, z, boardYaw(ride), land ? 0 : 1 / (1 + ride.air * 3));
       tube.update(ride, land || inDen);
       const contact = !land && !ride.air && !ride.recovery;

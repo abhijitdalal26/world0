@@ -11,6 +11,8 @@ import type { mapRider } from "./mapRider";
 
 type Frame = ReturnType<ReturnType<typeof mapRider>["update"]>;
 type Extras =
+  | "kiteSide"
+  | "kite"
   | "accent"
   | "sit"
   | "paddle"
@@ -629,6 +631,26 @@ export function mapCamera(
         bubbles.setMatrixAt(i, fish.matrix);
       }
       bubbles.instanceMatrix.needsUpdate = true;
+    }
+    if (p.kite) {
+      const m = T.MathUtils.smoothstep(p.kite, 0, 1);
+      const narrow = Math.max(0, 1 - aspect);
+      const back = 3.47 + narrow * 4.6;
+      const pan = narrow * (p.kiteSide ?? 0) * 0.9;
+      shoulder.set(
+        p.x - dx * back,
+        p.height + 1.13 + p.air * 0.32,
+        p.z - dz * back,
+      );
+      camera.position.lerp(shoulder, m);
+      target.lerp(
+        shoulder.set(
+          p.x + dx * 0.8 + dz * pan,
+          p.height + 1.2,
+          p.z + dz * 0.8 - dx * pan,
+        ),
+        m,
+      );
     }
     camera.lookAt(target);
     camera.updateMatrixWorld();
