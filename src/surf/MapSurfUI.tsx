@@ -1,3 +1,4 @@
+import { stuntSites } from "./stuntRuns";
 import { oceanRegions } from "./oceanRegions";
 import { weapons, moves } from "./weapons";
 import { den, dens } from "./krakenPath";
@@ -281,6 +282,12 @@ function RideGuide({ input }: { input: RideInput }) {
               Use High jump to launch from a crest into the next wave. Carve
               into breaking foam and straighten out for a foam climb.
             </dd>
+            <dt>Stunt runs</dt>
+            <dd>
+              Find a stunt on the surf map or start from Ramps. Hold forward and
+              steer through the line. Jump to leave the helicopter or launch
+              beside the plane. Automatic tricks can time the takeoff for you.
+            </dd>
             <dt>Wind Bay</dt>
             <dd>
               Ride past the kite at Wind Bay to catch the wind. Build speed for
@@ -503,6 +510,15 @@ function RampMenu({ choose }: { choose: (id: string) => void }) {
     <>
       <strong>Ramps and courses</strong>
       <small>Start a fresh ride. Hold forward to launch.</small>
+      <strong>Stunt runs</strong>
+      {stuntSites.map((s) => (
+        <button key={s.id} data-style="neon" onClick={() => choose(s.id)}>
+          <Rocket />
+          <span>{s.name}</span>
+          <em>{s.tag}</em>
+        </button>
+      ))}
+      <strong>Ocean regions</strong>
       {[...oceanRegions, dolphinStart, buoyStart, ...coastStarts].map((s) => (
         <button key={s.id} data-style="bamboo" onClick={() => choose(s.id)}>
           <Waves />

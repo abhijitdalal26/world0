@@ -391,7 +391,7 @@ export function createView(
     placeIslands(riding ??= surfIslands(atlas));
     if(!traveller){traveller=mapRider(islands,reportTravel);scene.add(traveller.root,traveller.water.group);
       traveller.water.material.uniforms.haze.value = chase.fog.color;
-      traveller.water.material.uniforms.night=light.glow;traveller.water.material.uniforms.warm=light.warm;}
+      traveller.water.material.uniforms.warm=light.warm;}
     traveller.water.group.visible=true;sea.visible=false;
     scene.fog = chase.fog;
     chase.sky.visible = true;
@@ -1751,6 +1751,7 @@ export function createView(
     if(travel&&traveller){
       if (!readingTricks && surfResolution.sample(now - prev)) updateBuffer();
       const dt=Math.min(.08,Math.max(0,(now-prev)/1000));
+      traveller.water.material.uniforms.night.value=Math.max(light.glow.value,traveller.neon);
       const player=traveller.update(dt, streets, reduced);
       // Clear the last footprint from the shadow map when remounting.
       if (walking && player.wet) {
@@ -1843,7 +1844,9 @@ export function createView(
           20 +
           Math.round(cam.x / 40) * 40,
         z = ((k * 9.75) % 28) - 14 + Math.round(cam.z / 28) * 28;
+      const stunt=travel?traveller?.stuntSite:undefined;
       b.visible =
+        (!stunt || Math.abs(x-stunt.x)>7 || z<stunt.z-7 || z>stunt.z+32) &&
         !(star && launchStart !== null) &&
         (!travel || (Math.hypot(x - den.x, z - den.z) > 52 && !inRun(x,z,0.6))) &&
         !islands.some((i) => {
@@ -1911,7 +1914,7 @@ export function createView(
       firstRender = false;
       renderer.compile(scene, camera);
     }
-    if (travel) chase.light(light.warm.value, light.glow.value);
+    if (travel) chase.light(light.warm.value, Math.max(light.glow.value,traveller?.neon??0));
     renderer.render(scene, travel ? chase.camera : camera);
     if (star && mode.district === 2 && launchStart !== null)
       inSpace.render(

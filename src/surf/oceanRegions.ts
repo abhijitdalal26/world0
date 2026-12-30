@@ -1,3 +1,4 @@
+import { monster } from "./stuntRuns";
 // Fixed atlas coordinates. The southbound runs have 40 units of clear water.
 function region(id: string, name: string, tag: string, x: number, z: number) {
   return { id, name, tag, x, z, heading: 0 };
@@ -29,7 +30,24 @@ export function giantWave(x: number, z: number, t: number) {
   const u = x * 0.32 - giants.x,
     v = z * 0.32 - giants.z - 18;
   const weight = 1 - (u * u) / 144 - (v * v) / 900;
-  if (weight <= 0) return;
+  if (weight <= 0) {
+    const a = x * 0.32 - monster.x,
+      b = z * 0.32 - monster.z - 8;
+    const w = 1 - (a * a) / 121 - (b * b) / 484;
+    if (w <= 0) return;
+    // Southbound drop: travel down the leading face of a rolling ridge.
+    const p = 0.32 * b - 0.53 * t + 2.44 + 0.14 * a;
+    const r = 0.5 + 0.5 * Math.cos(p),
+      h = 18 * w * w * r ** 3;
+    const g = -27 * w * w * r * r * Math.sin(p),
+      e = -72 * w * r ** 3;
+    return {
+      height: h,
+      dx: 0.32 * ((e * a) / 121 + g * 0.14),
+      dz: 0.32 * ((e * b) / 484 + g * 0.32),
+      rate: -0.53 * g,
+    };
+  }
   const bend = 0.27 * u + 0.71 * t;
   const phase =
     0.47 * v +
@@ -58,6 +76,14 @@ export function giantWave(x: number, z: number, t: number) {
   };
 }
 export const giantVertex = `
+  vec2 wall=world.xz-vec2(${monster.x}.0,${monster.z + 8}.0);
+  float envelope=1.-dot(wall,wall/vec2(121.,484.));
+  if(envelope>0.){
+    float a=.32*wall.y-.53*t+2.44+.14*wall.x;
+    float r=.5+.5*cos(a);
+    h+=18.*envelope*envelope*r*r*r;
+    slope+=.32*(-72.*envelope*r*r*r*wall/vec2(121.,484.)-27.*envelope*envelope*r*r*sin(a)*vec2(.14,.32));
+  }
   vec2 uvG=world.xz-vec2(${giants.x}.0,${giants.z + 18}.0);
   float wt=1.-dot(uvG,uvG/vec2(144.,900.));
   if(wt>0.){

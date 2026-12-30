@@ -1,3 +1,4 @@
+import type { StuntRun } from "./stuntRuns";
 import { giantVertex, regionalColor, oceanRegions } from "./oceanRegions";
 import * as T from "three";
 import { mapBarrel } from "./mapBarrel";
@@ -101,6 +102,7 @@ export function ridingWater(
       travel: { value: travel },
       splash: { value: splash },
       splashAxis: { value: splashAxis },
+      show: { value: new T.Vector3() },
       bay: { value: new T.Vector3() },
       t: { value: 0 },
       night: { value: 0 },
@@ -129,7 +131,7 @@ export function ridingWater(
     fragmentShader: `
       ${slamShader}
       uniform sampler2D depthMask; uniform vec2 origin;
-      uniform vec3 haze,lair,storm,bay;uniform vec4 attack;uniform vec4 rider,travel,splash;uniform vec2 splashAxis;uniform float t,night,warm,darkness;varying vec3 world;varying vec2 tilt;
+      uniform vec3 haze,lair,storm,bay,show;uniform vec4 attack;uniform vec4 rider,travel,splash;uniform vec2 splashAxis;uniform float t,night,warm,darkness;varying vec3 world;varying vec2 tilt;
       varying float wet,phase,swell;${waterLight}
       ${frostGLSL}
       void main(){
@@ -323,6 +325,20 @@ export function ridingWater(
           }
         }
         ${regionalColor}
+        if(show.x>0.){
+          vec2 wakeOffset=world.xz-rider.xy;
+          float aft=-dot(wakeOffset,travel.xy);
+          float side=dot(wakeOffset,vec2(travel.y,-travel.x));
+          float sparkle=smoothstep(.33,.84,.58*ripple+.42*grain);
+          float edge=1.-smoothstep(.0,.28,abs(abs(side)-.28-max(0.,aft)*.21));
+          float wake=edge*smoothstep(0.,.28,aft)*(1.-smoothstep(.4,4.,aft))*rider.w;
+          c+=show.x*(vec3(.006,.62,.94)*smoothstep(.12,.73,length(grade))*sparkle+
+              vec3(.87,.025,.52)*wake*(.34+sparkle));
+        }
+        if(show.y>0.){
+          float glint=pow(max(0.,1.-.29*abs(world.x-show.z)),2.)*smoothstep(.31,.78,grain);
+          c+=vec3(.9,.14,.012)*show.y*glint;
+        }
         c=mix(c,haze,smoothstep(8.,34.,distance(cameraPosition,world)));
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
@@ -410,6 +426,7 @@ export function ridingWater(
     swellHeight,
     windowSize,
   );
+  let secondTube: ReturnType<typeof mapBarrel> | undefined;
   group.add(mesh, effects, tube.mesh);
   effects.scale.set(riderScale, swellHeight, riderScale);
   const depth = (x: number, z: number) =>
@@ -502,6 +519,7 @@ export function ridingWater(
     reset() {
       material.uniforms.attack.value.set(0, 0, 0, 0);
       tube.reset();
+      secondTube?.reset();
       spray.clear();
       splash.set(0, 0, 0, 0);
     },
@@ -511,6 +529,7 @@ export function ridingWater(
       dt: number,
       impact: number,
       inDen = false,
+      run?: StuntRun,
     ) {
       const x = ride.x * riderScale,
         z = ride.z * riderScale;
@@ -534,7 +553,27 @@ export function ridingWater(
         );
       material.uniforms.bay.value.set(zone(3), zone(5), zone(1));
       rider.set(x, z, boardYaw(ride), land ? 0 : 1 / (1 + ride.air * 3));
-      tube.update(ride, land || inDen);
+      const kind = run?.site?.kind;
+      material.uniforms.show.value.set(
+        kind === "neon" ? run!.mix : 0,
+        kind === "fire" || kind === "lava" ? run!.mix : 0,
+        (run?.site?.x ?? 0) + (kind === "lava" ? 3 : 0),
+      );
+      tube.update(ride, land || inDen || (!!kind && !run?.tube), run?.tube);
+      const other = run?.otherTube;
+      if (other && !land && !inDen) {
+        if (!secondTube) {
+          secondTube = mapBarrel(
+            material,
+            depthAt,
+            riderScale,
+            swellHeight,
+            windowSize,
+          );
+          group.add(secondTube.mesh);
+        }
+        secondTube.update(ride, false, other);
+      } else if (secondTube) secondTube.mesh.visible = false;
       const contact = !land && !ride.air && !ride.recovery;
       travel.set(
         Math.sin(ride.heading),

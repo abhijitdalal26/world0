@@ -1,3 +1,4 @@
+import type { TubeSection } from "./stuntRuns";
 import * as T from "three";
 import { primaryPhase, surface, swells, type Ride } from "./ride";
 import { waveCode } from "./waveShader";
@@ -54,6 +55,7 @@ export function mapBarrel(
       warm: ocean.uniforms.warm,
       night: ocean.uniforms.night,
       across: { value: normal },
+      flame: { value: 0 },
       profile: { value: profile },
       target: { value: target },
     },
@@ -100,7 +102,7 @@ export function mapBarrel(
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
     fragmentShader: `
-      uniform float t,warm,night;
+      uniform float t,warm,night,flame;
       uniform vec3 haze,target,storm,profile;
       varying vec3 world;
       varying vec2 sheet;
@@ -153,6 +155,13 @@ export function mapBarrel(
         base*=mix(vec3(1.),vec3(.12,.17,.36),night*.89);
         base*=mix(vec3(1.),vec3(.48,.61,.72),storm.x);
         base+=storm.y*vec3(.08,.14,.17);
+        if(flame>0.){
+          float tongues=noise(vec2(sheet.x*4.5+flow*2.,rise*1.7-t*4.));
+          float heat=smoothstep(.33,.84,tongues*.6+flow*.24+fleck*.16+.12-1.12*lip);
+          float fire=smoothstep(.07,.78,heat)*smoothstep(.2,.91,rise);
+          base=mix(base,vec3(1.,.021+.47*heat*heat,.008)*(.64+.55*heat),fire);
+          base+=vec3(.41,.042,.004)*exp(-lip*7.)*flow;
+        }
         base=mix(base,haze,smoothstep(8.,34.,dist));
         gl_FragColor=vec4(base,opacity*.96);
         #include <colorspace_fragment>
@@ -246,7 +255,7 @@ export function mapBarrel(
 
   reset();
 
-  function update(ride: Ride, land: boolean) {
+  function update(ride: Ride, land: boolean, run?: TubeSection) {
     const t = ride.elapsed,
       x = ride.x * scale,
       z = ride.z * scale;
@@ -262,6 +271,49 @@ export function mapBarrel(
     state.exitBoost = 1 - smooth(t, boostUntil - 1.6, boostUntil);
     state.big = false;
     if (!state.exitBoost) state.deep = false;
+    mat.uniforms.flame.value = Number(!!run?.fire);
+    if (run && !land) {
+      born = -Infinity;
+      next = t + 12;
+      normal.set(run.side, 0);
+      profile.set(1.17, 1.32, run.length);
+      mat.uniforms.night = ocean.uniforms.night;
+      mat.uniforms.warm = ocean.uniforms.warm;
+      target.set(
+        x,
+        surface(ride.x, ride.z, t).height * height * storm.value.z +
+          ride.air * scale +
+          0.29,
+        z,
+      );
+      for (let i = -1; i <= columns; i++) {
+        const s = i < 0 ? z - run.start : (run.length * i) / columns;
+        const bend = 0.18 * Math.sin(0.62 * s - 1.53 * t);
+        const edge = Math.min(s, run.length - s);
+        const energy =
+          smooth(edge, 0, 1.95) *
+          (1 - 0.85 * run.collapse) *
+          (0.99 + 0.035 * Math.sin(1.5 * s - 2.4 * t));
+        if (i < 0) {
+          state.side = -run.side;
+          state.approaching = s < 0;
+          if (!ride.air && !ride.recovery)
+            state.cover =
+              smooth(energy, 0.55, 0.91) *
+              (1 - smooth(Math.abs(x - run.x - bend), 0.49, 1.14));
+        } else
+          for (let j = 0; j <= rows; j++)
+            sections.setXYZ(
+              j * (columns + 1) + i,
+              run.x + bend,
+              run.start + s,
+              energy,
+            );
+      }
+      sections.needsUpdate = true;
+      mesh.visible = true;
+      return;
+    }
     if (land) {
       born = -Infinity;
       next = Math.max(next, t + 1.35);

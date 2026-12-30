@@ -1,3 +1,5 @@
+import { stuntSites, stuntRun } from "./stuntRuns";
+import { avoidCaldera, stuntArt } from "./stuntArt";
 import { oceanRegions } from "./oceanRegions";
 import { kiteRig, kiteRide } from "./kite";
 import { seaLandmarks } from "./seaLandmarks";
@@ -154,6 +156,7 @@ const starts = [
   dolphinStart,
   buoyStart,
   ...oceanRegions,
+  ...stuntSites,
 ];
 export function mapRider(islands: Island[], status: (name: string) => void) {
   const water = ridingWater(islands);
@@ -220,6 +223,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   const model = surfer();
   const kite = kiteRide();
   const drawKite = kiteRig(water.group, model.hands);
+  const stunts = stuntRun(),
+    showRun = stuntArt(water.group);
   const scenery = seaLandmarks(water.group);
   model.mapOutfit();
   batchOutfit(model.root);
@@ -298,6 +303,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     land = undefined;
     castOnLand(false);
     kite.reset();
+    stunts.start(id);
     water.reset();
     pod.reset();
     slalom.reset();
@@ -438,6 +444,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       ride = newRide(0, 0, 0, ride.boardId);
       quiet.reset();
       kite.reset();
+      stunts.reset();
       boss.enter(ride);
       pod.reset();
       foley.reset();
@@ -558,7 +565,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       hitStop = Math.max(0, hitStop - dt);
       dt *= 0.22;
     }
-    carry += Math.min(0.09, dt);
+    carry += Math.min(0.09, dt) * (reduced ? 1 : 1 - 0.37 * stunts.slow);
     const drive = keys.has("KeyW") || keys.has("ArrowUp"),
       reverse = keys.has("KeyS") || keys.has("ArrowDown");
     const steer =
@@ -601,6 +608,54 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           !ride.recovery,
         tick,
       );
+      const lastAge = stunts.time,
+        lastFlight = stunts.flight;
+      const stunt = stunts.tick(
+        ride,
+        x,
+        z,
+        tick,
+        !land &&
+          !boss.near &&
+          !quiet.mode &&
+          !kite.equipped &&
+          !powers.active &&
+          (!peaceful || !!stunts.site),
+        drive,
+        pop,
+        rideHud.getSnapshot().automatic,
+        water.barrel.cover,
+      );
+      const crossed = (t: number) => lastAge < t && stunts.time >= t;
+      if (stunts.site) {
+        switch (stunts.site.kind) {
+          case "plane":
+            if (lastFlight < 0.36 && stunts.flight >= 0.36)
+              sound.cue("flyby", 0.76, 1);
+            break;
+          case "heli":
+            if (crossed(0.09)) sound.cue("rotor", 0.72);
+            break;
+          case "lava":
+            if (crossed(1.6)) sound.cue("ignition", 0.55, -0.43);
+            break;
+          case "escape":
+            if (crossed(1.15)) sound.cue("slam", 0.64);
+            break;
+          case "monster":
+            if (crossed(1.22)) sound.cue("crash", 0.7);
+            break;
+        }
+      }
+      if (stunt === "air") {
+        sound.cue("takeoff", 1);
+        tricks.reset(ride.elapsed);
+        air.reset();
+      }
+      if (stunt === "carry") {
+        pop = false;
+        continue;
+      }
       let event: RideEvent | undefined;
       if (quiet.update(ride, tick, steer, navigable, limits, fast)) {
         // No automatic takeoffs or power spawns while drifting or cruising.
@@ -832,6 +887,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         else rails.reset();
         if (
           !kite.active &&
+          !stunts.site &&
           grounded &&
           !event &&
           !lane &&
@@ -878,17 +934,25 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           air.update(
             ride,
             project,
-            powers.skillId === "vector"
-              ? "Rodeo flip"
-              : hud.automatic &&
-                  grounded &&
-                  pop &&
-                  charge > 0.72 &&
-                  Math.abs(ride.lean) > 0.38 &&
-                  !lane &&
-                  !boss.near
-                ? "Alley-oop"
-                : undefined,
+            hud.automatic && stunts.site?.kind === "plane"
+              ? "Alley-oop"
+              : hud.automatic && stunts.site?.kind === "neon"
+                ? "Cork 540"
+                : hud.automatic &&
+                    stunts.site?.kind === "heli" &&
+                    stunt === "air"
+                  ? "Method air"
+                  : powers.skillId === "vector"
+                    ? "Rodeo flip"
+                    : hud.automatic &&
+                        grounded &&
+                        pop &&
+                        charge > 0.72 &&
+                        Math.abs(ride.lean) > 0.38 &&
+                        !lane &&
+                        !boss.near
+                      ? "Alley-oop"
+                      : undefined,
             hud.automatic &&
               tricks.move !== "Straight air" &&
               (ride.vertical > 0 || tricks.move === "Air grab"),
@@ -900,7 +964,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           powers.collect(
             ride,
             navigable,
-            !kite.active && !peaceful && hud.pickups && !boss.state,
+            !stunts.site &&
+              !kite.active &&
+              !peaceful &&
+              hud.pickups &&
+              !boss.state,
           )
         )
           sound.cue("pickup", 0.92);
@@ -978,7 +1046,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         (limits.minZ - 5) / unit,
         (limits.maxZ + 5) / unit,
       );
-      if (!land && powers.active !== "Dive") scenery.steerClear(ride, unit);
+      if (!land && powers.active !== "Dive") {
+        scenery.steerClear(ride, unit);
+        avoidCaldera(ride, unit);
+      }
       const next = locate(ride.x * unit, ride.z * unit);
       if (next !== land && (!next || ride.air < 0.08)) {
         // Stepping backward into the sea must carry you away from shore.
@@ -1070,7 +1141,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       !!land || !!ramp || ridingArm || powers.active === "Dive" || !!quiet.mode,
       dt,
       impact,
-      kite.active || !!boss.state || peaceful || !!rampAt(x, z, 44),
+      kite.active ||
+        !!boss.state ||
+        (peaceful && !stunts.site) ||
+        !!rampAt(x, z, 44),
+      stunts,
     );
     const encounter = !!boss.state || ridingArm;
     if (z < -thaw + 40 && !mountains) {
@@ -1081,6 +1156,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     ice.update(x, z, ride.elapsed);
     jumps.update(x, z, ride.elapsed);
     const active =
+      !stunts.site &&
       !land &&
       !encounter &&
       !peaceful &&
@@ -1103,7 +1179,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     if (
       pod.update(
         ride,
-        !!land ||
+        !!stunts.site ||
+          !!land ||
           encounter ||
           weather.strength > 0.35 ||
           water.barrel.cover > 0.2,
@@ -1196,7 +1273,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         ? aheadRamp.name + " \u00b7 " + distance + " m"
         : undefined;
     rideHud.setMove(
-      kite.label ??
+      stunts.hint ??
+        kite.label ??
         (active && ride.elapsed < transferUntil
           ? "Wave transfer"
           : undefined) ??
@@ -1413,6 +1491,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       model.root.position.z -= 0.27 * Math.sin(roll) * Math.sin(yaw);
     }
     drawKite(ride, kite);
+    showRun(stunts, x, height, z, at);
     scenery.draw(x, z, ride.elapsed, kite.active, moonlight.value);
     if (armed) {
       const tip = gear.grip(model.hands[0]);
@@ -1430,6 +1509,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       dive,
       cover,
       accent: reduced ? 0 : turnAccent,
+      stunt: stunts.site?.kind,
+      stuntMix: stunts.mix,
+      stuntAge: stunts.time,
+      stuntFlight: stunts.flight,
       kite: kite.mix,
       kiteSide: kite.side,
       air: ride.air * unit,
@@ -1456,6 +1539,12 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     };
   }
   return {
+    get stuntSite() {
+      return stunts.site;
+    },
+    get neon() {
+      return stunts.site?.kind === "neon" ? stunts.mix : 0;
+    },
     get polarTerrain() {
       return mountains;
     },

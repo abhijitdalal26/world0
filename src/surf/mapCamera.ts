@@ -11,6 +11,10 @@ import type { mapRider } from "./mapRider";
 
 type Frame = ReturnType<ReturnType<typeof mapRider>["update"]>;
 type Extras =
+  | "stunt"
+  | "stuntMix"
+  | "stuntAge"
+  | "stuntFlight"
   | "kiteSide"
   | "kite"
   | "accent"
@@ -656,6 +660,68 @@ export function mapCamera(
         ),
         m,
       );
+    }
+    if (p.stunt && !reduced && p.stuntMix) {
+      const kind = p.stunt,
+        t = p.stuntAge ?? 0,
+        f = p.stuntFlight ?? -1;
+      let distance = 2.55,
+        angle = 0.22,
+        rise = 1.08,
+        aim = 0.45,
+        pan = 0;
+      const narrow = Math.max(0, 1 - aspect);
+      if (kind === "escape") {
+        angle =
+          2.96 *
+          T.MathUtils.smoothstep(t, 0, 1.7) *
+          T.MathUtils.smoothstep(p.stuntMix, 0, 0.95);
+        distance = 3.45;
+        rise = 0.81;
+        aim = 0.63;
+      } else if (kind === "heli") {
+        const leave = T.MathUtils.smoothstep(f, 0, 1.35);
+        distance = 3.55 - 1.17 * leave + 4.4 * narrow * (1 - leave);
+        pan = narrow * 1.28 * (1 - leave);
+        angle = -0.89 * (1 - leave) - 0.22;
+        rise = 0.57 + 1.6 * leave;
+        aim = 0.38;
+      } else if (kind === "monster") {
+        distance = 4.45;
+        angle = 1.6 * (1 - T.MathUtils.smoothstep(t, 1.5, 4.7));
+        rise = 1.67;
+      } else if (kind === "plane" || kind === "neon") {
+        distance = kind === "plane" ? 3.6 : 2.8;
+        angle = kind === "plane" ? 0.06 : 0.59 * Math.sin(t * 0.93);
+        rise = 0.8 + 0.2 * p.air;
+        aim = kind === "plane" ? 1.03 : 0.48;
+      } else if (kind === "lava") {
+        angle = 0.25 + 0.82 * T.MathUtils.smoothstep(t, 0.9, 4.75);
+        rise = 1.3;
+        aim = 1.38;
+        distance = 4.45;
+      } else {
+        distance = 1.68;
+        angle = 0;
+        rise = 0.58;
+        aim = 0.45;
+      }
+      distance += narrow * 1.7;
+      const look = p.heading + angle;
+      eye.set(
+        p.x - distance * Math.sin(look),
+        p.height + rise,
+        p.z - distance * Math.cos(look),
+      );
+      if (p.waterline)
+        eye.y = Math.max(eye.y, p.waterline(eye.x, eye.z) + 0.23);
+      camera.position.lerp(eye, p.stuntMix);
+      shoulder.set(
+        p.x - pan * Math.cos(look),
+        p.height + aim,
+        p.z + pan * Math.sin(look),
+      );
+      target.lerp(shoulder, p.stuntMix);
     }
     camera.lookAt(target);
     camera.updateMatrixWorld();

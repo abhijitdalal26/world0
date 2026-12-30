@@ -15,6 +15,8 @@ export type SurfSoundFrame = {
 // Filter frequency, gain, onset, decay, optional ending frequency.
 const effectsBank: Record<string, [number, number, number, number, number?]> = {
   splash: [920, 0.51, 0.018, 0.38],
+  flyby: [760, 0.85, 0.62, 1.6, 135],
+  rotor: [148, 0.54, 0.18, 1.9, 86],
   ignition: [210, 1.4, 0.04, 1.15, 62],
   takeoff: [1880, 0.3, 0.023, 0.16],
   cutback: [1250, 0.28, 0.032, 0.23],
@@ -36,6 +38,8 @@ const effectsBank: Record<string, [number, number, number, number, number?]> = {
   combo: [1320, 0.32, 0.015, 0.34, 2640],
 };
 export type SurfSoundCue =
+  | "flyby"
+  | "rotor"
   | "ignition"
   | "takeoff"
   | "splash"
@@ -266,6 +270,23 @@ export function buildSurfEffects(
     envelope.gain.exponentialRampToValueAtTime(peak * intensity, now + attack);
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     noise.buffer = buffer;
+    if (kind === "flyby" || kind === "rotor") {
+      noise.loop = true;
+      if (kind === "flyby" && panner) {
+        panner.pan.setValueAtTime(0.91, now);
+        panner.pan.linearRampToValueAtTime(-0.91, now + 1.42);
+      }
+      if (kind === "rotor") {
+        for (let i = 0; i < 19; i++) {
+          const time = now + 0.18 + i * 0.084;
+          envelope.gain.exponentialRampToValueAtTime(0.43 * intensity, time);
+          envelope.gain.exponentialRampToValueAtTime(
+            0.12 * intensity,
+            time + 0.04,
+          );
+        }
+      }
+    }
     if (kind === "thunder") {
       noise.loop = true;
       noise.playbackRate.value = 0.45;
@@ -353,6 +374,12 @@ export function buildSurfEffects(
         // Ominous low brass swell for incoming Kraken attacks.
         toneVoice("sawtooth", 82.41, 77.78, 0.16 * intensity, 0.22, 1.15);
         toneVoice("sawtooth", 123.47, 116.54, 0.1 * intensity, 0.24, 1.08);
+        break;
+      case "flyby":
+        toneVoice("triangle", 164, 82, 0.15 * intensity, 0.62, 1.55);
+        break;
+      case "rotor":
+        toneVoice("sine", 67, 61, 0.1 * intensity, 0.26, 1.8);
         break;
       case "ignition":
         toneVoice("sine", 95, 290, 0.24 * intensity, 0.04, 0.65);

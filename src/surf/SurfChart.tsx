@@ -1,3 +1,4 @@
+import { stuntSites } from "./stuntRuns";
 import { oceanRegions } from "./oceanRegions";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -60,7 +61,13 @@ export function SurfChart({
         kind: "island",
         island: i,
       })),
-      ...[...coastPins, dolphinStart, buoyStart, ...oceanRegions].map((p) => ({
+      ...[
+        ...coastPins,
+        dolphinStart,
+        buoyStart,
+        ...stuntSites,
+        ...oceanRegions,
+      ].map((p) => ({
         ...p,
         kind: "course",
         island: undefined,
