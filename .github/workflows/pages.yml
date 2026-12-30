@@ -105,18 +105,31 @@ jobs:
         if: steps.closes.outputs.cache-hit != 'true'
         continue-on-error: true
         run: python scripts/directory.py --daily
-      - uses: actions/cache@v4
+      # Immutable keys let a manual refresh supersede an earlier run the same day.
+      - id: sec_key
+        run: echo "prefix=sec-v2-${{ hashFiles('scripts/filings.py', 'src/quoteExchanges.json') }}-${{ steps.period.outputs.day }}-" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
         id: disclosures
-        if: github.event_name != 'workflow_dispatch'
         with:
           path: .cache/filings.json
-          key: filings-${{ hashFiles('scripts/filings.py', 'src/quoteExchanges.json') }}-${{ steps.period.outputs.day }}
+          key: ${{ steps.sec_key.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            sec-v2-
       - name: Look up SEC disclosures
-        if: steps.disclosures.outputs.cache-hit != 'true'
+        id: sec
+        if: github.event_name == 'workflow_dispatch' || !startsWith(steps.disclosures.outputs.cache-matched-key, steps.sec_key.outputs.prefix)
+        timeout-minutes: 8
         continue-on-error: true
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-        run: python scripts/filings.py
+        run: |
+          python -m pip install "pyarrow>=20,<25"
+          python -u scripts/filings.py
+      - uses: actions/cache/save@v4
+        if: steps.sec.outcome == 'success'
+        with:
+          path: .cache/filings.json
+          key: ${{ steps.disclosures.outputs.cache-primary-key }}
       # Restore last week's good copy on a miss. Only cache complete sweeps.
       - uses: actions/cache/restore@v4
         id: descriptions

@@ -325,6 +325,11 @@ export function Snapshot({
               {c.filing && (
                 <Reference url={c.filing}>Company disclosure</Reference>
               )}
+              {c.report?.source === "RoboSystems" && (
+                <Reference url="https://huggingface.co/datasets/robosystems/sec-xbrl-knowledge-graphs">
+                  Filing data via RoboSystems
+                </Reference>
+              )}
               {c.report ? (
                 <Reference url={c.report.url}>
                   {c.report.form === "10-Q"
