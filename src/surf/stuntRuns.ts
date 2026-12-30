@@ -1,4 +1,3 @@
-import { deckAt, runway } from "./craterRamp";
 import { MathUtils } from "three";
 import type { Ride } from "./ride";
 
@@ -18,13 +17,14 @@ export const caldera = {
   z: lavaSite.z + 16,
   radius: 5.45,
 };
-export const crater = site(
-  "crater",
-  "Crater Flight",
-  "Timber ramp",
-  caldera.x,
-  caldera.z - 20,
+export const skyRing = site(
+  "ring",
+  "Crest Ring",
+  "Wave launch",
+  monster.x - 17,
+  monster.z,
 );
+export const gate = { along: 12.1, height: 3.22, radius: 1.68 };
 export const stuntSites = [
   site("fire", "Ember Tube", "Flame tunnel", -67, -98),
   monster,
@@ -33,7 +33,7 @@ export const stuntSites = [
   site("plane", "Wingtip Pass", "Wing grind", 57, -416),
   site("escape", "Ink Strait", "Kraken escape", -150, -407),
   lavaSite,
-  crater,
+  skyRing,
   site("double", "Twin Hollows", "Double barrel", 76, -550),
 ];
 type Site = (typeof stuntSites)[number];
@@ -48,7 +48,7 @@ export type TubeSection = {
 };
 const smooth = MathUtils.smoothstep;
 export const lips: Record<RunKind, number> = {
-  crater: 20 + runway.end,
+  ring: 8,
   monster: 6.75,
   lava: 13,
   escape: 9,
@@ -59,7 +59,7 @@ export const lips: Record<RunKind, number> = {
   heli: 0,
 };
 const lift: Record<RunKind, number> = {
-  crater: 10.5,
+  ring: 11.6,
   monster: 17,
   lava: 14,
   escape: 15,
@@ -71,8 +71,11 @@ const lift: Record<RunKind, number> = {
 };
 export const wing = { catch: 0.78, release: 1.36, x: -1.13, halfWidth: 0.69 };
 export function stuntRun() {
-  let onDeck = false,
-    deckPitch = 0;
+  let threaded = false,
+    checked = false,
+    lastZ = 0,
+    lastX = 0,
+    lastY = 0;
   let lip = 0,
     preload = 0,
     caught = false,
@@ -102,8 +105,7 @@ export function stuntRun() {
     slow = 0;
   let tube: TubeSection | undefined;
   function reset() {
-    onDeck = false;
-    deckPitch = 0;
+    threaded = checked = false;
     preload = railSpeed = railStart = hitStrength = 0;
     caught = false;
     rail = sent = false;
@@ -176,9 +178,13 @@ export function stuntRun() {
     automatic: boolean,
     cover: number,
     surfaceHeight = 0,
-    steer = 0,
   ) {
-    if (blocked && Math.hypot(x - blocked.x, z - blocked.z) > 34)
+    // A short turn back behind the wave is enough to retry the ring.
+    if (
+      blocked &&
+      (Math.hypot(x - blocked.x, z - blocked.z) > 34 ||
+        (blocked.kind === "ring" && z < blocked.z - 2))
+    )
       blocked = undefined;
     if (
       !place &&
@@ -190,7 +196,11 @@ export function stuntRun() {
     ) {
       const p = stuntSites.find(
         (s) =>
-          s !== blocked && Math.abs(x - s.x) < 1.7 && Math.abs(z - s.z) < 1.6,
+          s !== blocked &&
+          Math.abs(x - s.x) < 1.7 &&
+          (s.kind === "ring"
+            ? z >= s.z - 1.6 && z <= s.z + lips.ring + 0.3
+            : Math.abs(z - s.z) < 1.6),
       );
       if (p) {
         begin(p, r.elapsed);
@@ -209,12 +219,10 @@ export function stuntRun() {
       !available ||
       Math.abs(cross) > 9 ||
       along < -5 ||
-      along > (kind === "crater" ? 48 : 39) ||
+      along > 39 ||
       age > 28 ||
       (finish >= 0 && age - finish > 2.1)
     ) {
-      onDeck = false;
-      deckPitch = 0;
       grade = "";
       finish = -1;
       place = undefined;
@@ -230,10 +238,24 @@ export function stuntRun() {
     if (
       drive &&
       !r.air &&
-      (kind === "monster" || kind === "escape" || kind === "double")
+      (kind === "ring" ||
+        kind === "monster" ||
+        kind === "escape" ||
+        kind === "double")
     ) {
       const target = kind === "monster" ? 14 : 11.5;
       r.speed += Math.max(0, target - r.speed) * (1 - Math.exp(-dt * 3));
+    }
+    // Let a free rider carve away from the approach without a forced wipeout.
+    if (
+      waterStart &&
+      kind === "ring" &&
+      flight < 0 &&
+      !r.air &&
+      (Math.abs(cross) > 3.1 || Math.cos(r.heading) < 0.3 || along < -1.9)
+    ) {
+      reset();
+      return;
     }
     if (r.recovery || Math.abs(cross) > 5.5 || along < -2) {
       end(r, false);
@@ -249,76 +271,28 @@ export function stuntRun() {
       end(r, false);
       return;
     }
-    if (kind === "crater" && flight < 0) {
-      const local = z - caldera.z;
-      if (!onDeck && drive && !r.air && along < 10) {
-        // A breaking set feeds the run-in. Pumping on the centreline
-        // transfers more speed into the climb than skirting the shoulder.
-        const push = smooth(along, 0, 3.2) * (1 - smooth(offset, 0.65, 2.2));
-        r.speed += dt * push * Math.max(0, 19 - r.speed) * 2.2;
-      }
-      const deck = deckAt(local);
-      if (
-        !onDeck &&
-        local >= runway.start &&
-        local < runway.start + 4.2 &&
-        offset < runway.halfWidth &&
-        r.speed >= 8 &&
-        !r.air &&
-        deck.height >= surfaceHeight - 0.055
-      ) {
-        onDeck = true;
-        r.heading = 0;
-        r.charge = 0;
-      }
-      if (onDeck) {
-        const delta = Math.min(dt, 0.04);
-        deckPitch = Math.atan(deck.slope);
-        const remaining = runway.end - local;
-        preload = 1 - smooth(remaining, 0.15, 2.2);
-        if (remaining < 0.00001) {
-          onDeck = false;
-          flight = age;
-          r.spin = 0;
-          r.grab = false;
-          r.air = Math.max(0.01, (deck.height - surfaceHeight) / 0.32);
-          r.vertical = lift.crater + 0.16 * (r.speed - 13);
-          r.speed = MathUtils.clamp(r.speed, 12, 15);
-          r.heading = 0.07 * steer;
-          return "air";
+    if (kind === "ring") {
+      // Test the board centre where the flight segment crosses the ring plane.
+      const y = r.air * 0.32 + surfaceHeight + 0.16;
+      if (!checked && along >= gate.along) {
+        checked = true;
+        if (flight >= 0 && r.air && lastZ < gate.along) {
+          const u = (gate.along - lastZ) / (along - lastZ);
+          threaded =
+            Math.hypot(
+              MathUtils.lerp(lastX, cross, u),
+              MathUtils.lerp(lastY, y, u) - gate.height,
+            ) <
+            gate.radius - 0.18;
         }
-        r.speed = MathUtils.clamp(
-          r.speed + delta * ((drive ? 1.4 : 0) - 4.9 * deck.slope),
-          9.5,
-          17,
-        );
-        r.lean += (steer * 0.58 - r.lean) * (1 - Math.exp(-delta * 7));
-        r.x =
-          place.x / 0.32 +
-          MathUtils.clamp(
-            cross + delta * (steer * 1.6 - cross * 0.69),
-            -0.88,
-            0.88,
-          ) /
-            0.32;
-        r.z += Math.min(
-          remaining / 0.32,
-          r.speed * delta * Math.cos(deckPitch),
-        );
-        r.air = Math.max(
-          0.001,
-          (deckAt(r.z * 0.32 - caldera.z).height - surfaceHeight) / 0.32,
-        );
-        r.vertical = 0;
-        r.elapsed += delta;
-        slow = 0.41 * preload;
-        return "carry";
+        if (!threaded) {
+          end(r, false);
+          return;
+        }
       }
-      if (local > runway.start + 4.2) {
-        end(r, false);
-        return;
-      }
-      return;
+      lastZ = along;
+      lastX = cross;
+      lastY = y;
     }
     // Small offsets in the break keep repeat visits distinct without moving the sites.
     // Load the back foot by time to contact, even at full boost.
@@ -425,6 +399,7 @@ export function stuntRun() {
           r,
           age - flight > 0.54 &&
             offset < 3.4 &&
+            (kind !== "ring" || threaded) &&
             (kind !== "plane" || rail) &&
             (kind !== "escape" || along > 16),
         );
@@ -509,17 +484,8 @@ export function stuntRun() {
     start,
     reset,
     tick,
-    get onDeck() {
-      return onDeck;
-    },
-    get pitch() {
-      return onDeck ? deckPitch : 0;
-    },
-    get overCrater() {
-      return (
-        place?.kind === "crater" &&
-        (onDeck || (flight >= 0 && finish < 0 && along < 27))
-      );
+    get threaded() {
+      return threaded && place?.kind === "ring";
     },
     get load() {
       return place && finish < 0 ? preload : 0;
@@ -623,12 +589,12 @@ export function stuntRun() {
           neon: "Aurora cork",
           fire: "Fire flip",
           lava: "Steam rodeo",
-          crater: "Crater vault",
+          ring: threaded ? "Ring cleared" : "Through the ring",
           monster: "Cloud nine",
         }[place.kind];
       switch (place.kind) {
-        case "crater":
-          return onDeck ? "Ride the planks" : "Catch the surge";
+        case "ring":
+          return "Ride the crest";
         case "double":
           return cleared === 1
             ? "One more tube"

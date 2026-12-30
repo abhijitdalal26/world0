@@ -1,4 +1,4 @@
-import { monster, stuntSites, lips, crater } from "./stuntRuns";
+import { monster, stuntSites, lips, skyRing } from "./stuntRuns";
 // Fixed atlas coordinates. The southbound runs have 40 units of clear water.
 function region(id: string, name: string, tag: string, x: number, z: number) {
   return { id, name, tag, x, z, heading: 0 };
@@ -32,7 +32,12 @@ const shelves = stuntSites
     z: p.z + lips[p.kind] + 0.74,
     amplitude: p.kind === "lava" ? 4.3 : p.kind === "neon" ? 3.65 : 3.2,
   }));
-shelves.push({ x: crater.x, z: crater.z + 5.7, amplitude: 4.9 });
+const ringShelf = {
+  x: skyRing.x,
+  z: skyRing.z + lips.ring + 0.35,
+  amplitude: 4.8,
+};
+shelves.push(ringShelf);
 function shelfWave(x: number, z: number, t: number) {
   for (const site of shelves) {
     const a = x - site.x,
@@ -144,6 +149,20 @@ export const giantVertex = `
       2.*amp*wt*wt*r*r*r*sin(ph)*vec2(.52*.27*cos(b),.47));
   }`;
 export const regionalColor = `
+  // Trace the same travelling ridge as shelfWave. The thin cap breaks
+  // into streaks on the approach face and tapers off at each shoulder.
+  vec2 deltaRing=world.xz-vec2(${ringShelf.x.toFixed(2)},${ringShelf.z.toFixed(2)});
+  if (abs(deltaRing.x)<5. && abs(deltaRing.y)<3. && swell>.01) {
+    float d=deltaRing.y-.39*sin(1.21*t+.52*deltaRing.x)-.026*deltaRing.x*deltaRing.x;
+    float fringe=noise(at.xz*vec2(1.35,.65)+vec2(.8*t,-1.9*t));
+    float edge=d+.18*(grain-.5)+.32*(fringe-.5);
+    float cap=1.-smoothstep(.03,.27,abs(edge));
+    float wash=smoothstep(-1.48,.0,edge)*(1.-smoothstep(-.1,.23,edge));
+    float lace=smoothstep(.34,.72,.52*fringe+.29*ripple+.19*grain);
+    float mask=(1.-smoothstep(2.,4.9,abs(deltaRing.x)))*min(1.,swell);
+    c=mix(c,vec3(.055,.69,.74)*(1.-.77*night),.49*wash*mask);
+    c=mix(c,vec3(.94,1.,1.)*(1.-.7*night),mask*min(.95,cap*(.23+.48*lace)+wash*lace));
+  }
   if(bay.x>0.){
     float lace=.5+.5*sin(6.*world.x+sin(world.z*4.+t)+1.4*t)*sin(world.z*8.-t);
     c=mix(c,vec3(.025,.73,.62)*(.8+.2*lace),bay.x*(1.-night)*.38);

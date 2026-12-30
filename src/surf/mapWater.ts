@@ -572,7 +572,7 @@ export function ridingWater(
       const kind = run?.site?.kind;
       material.uniforms.show.value.set(
         kind === "neon" ? run!.mix : 0,
-        kind === "fire" || kind === "lava" || kind === "crater" ? run!.mix : 0,
+        kind === "fire" || kind === "lava" ? run!.mix : 0,
         (run?.site?.x ?? 0) + (kind === "lava" ? 3 : 0),
       );
       tube.update(ride, land || inDen || (!!kind && !run?.tube), run?.tube);

@@ -735,14 +735,16 @@ export function mapCamera(
         angle = 0.7 * Math.sin(t * 0.94);
         rise = 0.65 - 0.8 * apex;
         aim = 0.68;
-      } else if (kind === "crater") {
-        const climb = smooth(along, 8, 18),
-          soar = smooth(f, 0, 1.8),
-          land = smooth(f, 1.6, 3.25);
-        angle = 0.09 + 1.14 * climb + 0.48 * soar - 1.6 * land;
-        distance = 3.18 + 1.47 * climb + 1.24 * soar - 2.7 * land;
-        rise = 2.48 - 0.71 * climb + 1.81 * soar - 2.36 * land;
-        aim = 0.48 - 0.74 * climb - 1.42 * soar + 1.98 * land;
+      } else if (kind === "ring") {
+        const turn = smooth(along, 7, 12.5) * (1 - smooth(along, 13, 18));
+        // Keep the entire hoop in frame across narrow phone screens.
+        angle = 0.07 + (0.82 - 0.35 * narrow) * turn;
+        distance =
+          3.05 +
+          1.52 * turn +
+          2.15 * narrow * smooth(along, 3, 9) * (1 - smooth(along, 13, 18));
+        rise = 1.36 + 0.58 * turn;
+        aim = 1.04 - 1.12 * turn;
       } else if (kind === "lava") {
         angle = 0.25 + 1.02 * smooth(along, 4, 15) - 0.92 * smooth(f, 1.4, 2.8);
         rise = 1.21 + apex;

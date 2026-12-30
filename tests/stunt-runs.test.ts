@@ -449,31 +449,6 @@ test("a charged release on a falling Titan crest launches on the input tick", ()
   );
 });
 
-test("Crater Flight builds speed, climbs the timber and leaves the summit once", () => {
-  const p = stuntSites.find((p) => p.kind === "crater")!;
-  const s = stuntRun(),
-    r = newRide(p.x / unit, (p.z + 5.7) / unit, 0);
-  s.start(p.id);
-  const advance = () =>
-    s.tick(r, r.x * unit, r.z * unit, dt, true, true, false, true, 0);
-  r.speed = 5;
-  advance();
-  assert.ok(r.speed > 5);
-  r.z = (p.z + 11) / unit;
-  r.speed = 14;
-  assert.equal(advance(), "carry");
-  assert.ok(s.onDeck);
-  let ticks = 0;
-  while (s.onDeck && ticks++ < 300) {
-    const height = r.air;
-    const mode = advance();
-    assert.equal(mode, s.onDeck ? "carry" : "air");
-    assert.ok(r.air >= height - 1e-5);
-  }
-  assert.ok(!s.onDeck && s.overCrater);
-  assert.ok(r.air * unit > 6 && r.vertical > 9 && r.speed >= 12);
-});
-
 test("every stunt starts from open water without a menu selection", () => {
   for (const p of stuntSites) {
     const s = stuntRun();
@@ -484,4 +459,97 @@ test("every stunt starts from open water without a menu selection", () => {
     assert.equal(s.site?.id, p.id, p.name);
     assert.equal(s.time, 0);
   }
+});
+
+test("Crest Ring checks lateral and vertical clearance and waits for touchdown", () => {
+  const p = stuntSites.find((p) => p.kind === "ring")!;
+  for (const [offset, height, pass] of [
+    [0, 3, true],
+    [2, 3, false],
+    [0, 0.6, false],
+    [0, 5.6, false],
+  ] as const) {
+    const r = newRide(0, 0, 0),
+      s = stuntRun();
+    s.start(p.id);
+    const go = (d: number) =>
+      s.tick(r, p.x + offset, p.z + d, dt, true, true, false, true, 0);
+    assert.equal(go(8.5), "air");
+    r.air = height / unit;
+    r.elapsed = 1;
+    go(11.85);
+    go(12.35);
+    assert.equal(s.threaded, pass);
+    assert.equal(s.grade, "");
+    r.elapsed = 2.7;
+    r.air = 0;
+    go(18);
+    assert.equal(s.grade, pass ? "Perfect" : "Wipeout");
+  }
+});
+
+test("a charged manual release can clear Crest Ring in different ocean phases", () => {
+  const p = stuntSites.find((p) => p.kind === "ring")!;
+  for (const fps of [30, 60, 120])
+    for (const phase of [0, 5, 11, 19, 37, 68, 112]) {
+      const r = newRide(p.x / unit, p.z / unit, 0),
+        s = stuntRun();
+      r.elapsed = phase;
+      r.speed = 9;
+      const sample = (x: number, z: number, t: number) => {
+        const w = surface(x, z, t);
+        for (const k of ["height", "dx", "dz", "heightRate"] as const)
+          w[k] *= 0.235 / unit;
+        return w;
+      };
+      for (let i = 0; i < fps * 8 && !s.grade; i++) {
+        const pop = r.z * unit - p.z >= 8 && s.flight < 0;
+        if (pop) r.charge = 0.48;
+        s.tick(
+          r,
+          r.x * unit,
+          r.z * unit,
+          1 / fps,
+          true,
+          true,
+          pop,
+          false,
+          0,
+          sample(r.x, r.z, r.elapsed).height * unit,
+        );
+        step(r, 1 / fps, true, 0, false, false, sample);
+      }
+      assert.ok(
+        s.threaded && s.grade === "Perfect",
+        fps + "fps at " + phase + "s " + s.grade,
+      );
+    }
+});
+
+test("free surfers can line up after the marker and leave the approach without a wipeout", () => {
+  const p = stuntSites.find((p) => p.kind === "ring")!;
+  const r = newRide(0, 0, 0),
+    s = stuntRun();
+  const travel = (z: number, x = 0) =>
+    s.tick(r, p.x + x, p.z + z, dt, true, true, false, true, 0);
+  travel(5);
+  assert.equal(s.site?.id, p.id);
+  travel(6, 3.4);
+  assert.equal(s.hint, undefined);
+  assert.equal(r.recovery, 0);
+  travel(7);
+  assert.equal(travel(8.35), "air");
+  assert.ok(r.vertical > 0);
+});
+
+test("Crest Ring never launches a surfer arriving from behind or past the wave", () => {
+  const p = stuntSites.find((p) => p.kind === "ring")!;
+  const r = newRide(0, 0, Math.PI),
+    s = stuntRun();
+  s.tick(r, p.x, p.z + 4, dt, true, true, false, true, 0);
+  assert.equal(s.site, undefined);
+  r.heading = 0;
+  s.tick(r, p.x, p.z + 9, dt, true, true, false, true, 0);
+  assert.equal(s.site, undefined);
+  assert.equal(r.air, 0);
 });

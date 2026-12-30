@@ -1,4 +1,3 @@
-import { timberRamp } from "./craterRamp";
 import {
   rescueCabin,
   airframe,
@@ -9,7 +8,14 @@ import {
 import { stuntFX } from "./stuntFX";
 import * as T from "three";
 import { deflect, type Ride } from "./ride";
-import { caldera, wing, type RunKind, type StuntRun } from "./stuntRuns";
+import {
+  caldera,
+  wing,
+  skyRing,
+  gate,
+  type RunKind,
+  type StuntRun,
+} from "./stuntRuns";
 import { krakenHead } from "./krakenHead";
 
 const { sin, cos, PI } = Math;
@@ -180,7 +186,7 @@ function build(kind: RunKind) {
       );
     }
     const peak = volcanicPeak();
-    group.add(peak.group, timberRamp());
+    group.add(peak.group);
     return { group, animate: peak.animate };
   } else if (kind === "escape") {
     const head = krakenHead(true, true);
@@ -278,6 +284,41 @@ export function flybyPhase(age: number, flight: number) {
 }
 export function stuntArt(parent: T.Group) {
   const fx = stuntFX(parent);
+  const hoop = new T.Group();
+  hoop.position.set(skyRing.x, gate.height, skyRing.z + gate.along);
+  parent.add(hoop);
+  const rim = new T.MeshStandardMaterial({
+    color: 0xff8721,
+    emissive: 0xb53800,
+    roughness: 0.38,
+  });
+  hoop.add(new T.Mesh(new T.TorusGeometry(gate.radius, 0.092, 10, 96), rim));
+  const stripe = new T.MeshBasicMaterial({ color: 0xfff8ce });
+  const arcs = new T.InstancedMesh(
+    new T.TorusGeometry(gate.radius, 0.096, 8, 8, PI / 12),
+    stripe,
+    12,
+  );
+  for (let i = 0; i < 12; i++)
+    arcs.setMatrixAt(i, new T.Matrix4().makeRotationZ((i * PI) / 6));
+  hoop.add(arcs);
+  const inner = new T.Mesh(
+    new T.TorusGeometry(gate.radius - 0.14, 0.019, 6, 80),
+    new T.MeshBasicMaterial({ color: 0xffef8c }),
+  );
+  hoop.add(inner);
+  // The response travels outward from the plane the rider just crossed.
+  const ripple = new T.Mesh(
+    inner.geometry,
+    new T.MeshBasicMaterial({
+      color: 0xbafff3,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  hoop.add(ripple);
+  let passedAt = -1;
+
   const assets = new Map<RunKind, ReturnType<typeof build>>();
   const flecks = new T.InstancedMesh(
     new T.OctahedronGeometry(),
@@ -303,8 +344,27 @@ export function stuntArt(parent: T.Group) {
     z: number,
     water: (a: number, b: number) => number,
     board: T.Vector3,
+    reduced = false,
   ) => {
     if (last) last.visible = false;
+    hoop.visible = Math.hypot(x - hoop.position.x, z - hoop.position.z) < 36;
+    if (!run.threaded) passedAt = -1;
+    if (hoop.visible) {
+      if (run.threaded && passedAt < 0) passedAt = run.time;
+      const progress =
+        passedAt < 0
+          ? 1
+          : T.MathUtils.clamp((run.time - passedAt) / 0.58, 0, 1);
+      ripple.visible = !reduced && progress < 1;
+      if (ripple.visible) {
+        ripple.scale.setScalar(1.18 + 0.57 * (1 - (1 - progress) ** 2));
+        ripple.material.opacity = 0.88 * (1 - progress) ** 2;
+      }
+      rim.color.setHex(run.threaded ? 0x13ffd1 : 0xff8721);
+      rim.emissive.setHex(run.threaded ? 0x058a79 : 0xb53800);
+      inner.material.color.setHex(run.threaded ? 0xadfff7 : 0xffef8c);
+    }
+
     flecks.visible = false;
     // Keep the rock face in place if the rider turns away mid-run.
     const nearby = Math.hypot(x - caldera.x, z - caldera.z) < 35;
@@ -320,7 +380,7 @@ export function stuntArt(parent: T.Group) {
     const base = site ? water(x, z) : 0;
     fx(run, board.x, board.y, board.z, base);
     if (!site) return;
-    const kind = site.kind === "crater" ? "lava" : site.kind,
+    const kind = site.kind,
       t = run.time,
       f = run.flight;
     if (["heli", "plane", "escape", "lava"].includes(kind)) {

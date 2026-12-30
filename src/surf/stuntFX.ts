@@ -149,7 +149,7 @@ export function stuntFX(parent: T.Group) {
       last = -1;
       return;
     }
-    const k = site.kind === "crater" ? "lava" : site.kind,
+    const k = site.kind,
       t = run.time,
       f = run.flight,
       v = run.variant,
@@ -184,6 +184,7 @@ export function stuntFX(parent: T.Group) {
       k === "neon" ||
       k === "fire" ||
       k === "lava" ||
+      k === "ring" ||
       k === "plane" ||
       k === "double"
     ) {
@@ -217,9 +218,8 @@ export function stuntFX(parent: T.Group) {
         if (k === "lava") {
           point.position.set(
             site.x + cos(a) * u * 1.9,
-            (site.kind === "crater" ? 5.5 : base) + u * 4,
-            (site.kind === "crater" ? site.z + 20 : site.z + 13) +
-              sin(a) * u * 1.9,
+            base + u * 4,
+            site.z + 13 + sin(a) * u * 1.9,
           );
           point.scale.setScalar((0.12 + u * 0.45) * sin(u * PI));
         } else {
@@ -238,8 +238,8 @@ export function stuntFX(parent: T.Group) {
     }
     // Keep the cue rock and its spray on the same path as the hazard.
     const impactX = -1.85 + 0.32 * v;
-    const ventX = site.kind === "crater" ? site.x : site.x + 7.1,
-      ventZ = site.kind === "crater" ? site.z + 20 : site.z + 16;
+    const ventX = site.x + 7.1,
+      ventZ = site.z + 16;
     const rockPhase = (id: number) =>
       id === 0 ? smooth(run.along, 1, 8.5) : (id * 0.618 + t * 0.37) % 1;
     function rockAt(target: T.Vector3, id: number, u: number) {

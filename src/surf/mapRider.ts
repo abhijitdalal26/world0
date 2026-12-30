@@ -1,4 +1,3 @@
-import { deckAt } from "./craterRamp";
 import { stuntSites, stuntRun, wing } from "./stuntRuns";
 import { avoidCaldera, stuntArt } from "./stuntArt";
 import { oceanRegions } from "./oceanRegions";
@@ -610,7 +609,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         tick,
       );
       const previousArm = stunts.armHeight;
-      const wasOnDeck = stunts.onDeck;
+      const wasThrough = stunts.threaded;
       const lastAlong = stunts.along;
       const lastAge = stunts.time,
         lastFlight = stunts.flight;
@@ -629,12 +628,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         pop,
         rideHud.getSnapshot().automatic,
         water.barrel.cover,
-        stunts.site?.kind === "crater"
+        stunts.site?.kind === "ring"
           ? water.sample(ride.x, ride.z, ride.elapsed).height * unit
           : 0,
-        steer,
       );
-      if (stunts.onDeck && !wasOnDeck) sound.cue("grind", 0.76);
+      if (stunts.threaded && !wasThrough) sound.cue("pickup", 0.58);
       const crossed = (t: number) => lastAge < t && stunts.time >= t;
       const passed = (z: number) => lastAlong < z && stunts.along >= z;
       if (stunts.site) {
@@ -645,9 +643,6 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
             break;
           case "heli":
             if (crossed(0.09)) sound.cue("rotor", 0.72);
-            break;
-          case "crater":
-            if (passed(17)) sound.cue("ignition", 0.75);
             break;
           case "lava":
             if (passed(10.6)) sound.cue("ignition", 0.59, -0.43);
@@ -994,7 +989,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
                     plane: stunts.flight > 1.3 ? "Alley-oop" : undefined,
                     fire: "Backflip",
                     lava: "Rodeo flip",
-                    crater: "Backflip",
+                    ring: "Method air",
                     monster: "Backflip",
                     escape: "Method air",
                     neon: "Cork 540",
@@ -1109,7 +1104,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       );
       if (!land && powers.active !== "Dive") {
         scenery.steerClear(ride, unit);
-        if (!stunts.overCrater) avoidCaldera(ride, unit);
+        avoidCaldera(ride, unit);
       }
       const next = locate(ride.x * unit, ride.z * unit);
       if (next !== land && (!next || ride.air < 0.08)) {
@@ -1418,7 +1413,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         boss.path.blend,
       );
     height += stunts.armHeight;
-    if (stunts.onDeck) height = deckAt(stunts.along - 20).height + 0.022;
+
     if (ramp) height = ramp.y + 0.012;
     const dive = powers.dive(ride.elapsed);
     height = T.MathUtils.lerp(height, -3.8, dive);
@@ -1535,9 +1530,6 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       model.root.rotation.x +=
         stunts.armTilt + 0.065 * stunts.load - 0.115 * reachWater;
       if (stunts.grinding) model.root.rotation.x *= 0.16;
-      if (stunts.onDeck) model.root.rotation.x = -stunts.pitch;
-      else if (stunts.site.kind === "crater" && f >= 0)
-        model.root.rotation.x -= 0.57 * (1 - smooth(f, 0, 0.44));
     }
     model.pose(
       ride,
@@ -1553,9 +1545,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       phase,
       gait,
       float,
-      stunts.onDeck
-        ? 0.17 + 0.57 * stunts.load
-        : tuck * (1 - 0.88 * reachWater),
+      tuck * (1 - 0.88 * reachWater),
       beachCarry(fraction),
       grip.mix,
       grip.kick,
@@ -1611,7 +1601,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     }
     drawKite(ride, kite);
     const board = model.root.position;
-    showRun(stunts, x, height, z, at, board);
+    showRun(stunts, x, height, z, at, board, reduced);
     scenery.draw(x, z, ride.elapsed, kite.active, moonlight.value);
     if (armed) {
       const tip = gear.grip(model.hands[0]);
