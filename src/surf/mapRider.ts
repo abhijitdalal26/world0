@@ -1,3 +1,4 @@
+import { tidalRide, maelstrom, inTideLane, opening, passage } from "./tides";
 import {
   approachSpeed,
   walkSpeed,
@@ -242,6 +243,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   const stunts = stuntRun(),
     showRun = stuntArt(water.group);
   const scenery = seaLandmarks(water.group);
+  const tide = tidalRide();
   model.mapOutfit();
   batchOutfit(model.root);
   // Keep the rider legible against the dark water without adding lights or
@@ -341,6 +343,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     castOnLand(false);
     kite.reset();
     stunts.start(id);
+    tide.reset();
     water.reset();
     pod.reset();
     slalom.reset();
@@ -483,6 +486,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       return;
     }
     if (down && code === "KeyK") {
+      tide.reset();
       if (boss.near) return;
       // The arena starts a fresh simulation clock. Discard open-water timers
       // so old courses and trick messages cannot mask combat instructions.
@@ -763,7 +767,10 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         continue;
       }
       let event: RideEvent | undefined;
-      if (quiet.update(ride, tick, steer, navigable, limits, fast)) {
+      if (tide.diving) {
+        ride.elapsed += tick;
+        powers.advance(ride, tick, 0, navigable);
+      } else if (quiet.update(ride, tick, steer, navigable, limits, fast)) {
         // No automatic takeoffs or power spawns while drifting or cruising.
       } else if (boss.path.mounted) {
         ride.elapsed += tick;
@@ -1090,6 +1097,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
               !kite.active &&
               !peaceful &&
               hud.pickups &&
+              !inTideLane(x, z) &&
               !boss.state,
           )
         )
@@ -1156,6 +1164,25 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
           sound.cue(boss.path.across ? "impact" : "grind", 0.9);
         }
       }
+      const beneath = tide.diving;
+      const burst = tide.update(
+        ride,
+        tick,
+        steer,
+        reverse,
+        !land &&
+          !quiet.mode &&
+          !boss.state &&
+          !kite.active &&
+          powers.active !== "Dive",
+        drive,
+      );
+      if (!beneath && tide.diving) sound.cue("splash", 1);
+      if (burst) {
+        sound.cue(burst === "launch" ? "takeoff" : "splash", 1);
+        if (burst === "launch" && rideHud.getSnapshot().automatic)
+          air.update(ride, project, "Method air", true, 0);
+      }
       if (!wasAirborne && ride.air) launchCrest = transferCrest(ride);
       pop = false;
       ride.x = T.MathUtils.clamp(
@@ -1170,6 +1197,22 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       );
       if (!land && powers.active !== "Dive") {
         scenery.steerClear(ride, unit);
+        if (ride.air > 0) {
+          const wx = ride.x * unit,
+            wz = ride.z * unit;
+          const vault = opening(wx, wz);
+          if (vault > 0) {
+            const ceiling = Math.abs(wx - passage.x) < 6 ? 2.12 : 2.96;
+            const limit = Math.max(
+              0.12,
+              (ceiling - water.heightAt(wx, wz)) / unit,
+            );
+            if (ride.air > limit) {
+              ride.air += (limit - ride.air) * vault;
+              ride.vertical = Math.min(0, ride.vertical);
+            }
+          }
+        }
         avoidCaldera(ride, unit);
       }
       const next = locate(ride.x * unit, ride.z * unit);
@@ -1260,10 +1303,16 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         : undefined;
     const depth = water.update(
       ride,
-      !!land || !!ramp || ridingArm || powers.active === "Dive" || !!quiet.mode,
+      !!land ||
+        !!ramp ||
+        ridingArm ||
+        tide.diving ||
+        powers.active === "Dive" ||
+        !!quiet.mode,
       dt,
       impact,
       kite.active ||
+        Math.hypot(x - maelstrom.x, z - maelstrom.z - 16) < 18 ||
         !!boss.state ||
         (peaceful && !stunts.site) ||
         !!rampAt(x, z, 44),
@@ -1279,6 +1328,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     ice.update(x, z, ride.elapsed);
     jumps.update(x, z, ride.elapsed);
     const active =
+      !inTideLane(x, z) &&
       !stunts.site &&
       !land &&
       !encounter &&
@@ -1396,7 +1446,8 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         ? aheadRamp.name + " \u00b7 " + distance + " m"
         : undefined;
     rideHud.setMove(
-      (stunts.impact > 0.94 ? stunts.grade : stunts.hint) ??
+      tide.hint ??
+        (stunts.impact > 0.94 ? stunts.grade : stunts.hint) ??
         kite.label ??
         (active && ride.elapsed < transferUntil
           ? "Wave transfer"
@@ -1500,7 +1551,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     height += stunts.armHeight;
 
     if (ramp) height = ramp.y + 0.012;
-    const dive = powers.dive(ride.elapsed);
+    const dive = Math.max(tide.dive, powers.dive(ride.elapsed));
     height = T.MathUtils.lerp(height, -3.8, dive);
     showPowers(powers, ride, height, at, !!land || !!quiet.mode);
     model.root.position.set(x, height, z);
@@ -1574,7 +1625,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         recovery: ride.recovery,
         crest: land ? 0 : w.crest * depth,
         rise: land ? 0 : rise,
-        cover,
+        cover: Math.max(cover, dive, 0.58 * opening(x, z)),
       });
     }
     model.setPower(powers.active ?? powers.skillId);
@@ -1688,7 +1739,15 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     drawKite(ride, kite);
     const board = model.root.position;
     showRun(stunts, x, height, z, at, board, reduced);
-    scenery.draw(x, z, ride.elapsed, kite.active, moonlight.value);
+    scenery.draw(
+      x,
+      z,
+      ride.elapsed,
+      kite.active,
+      moonlight.value,
+      tide.jet,
+      tide.shower,
+    );
     if (armed) {
       const tip = gear.grip(model.hands[0]);
       if (shotThisFrame) boss.setMuzzle(tip);

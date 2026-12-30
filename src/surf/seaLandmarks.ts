@@ -1,3 +1,5 @@
+import { vault, spouts } from "./seaVault";
+import { nozzle, tideSites } from "./tides";
 import { outcrop } from "./outcrop";
 import { deflect, type Ride } from "./ride";
 import * as T from "three";
@@ -40,7 +42,69 @@ function coast(id: string, solids: Obstacle[]) {
   const rock = () => new T.DodecahedronGeometry(1, 0);
   const box = () => new T.BoxGeometry();
   const pole = () => new T.CylinderGeometry(0.6, 1, 1, 7);
-  for (let i = 0; i < (id === "wind-bay" ? 2 : 16); i++) {
+  const special = tideSites.some((site) => site.id === id);
+  if (id === "doors" || id === "passage") {
+    const cave = id === "passage";
+    for (const [index, start] of (cave ? [8, 19] : [9, 22]).entries()) {
+      const length = cave ? 8 : 2.6;
+      pieces.push(vault(start, length, cave, index + 1));
+      for (const side of [-1, 1]) {
+        for (let z = start; z <= start + length + 0.1; z += 1.3)
+          solids.push({
+            x: side * (cave ? 4.21 : 4.54),
+            z,
+            radius: 1.81,
+            top: cave ? 5 : 4.6,
+          });
+        for (let j = 0; j < (cave ? 4 : 2); j++) {
+          const z = start + (j * length) / (cave ? 3 : 1);
+          pieces.push(
+            outcrop(
+              side * (cave ? 5 : 4.6),
+              z,
+              2.7 + rand() * 2,
+              cave ? 0x495862 : 0xb98a63,
+              Array.from({ length: 6 }, rand),
+              cave,
+            ),
+          );
+        }
+      }
+    }
+  }
+  if (id === "vents")
+    for (const z of nozzle)
+      for (const sign of [-1, 1]) {
+        const x = sign * 2.48;
+        solids.push({ x, z, radius: 1.15, top: 1 });
+        for (let j = 0; j < 11; j++) {
+          const a = (j * 2 * Math.PI) / 11;
+          part(
+            rock(),
+            j % 3 ? 0x374751 : 0x556369,
+            x + 0.67 * Math.cos(a),
+            -0.13,
+            z + 0.67 * Math.sin(a),
+            0.53,
+            0.74 + rand() * 0.34,
+            0.48,
+            0.2 * Math.sin(a),
+          );
+        }
+      }
+  if (id === "vortex")
+    for (let i = 0; i < 8; i++) {
+      const side = i % 2 ? -1 : 1,
+        x = side * (10.7 + rand() * 2),
+        z = 6 + Math.floor(i / 2) * 6.3,
+        h = 1.2 + 3 * rand();
+      solids.push({ x, z, radius: 2.1, top: h * 1.1 });
+      pieces.push(
+        outcrop(x, z, h, 0x495565, Array.from({ length: 6 }, rand), false),
+      );
+    }
+  const count = special ? 0 : id === "wind-bay" ? 2 : 16;
+  for (let i = 0; i < count; i++) {
     const sign = i % 2 ? -1 : 1;
     const x = sign * (4 + rand() * 5),
       z = 3 + i * 2.35 + rand() * 2;
@@ -213,7 +277,11 @@ function coast(id: string, solids: Obstacle[]) {
   }
   return new T.Mesh(
     mergeGeometries(pieces),
-    new T.MeshStandardMaterial({ vertexColors: true, flatShading: true }),
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      flatShading: true,
+      side: special ? T.DoubleSide : T.FrontSide,
+    }),
   );
 }
 
@@ -225,8 +293,8 @@ export function seaLandmarks(parent: T.Group) {
     parent.add(root);
     return { root, site, solids: [] as Obstacle[] };
   });
-  const marker = canopy();
-  zones[0].root.add(marker);
+  let spray: ReturnType<typeof spouts> | undefined;
+  let marker: ReturnType<typeof canopy> | undefined;
   function steerClear(r: Ride, scale: number) {
     for (const { root, site, solids } of zones) {
       if (!root.visible) continue;
@@ -253,13 +321,30 @@ export function seaLandmarks(parent: T.Group) {
     t: number,
     kiting: boolean,
     night: number,
+    jet = -1,
+    shower = -100,
   ) {
     for (const { root, site, solids } of zones) {
       root.visible = Math.hypot(x - site.x, z - site.z - 18) < 45;
       if (!root.visible) continue;
       if (!root.children.some((c) => c instanceof T.Mesh))
         root.add(coast(site.id, solids));
+      if (site.id === "vents") {
+        if (!spray) {
+          spray = spouts();
+          root.add(spray);
+        }
+        const u = spray.material.uniforms;
+        u.time.value = t;
+        u.burst.value = jet;
+        u.age.value = t - shower;
+        u.moon.value = night;
+      }
       if (site.id === "wind-bay") {
+        if (!marker) {
+          marker = canopy();
+          root.add(marker);
+        }
         marker.visible = !kiting;
         marker.position.set(0, 1.54 + 0.13 * Math.sin(t * 2), 0);
         marker.rotation.set(-0.2, 0.27, 0.12 * Math.sin(t));

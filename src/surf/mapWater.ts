@@ -1,3 +1,4 @@
+import { funnelVertex, funnelColor } from "./tides";
 import { breakingLips } from "./breakingLips";
 import type { StuntRun } from "./stuntRuns";
 import { giantVertex, regionalColor, oceanRegions } from "./oceanRegions";
@@ -118,6 +119,7 @@ export function ridingWater(
       void main(){world=(modelMatrix*vec4(position,1.)).xyz;vec2 p0=world.xz/${riderScale};
         float h=0.;vec2 slope=vec2(0.);${waveCode}
         ${giantVertex}
+        ${funnelVertex}
         wet=texture2D(depthMask,(world.xz-origin)/${windowSize.toFixed(1)}+.5).r;
         // Fade geometry around the unsnapped rider. Keep dry ground at
         // zero height even while the shore colour fades in the distance.
@@ -332,6 +334,7 @@ export function ridingWater(
           }
         }
         ${regionalColor}
+        ${funnelColor}
         if(show.x>0.){
           vec2 wakeOffset=world.xz-rider.xy;
           float aft=-dot(wakeOffset,travel.xy);

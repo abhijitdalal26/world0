@@ -1,3 +1,4 @@
+import { inTideLane } from "./surf/tides";
 import { replayCamera } from "./surf/replay";
 import { riderScale } from "./surf/mapWater";
 import { mobileResolution } from "./surf/mobileResolution";
@@ -1882,7 +1883,7 @@ export function createView(
       b.visible =
         (!stunt || Math.abs(x-stunt.x)>7 || z<stunt.z-7 || z>stunt.z+32) &&
         !(star && launchStart !== null) &&
-        (!travel || (Math.hypot(x - den.x, z - den.z) > 52 && !inRun(x,z,0.6))) &&
+        (!travel || (Math.hypot(x - den.x, z - den.z) > 52 && !inRun(x,z,0.6) && !inTideLane(x,z))) &&
         !islands.some((i) => {
           const dx = x - i.x, dz = z - i.z, radius = i.outer + 0.51;
           return dx * dx + dz * dz < radius * radius;

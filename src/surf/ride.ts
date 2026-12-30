@@ -1,3 +1,4 @@
+import { funnel } from "./tides";
 import { giantWave } from "./oceanRegions";
 import { findBoard, type BoardId } from "./loadout";
 
@@ -100,6 +101,15 @@ export function surface(x: number, z: number, time: number) {
     dx += slope * kx;
     dz += slope * kz;
     heightRate -= slope * angularSpeed;
+  }
+  const bowl = funnel(x * 0.32, z * 0.32);
+  if (bowl) {
+    dx = dx * bowl.blend + height * bowl.bx + bowl.dx;
+    dz = dz * bowl.blend + height * bowl.bz + bowl.dz;
+    height = height * bowl.blend + bowl.height;
+    heightRate *= bowl.blend;
+    faceDrive *= bowl.blend;
+    crest *= bowl.blend;
   }
   const giant = giantWave(x, z, time);
   if (giant) {

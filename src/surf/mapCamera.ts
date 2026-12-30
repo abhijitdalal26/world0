@@ -1,3 +1,4 @@
+import { maelstrom, opening, passage } from "./tides";
 import { diveReef } from "./diveReef";
 import * as T from "three";
 import type { BossState } from "./kraken";
@@ -675,7 +676,40 @@ export function mapCamera(
       );
       camera.position.lerp(eye, blend);
     }
+    // Frame the daylight beyond the opening and keep the lens beneath
+    // the vault, even if a passing wave lifts the tail.
+    if (p.wet && !p.dive && !p.stunt) {
+      const roof = opening(camera.position.x, camera.position.z);
+      if (roof) {
+        const lateral = Math.abs(camera.position.x - passage.x);
+        const maxY = lateral < 6 ? 2.33 - 0.25 * Math.min(2, lateral) : 3.05;
+        camera.position.y -= roof * Math.max(0, camera.position.y - maxY);
+      }
+      if (free) target.y += 0.17 * opening(p.x + dx * 3, p.z + dz * 3);
+    }
+    // Crane up on approach to reveal the eye, closing in as the rider
+    // slides below the rim. Keep free look and the reduced-motion view.
     const depth = p.dive ?? 0;
+    const distanceToEye = Math.hypot(p.x - maelstrom.x, p.z - maelstrom.z - 16);
+    if (distanceToEye < 17 && free && !quiet && !p.kite) {
+      const weight =
+        (1 - T.MathUtils.smoothstep(distanceToEye, 7, 17)) *
+        (1 - depth) *
+        (1 - T.MathUtils.smoothstep(Math.abs(glance), 0.03, 0.5));
+      const reach = T.MathUtils.smoothstep(distanceToEye, 1, 7);
+      eye.set(
+        p.x - dx * (2.6 + reach),
+        Math.max(p.height + 0.8, 2.5 + reach * 3.2),
+        p.z - dz * (2.6 + reach),
+      );
+      camera.position.lerp(eye, weight);
+      shoulder.set(
+        p.x + 0.27 * (maelstrom.x - p.x),
+        p.height + 0.12,
+        p.z + 0.27 * (maelstrom.z + 16 - p.z),
+      );
+      target.lerp(shoulder, weight);
+    }
     if (depth) {
       eye.set(p.x - 2.35 * dx, p.height + 0.35, p.z - 2.35 * dz);
       camera.position.lerp(eye, Math.min(1, depth * 1.8));
