@@ -7,11 +7,11 @@ import { RevenueBreakdown } from "./RevenueBreakdown";
 import type { Disclosure } from "./revenue";
 import { People } from "./CompanyPeople";
 import { ArrowLeft } from "lucide-react";
+import { CompanyDescription } from "./CompanyDescription";
 import type { Company, World } from "./layout";
 import { Headquarters } from "./Headquarters";
 import {
   features,
-  summary,
   marginStory,
   money,
   type Facts,
@@ -125,7 +125,6 @@ export function CompanyProfile({
     });
   }
   const feature = features[c.id];
-  const intro = summary(c);
   const trend = marginStory(history);
   return createPortal(
     <dialog
@@ -180,7 +179,7 @@ export function CompanyProfile({
           <div>
             <section>
               <h3>What {c.name} does</h3>
-              <p>{intro}</p>
+              <CompanyDescription company={c} />
               {feature && <p>{feature.detail}</p>}
               {c.productSource && (
                 <Reference url={c.productSource}>

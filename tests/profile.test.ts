@@ -2,12 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  companyDescription,
   summary,
   features,
   change,
   bounds,
   type History,
 } from "../src/profile";
+import { hasStory, overview } from "../src/overview";
 import type { World } from "../src/layout";
 const world: World = JSON.parse(readFileSync("public/world.json", "utf8"));
 test("Company profiles support every company and the six editorial examples", () => {
@@ -43,5 +45,25 @@ test("Verified annual series are ordered and exclude private listings", () => {
         row.length === 4 && row.every((v) => v === null || Number.isFinite(v)),
       );
     }
+  }
+});
+
+test("both profile views have published descriptions for every island", () => {
+  const read = (file: string) => JSON.parse(readFileSync(file, "utf8"));
+  const copy = {
+    ...read("scripts/blurbs.json"),
+    ...read("scripts/blurbs-manual.json"),
+  };
+  for (const company of world.companies) {
+    const blurb = copy[company.id];
+    const text = companyDescription({ ...company, blurb });
+    if (blurb) {
+      assert.ok(text.startsWith(blurb.intro), company.id);
+      if (blurb.detail) assert.ok(text.includes(blurb.detail), company.id);
+    } else {
+      assert.ok(hasStory(company.id), company.id);
+      assert.equal(text, overview(company).join(" "), company.id);
+    }
+    assert.doesNotMatch(text, /[{}]|undefined|\bnull\b/, company.id);
   }
 });

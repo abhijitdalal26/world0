@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
+import { CompanyDescription } from "./CompanyDescription";
 import type { Company, World } from "./layout";
 import {
   features,
-  summary,
   stamp,
   change,
   money,
@@ -133,7 +133,7 @@ export function CompanyBrief({
   return (
     <>
       <section className="brief" aria-label="Company overview">
-        <p>{summary(c)}</p>
+        <CompanyDescription company={c} />
         {(facts?.year || c.people != null) && (
           <div className="quickFacts">
             {facts?.year && (

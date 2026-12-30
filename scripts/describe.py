@@ -4,9 +4,8 @@ Run:  python scripts/describe.py [--refresh] [ID ...]
 
 Each entry keeps two short parts (an intro under 135 characters and one detail
 sentence), the article title and URL, and the date it was checked. Wikipedia
-text is CC BY-SA, so the page links back to the article. Anything the script
-cannot match with confidence is left out and the site falls back to its own
-catalog text. scripts/blurbs-manual.json overrides any entry by id.
+text is CC BY-SA, so the page links back to the article. An unmatched company
+keeps its previous entry or falls back to the catalog if none exists. scripts/blurbs-manual.json overrides any entry by id.
 """
 import json, re, sys, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -90,6 +89,7 @@ def find(c, titles):
 def clean(text):
     text = re.sub(r"\s*\([^()]*(?:\([^()]*\)[^()]*)*\)", "", text)  # parentheses, one level nested
     text = re.sub(r"\[\d+\]", "", text)
+    text = re.sub(r"[{}]", "", text)  # stray template delimiters in extracts
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -215,8 +215,8 @@ def main():
         if entry:
             old[cid] = entry
         else:
-            old.pop(cid, None)
-            print("no confident match:", cid)
+            # A failed lookup must not erase an already reviewed description.
+            print("no confident match, retaining existing copy if available:", cid)
     file.write_text(json.dumps(dict(sorted(old.items())), ensure_ascii=False, indent=1), encoding="utf8")
     print(len(old), "descriptions of", len(world["companies"]), "companies")
 

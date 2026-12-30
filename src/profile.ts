@@ -1,4 +1,5 @@
 import type { Company } from "./layout";
+import { hasStory, overview } from "./overview";
 import { businessSummary } from "./business";
 
 export type Row = [
@@ -110,6 +111,15 @@ export const features: Record<string, Feature> = {
       "For an oil pan, an engineer needs to know how the material behaves when hot, how much force it can take and how it changes shape as it cools. BASF publishes these measurements so a manufacturer can compare materials before making the part.",
   },
 };
+// The island card and full profile must display the same published copy.
+export function companyDescription(c: Company) {
+  if (c.blurb?.intro.trim()) {
+    return [c.blurb.intro, c.blurb.detail].filter(Boolean).join(" ");
+  }
+  if (hasStory(c.id)) return overview(c).join(" ");
+  return summary(c);
+}
+
 export function summary(c: Company) {
   return features[c.id]?.intro ?? businessSummary(c);
 }
