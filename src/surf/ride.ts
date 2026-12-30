@@ -164,6 +164,13 @@ export type RideEvent =
   | { kind: "cutback"; points: number }
   | { kind: "wipeout" };
 
+// A short tap can start and finish between physics ticks on a busy phone.
+// Only a real button release gets the minimum impulse, never a cancelled touch.
+export function releaseJump(r: Ride) {
+  if (!r.air && !r.recovery && !r.jumpInputConsumed)
+    r.charge = Math.max(r.charge, 0.08);
+}
+
 function clearArc(r: Ride) {
   r.turn = r.direction = r.lastArc = r.neutralTime = 0;
 }

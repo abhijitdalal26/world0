@@ -783,3 +783,29 @@ main[data-travel]:has(.travelHud[data-rest="cruise"]) .rideCoast,
 .travelHud .krakenHealth[data-clear="true"] button {
   margin: 0;
 }
+
+/* Keep the surfer and approaching tentacles visible between the map and
+   the combat controls on short landscape screens. */
+@media (max-height: 490px) and (pointer: coarse),
+  (max-height: 490px) and (max-width: 700px) {
+  .rideActions:has(.harpoon) {
+    gap: 6px;
+  }
+  .rideActions:has(.harpoon) :is(.specialMoves, .rideAbilities) {
+    gap: 6px;
+  }
+  .rideActions:has(.harpoon) :is(.specialMoves, .rideAbilities) button {
+    width: clamp(68px, 12vw, 88px);
+    min-height: 46px;
+    padding: 4px;
+    border-radius: 13px;
+    white-space: normal;
+    line-height: 1.15;
+    font-size: 11px;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .rideActions:has(.harpoon) button svg.lucide {
+    display: none;
+  }
+}

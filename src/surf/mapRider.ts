@@ -28,7 +28,7 @@ import { encounterAudio } from "./encounterAudio";
 import { rideMusic } from "./rideMusic";
 import { rideHud } from "./rideScore";
 import { createSurfSound } from "./sound";
-import { boardYaw, newRide, step, surface, type RideEvent } from "./ride";
+import { boardYaw, newRide, releaseJump, step, surface, type RideEvent } from "./ride";
 import { ridingWater, riderScale as unit } from "./mapWater";
 import { batchOutfit } from "./rigBatch";
 import { handWash } from "./handWash";
@@ -357,7 +357,14 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     rideHud.endChain();
   }
   function input(code: string, down: boolean) {
+    if (code === "CancelJump") {
+      keys.delete("Space");
+      pop = false;
+      ride.charge = 0;
+      return;
+    }
     if (code === "KeyJ" && down) {
+      if (!kite.equipped) return;
       kite.release();
       ride.charge = 0;
       return;
@@ -440,6 +447,16 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
     }
     if (down && code === "KeyK") {
       if (boss.near) return;
+      // The arena starts a fresh simulation clock. Discard open-water timers
+      // so old courses and trick messages cannot mask combat instructions.
+      launchCrest = undefined;
+      transferUntil = -Infinity;
+      previewUntil = -1;
+      special = undefined;
+      trigger = false;
+      slalom.reset();
+      coast.reset();
+      courses.reset();
       rails.reset();
       ride = newRide(0, 0, 0, ride.boardId);
       quiet.reset();
@@ -506,7 +523,11 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
 
     if (down) keys.add(code);
     else {
-      if (code === "Space" && keys.has(code)) pop = true;
+      if (code === "Space" && keys.has(code)) {
+        if (!land && !beach && !boss.path.mounted && powers.active !== "Dive")
+          releaseJump(ride);
+        pop = true;
+      }
       keys.delete(code);
     }
   }

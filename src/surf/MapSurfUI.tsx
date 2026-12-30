@@ -313,7 +313,7 @@ function RideGuide({ input }: { input: RideInput }) {
             </dd>
             <dt>Jump</dt>
             <dd>
-              Hold <span className="rideKeyboard">Space</span>
+              Tap for a hop, or hold <span className="rideKeyboard">Space</span>
               <span className="rideMobile">Jump</span> and release at the crest.
             </dd>
             <dt>Spin</dt>
@@ -372,18 +372,21 @@ const RidePads = memo(function RidePads({
   ).current;
   const [held, setHeld] = useState(new Set<string>());
   const active = useRef(held);
-  function sync() {
+  function sync(cancelJump = false) {
     const next = new Set<string>();
     for (const touch of contacts.values())
       for (const key of touch.keys) next.add(key);
-    for (const key of active.current) if (!next.has(key)) input(key, false);
+    for (const key of active.current) {
+      if (!next.has(key))
+        input(cancelJump && key === "Space" ? "CancelJump" : key, false);
+    }
     for (const key of next) if (!active.current.has(key)) input(key, true);
     active.current = next;
     setHeld(next);
   }
   function clear() {
     contacts.clear();
-    sync();
+    sync(true);
   }
   useEffect(() => {
     window.addEventListener("blur", clear);
@@ -391,7 +394,8 @@ const RidePads = memo(function RidePads({
     return () => {
       window.removeEventListener("blur", clear);
       document.removeEventListener("visibilitychange", clear);
-      for (const key of active.current) input(key, false);
+      for (const key of active.current)
+        input(key === "Space" ? "CancelJump" : key, false);
     };
   }, []);
   useEffect(() => {
@@ -405,10 +409,10 @@ const RidePads = memo(function RidePads({
         contacts.delete(id);
       else if (touch.origin === "KeyW") touch.keys = ["KeyW"];
     }
-    sync();
+    sync(true);
   }, [surfing]);
   function stop(e: PadEvent) {
-    if (contacts.delete(e.pointerId)) sync();
+    if (contacts.delete(e.pointerId)) sync(e.type !== "pointerup");
   }
   function move(e: PadEvent) {
     const touch = contacts.get(e.pointerId);

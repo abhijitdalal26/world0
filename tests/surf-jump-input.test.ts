@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newRide, step, resolveIslandContact } from "../src/surf/ride";
+import { newRide, step, releaseJump, resolveIslandContact } from "../src/surf/ride";
 
 test("a grab held through the landing cannot charge or trigger a second hop", () => {
   for (const hz of [30, 60, 90, 120]) {
@@ -68,5 +68,34 @@ test("a press held through recovery cannot launch after either type of wipeout",
     step(r, dt, true, 0, false, true);
     assert.equal(r.air, 0);
     assert.equal(r.score, 0);
+  }
+});
+
+test("a tap between frames pops once, while holding still gives more lift", () => {
+  for (const hz of [24, 30, 60, 120]) {
+    const tap = newRide(0, 13, 0);
+    const full = newRide(0, 13, 0);
+    full.charge = 1;
+    for (const r of [tap, full]) {
+      releaseJump(r);
+      step(r, 1 / hz, true, 0, false, true);
+      assert.ok(r.air > 0);
+      assert.equal(r.charge, 0);
+    }
+    assert.ok(full.vertical > tap.vertical);
+    releaseJump(tap);
+    assert.equal(tap.charge, 0);
+    while (tap.air) step(tap, 1 / hz, true, 0, false, false);
+    assert.equal(tap.charge, 0);
+  }
+});
+
+test("a grab or recovery release cannot get the tap impulse", () => {
+  for (const state of [{ jumpInputConsumed: true }, { recovery: 0.4 }]) {
+    const r = Object.assign(newRide(0, 13, 0), state);
+    releaseJump(r);
+    step(r, 1 / 60, true, 0, false, true);
+    assert.equal(r.air, 0);
+    assert.equal(r.charge, 0);
   }
 });
