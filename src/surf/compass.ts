@@ -1290,6 +1290,18 @@ export function surfer() {
       const weight = smoothLean * (atlas ? 0.168 : 0.137) + counter * 0.095;
       const carve = smoothstep(Math.abs(smoothLean), 0.2, 0.94) * spread;
       const travel = 1 - 2 * smoothSwitch;
+      // Spot the new line first, plant the back foot and let the upper
+      // body follow as the outside fin starts to hold.
+      const planted = atlas
+        ? spread *
+          (1 - stand) *
+          (1 - fall) *
+          pace *
+          (1 - pocket) *
+          (1 - smoothGrab)
+        : 0;
+      const transfer = planted * (lean - stance * r.rail);
+      const edgeLoad = planted * Math.abs(r.rail) * carve;
       torso.position.set(
         -0.042 +
           weight +
@@ -1312,6 +1324,11 @@ export function surfer() {
         -lean * 0.19 - (atlas ? pocket * bankSide : cover * wall) * 0.16,
       );
       if (atlas) {
+        torso.position.y -= 0.058 * edgeLoad;
+        torso.position.z -=
+          travel * (0.072 * Math.abs(transfer) + 0.045 * edgeLoad);
+        torso.rotation.y += 0.24 * transfer;
+        torso.rotation.z -= 0.09 * edgeLoad * lean;
         // Set the tail into the wave, then drive over the front knee as
         // the rail releases. Counter-rotate the shoulders before the hips.
         torso.position.z +=
@@ -1518,7 +1535,11 @@ export function surfer() {
       );
       if (atlas) {
         head.rotation.x = lerp(head.rotation.x, -0.065, stand) + 0.22 * dip;
-        head.rotation.y = lerp(head.rotation.y + 0.14 + 0.32 * lean, 0, stand);
+        head.rotation.y = lerp(
+          head.rotation.y + 0.14 + 0.32 * lean + 0.32 * transfer,
+          0,
+          stand,
+        );
         head.rotation.z *= 1 - stand;
         // Keep eyes on the landing in the tuck and chin above the foam.
         head.rotation.x = lerp(
@@ -1705,6 +1726,9 @@ export function surfer() {
             spread;
           wrist.y += (0.145 - 0.31 * lean * a.side - 0.105 * armLoad) * spread;
           wrist.y += 0.26 * floater - 0.185 * inside * carve;
+          wrist.y -= edgeLoad * (0.17 * inside - 0.085 * outside);
+          wrist.z -=
+            travel * (inside * edgeLoad * 0.21 + 0.13 * transfer * a.side);
           wrist.z -= a.side * 0.14 * floater;
           wrist.z += 0.18 * a.side * inside * carve - 0.27 * armLoad * travel;
           // Trail the rear palm along the face. Keep the other hand

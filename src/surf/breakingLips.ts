@@ -38,14 +38,47 @@ export function breakingLips(compact: boolean) {
   mesh.frustumCulled = false;
   mesh.visible = false;
   mesh.renderOrder = 1;
+  // Reuse the crest grid for a single spray draw. The sheet's vertices
+  // supply the moving source and its weight, with no particle pool.
+  const mistMaterial = new T.ShaderMaterial({
+    uniforms: material.uniforms,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `uniform float time; attribute float load; varying float density;
+    void main(){
+      vec2 seed=fract(vec2(uv.x*37.71+uv.y*13.63,uv.y*21.3+uv.x*93.2));
+      float f=fract(seed.x+time*(.75+.46*seed.y));
+      vec3 pos=position+vec3(.53*f+.24*(seed.y-.5),(.3+.52*seed.y)*f-.39*f*f,.74*f)*load;
+      vec4 eye=modelViewMatrix*vec4(pos,1.);
+      gl_Position=projectionMatrix*eye;
+      gl_PointSize=clamp((36.+62.*f)/max(.6,-eye.z),1.,42.);
+      density=load*smoothstep(.0,.19,f)*(1.-smoothstep(.28,1.,f))*smoothstep(.55,1.8,-eye.z);
+    }`,
+    fragmentShader: `uniform float night; varying float density;
+    void main(){
+      vec2 d=gl_PointCoord-.5;
+      float cloud=max(0.,1.-4.*dot(d,d));
+      gl_FragColor=vec4(vec3(.78,.96,1.)*(1.-.82*night),density*cloud*cloud*.27);
+      #include <colorspace_fragment>
+    }`,
+  });
+  const mistGeometry = new T.BufferGeometry();
+  for (const key of ["position", "uv", "load"])
+    mistGeometry.setAttribute(key, geometry.getAttribute(key));
+  const mist = new T.Points(mistGeometry, mistMaterial);
+  mist.frustumCulled = false;
+  mist.renderOrder = 2;
+  mesh.add(mist);
   function update(
     x: number,
     z: number,
     t: number,
     night: number,
     height: (x: number, z: number) => number,
+    reduced = false,
   ) {
     mesh.visible = false;
+    mist.visible = !reduced;
     const u = x - giants.x,
       v = z - giants.z - 18;
     if (Math.abs(u) > 16 || Math.abs(v) > 34) return;
@@ -93,6 +126,8 @@ export function breakingLips(compact: boolean) {
     mesh,
     update,
     dispose() {
+      mistGeometry.dispose();
+      mistMaterial.dispose();
       geometry.dispose();
       material.dispose();
     },

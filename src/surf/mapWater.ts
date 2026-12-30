@@ -584,6 +584,7 @@ export function ridingWater(
         ride.elapsed,
         material.uniforms.night.value,
         this.heightAt,
+        reduced,
       );
       const kind = run?.site?.kind;
       material.uniforms.show.value.set(

@@ -1,3 +1,4 @@
+import { outcrop } from "./outcrop";
 import { deflect, type Ride } from "./ride";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -61,21 +62,27 @@ function coast(id: string, solids: Obstacle[]) {
             : 0x84716a;
       const size = karst ? h * 1.65 : basalt ? h * 0.68 : h;
       solids.push({ x, z, radius: 2.1, top: size * 1.1 });
-      for (let k = 0; k < 6; k++) {
-        const y = k * size * 0.15;
-        part(
-          basalt ? pole() : rock(),
-          stone,
-          x + rand() * 0.55,
-          y - 0.2,
-          z,
-          2.15 - 0.15 * k,
-          size * 0.65,
-          1.9 - 0.1 * k,
-          0.12 * sign,
+      if (karst || id === "giant-coast") {
+        // Consume the same six seeded offsets as the old stacked rocks.
+        pieces.push(
+          outcrop(x, z, size, stone, Array.from({ length: 6 }, rand), karst),
         );
-        if (k === 0) part(rock(), stone, x, -0.89, z, 2, 1.32, 1.8);
-      }
+      } else
+        for (let k = 0; k < 6; k++) {
+          const y = k * size * 0.15;
+          part(
+            basalt ? pole() : rock(),
+            stone,
+            x + rand() * 0.55,
+            y - 0.2,
+            z,
+            2.15 - 0.15 * k,
+            size * 0.65,
+            1.9 - 0.1 * k,
+            0.12 * sign,
+          );
+          if (k === 0) part(rock(), stone, x, -0.89, z, 2, 1.32, 1.8);
+        }
       if (karst)
         for (let k = 0; k < 8; k++)
           part(

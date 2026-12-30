@@ -14,6 +14,9 @@ export const sweep = { x: 0.042, z: -0.019, speed: 0.18, amplitude: 0.69 };
 // derivative on either side, leaving the three regular crests unchanged.
 export const setPeriod = 8 * Math.PI;
 export const setPeak = 1.05;
+// A shoaling set has a long trailing shoulder and a steep leading face.
+// The warp and its derivative vanish at the join to the ordinary swell.
+export const setSkew = 0.43;
 export function setOffset(phase: number) {
   const delta = phase - Math.PI / 2;
   return delta - Math.round(delta / setPeriod) * setPeriod;
@@ -68,8 +71,14 @@ export function surface(x: number, z: number, time: number) {
       crest = crestStrength(p);
       const offset = setOffset(p);
       if (Math.abs(offset) < Math.PI) {
-        const shoulder = 0.5 + 0.5 * Math.cos(offset);
-        const gradient = -a * setPeak * shoulder * Math.sin(offset);
+        const face = offset + setSkew * Math.sin(offset) ** 2;
+        const shoulder = 0.5 + 0.5 * Math.cos(face);
+        const gradient =
+          -a *
+          setPeak *
+          shoulder *
+          Math.sin(face) *
+          (1 + setSkew * Math.sin(2 * offset));
         height += a * setPeak * shoulder * shoulder;
         dx += gradient * kx;
         dz += gradient * kz;
@@ -145,6 +154,7 @@ export const newRide = (
   touchSide: 0,
   landedAir: false,
   pumpLoad: 0,
+  rail: 0,
   sprayKick: 0,
   evadeAt: -10,
   evadeSide: 0,
@@ -220,6 +230,7 @@ export function step(
   const vx = Math.sin(r.heading),
     vz = Math.cos(r.heading);
   if (r.recovery > 0) {
+    r.rail = 0;
     r.pumpLoad = 0;
     r.recovery = Math.max(0, r.recovery - dt);
     return;
@@ -228,6 +239,7 @@ export function step(
   r.lean += (steer - r.lean) * (1 - Math.exp(-7 * handling.response * dt));
   if (r.air > 0) {
     r.pumpLoad = 0;
+    r.rail *= Math.exp(-11 * dt);
     const startClearance = r.air;
     r.grab ||= hold;
     // Keep the ballistic path in world space while the wave passes below.
@@ -304,15 +316,32 @@ export function step(
     const drag = r.speed * (0.32 + 0.005 * r.speed) * handling.drag;
     // Compress on the rising face and unload down the back. Only a powered,
     // banked turn can store work. Flat water and neutral coasting add none.
+    // The fins track behind the rider's hips. Unload more quickly than
+    // we engage, so crossing the centreline doesn't fight a reversal.
+    const planing = smooth((r.speed - 3) / 8);
+    const unloading =
+      r.rail * r.lean < 0 || Math.abs(r.lean) < Math.abs(r.rail);
+    const response = unloading ? 24 : 18 - 7 * planing;
+    r.rail +=
+      (r.lean - r.rail) * (1 - Math.exp(-response * handling.response * dt));
     const pressure = Math.abs(r.lean) ** 1.7;
     const load = pump ? pressure * smooth((-slope - 0.02) / 0.16) : 0;
     const released = pump ? r.pumpLoad * smooth((slope - 0.01) / 0.14) : 0;
     r.pumpLoad +=
       (load - r.pumpLoad) * (1 - Math.exp(-dt * (load > r.pumpLoad ? 5 : 2)));
-    const railDrag = r.speed * 0.07 * pressure * (1 + 0.32 * load);
+    // Project gravity down the face. A nearly vertical breaker cannot
+    // deliver unbounded acceleration. A loaded edge resists side slip.
+    const descent = slope / Math.hypot(1, slope);
+    const gravityDrive = descent * (14 + 2.3 * smooth((descent - 0.08) / 0.32));
+    const crossSlope = wave.dx * vz - wave.dz * vx;
+    const bite = Math.min(0.5, Math.max(0, -crossSlope * r.rail));
+    const railDrag =
+      r.speed *
+      (0.057 * pressure + 0.033 * r.rail * r.rail) *
+      (1 + 0.32 * load + 0.6 * bite);
     r.speed = clamp(
       r.speed +
-        (paddle + slope * 14 + wavePush + 2.6 * released - drag - railDrag) *
+        (paddle + gravityDrive + wavePush + 2.6 * released - drag - railDrag) *
           dt,
       2.2,
       17,
@@ -324,7 +353,9 @@ export function step(
       handling.carve *
       (1 - Math.exp(-r.speed / 3.5)) *
       (1 - 0.3 * smooth((r.speed - 8) / 9));
-    const turn = r.lean * turnRate * railGrip * (1 + 0.11 * load) * dt;
+    const edge = r.lean + 0.56 * planing * (r.rail - r.lean);
+    const turn =
+      edge * turnRate * railGrip * (1 + 0.11 * load + 0.22 * bite) * dt;
     r.heading += turn;
     if (Math.abs(steer) > 0.5) {
       r.neutralTime = 0;

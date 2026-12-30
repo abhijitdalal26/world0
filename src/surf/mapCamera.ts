@@ -322,6 +322,8 @@ export function mapCamera(
     flight = 0,
     arc = 0,
     turn = 0,
+    drop = 0,
+    swellAhead = 0,
     wall = 0,
     wash = 0,
     tube = 0,
@@ -404,6 +406,30 @@ export function mapCamera(
     const carve =
       free && !p.air ? p.lean * T.MathUtils.smoothstep(p.speed, 3, 9) : 0;
     turn += (carve - turn) * ease(6.5);
+    // Look through the face before the nose pitches. Do not let camera
+    // anticipation take over a scripted shot, free look or walking.
+    const tracking =
+      free &&
+      !p.stunt &&
+      !quiet &&
+      !p.dive &&
+      !p.kite &&
+      Math.abs(glance) < 0.1;
+    let grade = 0;
+    if (tracking && !p.air && p.waterline && p.speed > 3) {
+      const range = 0.78 + 0.46 * speed;
+      grade =
+        (p.waterline(
+          p.x + range * Math.sin(p.heading),
+          p.z + range * Math.cos(p.heading),
+        ) -
+          p.waterline(p.x, p.z)) /
+        range;
+    }
+    swellAhead +=
+      (T.MathUtils.smoothstep(grade, 0.075, 0.58) - swellAhead) * ease(4.7);
+    drop +=
+      (T.MathUtils.smoothstep(-grade, 0.08, 0.52) * speed - drop) * ease(4);
     wall += ((free ? (p.wallSide ?? 0) * p.cover : 0) - wall) * ease(5);
     wash +=
       ((free ? T.MathUtils.smoothstep(p.recovery ?? 0, 0, 0.48) : 0) - wash) *
@@ -437,6 +463,7 @@ export function mapCamera(
       arena * 14 +
       reveal * 6 +
       speed * 5 +
+      2.65 * drop +
       boost * 5 +
       flight * (1 - arena) * 3 +
       5.5 * tube +
@@ -603,7 +630,9 @@ export function mapCamera(
           0.385 +
             arena * 0.565 +
             0.29 * reveal +
-            0.105 * arc -
+            0.105 * arc +
+            0.14 * swellAhead -
+            0.06 * drop -
             0.16 * wash -
             0.085 * tube,
           size * 1.12,
@@ -860,6 +889,10 @@ export function mapCamera(
       target.lerp(shoulder, p.stuntMix);
     }
     camera.lookAt(target);
+    if (tracking && !shot)
+      camera.rotateZ(
+        0.034 * turn * (1 - flight) * (1 - tube) * Math.min(1, aspect),
+      );
     if (shot)
       camera.rotateZ(
         shot *
@@ -935,7 +968,9 @@ export function mapCamera(
       rain.material.uniforms.amount.value =
         amount * (1 + 0.6 * (weather?.gust ?? 0)) * (1 - 0.62 * p.cover);
       rain.geometry.instanceCount = Math.ceil(
-        rain.geometry.getAttribute("drop").count * amount * (lowPower ? .55 : 1),
+        rain.geometry.getAttribute("drop").count *
+          amount *
+          (lowPower ? 0.55 : 1),
       );
     }
   }

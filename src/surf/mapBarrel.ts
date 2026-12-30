@@ -137,6 +137,13 @@ export function mapBarrel(
         float sunward=max(0.,-dot(view/dist,sun));
         base*=1.-.24*inside*(1.-crest);
         base+=vec3(.05,.29,.22)*crest*flow*(.42+sunward*sunward);
+        // A clear window under the lip, with a bright internal reflection
+        // along the rolling edge and an opaque aerated leading curtain.
+        float film=smoothstep(.11,.44,sheet.y)*(1.-smoothstep(.43,.56,sheet.y));
+        float veins=1.-smoothstep(.015,.085,abs(.52*flow+.48*streak-.48));
+        float clearFilm=film*crest*(1.-rim*rim)*(1.-storm.x*.74);
+        opacity*=1.-clearFilm*(.24+.13*fleck);
+        base+=vec3(.045,.19,.15)*clearFilm*(.46+veins)*(.65+sunward);
         float glitter=pow(max(dot(reflect(-view/dist,n),sun),0.),44.);
         base+=vec3(1.,.88,.66)*glitter*fleck;
         float lip=abs(sheet.y-.57+.073*(flow-.5)+.069*(fleck-.5));

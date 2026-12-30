@@ -1181,7 +1181,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         land = next;
         rails.reset();
         ride.touchAt = ride.evadeAt = -10;
-        ride.pumpLoad = 0;
+        ride.pumpLoad = ride.rail = 0;
         if (land) shoreScale = pedestrianScale(land);
         powers.beach(ride.elapsed);
         air.reset();
@@ -1474,7 +1474,9 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       right = at(x - dz * 0.14, z + dx * 0.14);
     const waterline = depth * water.amplitude * w.height + slam.height;
     const bank =
-      ride.lean * (ride.switchStance ? -1 : 1) * (0.24 + 0.16 * pace);
+      (ride.lean * 0.58 + ride.rail * 0.42) *
+      (ride.switchStance ? -1 : 1) *
+      (0.24 + 0.19 * pace);
     const fraction = land ? shoreFraction(land, x, z) : 1;
     let height = land
       ? streets.floor(land, x, siteUnit(land) * shoreHeight(fraction), z)

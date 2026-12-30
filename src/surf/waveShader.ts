@@ -1,4 +1,4 @@
-import { swells, sweep, setPeriod, setPeak } from "./ride";
+import { swells, sweep, setPeriod, setPeak, setSkew } from "./ride";
 export const waveCode = swells
   .map(
     ([a, k, l, w], index) => `{
@@ -12,9 +12,11 @@ export const waveCode = swells
       phase=p;
       float offsetSet=mod(p+${setPeriod / 2 - Math.PI / 2},${setPeriod})-${setPeriod / 2};
       if(abs(offsetSet)<3.141593){
-        float shoulderSet=.5+.5*cos(offsetSet);
+        float skewSet=sin(offsetSet);
+        float faceSet=offsetSet+${setSkew}*skewSet*skewSet;
+        float shoulderSet=.5+.5*cos(faceSet);
         h+=${a * setPeak}*shoulderSet*shoulderSet;
-        slope-=grad*${a * setPeak}*shoulderSet*sin(offsetSet);
+        slope-=grad*${a * setPeak}*shoulderSet*sin(faceSet)*(1.+${setSkew}*sin(2.*offsetSet));
       }`
         : ""
     }

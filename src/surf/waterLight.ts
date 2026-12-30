@@ -58,6 +58,12 @@ export const waterLight = `
       body*=.87+.32*max(0.,dot(n,sun));
       float transmit=pow(max(0.,dot(-eye,sun)),2.);
       body=mix(body,vec3(.012,.60,.56),crest*(.48+.3*transmit)+face*.14);
+      // View-dependent transmission through a thinning shoulder. Small
+      // capillary slopes refract the bright band below the breaking lip.
+      float thin=smoothstep(.65,2.65,world.y+.62*slope.x)*swell;
+      float laceLight=smoothstep(.12,.94,.48+.32*slope.y+.21*slope.x);
+      body+=vec3(.017,.215,.145)*thin*(.22+.78*laceLight)*(.45+.55*transmit);
+      body*=1.-.14*face*(1.-thin);
       float fres=.035+.13*grazing*grazing+.66*pow(grazing,5.);
       vec3 c=mix(body,sky,fres);
 
@@ -85,7 +91,9 @@ export const waterLight = `
         float lace=1.-smoothstep(.03,.078,abs(churn-.49));
         float streaks=smoothstep(.32,.72,cells+.29*(bubbles-.5));
         float trail=back*breaker*(.16+.84*streaks)*mix(.32,lace,micro);
-        foam=clamp(lip*(.55+.45*breaker)+trail,0.,1.)*swell;
+        float veins=1.-smoothstep(.025,.125,abs(.71*cells+.29*bubbles-.49));
+        float wash=back*veins*breaker*fine*(.19+.42*roll);
+        foam=clamp(lip*(.55+.45*breaker)+trail+wash,0.,1.)*swell;
         vec3 white=mix(vec3(.38,.79,.78),vec3(.94,1.,.97),
                        smoothstep(.22,.64,churn+.1*front));
         c=mix(c,white,foam);
