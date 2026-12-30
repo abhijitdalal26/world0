@@ -28,20 +28,19 @@ jobs:
           python-version: "3.12"
       - run: npm ci
       - run: python -m pip install -r requirements.txt
+      # Pushes and scheduled publishes share the latest data. A manual run
+      # bypasses the time-window caches to force a full refresh.
       - uses: actions/cache/restore@v4
-        if: github.event_name != 'push'
         with:
           path: public/segments.json
           key: revenue2-${{ github.run_id }}
           restore-keys: revenue2-
       - uses: actions/cache/restore@v4
-        if: github.event_name != 'push'
         with:
           path: public/international.json
           key: international2-${{ github.run_id }}
           restore-keys: international2-
       - uses: actions/cache/restore@v4
-        if: github.event_name != 'push'
         with:
           path: |
             .cache/news-v2
@@ -51,7 +50,6 @@ jobs:
       - name: Rank GDELT stories from hourly samples
         id: news
         timeout-minutes: 8
-        if: github.event_name != 'push'
         continue-on-error: true
         run: python scripts/news.py
       - uses: actions/cache/save@v4
@@ -63,85 +61,85 @@ jobs:
           key: gkg-${{ hashFiles('scripts/news.py') }}-${{ github.run_id }}
       - name: Set public data refresh windows
         id: period
-        if: github.event_name != 'push'
         run: |
           echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
           echo "close=$(date -u -d '3 hours' +%F)" >> "$GITHUB_OUTPUT"
           echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         id: annual
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'workflow_dispatch'
         with:
           path: public/history.json
           key: annual-${{ hashFiles('scripts/history.py', 'public/history.json') }}-${{ steps.period.outputs.week }}
       - name: Refresh annual financial charts
-        if: github.event_name != 'push' && steps.annual.outputs.cache-hit != 'true'
+        if: steps.annual.outputs.cache-hit != 'true'
         continue-on-error: true
         run: python scripts/history.py
       - uses: actions/cache@v4
         id: prices
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'workflow_dispatch'
         with:
           path: public/prices.json
           key: prices-${{ hashFiles('scripts/prices.py', 'public/prices.json') }}-${{ steps.period.outputs.week }}
       - name: Refresh monthly share price observations
-        if: github.event_name != 'push' && steps.prices.outputs.cache-hit != 'true'
+        if: steps.prices.outputs.cache-hit != 'true'
         continue-on-error: true
         run: python scripts/prices.py
       - uses: actions/cache@v4
         id: officers
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'workflow_dispatch'
         with:
           path: scripts/officers.json
           key: officers-${{ hashFiles('scripts/directory.py', 'scripts/officers.json') }}-${{ steps.period.outputs.week }}
       - name: Update executive names and roles
-        if: github.event_name != 'push' && steps.officers.outputs.cache-hit != 'true'
+        if: steps.officers.outputs.cache-hit != 'true'
         continue-on-error: true
         run: python scripts/directory.py
       - uses: actions/cache@v4
         id: closes
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'workflow_dispatch'
         with:
           path: public/closes.json
           key: closes-${{ hashFiles('scripts/directory.py', 'public/closes.json') }}-${{ steps.period.outputs.close }}
       - name: Refresh recent US closing prices
-        if: github.event_name != 'push' && steps.closes.outputs.cache-hit != 'true'
+        if: steps.closes.outputs.cache-hit != 'true'
         continue-on-error: true
         run: python scripts/directory.py --daily
       - uses: actions/cache@v4
         id: disclosures
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'workflow_dispatch'
         with:
           path: .cache/filings.json
           key: filings-${{ hashFiles('scripts/filings.py', 'src/quoteExchanges.json') }}-${{ steps.period.outputs.day }}
       - name: Look up SEC disclosures
-        if: github.event_name != 'push' && steps.disclosures.outputs.cache-hit != 'true'
+        if: steps.disclosures.outputs.cache-hit != 'true'
         continue-on-error: true
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
         run: python scripts/filings.py
       - uses: actions/cache@v4
         id: descriptions
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'workflow_dispatch'
         with:
           path: scripts/blurbs.json
           key: descriptions-${{ hashFiles('scripts/describe.py', 'scripts/blurbs.json') }}-${{ steps.period.outputs.week }}
       - name: Refresh company descriptions from Wikipedia
         timeout-minutes: 8
-        if: github.event_name != 'push' && steps.descriptions.outputs.cache-hit != 'true'
+        if: steps.descriptions.outputs.cache-hit != 'true'
         continue-on-error: true
         run: python scripts/describe.py
       - name: Refresh public financial data
-        if: github.event_name != 'push'
         run: python scripts/refresh.py
       - name: Check leaders against Wikidata (report only)
         timeout-minutes: 3
-        if: github.event_name != 'push' && steps.descriptions.outputs.cache-hit != 'true'
+        if: steps.descriptions.outputs.cache-hit != 'true'
         continue-on-error: true
         run: python scripts/check_leaders.py
       - run: npm test
       - run: python -m unittest discover -s tests
       - run: npm run build
+      - name: Check packaged data before replacing the live site
+        run: python scripts/freshness.py --dry-run --site "file://$GITHUB_WORKSPACE/dist/"
       - run: python scripts/package_static.py
       - uses: actions/upload-pages-artifact@v4
         with:
