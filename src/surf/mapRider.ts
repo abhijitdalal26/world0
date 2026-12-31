@@ -1,3 +1,4 @@
+import { skyhookAttempts } from "./skyhookIntro";
 import { falls, insideCoast } from "./wildCoasts";
 import { tidalRide, maelstrom, inTideLane, opening, passage } from "./tides";
 import {
@@ -242,7 +243,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
   const model = surfer();
   const kite = kiteRide();
   const drawKite = kiteRig(water.group, model.hands);
-  const stunts = stuntRun(),
+  const stunts = stuntRun(skyhookAttempts()),
     showRun = stuntArt(water.group);
   const scenery = seaLandmarks(water.group);
   const tide = tidalRide();
@@ -697,6 +698,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
         isRing(stunts.site?.kind)
           ? water.sample(ride.x, ride.z, ride.elapsed).height * unit
           : 0,
+        reduced,
       );
       if (stunts.gatesPassed > beforeGate) sound.cue("pickup", 0.58);
       const crossed = (t: number) => lastAge < t && stunts.time >= t;
@@ -1829,6 +1831,7 @@ export function mapRider(islands: Island[], status: (name: string) => void) {
       footBob: land ? Math.cos(phase * 2) * gait : 0,
       stunt: stunts.site?.kind,
       stuntMix: stunts.mix,
+      skyhookIntro: stunts.intro,
       stuntAge: stunts.time,
       stuntLoad: stunts.load,
       stuntHit: stunts.impact,

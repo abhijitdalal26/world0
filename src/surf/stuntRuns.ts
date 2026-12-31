@@ -1,3 +1,4 @@
+import { skyhookWeight } from "./skyhookIntro";
 import { MathUtils } from "three";
 import type { Ride } from "./ride";
 
@@ -120,7 +121,8 @@ const lift: Record<RunKind, number> = {
   heli: 0,
 };
 export const wing = { catch: 0.78, release: 1.36, x: -1.13, halfWidth: 0.69 };
-export function stuntRun() {
+export function stuntRun(nextIntro: () => number = () => 0) {
+  let introDuration: number | undefined;
   let threaded = false,
     gatesPassed = 0,
     lastZ = 0,
@@ -157,6 +159,7 @@ export function stuntRun() {
   let autoLaunch = false;
   let tube: TubeSection | undefined;
   function reset() {
+    introDuration = undefined;
     furthest = 0;
     threaded = false;
     gatesPassed = 0;
@@ -232,6 +235,7 @@ export function stuntRun() {
     automatic: boolean,
     cover: number,
     surfaceHeight = 0,
+    reduced = false,
   ) {
     // A short turn back behind the wave is enough to retry the ring.
     if (
@@ -509,6 +513,8 @@ export function stuntRun() {
     }
     if (kind === "heli") {
       if (flight < 0) {
+        if (reduced) introDuration = 0;
+        introDuration ??= nextIntro();
         const ready = waterStart ? age - 1.45 : age;
         if (
           ready > 0 &&
@@ -656,6 +662,16 @@ export function stuntRun() {
       return flight < 0 ? -1 : age - flight;
     },
 
+    get intro() {
+      return place?.kind === "heli"
+        ? skyhookWeight(
+            introDuration ?? 0,
+            age,
+            flight < 0 ? -1 : age - flight,
+            waterStart,
+          )
+        : 0;
+    },
     get carrying() {
       return place?.kind === "heli" && flight < 0 && finish < 0;
     },

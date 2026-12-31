@@ -16,6 +16,7 @@ type Extras =
   | "footBob"
   | "stunt"
   | "stuntMix"
+  | "skyhookIntro"
   | "stuntAge"
   | "stuntFlight"
   | "stuntLoad"
@@ -477,7 +478,9 @@ export function mapCamera(
       46 + 20 * Math.max(0, 1 - aspect),
       quiet,
     );
+    const intro = p.stunt === "heli" && !reduced ? (p.skyhookIntro ?? 0) : 0;
     const shot = p.stunt && !reduced ? (p.stuntMix ?? 0) : 0;
+    const framing = shot + (1 - shot) * intro;
     const hit = p.stuntHit ?? -1,
       load = p.stuntLoad ?? 0;
     const shock =
@@ -822,7 +825,7 @@ export function mapCamera(
         m,
       );
     }
-    if (p.stunt && !reduced && p.stuntMix) {
+    if (p.stunt && framing) {
       const kind = p.stunt,
         t = p.stuntAge ?? 0,
         f = p.stuntFlight ?? -1;
@@ -850,6 +853,16 @@ export function mapCamera(
         angle = -1.11 + 1.53 * leave - 0.87 * open;
         rise = 0.57 + 2.75 * leave - 2 * open;
         aim = 0.38 + open * 1.03;
+        // Look down past the rotor, then sweep down the cabin to
+        // the normal release angle. Keep the rotor clear of phone controls.
+        if (intro > 0) {
+          const sweep = smooth(t, 0, 1.1);
+          distance += intro * (1.45 + 1.6 * narrow);
+          angle += intro * (-1.06 + 0.58 * sweep);
+          rise += intro * (5.1 - 3.9 * sweep);
+          aim -= 0.21 * intro;
+          pan += 0.48 * intro;
+        }
       } else if (kind === "monster") {
         distance = 4.32 - apex * 1.03;
         angle =
@@ -951,13 +964,13 @@ export function mapCamera(
       );
       if (p.waterline)
         eye.y = Math.max(eye.y, p.waterline(eye.x, eye.z) + 0.23);
-      camera.position.lerp(eye, p.stuntMix);
+      camera.position.lerp(eye, framing);
       shoulder.set(
         p.x - pan * Math.cos(look) + lead * Math.sin(p.heading),
         p.height + aim + 0.16 * (shotHeight - p.height),
         p.z + pan * Math.sin(look) + lead * Math.cos(p.heading),
       );
-      target.lerp(shoulder, p.stuntMix);
+      target.lerp(shoulder, framing);
     }
     camera.lookAt(target);
     if (tracking && !shot)
